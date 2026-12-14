@@ -196,3 +196,46 @@ func TestGenSpec_SharedProjectionsModeIndependent(t *testing.T) {
 		}
 	}
 }
+
+// TestGenSpec_PlainRunAcknowledgesEverySpecShardOnDisk pins the second half of
+// R-shared-projections-mode-independent: a plain run never deletes the spec
+// shards an earlier --spec run left under docs/gen/spec/, so REPO-MAP.md must
+// keep listing ALL of them, not only the single-file SPEC.md. Without this the
+// committed tree (written by --spec) and a plain regeneration (what CI runs)
+// disagree on REPO-MAP.md for every domain whose spec is sharded per package.
+func TestGenSpec_PlainRunAcknowledgesEverySpecShardOnDisk(t *testing.T) {
+	if testing.Short() {
+		t.Skip("end-to-end gen-spec flow; skipped in -short, covered by the full run")
+	}
+	t.Parallel()
+	root := t.TempDir()
+	domainDir := filepath.Join(root, "domains", "shard-ack-test")
+	if _, err := initDomain(domainDir, "shard-ack-test", "2026-07-23"); err != nil {
+		t.Fatalf("initDomain: %v", err)
+	}
+	seedMinimalRequirement(t, domainDir, "shard-ack-test", "2026-07-23")
+	if _, _, err := genSpec(domainDir, "", "2026-07-23", "full", true); err != nil {
+		t.Fatalf("genSpec --spec: %v", err)
+	}
+	genDir := filepath.Join(domainDir, "docs", "gen")
+	shard := filepath.Join(genDir, "spec", "internal", "planted.md")
+	if err := os.MkdirAll(filepath.Dir(shard), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(shard, []byte("# planted shard — generated normative text\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := genSpec(domainDir, "", "2026-07-23", "full", false); err != nil {
+		t.Fatalf("genSpec plain: %v", err)
+	}
+	if _, err := os.Stat(shard); err != nil {
+		t.Fatalf("a plain run must leave an existing spec shard alone: %v", err)
+	}
+	repoMap, err := os.ReadFile(filepath.Join(genDir, "REPO-MAP.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(repoMap), "docs/gen/spec/internal/planted.md") {
+		t.Errorf("REPO-MAP.md after a plain run must list the spec shard still on disk; got:\n%s", repoMap)
+	}
+}

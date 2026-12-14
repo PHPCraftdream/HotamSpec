@@ -470,9 +470,32 @@ func genSpecStaged(domainDir, claudeMDPath, today, profile string, includeSpec b
 	// acknowledges its presence. A missing or unreadable file is silently
 	// skipped (nothing to acknowledge — the honest "not written yet" case
 	// every fresh domain starts in).
+	//
+	// The acknowledgment covers EVERY spec path the layout recognises (SPEC.md,
+	// its localized siblings and the per-package shards under spec/), the very
+	// same set the cleanup exemption below keeps on disk: a plain run leaves
+	// all of them standing, so REPO-MAP.md must keep naming all of them — not
+	// only the single-file SPEC.md — or the tree a --spec run committed and a
+	// plain regeneration (what CI diffs against) disagree on REPO-MAP.md.
 	if !includeSpec {
-		if existing, err := os.ReadFile(filepath.Join(genDir, "SPEC.md")); err == nil {
-			fullRepoMapDocs = append(fullRepoMapDocs, generator.GenDocEntry{Filename: "SPEC.md", Content: string(existing)})
+		specCandidates, err := docbundle.DomainCandidates(genDir)
+		if err != nil {
+			return nil, nil, fmt.Errorf("gen-spec: list existing spec files: %w", err)
+		}
+		sort.Strings(specCandidates)
+		for _, path := range specCandidates {
+			if !layout.IsSpecPath(genDir, path) {
+				continue
+			}
+			relative, err := filepath.Rel(genDir, path)
+			if err != nil {
+				return nil, nil, err
+			}
+			existing, err := os.ReadFile(path)
+			if err != nil {
+				continue
+			}
+			fullRepoMapDocs = append(fullRepoMapDocs, generator.GenDocEntry{Filename: filepath.ToSlash(relative), Content: string(existing)})
 		}
 	}
 	var decisionsMD, entitiesMD, tensionsMD, pipelineMD, modelsMD string

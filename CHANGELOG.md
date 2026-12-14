@@ -29,6 +29,10 @@ History predating this file is not backfilled — see `git log` and
   that read the real domains); the full suite stays for the end of the sprint.
 
 ### Fixed
+- A plain `gen-spec` now keeps naming every spec file an earlier `--spec` run
+  left under `docs/gen/spec/` in `REPO-MAP.md` (it used to acknowledge only a
+  single `SPEC.md`), so the committed tree and a plain regeneration agree and
+  the CI idempotency check stays green for sharded specs.
 - The crystal (`CLAUDE.md`/`AGENTS.md`/`GEMINI.md`) no longer carries the
   generation date, so an unchanged graph regenerates to identical bytes on any
   day. The date stays in `docs/gen/live-state*.md` and `AGENT-CONTEXT*.md`.
