@@ -112,6 +112,7 @@ func BuildHistory(g *ontology.Graph) string {
 			lines = append(lines, "- "+serviceText(g, "**members:**")+" "+backtickedList(c.Members))
 			lines = append(lines, "- "+serviceText(g, "**resolver:**")+" `"+c.Resolver+"`")
 			lines = append(lines, "- "+serviceText(g, "**rationale:**")+" "+rationale)
+			lines = append(lines, signoffLines(renderLanguage(g), c)...)
 			if c.SharedAssumption != nil && *c.SharedAssumption != "" {
 				lines = append(lines, "- "+serviceText(g, "**shared assumption:**")+" `"+*c.SharedAssumption+"`")
 			}

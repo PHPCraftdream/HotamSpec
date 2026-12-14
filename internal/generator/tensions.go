@@ -149,6 +149,7 @@ func conflictBlockForLanguage(language string, c ontology.Conflict) []string {
 	lines = append(lines, localization.Text(language, "- **members:** %s", strings.Join(members, ", ")))
 	lines = append(lines, localization.Text(language, "- **resolver:** `%s`", c.Resolver))
 	lines = append(lines, localization.Text(language, "- **lifecycle:** %s", c.Lifecycle))
+	lines = append(lines, signoffLines(language, c)...)
 	if c.SharedAssumption != nil && *c.SharedAssumption != "" {
 		lines = append(lines, localization.Text(language, "- **shared assumption:** `%s`", *c.SharedAssumption))
 	}

@@ -33,6 +33,10 @@ History predating this file is not backfilled — see `git log` and
   that read the real domains); the full suite stays for the end of the sprint.
 
 ### Fixed
+- `TENSIONS.md` and `HISTORY.md` now show the sign-off of a decided conflict — who decided,
+  the date and instrument, the decision in their own words, and the chosen variant (ru and
+  zh included). They used to keep only the rationale, so the provenance of a human decision
+  was visible only in `graph.json`.
 - `sync-domain` now shows a one-way-door (`*_ratchet`) violation that is already on disk —
   for example a manifest that went back from `discipline: full` — as a blocked gate in its
   dry run and refuses `--confirm-hash` before writing anything. It used to preview

@@ -29,6 +29,9 @@ substrate (R-history-from-rejected-markers).
 - **members:** `R-fixture-settled-enforced`, `R-fixture-settled-prose`
 - **resolver:** `S-resolver`
 - **rationale:** fixture chose safety for the render path
+- **decided by:** `S-resolver` (2026-01-08, personal)
+- **verbatim:** we choose safety
+- **chosen variant:** `V-safe`
 - **shared assumption:** `A-holds-example`
 - **spawned (derived):** `R-fixture-settled-inherent-prose`
 

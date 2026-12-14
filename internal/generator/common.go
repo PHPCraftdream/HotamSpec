@@ -213,3 +213,36 @@ func MermaidID(nodeID string) string {
 	t = strings.ReplaceAll(t, ".", "_")
 	return t
 }
+
+// signoffLines renders the provenance of a human decision on a conflict —
+// who decided, when, by what instrument, in their own words, and which variant
+// they chose — so a reader of TENSIONS/HISTORY sees the sign-off without
+// opening graph.json. A conflict nobody has decided carries none.
+func signoffLines(language string, c ontology.Conflict) []string {
+	if c.Signoff == nil {
+		return nil
+	}
+	so := c.Signoff
+	var lines []string
+	if so.DecidedBy != "" {
+		var detail []string
+		if so.Date != "" {
+			detail = append(detail, so.Date)
+		}
+		if so.Instrument != "" {
+			detail = append(detail, so.Instrument)
+		}
+		if len(detail) == 0 {
+			lines = append(lines, localization.Text(language, "- **decided by:** `%s`", so.DecidedBy))
+		} else {
+			lines = append(lines, localization.Text(language, "- **decided by:** `%s` (%s)", so.DecidedBy, strings.Join(detail, ", ")))
+		}
+	}
+	if verbatim := strings.Join(strings.Fields(so.Verbatim), " "); verbatim != "" {
+		lines = append(lines, localization.Text(language, "- **verbatim:** %s", verbatim))
+	}
+	if so.ChosenVariant != "" {
+		lines = append(lines, localization.Text(language, "- **chosen variant:** `%s`", so.ChosenVariant))
+	}
+	return lines
+}

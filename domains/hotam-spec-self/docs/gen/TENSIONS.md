@@ -59,6 +59,8 @@ Generated from the active domain's `graph.json` (the requirement store). Conflic
 - **members:** `R-speculative-aspects-frozen`, `R-entity-derived-requirement`
 - **resolver:** `framework-reviewer`
 - **lifecycle:** DECIDED(chosen variant V-unfreeze-entity-projection per explicit campaign delegation 2026-07-02 ("все вопросы решай в сторону совершенства"))
+- **decided by:** `domain-user` (2026-07-02, DEL-1)
+- **chosen variant:** `V-unfreeze-entity-projection`
 - **variants** (resolver chooses one):
   - `V-unfreeze-entity-projection`
     - behavior: Unfreeze the Entity->CLAUDE.md CONSTITUTION projection specifically (not the whole Entity aspect): allow new EntityType declarations to keep generating R-entity-<slug> constitution rows and enforced_by coverage, while the REST of the Entity aspect (create_entity_type.py inward edits, entity.py machinery growth) stays frozen under R-speculative-aspects-frozen's baseline hash guard.

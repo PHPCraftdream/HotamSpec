@@ -16,6 +16,9 @@ Generated from the active domain's `graph.json` (the requirement store). Conflic
 - **members:** `R-fixture-settled-enforced`, `R-fixture-settled-prose`
 - **resolver:** `S-resolver`
 - **lifecycle:** DECIDED(fixture chose safety for the render path)
+- **decided by:** `S-resolver` (2026-01-08, personal)
+- **verbatim:** we choose safety
+- **chosen variant:** `V-safe`
 - **shared assumption:** `A-holds-example`
 - **spawned (lineage):** `R-fixture-settled-inherent-prose`
 - **variants** (resolver chooses one):

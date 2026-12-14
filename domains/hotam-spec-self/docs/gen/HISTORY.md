@@ -304,6 +304,8 @@ substrate (R-history-from-rejected-markers).
 - **members:** `R-speculative-aspects-frozen`, `R-entity-derived-requirement`
 - **resolver:** `framework-reviewer`
 - **rationale:** chosen variant V-unfreeze-entity-projection per explicit campaign delegation 2026-07-02 ("все вопросы решай в сторону совершенства")
+- **decided by:** `domain-user` (2026-07-02, DEL-1)
+- **chosen variant:** `V-unfreeze-entity-projection`
 
 ### `C-7f86e41d` — axis `offload-vs-carry`
 
