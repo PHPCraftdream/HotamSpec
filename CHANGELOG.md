@@ -29,6 +29,21 @@ History predating this file is not backfilled — see `git log` and
   that read the real domains); the full suite stays for the end of the sprint.
 
 ### Fixed
+- The fingerprint stamped into evidence case journals no longer includes the
+  absolute path of the spec module, so a project cloned to another directory (a
+  CI checkout) keeps reading its committed journals as current instead of failing
+  `all-violations` with `check_language_outputs_current`.
+- `sync` no longer prints raw heap addresses in history lines (they landed in
+  `graph.json`), a consumer domain's history says `created via sync-domain`, and the
+  `--confirm-hash` handshake now covers the content of requirements that are only
+  being added (it used to hash just their IDs, so a claim edited between the dry
+  run and the confirm landed under the old approval).
+- A declared case `Producer` that the execution never reports is no longer a finding
+  per case (the quickstart's own example produced one for every case).
+- An ordinary Go test (no recorder call) next to atom tests no longer aborts atom
+  discovery; a REJECTED requirement renders its recorded claim in every language of a
+  multilingual evidence view; the `rule_cases` and "not an atom" errors say which file
+  and key to edit and what is wrong.
 - A domain with no declared `languages` and rule cases (`WithCase`) could not run
   `gen-spec --spec` right after `sync-domain`: the evidence case pages the engine
   itself had written were refused as "authored or unrecognized" because their

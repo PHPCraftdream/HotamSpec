@@ -142,7 +142,7 @@ func checkFactMethodAtomic(g *ontology.Graph) (out []Violation) {
 		for i, step := range a.Steps {
 			s, err := index.Resolve(step.Subject)
 			if err != nil || !atomMethodAtomic(s.Method, a.Mode == "holds" && i == 0, a.Mode == "rule" && i == 0) {
-				out = append(out, Violation{Check: "check_fact_method_atomic", ID: id, Message: fmt.Sprintf("atom subject %q must be a zero-argument single-result method; legacy value facts return one expression, Holds predicates return bool (resolver: %v)", step.Subject, err)})
+				out = append(out, Violation{Check: "check_fact_method_atomic", ID: id, Message: atomSubjectMessage(step.Subject, err)})
 			}
 		}
 	})
@@ -285,3 +285,14 @@ func atomMatchesRequirementIndexed(index *gate.AtomSourceIndex, artifact gate.At
 var _ = All.MustRegister("check_fact_method_has_phrase", Invariant{Name: "check_fact_method_has_phrase", Canon: methodology.Domain, Claim: "atom subjects have doc phrases and no conflicting manual title", Rule: "In self_executing_atoms domains resolve each subject and derive doc plus value text.", Why: "A fact's text has one source, not a parallel authored title.", Check: checkFactMethodHasPhrase})
 var _ = All.MustRegister("check_fact_method_atomic", Invariant{Name: "check_fact_method_atomic", Canon: methodology.Domain, Claim: "legacy value atoms return one expression; typed rule methods and bool relations may branch", Rule: "Every subject is a zero-argument single-result method; legacy value facts return one expression, Holds predicates return bool, and explicit rule methods may branch.", Why: "Structural atomicity is mechanical; meaning remains an audit concern.", Check: checkFactMethodAtomic})
 var _ = All.MustRegister("check_one_subject_per_fact", Invariant{Name: "check_one_subject_per_fact", Canon: methodology.Domain, Claim: "each Fact has exactly one method subject", Rule: "Fact carriers record one subject and accept a bound method, not a closure.", Why: "Multiple facts belong in separate Fact calls or relation evidence.", Check: checkOneSubjectPerFact})
+
+// atomSubjectMessage explains why a recorded subject is not an atom. The old
+// text claimed "zero-argument single-result" even for a method that is both
+// but has a multi-statement body, and always ended in "(resolver: <nil>)".
+func atomSubjectMessage(subject string, resolveErr error) string {
+	msg := fmt.Sprintf("atom subject %q does not qualify as an atom: it must be a method with no arguments and one result; in legacy fact mode its body must be a single `return <expression>` (a multi-statement or mutating method is accepted only as a rule, via hotamspec.WithCase), and a Holds predicate must return bool", subject)
+	if resolveErr != nil {
+		msg += fmt.Sprintf(" (could not resolve it: %v)", resolveErr)
+	}
+	return msg
+}

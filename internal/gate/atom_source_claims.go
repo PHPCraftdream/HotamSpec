@@ -45,7 +45,7 @@ func (index *AtomSourceIndex) DeriveClaims(a AtomArtifact) (ontology.LocalizedTe
 		return nil, fmt.Errorf("atom %s has invalid subject count", a.ReqID)
 	}
 	if a.Mode == "rule" && !index.ruleCases {
-		return nil, fmt.Errorf("rule atom %s requires conformance.rule_cases", a.ReqID)
+		return nil, fmt.Errorf("rule atom %s requires conformance.rule_cases (add \"conformance\": {\"rule_cases\": true} to the domain's manifest.json)", a.ReqID)
 	}
 	if a.Mode == "rule" && (a.Case == nil || strings.TrimSpace(a.Case.ID) == "") {
 		return nil, fmt.Errorf("rule atom %s has no case ID", a.ReqID)

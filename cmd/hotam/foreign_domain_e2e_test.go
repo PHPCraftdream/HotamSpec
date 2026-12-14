@@ -132,88 +132,15 @@ func TestExternal_ForeignDomainFullCycle(t *testing.T) {
 	if testing.Short() {
 		t.Skip("external e2e: builds a real binary and runs go test + several hotam subprocesses; skipped in -short")
 	}
-	cleanTmp := cleanTmpRoot(t)
-	t.Setenv("TMP", cleanTmp)
-	t.Setenv("TEMP", cleanTmp)
+	h := newForeignProject(t, "library", `"conformance": {"rule_cases": true}`, map[string]string{
+		"model/library.go":      foreignLibraryModel,
+		"model/library_test.go": foreignLibraryTests,
+	})
+	hotam, runIn, binPath, workDir, proj, domain, modelPath := h.hotam, h.runIn, h.bin, h.workDir, h.proj, h.domain, h.file("model/library.go")
 
-	binPath := buildSharedHotamBinary(t)
-	workDir, err := os.MkdirTemp("", "hotam-foreign-")
-	if err != nil {
-		t.Fatalf("MkdirTemp: %v", err)
-	}
-	t.Cleanup(func() { os.RemoveAll(workDir) })
-
-	env := filteredEnv(t, "HOTAM_SPEC_PROJECT_ROOT", "HOTAM_SPEC_DOMAINS_ROOT")
-	runIn := func(dir, name string, args ...string) (string, error) {
-		t.Helper()
-		cmd := exec.Command(name, args...)
-		cmd.Dir = dir
-		cmd.Env = env
-		out, err := cmd.CombinedOutput()
-		return string(out), err
-	}
-	hotam := func(dir string, args ...string) string {
-		t.Helper()
-		out, err := runIn(dir, binPath, args...)
-		if err != nil {
-			t.Fatalf("hotam %s: %v\n%s", strings.Join(args, " "), err, out)
-		}
-		return out
-	}
-
-	proj := filepath.Join(workDir, "library-project")
-	hotam(workDir, "init-project", proj, "--domain", "library", "--today", "2026-12-14")
-	domain := filepath.Join(proj, "domains", "library")
-	specDir := filepath.Join(domain, "spec")
-
-	// Rule cases are opt-in per domain (conformance.rule_cases).
-	manifestPath := filepath.Join(domain, "manifest.json")
-	manifest, err := os.ReadFile(manifestPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	patched := strings.Replace(string(manifest), `"profile": "atoms"`, `"profile": "atoms", "conformance": {"rule_cases": true}`, 1)
-	if patched == string(manifest) {
-		t.Fatalf("manifest has no atoms profile to extend: %s", manifest)
-	}
-	if err := os.WriteFile(manifestPath, []byte(patched), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	modelDir := filepath.Join(specDir, "model")
-	if err := os.MkdirAll(modelDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	modelPath := filepath.Join(modelDir, "library.go")
-	if err := os.WriteFile(modelPath, []byte(foreignLibraryModel), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(modelDir, "library_test.go"), []byte(foreignLibraryTests), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if out, err := runIn(specDir, "go", "test", "-count=1", "./..."); err != nil {
-		t.Fatalf("the authored spec's own tests must pass first: %v\n%s", err, out)
-	}
-
-	// sync-domain is a dry run until it is given the hash it printed.
-	sync := func() {
-		t.Helper()
-		dry := hotam(proj, "sync-domain", "--domain", domain)
-		hash := regexp.MustCompile(`diff-hash: ([0-9a-f]{64})`).FindStringSubmatch(dry)
-		if hash == nil {
-			t.Fatalf("sync-domain dry run printed no diff-hash:\n%s", dry)
-		}
-		out := hotam(proj, "sync-domain", "--domain", domain, "--today", "2026-12-14", "--confirm-hash", hash[1])
-		if !strings.Contains(out, "0 violations") {
-			t.Fatalf("sync-domain must land with 0 violations:\n%s", out)
-		}
-	}
+	sync := h.land
+	genSpec := h.genSpec
 	sync()
-	genSpec := func(extra ...string) {
-		t.Helper()
-		args := append([]string{"gen-spec", "--domain", domain, "--claude-md", "CLAUDE.md", "--today", "2026-12-14"}, extra...)
-		hotam(proj, args...)
-	}
 	genSpec("--spec")
 	if out := hotam(proj, "all-violations", "--domain", domain); !strings.Contains(out, "0 violations") {
 		t.Fatalf("a freshly generated foreign domain must be clean:\n%s", out)
@@ -240,6 +167,16 @@ func TestExternal_ForeignDomainFullCycle(t *testing.T) {
 		}
 	}
 
+	// A CI checkout is the same project at another absolute path. Everything
+	// committed (evidence case journals included) must still read as current
+	// there: a fingerprint of the absolute path made every clone report stale.
+	relocated := filepath.Join(workDir, "ci", "checkout-q", "library-project")
+	copyTree(t, proj, relocated)
+	relocatedDomain := filepath.Join(relocated, "domains", "library")
+	if out, err := runIn(relocated, binPath, "all-violations", "--domain", relocatedDomain); err != nil || !strings.Contains(out, "0 violations") {
+		t.Fatalf("the same project checked out at another path must stay clean: %v\n%s", err, out)
+	}
+
 	// A reading of the pair goes STALE once the phrase it read changes.
 	show := hotam(proj, "mirror", "show", "R-loan-fee-cents", "--domain", domain)
 	pair := regexp.MustCompile(`pair hash: ([0-9a-f]{64})`).FindStringSubmatch(show)
@@ -263,6 +200,109 @@ func TestExternal_ForeignDomainFullCycle(t *testing.T) {
 	if out := hotam(proj, "mirror", "stale", "--domain", domain); !strings.Contains(out, "R-loan-fee-cents") || !strings.Contains(out, "STALE") {
 		t.Fatalf("changing the phrase must make the recorded reading STALE:\n%s", out)
 	}
+}
+
+// foreignProject is a freshly scaffolded consumer project plus the helpers every
+// foreign-domain e2e test needs.
+type foreignProject struct {
+	t       *testing.T
+	bin     string
+	workDir string
+	proj    string
+	domain  string
+	runIn   func(dir, name string, args ...string) (string, error)
+	hotam   func(dir string, args ...string) string
+}
+
+func (h *foreignProject) file(rel string) string {
+	return filepath.Join(h.domain, "spec", filepath.FromSlash(rel))
+}
+
+// newForeignProject runs init-project for domainName, merges manifestExtra (a
+// JSON object body such as `"languages": ["en","ru"]`) into the manifest, writes
+// the given spec files (paths relative to the domain's spec/ module) and checks
+// that the authored spec's own go tests pass.
+func newForeignProject(t *testing.T, domainName, manifestExtra string, specFiles map[string]string) *foreignProject {
+	t.Helper()
+	cleanTmp := cleanTmpRoot(t)
+	t.Setenv("TMP", cleanTmp)
+	t.Setenv("TEMP", cleanTmp)
+
+	binPath := buildSharedHotamBinary(t)
+	workDir, err := os.MkdirTemp("", "hotam-foreign-")
+	if err != nil {
+		t.Fatalf("MkdirTemp: %v", err)
+	}
+	t.Cleanup(func() { os.RemoveAll(workDir) })
+
+	env := filteredEnv(t, "HOTAM_SPEC_PROJECT_ROOT", "HOTAM_SPEC_DOMAINS_ROOT")
+	h := &foreignProject{t: t, bin: binPath, workDir: workDir}
+	h.runIn = func(dir, name string, args ...string) (string, error) {
+		t.Helper()
+		cmd := exec.Command(name, args...)
+		cmd.Dir = dir
+		cmd.Env = env
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	h.hotam = func(dir string, args ...string) string {
+		t.Helper()
+		out, err := h.runIn(dir, binPath, args...)
+		if err != nil {
+			t.Fatalf("hotam %s: %v\n%s", strings.Join(args, " "), err, out)
+		}
+		return out
+	}
+
+	h.proj = filepath.Join(workDir, domainName+"-project")
+	h.hotam(workDir, "init-project", h.proj, "--domain", domainName, "--today", "2026-12-14")
+	h.domain = filepath.Join(h.proj, "domains", domainName)
+
+	manifestPath := filepath.Join(h.domain, "manifest.json")
+	manifest, err := os.ReadFile(manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	patched := strings.Replace(string(manifest), `"profile": "atoms"`, `"profile": "atoms", `+manifestExtra, 1)
+	if patched == string(manifest) {
+		t.Fatalf("manifest has no atoms profile to extend: %s", manifest)
+	}
+	if err := os.WriteFile(manifestPath, []byte(patched), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for rel, text := range specFiles {
+		path := h.file(rel)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if out, err := h.runIn(filepath.Join(h.domain, "spec"), "go", "test", "-count=1", "./..."); err != nil {
+		t.Fatalf("the authored spec's own tests must pass first: %v\n%s", err, out)
+	}
+	return h
+}
+
+// land runs sync-domain as a dry run, then again with the hash it printed.
+func (h *foreignProject) land() {
+	h.t.Helper()
+	dry := h.hotam(h.proj, "sync-domain", "--domain", h.domain)
+	hash := regexp.MustCompile(`diff-hash: ([0-9a-f]{64})`).FindStringSubmatch(dry)
+	if hash == nil {
+		h.t.Fatalf("sync-domain dry run printed no diff-hash:\n%s", dry)
+	}
+	out := h.hotam(h.proj, "sync-domain", "--domain", h.domain, "--today", "2026-12-14", "--confirm-hash", hash[1])
+	if !strings.Contains(out, "0 violations") {
+		h.t.Fatalf("sync-domain must land with 0 violations:\n%s", out)
+	}
+}
+
+func (h *foreignProject) genSpec(extra ...string) {
+	h.t.Helper()
+	args := append([]string{"gen-spec", "--domain", h.domain, "--claude-md", "CLAUDE.md", "--today", "2026-12-14"}, extra...)
+	h.hotam(h.proj, args...)
 }
 
 // treeDigest maps every file under root (relative, slash-separated) to the
@@ -296,4 +336,92 @@ func treeDigest(t *testing.T, root string) map[string]string {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// copyTree copies the directory tree at from to to (regular files only).
+func copyTree(t *testing.T, from, to string) {
+	t.Helper()
+	err := filepath.WalkDir(from, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		rel, err := filepath.Rel(from, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(to, rel)
+		if entry.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, data, 0o644)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+const foreignCounterModel = `package model
+
+// Counter counts upward from a start value.
+type Counter struct{ Value int }
+
+// >>>>> lang=en
+// The next value of a counter is one more than its current value
+//
+// >>>>> lang=ru
+// Следующее значение счётчика на единицу больше текущего
+func (c Counter) Next() int { return c.Value + 1 }
+`
+
+const foreignCounterTests = `package model
+
+import (
+	"testing"
+
+	"counter-spec/hotamspec"
+)
+
+func TestCounterNext(t *testing.T) {
+	hotamspec.Fact(t, Counter{Value: 1}.Next, 2, hotamspec.WithCase(hotamspec.CaseContext{ID: "next-one"}))
+	hotamspec.Fact(t, Counter{Value: 9}.Next, 10, hotamspec.WithCase(hotamspec.CaseContext{ID: "next-nine"}))
+}
+`
+
+// TestExternal_ForeignMultilingualDomainSurvivesRelocation guards the failure a
+// CI checkout hits: a multilingual domain publishes one evidence case journal
+// per language, each stamped with a fingerprint of the authored inputs. That
+// fingerprint once included the absolute path of the spec module, so the very
+// same committed project, cloned to another directory, reported every journal as
+// stale and `all-violations` failed.
+func TestExternal_ForeignMultilingualDomainSurvivesRelocation(t *testing.T) {
+	if testing.Short() {
+		t.Skip("external e2e: builds a real binary and runs go test + several hotam subprocesses; skipped in -short")
+	}
+	h := newForeignProject(t, "counter", `"languages": ["en", "ru"], "default_language": "en", "conformance": {"rule_cases": true}`, map[string]string{
+		"model/counter.go":      foreignCounterModel,
+		"model/counter_test.go": foreignCounterTests,
+	})
+	h.land()
+	h.genSpec("--spec")
+	if out := h.hotam(h.proj, "all-violations", "--domain", h.domain); !strings.Contains(out, "0 violations") {
+		t.Fatalf("a freshly generated multilingual domain must be clean:\n%s", out)
+	}
+
+	relocated := filepath.Join(h.workDir, "ci", "checkout-q", "counter-project")
+	copyTree(t, h.proj, relocated)
+	relocatedDomain := filepath.Join(relocated, "domains", "counter")
+	if out, err := h.runIn(relocated, h.bin, "all-violations", "--domain", relocatedDomain); err != nil || !strings.Contains(out, "0 violations") {
+		t.Fatalf("the same multilingual project at another path must stay clean: %v\n%s", err, out)
+	}
+	// Both language views of the case journal exist, so the check had something to read.
+	for _, language := range []string{"en", "ru"} {
+		matches, _ := filepath.Glob(filepath.Join(h.domain, "docs", "gen", "evidence", language, "cases", "*.md"))
+		if len(matches) == 0 {
+			t.Errorf("no %s evidence case journal was published", language)
+		}
+	}
 }

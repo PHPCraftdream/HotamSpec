@@ -371,7 +371,7 @@ func discoverSnapshotAtomTests(specRoot string, packages []string, snapshot *Ato
 		}
 	}
 	if hasRuleCaseOption && snapshot.SourceIndex != nil && !snapshot.SourceIndex.ruleCases {
-		return fmt.Errorf("hotamspec.WithCase requires conformance.rule_cases")
+		return fmt.Errorf("hotamspec.WithCase requires conformance.rule_cases (add \"conformance\": {\"rule_cases\": true} to the domain's manifest.json)")
 	}
 	return nil
 }
@@ -642,7 +642,7 @@ func atomRecordingOutcome(sourceIndex *AtomSourceIndex, req ontology.Requirement
 				continue
 			}
 			if atom.Mode == "rule" && !sourceIndex.ruleCases {
-				artifactProblem = fmt.Sprintf("rule atom %s requires conformance.rule_cases", atom.ReqID)
+				artifactProblem = fmt.Sprintf("rule atom %s requires conformance.rule_cases (add \"conformance\": {\"rule_cases\": true} to the domain's manifest.json)", atom.ReqID)
 				continue
 			}
 			if atom.Mode == "rule" {

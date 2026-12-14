@@ -96,9 +96,23 @@ func reportClaim(g *ontology.Graph, language, requirementID, claim string, claim
 		return "", fmt.Errorf("requirement %q has no authored claim text for language %q", requirementID, language)
 	}
 	if g != nil && len(g.Languages) > 1 {
+		if rejectedRequirement(g, requirementID) {
+			// A rejected requirement is never authored again: it keeps the claim
+			// it was rejected with, shown as written in every language.
+			return claim, nil
+		}
 		return "", fmt.Errorf("requirement %q has no localized claim text for multilingual evidence view %q", requirementID, language)
 	}
 	return claim, nil
+}
+
+func rejectedRequirement(g *ontology.Graph, id string) bool {
+	for i := range g.Requirements {
+		if g.Requirements[i].ID == id {
+			return g.Requirements[i].Status == ontology.StatusREJECTED
+		}
+	}
+	return false
 }
 
 func reportStatus(text reportText, value string) string {

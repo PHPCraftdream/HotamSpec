@@ -543,7 +543,7 @@ func AuditFromSources(g *ontology.Graph, executions []Execution, sourceChecks []
 					selectionConflict = true
 					out.add(Issue{Code: IssueCaseTargetMismatch, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed target differs from the case target selection"})
 				}
-				if definition.Producer != execution.Producer && (definition.Producer != "" || execution.Producer != "") {
+				if execution.Producer != "" && definition.Producer != execution.Producer {
 					out.add(Issue{Code: IssueProducerIdentityDiffers, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed producer identity differs from the declared producer; no component is assigned blame"})
 				}
 				switch {

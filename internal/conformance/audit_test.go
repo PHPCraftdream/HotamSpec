@@ -281,3 +281,32 @@ func TestAuditRetiredRuleCasesDoNotDecomposeActiveClauseInventory(t *testing.T) 
 		t.Fatalf("retired case was treated as a live declaration: %+v", report.Cases)
 	}
 }
+
+// A case that DECLARES its producer (as the quickstart's CaseContext does) but
+// whose execution reports none has nothing observed to contradict the
+// declaration. Flagging it produced one qualification finding per case for every
+// domain that followed the documented example. A producer that is observed and
+// differs is still reported.
+func TestAuditDoesNotFlagADeclaredProducerThatWasNeverObserved(t *testing.T) {
+	g := &ontology.Graph{}
+	g.Conformance = &ontology.ConformanceConfig{RuleCases: true}
+	atom := ontology.Requirement{ID: "R-rule", AtomKind: "rule"}
+	atom.Cases = []ontology.CaseDefinition{{ID: "case-1", AtomIDs: []string{"R-rule"}, Producer: "model"}}
+	g.Requirements = []ontology.Requirement{atom}
+	count := func(execution Execution) int {
+		n := 0
+		for _, issue := range Audit(g, []Execution{execution}).Issues {
+			if issue.Code == IssueProducerIdentityDiffers {
+				n++
+			}
+		}
+		return n
+	}
+	passed := []Comparison{{Name: "value", Passed: true}}
+	if n := count(Execution{CaseID: "case-1", AtomID: "R-rule", Verdict: "pass", Comparisons: passed}); n != 0 {
+		t.Errorf("an unobserved producer must not be reported as different, got %d issue(s)", n)
+	}
+	if n := count(Execution{CaseID: "case-1", AtomID: "R-rule", Verdict: "pass", Producer: "other", Comparisons: passed}); n != 1 {
+		t.Errorf("an observed producer that differs from the declared one must still be reported once, got %d", n)
+	}
+}

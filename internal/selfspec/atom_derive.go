@@ -155,7 +155,13 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 				if !ok || !isAtomTest(fn, testingAliases) {
 					continue
 				}
-				if mapped := tests[dir][fn.Name.Name]; mapped != testFile {
+				mapped, recorded := tests[dir][fn.Name.Name]
+				if !recorded && !callsRecorder(fn, recorderAliases) {
+					// An ordinary Go test: it never records an observation, so
+					// it is not in the snapshot map and proves no atom.
+					continue
+				}
+				if mapped != testFile {
 					return nil, fmt.Errorf("snapshot test map for %s is inconsistent at %s", fn.Name.Name, testFile)
 				}
 				seq := proofSeq{fnOffset: fset.Position(fn.Pos()).Offset}
@@ -198,7 +204,7 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 		}
 	}
 	if hasRuleCaseOption && (manifest.Conformance == nil || !manifest.Conformance.RuleCases) {
-		return nil, fmt.Errorf("hotamspec.WithCase requires conformance.rule_cases")
+		return nil, fmt.Errorf("hotamspec.WithCase requires conformance.rule_cases (add \"conformance\": {\"rule_cases\": true} to the domain's manifest.json)")
 	}
 	type discovered struct {
 		r        ontology.Requirement
@@ -232,7 +238,7 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 				continue
 			}
 			if a.Mode == "rule" && (manifest.Conformance == nil || !manifest.Conformance.RuleCases) {
-				return nil, fmt.Errorf("rule atom %s requires conformance.rule_cases", a.ReqID)
+				return nil, fmt.Errorf("rule atom %s requires conformance.rule_cases (add \"conformance\": {\"rule_cases\": true} to the domain's manifest.json)", a.ReqID)
 			}
 			claimTexts, err := sources.DeriveClaims(a)
 			if err != nil {
@@ -772,6 +778,29 @@ func containsString(values []string, target string) bool {
 		}
 	}
 	return false
+}
+
+// callsRecorder reports whether fn's body calls anything through one of the
+// recorder import aliases (hotamspec.Fact, hotamspec.NewScenario, ...).
+func callsRecorder(fn *ast.FuncDecl, recorderAliases map[string]bool) bool {
+	if fn.Body == nil {
+		return false
+	}
+	found := false
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+		sel, ok := n.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		if id, ok := sel.X.(*ast.Ident); ok && recorderAliases[id.Name] {
+			found = true
+		}
+		return !found
+	})
+	return found
 }
 
 func isAtomTest(fn *ast.FuncDecl, testingAliases map[string]bool) bool {

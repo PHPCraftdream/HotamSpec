@@ -156,7 +156,7 @@ func selectPackages(pkgs []pkg, root string, files []string) ([]string, string) 
 	for _, f := range files {
 		switch {
 		case f == "go.mod" || f == "go.sum" || f == "Makefile" || strings.HasPrefix(f, ".github/"):
-			return all, " (build/CI definition changed: everything)"
+			return patterns(all), " (build/CI definition changed: everything)"
 		case strings.HasSuffix(f, ".go"):
 			if dir := owningPackage(byRel, path.Dir(f)); dir != "" {
 				changedPkgs[dir] = true
@@ -208,14 +208,25 @@ func selectPackages(pkgs []pkg, root string, files []string) ([]string, string) 
 	}
 	selected := make([]string, 0, len(out))
 	for p := range out {
+		selected = append(selected, p)
+	}
+	return patterns(selected), reason
+}
+
+// patterns turns module-relative package directories into the `./dir` patterns
+// `go test` takes ("cmd/hotam" alone would be looked up in the standard library),
+// sorted for stable output.
+func patterns(rels []string) []string {
+	out := make([]string, 0, len(rels))
+	for _, p := range rels {
 		if p == "." {
-			selected = append(selected, "./")
+			out = append(out, "./")
 		} else {
-			selected = append(selected, "./"+p)
+			out = append(out, "./"+p)
 		}
 	}
-	sort.Strings(selected)
-	return selected, reason
+	sort.Strings(out)
+	return out
 }
 
 // owningPackage finds the package a directory belongs to (the directory

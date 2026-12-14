@@ -24,14 +24,19 @@ const (
 
 // SyncReportEntry is one requirement SyncGraph actually created or changed.
 // FieldDiffs is always empty for SyncKindAdded (a brand-new node has no
-// "old" value to diff against — every structural field is, by construction,
-// new) and always non-empty for SyncKindChanged (SyncGraph only records a
+// "old" value to diff against; its content is in Initial instead) and always non-empty for SyncKindChanged (SyncGraph only records a
 // CHANGED entry when StructuralFieldDiffs found at least one differing
 // field — see SyncGraph's own doc comment).
 type SyncReportEntry struct {
 	ID         string
 	Kind       SyncKind
 	FieldDiffs []FieldDiff
+	// Initial is, for SyncKindAdded, every structural field the new node will
+	// carry (Old is the zero value). The owner confirms a sync by the hash of
+	// this report, so an ADDED node must put its content in it: with only an
+	// ID, editing the claim or status of a not-yet-landed requirement between
+	// the dry run and the confirm left the hash unchanged.
+	Initial []FieldDiff `json:",omitempty"`
 }
 
 // SyncReport is SyncGraph's full result: every requirement it actually
@@ -141,8 +146,9 @@ func SyncGraphFrom(g *ontology.Graph, reg *registry.Registry[ontology.Requiremen
 			g.Requirements = append(g.Requirements, created)
 			indexByID[id] = len(g.Requirements) - 1
 			report.Entries = append(report.Entries, SyncReportEntry{
-				ID:   id,
-				Kind: SyncKindAdded,
+				ID:      id,
+				Kind:    SyncKindAdded,
+				Initial: StructuralFieldDiffs(created, ontology.Requirement{}),
 			})
 			continue
 		}

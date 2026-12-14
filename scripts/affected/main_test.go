@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -73,4 +74,24 @@ func contains(set []string, v string) bool {
 		}
 	}
 	return false
+}
+
+// Every selected entry is handed to `go test` as-is, so each must be a
+// package pattern ("./cmd/hotam"), never a bare import-like path ("cmd/hotam",
+// which go resolves against the standard library and refuses).
+func TestEverySelectionIsAGoPackagePattern(t *testing.T) {
+	for name, files := range map[string][]string{
+		"build definition (everything)": {"Makefile"},
+		"one changed package":           {"internal/ontology/x.go"},
+	} {
+		got, _ := selectPackages(fixture(), "", files)
+		if len(got) == 0 {
+			t.Fatalf("%s: selected nothing", name)
+		}
+		for _, entry := range got {
+			if entry != "./" && !strings.HasPrefix(entry, "./") {
+				t.Errorf("%s: %q is not a ./ package pattern", name, entry)
+			}
+		}
+	}
 }

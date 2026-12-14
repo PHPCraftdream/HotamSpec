@@ -804,6 +804,9 @@ func renderSyncDryRun(out *os.File, report *selfspec.SyncReport, diffHash string
 	}
 	for _, entry := range report.Entries {
 		fmt.Fprintf(out, "[%s] %s\n", entry.Kind, entry.ID)
+		for _, d := range entry.Initial {
+			fmt.Fprintf(out, "    %s: %s\n", d.Field, abbrevSyncValue(d.New))
+		}
 		for _, d := range entry.FieldDiffs {
 			fmt.Fprintf(out, "    field %s: %s -> %s\n", d.Field, abbrevSyncValue(d.Old), abbrevSyncValue(d.New))
 		}

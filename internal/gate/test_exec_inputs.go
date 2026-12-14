@@ -195,9 +195,20 @@ func hashExecutionInputs(graph *ontology.Graph) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		digest.Write([]byte(owner + "\x00" + hash + "\n"))
+		digest.Write([]byte(checkoutRelativeOwner(root, owner) + "\x00" + hash + "\n"))
 	}
 	return hex.EncodeToString(digest.Sum(nil)), nil
+}
+
+// checkoutRelativeOwner names an input owner by its place relative to the spec
+// root, never by its absolute path. The fingerprint is stamped into committed
+// evidence journals, so it must be the same for the same inputs wherever the
+// project is checked out (a CI clone, a colleague's machine).
+func checkoutRelativeOwner(root, owner string) string {
+	if relative, err := filepath.Rel(root, owner); err == nil {
+		return filepath.ToSlash(relative)
+	}
+	return filepath.Base(owner)
 }
 
 // ExecutionInputsFingerprint identifies authored inputs, excluding publications.
