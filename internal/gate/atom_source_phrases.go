@@ -76,7 +76,9 @@ func parseAtomPhrases(group *ast.CommentGroup, fs *token.FileSet, source AtomSou
 	if group == nil {
 		return nil, "", nil, nil, nil, nil
 	}
-	docText := strings.TrimSpace(strings.Split(group.Text(), "\n")[0])
+	// An unmarked doc phrase is the first PARAGRAPH, line wraps collapsed: the
+	// first physical line would cut a wrapped sentence mid-way.
+	docText := firstParagraph(group.Text())
 	lines := atomCommentLines(group, fs)
 	hasMarker := false
 	for _, line := range lines {

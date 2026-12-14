@@ -81,7 +81,9 @@ func (index *AtomSourceIndex) DeriveClaims(a AtomArtifact) (ontology.LocalizedTe
 				return nil, atomPhraseError(source, language, "missing non-empty source phrase")
 			}
 			if a.Mode == "rule" {
-				phrase, _, _ = strings.Cut(phrase, "\n")
+				phrase = firstParagraph(phrase)
+			} else if strings.Contains(phrase, "\n") {
+				return nil, atomPhraseError(source, language, "only rule methods may carry a body after their phrase; a fact or holds phrase is one short phrase")
 			}
 			notPhrase := strings.TrimSpace(source.NotPhrases[language])
 			if boolMethod && step.Value == "false" && notPhrase == "" {
@@ -130,4 +132,30 @@ func DeriveAtomClaim(specRoot string, a AtomArtifact) (string, error) {
 		return "", err
 	}
 	return index.DeriveClaim(a)
+}
+
+// firstParagraph is a rule's claim: the leading text up to the first blank
+// line or the first structural line (list item, table row, fence, indented
+// block), with line wraps collapsed. Cutting at the first physical line would
+// drop the rest of a wrapped sentence.
+func firstParagraph(phrase string) string {
+	var lines []string
+	for i, line := range strings.Split(phrase, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			break
+		}
+		// A `not:` line is negation syntax, never part of the phrase.
+		if i > 0 && (isStructuralLine(line, trimmed) || strings.HasPrefix(trimmed, "not:")) {
+			break
+		}
+		lines = append(lines, trimmed)
+	}
+	return strings.Join(strings.Fields(strings.Join(lines, " ")), " ")
+}
+
+func isStructuralLine(line, trimmed string) bool {
+	numbered := len(trimmed) > 2 && trimmed[0] >= '0' && trimmed[0] <= '9' && strings.Contains(trimmed, ". ")
+	return strings.HasPrefix(trimmed, "|") || strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "```") ||
+		strings.HasPrefix(trimmed, "~~~") || strings.HasPrefix(line, "    ") || numbered
 }
