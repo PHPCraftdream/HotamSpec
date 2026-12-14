@@ -1,0 +1,228 @@
+// Command affected runs `go test` only for the packages a change can reach.
+//
+// Inside a sprint the loop is: edit, run what the edit can break, repeat; the
+// full `make test` runs once at the end. "Can reach" is the reverse-dependency
+// closure of the changed packages (a package whose code OR tests import a
+// changed package is affected), plus a fixed set of packages that read the
+// real domains from disk when files under domains/, proposals/ or the root
+// crystals changed. A change to go.mod, go.sum, the Makefile or CI selects
+// everything. The selection errs toward running more, never less.
+//
+// Usage: go run ./scripts/affected [-base REF] [-short] [-print]
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"os/exec"
+	"path"
+	"sort"
+	"strings"
+)
+
+const modulePath = "github.com/PHPCraftdream/HotamSpec"
+
+// readsRealDomains are the packages whose tests load domains/* from disk.
+var readsRealDomains = []string{
+	"cmd/hotam", "internal/diagnose", "internal/gate", "internal/generator",
+	"internal/invariants", "internal/loader", "internal/selfspec", "internal/repohygiene",
+}
+
+type pkg struct {
+	ImportPath                         string
+	Dir                                string
+	Imports, TestImports, XTestImports []string
+}
+
+func main() {
+	base := flag.String("base", "origin/master", "git ref the change is measured against")
+	short := flag.Bool("short", false, "pass -short to go test (skips the heavy e2e layer)")
+	printOnly := flag.Bool("print", false, "print the selected packages and exit")
+	flag.Parse()
+
+	pkgs, root, err := listPackages()
+	if err != nil {
+		fatal(err)
+	}
+	changed, err := changedFiles(*base)
+	if err != nil {
+		fatal(err)
+	}
+	selected, reason := selectPackages(pkgs, root, changed)
+	fmt.Printf("affected: %d changed file(s) since %s -> %d of %d package(s)%s\n", len(changed), *base, len(selected), len(pkgs), reason)
+	if len(selected) == 0 {
+		fmt.Println("nothing to run (no Go-relevant change); the full `make test` still runs at sprint end")
+		return
+	}
+	for _, p := range selected {
+		fmt.Println("  " + p)
+	}
+	if *printOnly {
+		return
+	}
+	args := []string{"test", "-timeout", "30m"}
+	if *short {
+		args = append(args, "-short")
+	}
+	args = append(args, selected...)
+	cmd := exec.Command("go", args...)
+	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	if err := cmd.Run(); err != nil {
+		os.Exit(1)
+	}
+}
+
+func fatal(err error) {
+	fmt.Fprintln(os.Stderr, "affected:", err)
+	os.Exit(2)
+}
+
+func listPackages() ([]pkg, string, error) {
+	out, err := exec.Command("go", "list", "-json", "./...").Output()
+	if err != nil {
+		return nil, "", fmt.Errorf("go list: %w", err)
+	}
+	var pkgs []pkg
+	dec := json.NewDecoder(bytes.NewReader(out))
+	for dec.More() {
+		var p pkg
+		if err := dec.Decode(&p); err != nil {
+			return nil, "", err
+		}
+		pkgs = append(pkgs, p)
+	}
+	rootOut, err := exec.Command("git", "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		return nil, "", fmt.Errorf("git rev-parse: %w", err)
+	}
+	return pkgs, strings.TrimSpace(string(rootOut)), nil
+}
+
+// changedFiles are the repo-relative, slash-separated files changed against
+// base: committed, staged, unstaged and untracked.
+func changedFiles(base string) ([]string, error) {
+	seen := map[string]bool{}
+	for _, args := range [][]string{
+		{"diff", "--name-only", base + "...HEAD"},
+		{"diff", "--name-only", "HEAD"},
+		{"ls-files", "--others", "--exclude-standard"},
+	} {
+		out, err := exec.Command("git", args...).Output()
+		if err != nil {
+			return nil, fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
+		}
+		sc := bufio.NewScanner(bytes.NewReader(out))
+		for sc.Scan() {
+			if f := strings.TrimSpace(sc.Text()); f != "" {
+				seen[f] = true
+			}
+		}
+	}
+	files := make([]string, 0, len(seen))
+	for f := range seen {
+		files = append(files, f)
+	}
+	sort.Strings(files)
+	return files, nil
+}
+
+// selectPackages is the pure core: which packages to test for these files.
+// Returned names are module-relative ("internal/gate", "cmd/hotam").
+func selectPackages(pkgs []pkg, root string, files []string) ([]string, string) {
+	rel := func(p pkg) string {
+		r := strings.TrimPrefix(strings.TrimPrefix(p.ImportPath, modulePath), "/")
+		if r == "" {
+			return "."
+		}
+		return r
+	}
+	all := make([]string, 0, len(pkgs))
+	byRel := map[string]pkg{}
+	for _, p := range pkgs {
+		all = append(all, rel(p))
+		byRel[rel(p)] = p
+	}
+	sort.Strings(all)
+
+	changedPkgs := map[string]bool{}
+	reason := ""
+	for _, f := range files {
+		switch {
+		case f == "go.mod" || f == "go.sum" || f == "Makefile" || strings.HasPrefix(f, ".github/"):
+			return all, " (build/CI definition changed: everything)"
+		case strings.HasSuffix(f, ".go"):
+			if dir := owningPackage(byRel, path.Dir(f)); dir != "" {
+				changedPkgs[dir] = true
+			}
+		case strings.HasPrefix(f, "domains/") || strings.HasPrefix(f, "proposals/") ||
+			f == "CLAUDE.md" || f == "AGENTS.md" || f == "GEMINI.md" || strings.HasPrefix(f, "docs/"):
+			for _, d := range readsRealDomains {
+				if _, ok := byRel[d]; ok {
+					changedPkgs[d] = true
+				}
+			}
+			reason = " (domain/doc files changed: packages that read the real domains included)"
+		}
+	}
+
+	// Reverse edges: importer -> imported, over code and test imports.
+	importers := map[string][]string{}
+	for _, p := range pkgs {
+		for _, group := range [][]string{p.Imports, p.TestImports, p.XTestImports} {
+			for _, imp := range group {
+				if strings.HasPrefix(imp, modulePath) {
+					dep := strings.TrimPrefix(strings.TrimPrefix(imp, modulePath), "/")
+					if dep == "" {
+						dep = "."
+					}
+					importers[dep] = append(importers[dep], rel(p))
+				}
+			}
+		}
+	}
+	out := map[string]bool{}
+	queue := make([]string, 0, len(changedPkgs))
+	for p := range changedPkgs {
+		out[p] = true
+		queue = append(queue, p)
+	}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		for _, up := range importers[cur] {
+			if !out[up] {
+				out[up] = true
+				queue = append(queue, up)
+			}
+		}
+	}
+	selected := make([]string, 0, len(out))
+	for p := range out {
+		if p == "." {
+			selected = append(selected, "./")
+		} else {
+			selected = append(selected, "./"+p)
+		}
+	}
+	sort.Strings(selected)
+	return selected, reason
+}
+
+// owningPackage finds the package a directory belongs to (the directory
+// itself, or the nearest ancestor that is a package).
+func owningPackage(byRel map[string]pkg, dir string) string {
+	for dir != "" && dir != "." && dir != "/" {
+		if _, ok := byRel[dir]; ok {
+			return dir
+		}
+		dir = path.Dir(dir)
+	}
+	if _, ok := byRel["."]; ok {
+		return "."
+	}
+	return ""
+}
