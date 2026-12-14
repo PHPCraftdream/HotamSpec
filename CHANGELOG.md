@@ -29,6 +29,11 @@ History predating this file is not backfilled — see `git log` and
   that read the real domains); the full suite stays for the end of the sprint.
 
 ### Fixed
+- A domain with no declared `languages` and rule cases (`WithCase`) could not run
+  `gen-spec --spec` right after `sync-domain`: the evidence case pages the engine
+  itself had written were refused as "authored or unrecognized" because their
+  integrity marker carries an empty language. An empty language is now a valid
+  stamp of the unlocalized layout.
 - A plain `gen-spec` now keeps naming every spec file an earlier `--spec` run
   left under `docs/gen/spec/` in `REPO-MAP.md` (it used to acknowledge only a
   single `SPEC.md`), so the committed tree and a plain regeneration agree and

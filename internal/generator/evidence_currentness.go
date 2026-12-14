@@ -201,7 +201,9 @@ func readEvidenceCaseIntegrity(document string) (evidenceCaseIntegrity, error) {
 	if err != nil || string(canonical) != encoded {
 		return marker, errors.New("noncanonical or duplicate case journal integrity metadata")
 	}
-	if marker.Version != 1 || marker.Language == "" || marker.Target == "" || marker.AtomID == "" || marker.CaseID == "" {
+	// Language may be empty: the unlocalized layout (a domain with no declared
+	// languages) stamps "", and EvidenceCasePageCurrent still compares it.
+	if marker.Version != 1 || marker.Target == "" || marker.AtomID == "" || marker.CaseID == "" {
 		return marker, errors.New("incomplete case journal integrity metadata")
 	}
 	for _, digest := range []string{marker.SourceSHA256, marker.EngineSHA256, marker.DeclarationsSHA256, marker.ProofSHA256, marker.BodySHA256} {
