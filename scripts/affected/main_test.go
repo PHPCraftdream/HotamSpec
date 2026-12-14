@@ -47,6 +47,10 @@ func TestDomainFilesSelectPackagesThatReadRealDomains(t *testing.T) {
 	if reason == "" || !contains(got, "./internal/invariants") || !contains(got, "./cmd/hotam") || contains(got, "./internal/paths") {
 		t.Fatalf("got %v (%q)", got, reason)
 	}
+	// Readers re-run, but their importers do not: no code of theirs changed.
+	if !contains(got, "./internal/gate") || contains(got, "./internal/query") {
+		t.Fatalf("a domain-file change must select readers only, got %v", got)
+	}
 }
 
 func TestBuildDefinitionChangeSelectsEverything(t *testing.T) {

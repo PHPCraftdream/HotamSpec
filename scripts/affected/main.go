@@ -149,6 +149,9 @@ func selectPackages(pkgs []pkg, root string, files []string) ([]string, string) 
 	sort.Strings(all)
 
 	changedPkgs := map[string]bool{}
+	// readers read domain files from disk: they re-run when those files
+	// change, but their importers do not (no code of theirs changed).
+	readers := map[string]bool{}
 	reason := ""
 	for _, f := range files {
 		switch {
@@ -162,7 +165,7 @@ func selectPackages(pkgs []pkg, root string, files []string) ([]string, string) 
 			f == "CLAUDE.md" || f == "AGENTS.md" || f == "GEMINI.md" || strings.HasPrefix(f, "docs/"):
 			for _, d := range readsRealDomains {
 				if _, ok := byRel[d]; ok {
-					changedPkgs[d] = true
+					readers[d] = true
 				}
 			}
 			reason = " (domain/doc files changed: packages that read the real domains included)"
@@ -199,6 +202,9 @@ func selectPackages(pkgs []pkg, root string, files []string) ([]string, string) 
 				queue = append(queue, up)
 			}
 		}
+	}
+	for d := range readers {
+		out[d] = true
 	}
 	selected := make([]string, 0, len(out))
 	for p := range out {

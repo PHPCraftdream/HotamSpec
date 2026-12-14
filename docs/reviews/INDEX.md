@@ -6,6 +6,7 @@ Pre-2026-07-08 entries with no live cross-references live under `archive/`; file
 
 | Date | File | Summary |
 |---|---|---|
+| 2026-12-14 | [2026-12-14-sprint-2.md](2026-12-14-sprint-2.md) | Спринт 2 (2026-12) — «Кандидат в релиз» |
 | 2026-12-14 | [2026-12-14-sprint.md](2026-12-14-sprint.md) | Спринт 2026-12 — «Зелёная база + слой смысла» |
 | 2026-12-14 | [2026-12-14-review-48ad71b.md](2026-12-14-review-48ad71b.md) | Ревью цикл 9 — коммит 48ad71b |
 | 2026-12-14 | [2026-12-14-mirror-mark-design.md](2026-12-14-mirror-mark-design.md) | Дизайн-заметка: запись сверки смысла («mirror mark») |

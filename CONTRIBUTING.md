@@ -30,6 +30,11 @@ All changes to a domain graph (`domains/*/graph.json`) go through `hotam apply-p
   subprocesses, e2e) skip themselves under `-short` via a `testing.Short()`
   gate with an explicit reason — copy that idiom for any new slow test so the
   fast layer stays fast.
+- Inside a sprint run only what the change can reach: `make test-affected`
+  (packages changed since `BASE`, default `origin/master`, plus everything that
+  imports them and the packages that read the real domains when `domains/`,
+  `docs/` or the crystals changed; `SHORT=1` adds `-short`). Each task closes
+  with its affected run; the FULL suite runs once, at the end of the sprint.
 - Before pushing, run the full suite: `make check` (build + gofmt + vet +
   `go test -race -timeout 30m ./...`). Full mode runs every test; `-short`
   changes nothing there.
