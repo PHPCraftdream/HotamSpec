@@ -9154,6 +9154,45 @@
       "decl_order": 217
     },
     {
+      "id": "R-normative-document-valid",
+      "claim": "A domain that declares conformance.document_sections shall have every section, block, text reference, clause and selected example resolve uniquely, with complete translations, before its document is published -- mechanically checked by check_normative_document_valid.",
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "Sprint 2026-12 baseline: the check shipped with the authored-document sections in 48ad71b but no requirement named it, so check_bijection_r_to_enforcer reported an orphan enforcer. The check guards STRUCTURE only (stable identities, bindings, translations, no inferred case scope); that a block's text semantically matches its code stays a mirror audit (R-structural-floor-vs-mirror-audit).",
+      "assumptions": null,
+      "relations": [
+        {
+          "kind": "refines",
+          "target": "R-structural-floor-vs-mirror-audit"
+        }
+      ],
+      "enforcement": "ENFORCED",
+      "enforced_by": [
+        "check_normative_document_valid"
+      ],
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-14",
+      "settled_at": "2026-12-14",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "internal/invariants/normative_document.go",
+        "internal/gate/normative_document.go",
+        "docs/AUTHORED-SPEC-CONTRACT.md"
+      ],
+      "history": [
+        {
+          "at": "2026-12-14",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0
+    },
+    {
       "id": "R-observation-evidence-scope",
       "claim": "Operator epistemics (observations, beliefs, reasoning) shall live in the working dialogue, crystallized into the substrate only on request.",
       "owner": "framework-reviewer",

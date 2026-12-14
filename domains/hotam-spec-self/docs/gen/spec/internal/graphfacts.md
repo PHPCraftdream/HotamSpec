@@ -19,7 +19,7 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ### `internal/invariants/orientation_faq_assert_test.go:TestCheckOrientationFAQAnswered_GateCohort_NeverEvaluatedMemberFailsAll`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## Without a scenario (no verified_by — honest gap)
 

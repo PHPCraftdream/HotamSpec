@@ -19,11 +19,11 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ### `internal/proposal/history_signoff_test.go:TestApply_Requirement_UpdateWithSignoff_LandsIntoHistory`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ### `internal/invariants/history_signoff_checks_test.go:TestHistorySignoffChecks_CleanOnRealGraph`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## `R-spec-link-embodied-vs-proven`
 
@@ -33,7 +33,7 @@ _No scenario narrative: test passes but recorded no hotamspec scenario (plain go
 
 ### `internal/proposal/proposal_test.go:TestApply_Requirement_ImplementedByAndVerifiedByAreOrthogonal`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## `R-no-hand-edit-graph`
 

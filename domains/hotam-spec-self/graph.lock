@@ -1,5 +1,5 @@
 {
-  "sha256": "2991e5c64328faf8b51ded1db24c6a5b4f772a8998979a7fc5213018a715bf7f",
-  "updated_at": "2026-10-06T15:52:34Z",
-  "note": "sync-self: 0 changed, 1 added; diff-hash cfb6b5b4f47d"
+  "sha256": "7222fed74ae0144cd4cc5418b4111b43ea625c9ba635c8d83be8e5bc60be1d13",
+  "updated_at": "2026-12-14T19:21:03Z",
+  "note": "sync-self: 0 changed, 1 added; diff-hash c61c359f16a3; reason: Anchor orphan enforcer check_normative_document_valid (sprint 2026-12)"
 }

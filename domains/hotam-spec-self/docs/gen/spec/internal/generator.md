@@ -19,15 +19,15 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ### `internal/generator/constitution_entities_framework_repomap_test.go:TestBuildTraceability_ByteIdenticalToFixture`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ### `internal/generator/constitution_entities_framework_repomap_test.go:TestBuildModels_ByteIdenticalToFixture`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ### `internal/generator/scenario_traceability_test.go:TestBuildCoverage_ModeIndependent_VerifiedByGoTestExecutionDoesNotChangeOutput`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## `R-pipeline-live-state-from-typed-carriers`
 
@@ -37,11 +37,11 @@ _No scenario narrative: test passes but recorded no hotamspec scenario (plain go
 
 ### `internal/generator/pipeline_livestate_test.go:TestBuildPipeline_LiveStateRendersDedupedGateTallyAndConflictLifecycle`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ### `internal/invariants/authored_prose_snapshot_test.go:TestCheckAuthoredProseSnapshot_FiresOnGpsmSmShapedSentence`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## Without a scenario (no verified_by — honest gap)
 

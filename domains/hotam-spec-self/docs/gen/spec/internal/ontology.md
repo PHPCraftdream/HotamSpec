@@ -19,7 +19,7 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ### `internal/ontology/graph_smoke_test.go:TestConflictPredicates`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## `R-lifecycle-type-exists`
 
@@ -29,7 +29,7 @@ _No scenario narrative: test passes but recorded no hotamspec scenario (plain go
 
 ### `internal/ontology/graph_smoke_test.go:TestCanonicalLifecyclesSanity`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## `R-requirement-freshness-fields`
 
@@ -39,7 +39,7 @@ _No scenario narrative: test passes but recorded no hotamspec scenario (plain go
 
 ### `internal/proposal/proposal_test.go:TestApply_Requirement_UpdateAppendsHistory`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## Without a scenario (no verified_by — honest gap)
 

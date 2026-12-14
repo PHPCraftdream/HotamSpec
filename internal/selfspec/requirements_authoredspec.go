@@ -369,3 +369,22 @@ var _ = Requirements.MustRegister("R-self-executing-atoms-own-structural-obligat
 	SourceRefs:     []string{"docs/PLAN-self-executing-atoms.md", "docs/AUTHORED-SPEC-CONTRACT.md", "internal/invariants/fact_methods.go", "internal/invariants/fact_methods_test.go", "internal/gate/atom_source.go", "internal/loader/manifest.go"},
 	DeclOrder:      0,
 })
+
+var _ = Requirements.MustRegister("R-normative-document-valid", ontology.Requirement{
+	ID:             "R-normative-document-valid",
+	Claim:          "A domain that declares conformance.document_sections shall have every section, block, text reference, clause and selected example resolve uniquely, with complete translations, before its document is published -- mechanically checked by check_normative_document_valid.",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Sprint 2026-12 baseline: the check shipped with the authored-document sections in 48ad71b but no requirement named it, so check_bijection_r_to_enforcer reported an orphan enforcer. The check guards STRUCTURE only (stable identities, bindings, translations, no inferred case scope); that a block's text semantically matches its code stays a mirror audit (R-structural-floor-vs-mirror-audit).",
+	Assumptions:    nil,
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     []string{"check_normative_document_valid"},
+	MTag:           "",
+	Enforceability: "ENFORCEABLE",
+	Summary:        "",
+	CreatedAt:      "2026-12-14",
+	SettledAt:      "2026-12-14",
+	SourceRefs:     []string{"internal/invariants/normative_document.go", "internal/gate/normative_document.go", "docs/AUTHORED-SPEC-CONTRACT.md"},
+	DeclOrder:      0,
+})

@@ -19,11 +19,11 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ### `internal/invariants/authored_prose_snapshot_test.go:TestCheckAuthoredProseSnapshot_FiresOnManifestGoalsPreTask329Shape`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ### `internal/invariants/authored_prose_snapshot_test.go:TestCheckAuthoredProseSnapshot_TrueNegativeOnRealPostTask329GpsmSmGoals`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## `R-authored-spec-links-mechanically-checked`
 
@@ -54,7 +54,7 @@ _No scenario narrative: test passes but recorded no hotamspec scenario (plain go
 
 ### `internal/invariants/authored_links_test.go:TestCheckEnforcedRequiresEnforcerOrAuthoredLink_MUTATION_NeitherMechanismFires`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## `R-structural-floor-vs-mirror-audit`
 
@@ -64,7 +64,7 @@ _No scenario narrative: test passes but recorded no hotamspec scenario (plain go
 
 ### `internal/invariants/authored_links_test.go:TestStructuralFloorDoesNotCatchSemanticMismatch`
 
-_No scenario narrative: test passes but recorded no hotamspec scenario (plain go test, no narrative to render)._
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## Without a scenario (no verified_by — honest gap)
 
