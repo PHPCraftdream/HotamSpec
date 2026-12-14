@@ -427,7 +427,7 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 				if old.Claim != r.Claim || !reflect.DeepEqual(old.ClaimTexts, r.ClaimTexts) ||
 					old.AtomKind != r.AtomKind || len(old.ImplementedBy) == 0 || len(r.ImplementedBy) == 0 ||
 					old.ImplementedBy[0] != r.ImplementedBy[0] {
-					return nil, fmt.Errorf("atom %s produced conflicting subjects or legacy executed values", r.ID)
+					return nil, fmt.Errorf("%s", atomConflictMessage(*old, r))
 				}
 				old.VerifiedBy = appendUnique(old.VerifiedBy, r.VerifiedBy...)
 				old.ImplementedBy = appendUnique(old.ImplementedBy, r.ImplementedBy...)
@@ -873,4 +873,21 @@ func isAtomTest(fn *ast.FuncDecl, testingAliases map[string]bool) bool {
 	}
 	qualifier, ok := selector.X.(*ast.Ident)
 	return ok && testingAliases[qualifier.Name]
+}
+
+// atomConflictMessage says WHY two discoveries of the same atom ID disagree
+// and what to change. The usual cause is two types with the same name and the
+// same method name in different packages: both derive R-<type>-<method>.
+func atomConflictMessage(first, second ontology.Requirement) string {
+	if len(first.ImplementedBy) > 0 && len(second.ImplementedBy) > 0 && first.ImplementedBy[0] != second.ImplementedBy[0] {
+		return fmt.Sprintf("atom %s is produced by two different methods, %s and %s: the same type name and method name in two packages derive the same ID — rename the type or the method in one of them",
+			first.ID, first.ImplementedBy[0], second.ImplementedBy[0])
+	}
+	if first.Claim != second.Claim || !reflect.DeepEqual(first.ClaimTexts, second.ClaimTexts) {
+		return fmt.Sprintf("atom %s has conflicting legacy executed values (its sentence reads %q in one call and %q in another): a Fact without WithCase writes its value into the sentence — give every call of this method WithCase (rule mode) to keep the doc comment as the one sentence, or check it against a single value", first.ID, first.Claim, second.Claim)
+	}
+	if first.AtomKind != second.AtomKind {
+		return fmt.Sprintf("atom %s is recorded as %q and as %q: use either Fact/Holds without WithCase or with it for every call of this method, not both", first.ID, first.AtomKind, second.AtomKind)
+	}
+	return fmt.Sprintf("atom %s is recorded twice without a resolvable implementing method", first.ID)
 }

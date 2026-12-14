@@ -17,6 +17,10 @@ History predating this file is not backfilled — see `git log` and
 ## [Unreleased]
 
 ### Added
+- The crystal of a consumer domain (`CLAUDE.md`/`AGENTS.md`/`GEMINI.md`) gains a
+  `TENSIONS` block — the conflicts nobody has decided yet and the assumptions that are
+  uncertain or dead, capped at six each — so what is still open is visible at boot, not only
+  as the single top action. A domain with neither keeps its crystal unchanged.
 - `docs/DESCRIBING-ANY-SPEC.md`: how to describe functions with parameters (the operand
   object), state changes (journey objects), tables of cases (`WithCase`), prose-only
   requirements, rejected decisions, and the first-time authoring order, with the
@@ -33,6 +37,9 @@ History predating this file is not backfilled — see `git log` and
   that read the real domains); the full suite stays for the end of the sprint.
 
 ### Fixed
+- Two atoms that derive the same ID, or one method checked against two values, now fail
+  with a message that names both implementing methods (or the conflicting sentences) and
+  the way out, instead of "produced conflicting subjects or legacy executed values".
 - `TENSIONS.md` and `HISTORY.md` now show the sign-off of a decided conflict — who decided,
   the date and instrument, the decision in their own words, and the chosen variant (ru and
   zh included). They used to keep only the rationale, so the provenance of a human decision

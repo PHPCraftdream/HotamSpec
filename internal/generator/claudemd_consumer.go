@@ -264,6 +264,57 @@ func renderConsumerStatus(g *ontology.Graph, today string, violations []invarian
 	}, "\n")
 }
 
+// consumerTensionCap bounds each list of the TENSIONS block: the crystal stays
+// small and points at `hotam what-now` for the rest.
+const consumerTensionCap = 6
+
+// renderConsumerTensions renders what a reader must not miss at boot: the
+// conflicts nobody has decided yet and the assumptions that are uncertain or
+// dead. It is "" for a domain with neither, so a clean domain's crystal is
+// unchanged.
+func renderConsumerTensions(g *ontology.Graph) string {
+	var open []ontology.Conflict
+	for _, c := range NarrativeOrder(g.Conflicts, func(c ontology.Conflict) int { return c.DeclOrder }) {
+		if c.IsUnresolved() {
+			open = append(open, c)
+		}
+	}
+	var risky []ontology.Assumption
+	for _, a := range NarrativeOrder(g.Assumptions, func(a ontology.Assumption) int { return a.DeclOrder }) {
+		if a.Status == ontology.AssumptionUNCERTAIN || a.Status == ontology.AssumptionDEAD {
+			risky = append(risky, a)
+		}
+	}
+	if len(open) == 0 && len(risky) == 0 {
+		return ""
+	}
+	var out []string
+	if len(open) > 0 {
+		out = append(out, serviceText(g, "## Open tensions"), "")
+		for i, c := range open {
+			if i == consumerTensionCap {
+				out = append(out, serviceText(g, "- … and %d more (`hotam what-now`)", len(open)-consumerTensionCap))
+				break
+			}
+			out = append(out, serviceText(g, "- `%s` %s — %s — resolver `%s` (%s)", c.ID, c.Axis, backtickedList(c.Members), c.Resolver, c.Lifecycle))
+		}
+	}
+	if len(risky) > 0 {
+		if len(out) > 0 {
+			out = append(out, "")
+		}
+		out = append(out, serviceText(g, "## Assumptions at risk"), "")
+		for i, a := range risky {
+			if i == consumerTensionCap {
+				out = append(out, serviceText(g, "- … and %d more (`hotam what-now`)", len(risky)-consumerTensionCap))
+				break
+			}
+			out = append(out, serviceText(g, "- `%s` %s — %s", a.ID, a.Status, collapseWS(a.Statement)))
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
 // renderConsumerHowToChange renders the change workflow, branching on the
 // domain's requirements authority / discipline.
 func renderConsumerHowToChange(g *ontology.Graph, domainName string) string {
@@ -399,6 +450,7 @@ func renderConsumerCrystal(g *ontology.Graph, domainName, repoRoot string, domai
 
 	add("REQUIREMENTS", renderConsumerRequirements(g, domainName))
 	add("STATUS", renderConsumerStatus(g, today, viol))
+	add("TENSIONS", renderConsumerTensions(g))
 
 	if consumerDomainCount(repoRoot, domainGraphs) > 1 {
 		dm := renderDomainMapBlockWithLanguage(g.RenderLanguage, repoRoot, domainGraphs, today, violations, selfCrystalPath)
