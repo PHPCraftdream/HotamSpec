@@ -183,6 +183,14 @@ func cmdSyncDomain(args []string) error {
 
 	out := syncOut(*asJSON)
 
+	ratchets, err := domainRatchetViolations(domainDir, syncToday)
+	if err != nil {
+		return fmt.Errorf("sync-domain: check ratchets: %w", err)
+	}
+	if gateReport != nil {
+		gateReport.RatchetViolations = ratchets
+	}
+
 	if *confirmHash == "" {
 		renderDomainSyncDryRun(out, report, addedStk, diffHash, gateReport, gateErr, claimNotes)
 		if *asJSON {
@@ -205,8 +213,30 @@ func cmdSyncDomain(args []string) error {
 	if gateErr != nil {
 		return fmt.Errorf("sync-domain: refusing to write: %w", gateErr)
 	}
+	if len(ratchets) > 0 {
+		return fmt.Errorf("sync-domain: refusing to write, nothing changed: the domain already breaks a one-way door that a sync cannot clear:\n%s", formatSyncViolations(ratchets))
+	}
 
 	return runSyncDomainWrite(domainDir, gp, before, after, report, addedStk, diffHash, syncToday, *reason, ackOpts, out, *asJSON, claimNotes)
+}
+
+// domainRatchetViolations returns the one-way-door (`*_ratchet`) violations the
+// domain already has on disk. A ratchet compares manifest.json with what
+// graph.lock recorded earlier, so syncing requirements can never clear it; the
+// post-write check would fail and roll the whole sync back. Reporting it
+// before writing keeps the dry run honest and the tree untouched.
+func domainRatchetViolations(domainDir, today string) ([]invariants.Violation, error) {
+	all, err := allViolationsAsOf(domainDir, today)
+	if err != nil {
+		return nil, err
+	}
+	var out []invariants.Violation
+	for _, v := range all {
+		if strings.HasSuffix(v.Check, "_ratchet") {
+			out = append(out, v)
+		}
+	}
+	return out, nil
 }
 
 // --- Gate 0: registry dump (the structural difference from sync-self) ---
@@ -436,6 +466,10 @@ type domainSyncGateReport struct {
 	ConfrontAcked     bool                    `json:"confront_acked"`
 	NewViolations     []invariants.Violation  `json:"new_violations,omitempty"`
 	AppendOnlyChecked bool                    `json:"append_only_checked"`
+	// RatchetViolations are one-way-door violations the domain already has on
+	// disk (see domainRatchetViolations): a sync cannot clear them, so a write
+	// would be rolled back.
+	RatchetViolations []invariants.Violation `json:"ratchet_violations,omitempty"`
 }
 
 // runDomainSyncGates runs gates 7-9 against the (before, after) graph pair,
@@ -691,7 +725,7 @@ func renderDomainSyncDryRun(out *os.File, report *selfspec.SyncReport, addedStk 
 		}
 	}
 	fmt.Fprintln(out)
-	fmt.Fprintln(out, "gate preview (7-9 — what a real --confirm-hash run would enforce):")
+	fmt.Fprintln(out, "gate preview (7-10 — what a real --confirm-hash run would enforce):")
 	if len(gateReport.ConfrontBlockers) == 0 {
 		fmt.Fprintln(out, "  [7 confront] clear — no unresolved formal conflict carriers")
 	} else {
@@ -711,6 +745,14 @@ func renderDomainSyncDryRun(out *os.File, report *selfspec.SyncReport, addedStk 
 		fmt.Fprintf(out, "  [9 append-only] BLOCKED: %v\n", gateErr)
 	} else {
 		fmt.Fprintln(out, "  [9 append-only] clear")
+	}
+	if len(gateReport.RatchetViolations) == 0 {
+		fmt.Fprintln(out, "  [10 ratchets] clear — no one-way door is broken on disk")
+	} else {
+		for _, v := range gateReport.RatchetViolations {
+			fmt.Fprintf(out, "  [10 ratchets] BLOCKED: [%s] %s: %s\n", v.Check, v.ID, v.Message)
+		}
+		fmt.Fprintln(out, "  a real run would refuse to write: fix manifest.json (or the lock) first, a sync cannot clear this")
 	}
 	for _, n := range claimNotes {
 		fmt.Fprintln(out, n)

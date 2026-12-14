@@ -33,6 +33,11 @@ History predating this file is not backfilled — see `git log` and
   that read the real domains); the full suite stays for the end of the sprint.
 
 ### Fixed
+- `sync-domain` now shows a one-way-door (`*_ratchet`) violation that is already on disk —
+  for example a manifest that went back from `discipline: full` — as a blocked gate in its
+  dry run and refuses `--confirm-hash` before writing anything. It used to preview
+  "clear", write the graph and the docs, fail the ratchet afterwards and roll back into a
+  tree that no longer matched the one it started from.
 - A `hotamspec.NewScenario` that no requirement owns (its ID matches no `Fact`/`Holds`
   atom and no existing requirement) is now refused at discovery with the three ways
   out, instead of being silently dropped from every generated text.
