@@ -1,0 +1,245 @@
+// Package mirror records a reader's judgment that a requirement's phrase
+// matches the code and test that carry it, and notices when the judged pair
+// later changes.
+//
+// The engine NEVER issues the verdict: whether text means what code does is
+// a mirror audit by a human or an LLM (R-structural-floor-vs-mirror-audit).
+// This package only (1) fingerprints the pair, (2) validates the shape of a
+// recorded mark, and (3) reports whether a recorded mark still describes the
+// current pair (CURRENT) or the pair changed since (STALE).
+package mirror
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
+)
+
+// MarksFile is the append-only mark store, relative to a domain directory.
+const MarksFile = "docs/reviews/mirror-marks.json"
+
+// SchemaVersion is the only mark-file schema this package reads and writes.
+const SchemaVersion = 1
+
+// Verdicts a reader may record. "cannot_judge" is a legitimate answer.
+var Verdicts = []string{"matches", "partial", "mismatch", "cannot_judge"}
+
+// ReviewerKinds a mark may name. There is deliberately no "engine".
+var ReviewerKinds = []string{"human", "llm"}
+
+// Mark is one recorded reading of one requirement's pair.
+type Mark struct {
+	RequirementID string `json:"requirement_id"`
+	PairHash      string `json:"pair_hash"`
+	Verdict       string `json:"verdict"`
+	ReviewerKind  string `json:"reviewer_kind"`
+	Reviewer      string `json:"reviewer"`
+	Date          string `json:"date"`
+	Rationale     string `json:"rationale"`
+	DecisionRef   string `json:"decision_ref,omitempty"`
+}
+
+// File is the on-disk shape of MarksFile.
+type File struct {
+	SchemaVersion int    `json:"schema_version"`
+	Marks         []Mark `json:"marks"`
+}
+
+// State says how a recorded mark relates to the current pair.
+type State string
+
+const (
+	// StateNone: no mark was ever recorded for the requirement.
+	StateNone State = "NONE"
+	// StateCurrent: the latest mark was recorded against the current pair.
+	StateCurrent State = "CURRENT"
+	// StateStale: the pair changed after the latest mark; read it again.
+	StateStale State = "STALE"
+)
+
+// Part is one fingerprinted piece of a pair, shown to the reader verbatim.
+type Part struct {
+	Label string // "claim" | "implemented_by" | "verified_by"
+	Ref   string // "file:symbol" for code parts, empty for the claim
+	Text  string
+}
+
+// Pair fingerprints a requirement's claim together with the source text of
+// every implemented_by and verified_by symbol. A type-only entry has no
+// function body to fingerprint; it is shown as such and contributes only its
+// reference, which is the honest limit of the fingerprint.
+func Pair(specRoot, claim string, implementedBy, verifiedBy []string) (string, []Part, error) {
+	parts := []Part{{Label: "claim", Text: normalize(claim)}}
+	for _, group := range []struct {
+		label string
+		refs  []string
+	}{{"implemented_by", implementedBy}, {"verified_by", verifiedBy}} {
+		for _, ref := range group.refs {
+			text, err := symbolSource(specRoot, ref)
+			if err != nil {
+				return "", nil, fmt.Errorf("%s %q: %w", group.label, ref, err)
+			}
+			parts = append(parts, Part{Label: group.label, Ref: ref, Text: text})
+		}
+	}
+	sum := sha256.New()
+	for _, p := range parts {
+		sum.Write([]byte(p.Label + "\x00" + p.Ref + "\x00" + p.Text + "\x00\x00"))
+	}
+	return hex.EncodeToString(sum.Sum(nil)), parts, nil
+}
+
+func symbolSource(specRoot, ref string) (string, error) {
+	cut := strings.LastIndex(ref, ":")
+	if cut <= 0 || cut == len(ref)-1 {
+		return "", fmt.Errorf("want file:symbol")
+	}
+	file, symbol := ref[:cut], ref[cut+1:]
+	rng, ok, err := gate.ResolveSpecSymbolRange(specRoot, file, symbol)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "(type declaration; body not fingerprinted)", nil
+	}
+	data, err := os.ReadFile(rng.File)
+	if err != nil {
+		return "", err
+	}
+	lines := strings.Split(normalize(string(data)), "\n")
+	if rng.StartLine < 1 || rng.EndLine > len(lines) || rng.StartLine > rng.EndLine {
+		return "", fmt.Errorf("symbol range %d-%d outside %s", rng.StartLine, rng.EndLine, rng.File)
+	}
+	return strings.Join(lines[rng.StartLine-1:rng.EndLine], "\n"), nil
+}
+
+// normalize makes the fingerprint identical across line-ending conventions.
+func normalize(s string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\r", "\n")
+}
+
+// Latest returns the most recently recorded mark for id, or nil.
+func Latest(marks []Mark, id string) *Mark {
+	for i := len(marks) - 1; i >= 0; i-- {
+		if marks[i].RequirementID == id {
+			m := marks[i]
+			return &m
+		}
+	}
+	return nil
+}
+
+// StateOf reports how the latest mark for id relates to currentHash.
+func StateOf(marks []Mark, id, currentHash string) (State, *Mark) {
+	m := Latest(marks, id)
+	switch {
+	case m == nil:
+		return StateNone, nil
+	case m.PairHash == currentHash:
+		return StateCurrent, m
+	default:
+		return StateStale, m
+	}
+}
+
+// Problem is one structural defect in a recorded mark.
+type Problem struct {
+	RequirementID string
+	Message       string
+}
+
+// Validate checks only the SHAPE of marks, never the meaning of a rationale.
+func Validate(marks []Mark) []Problem {
+	var out []Problem
+	add := func(m Mark, msg string) { out = append(out, Problem{m.RequirementID, msg}) }
+	for _, m := range marks {
+		if strings.TrimSpace(m.RequirementID) == "" {
+			add(m, "requirement_id is empty")
+		}
+		if len(m.PairHash) != 64 || !isHex(m.PairHash) {
+			add(m, "pair_hash must be 64 hex characters")
+		}
+		if !contains(Verdicts, m.Verdict) {
+			add(m, fmt.Sprintf("verdict %q not one of %v", m.Verdict, Verdicts))
+		}
+		if !contains(ReviewerKinds, m.ReviewerKind) {
+			add(m, fmt.Sprintf("reviewer_kind %q not one of %v (the engine never issues a verdict)", m.ReviewerKind, ReviewerKinds))
+		}
+		if strings.TrimSpace(m.Reviewer) == "" {
+			add(m, "reviewer is empty")
+		}
+		if _, err := time.Parse("2006-01-02", m.Date); err != nil {
+			add(m, fmt.Sprintf("date %q is not YYYY-MM-DD", m.Date))
+		}
+		if strings.TrimSpace(m.Rationale) == "" {
+			add(m, "rationale is empty")
+		}
+	}
+	return out
+}
+
+func contains(set []string, v string) bool {
+	for _, s := range set {
+		if s == v {
+			return true
+		}
+	}
+	return false
+}
+
+func isHex(s string) bool {
+	for _, c := range s {
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+// Load reads the mark store of domainDir; a missing file is no marks.
+func Load(domainDir string) ([]Mark, error) {
+	path := filepath.Join(domainDir, filepath.FromSlash(MarksFile))
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var f File
+	if err := json.Unmarshal(data, &f); err != nil {
+		return nil, fmt.Errorf("decode %s: %w", path, err)
+	}
+	if f.SchemaVersion != SchemaVersion {
+		return nil, fmt.Errorf("unsupported mirror mark schema version %d in %s", f.SchemaVersion, path)
+	}
+	return f.Marks, nil
+}
+
+// Append validates m and adds it after every existing mark (history is never
+// rewritten: a newer mark supersedes an older one by position).
+func Append(domainDir string, m Mark) error {
+	if problems := Validate([]Mark{m}); len(problems) > 0 {
+		return fmt.Errorf("invalid mark: %s", problems[0].Message)
+	}
+	marks, err := Load(domainDir)
+	if err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(File{SchemaVersion: SchemaVersion, Marks: append(marks, m)}, "", "  ")
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(domainDir, filepath.FromSlash(MarksFile))
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, append(data, '\n'), 0o644)
+}
