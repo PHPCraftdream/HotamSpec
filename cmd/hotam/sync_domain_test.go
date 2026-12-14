@@ -317,8 +317,8 @@ func TestCmdSyncDomain_FullRoundTrip(t *testing.T) {
 		if r.Why != syncDomainFixtureDefaultWhy {
 			t.Errorf("requirement Why = %q, want the registry's authored Why %q — Why must not be silently dropped by the vendored ontology mirror", r.Why, syncDomainFixtureDefaultWhy)
 		}
-		if len(r.History) != 1 || !strings.Contains(r.History[0].Summary, "created via sync-self") {
-			t.Errorf("requirement History = %+v, want a single 'created via sync-self' seed entry", r.History)
+		if len(r.History) != 1 || !strings.Contains(r.History[0].Summary, "created via sync-domain") {
+			t.Errorf("requirement History = %+v, want a single 'created via sync-domain' seed entry", r.History)
 		}
 	}
 	if !found {

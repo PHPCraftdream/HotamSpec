@@ -165,7 +165,7 @@ func cmdSyncDomain(args []string) error {
 
 	// Stakeholders first, so requirement owners added below resolve (gate 8).
 	addedStk := appendDomainStakeholders(after, dumpedStakeholders)
-	report, err := selfspec.SyncGraph(after, reg, syncToday)
+	report, err := selfspec.SyncGraphFrom(after, reg, syncToday, "sync-domain")
 	if err != nil {
 		return fmt.Errorf("sync-domain: SyncGraph: %w", err)
 	}

@@ -1,6 +1,7 @@
 package selfspec
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -90,6 +91,14 @@ type SyncReport struct {
 // through internal/loader.WriteGraph is the caller's job (`hotam sync-self`,
 // task #349, and `hotam sync-domain`, task #366).
 func SyncGraph(g *ontology.Graph, reg *registry.Registry[ontology.Requirement], today string) (*SyncReport, error) {
+	return SyncGraphFrom(g, reg, today, "sync-self")
+}
+
+// SyncGraphFrom is SyncGraph with the name of the command that is projecting the
+// registry, recorded in the seed History entry of every node it creates
+// ("created via <origin>"), so a consumer domain's history does not claim a
+// framework-only command.
+func SyncGraphFrom(g *ontology.Graph, reg *registry.Registry[ontology.Requirement], today, origin string) (*SyncReport, error) {
 	if g == nil {
 		return nil, fmt.Errorf("selfspec: SyncGraph: nil graph")
 	}
@@ -127,7 +136,7 @@ func SyncGraph(g *ontology.Graph, reg *registry.Registry[ontology.Requirement], 
 			created.Evidence = nil
 			created.GateSignoffs = nil
 			created.History = []ontology.HistoryEntry{
-				{At: today, Summary: "created via sync-self"},
+				{At: today, Summary: "created via " + origin},
 			}
 			g.Requirements = append(g.Requirements, created)
 			indexByID[id] = len(g.Requirements) - 1
@@ -182,6 +191,25 @@ func deriveClaimFromDefaultLanguage(entry ontology.Requirement, defaultLanguage 
 	return entry
 }
 
+// FormatSyncValue renders one FieldDiff value as a pure function of its data.
+// A History line is written into graph.json for good, so it must never embed
+// what %v prints for a struct that holds pointers (heap addresses that differ on
+// every run). Text stays as written; anything else is rendered as JSON, which
+// follows pointers, sorts map keys and keeps field order stable.
+func FormatSyncValue(v any) string {
+	switch typed := v.(type) {
+	case nil:
+		return "<nil>"
+	case string:
+		return typed
+	}
+	encoded, err := json.Marshal(v)
+	if err != nil {
+		return fmt.Sprintf("%v", v)
+	}
+	return string(encoded)
+}
+
 // summarizeSyncFieldDiffs renders diffs (StructuralFieldDiffs' result) into
 // the single human-readable History summary line SyncGraph appends for a
 // CHANGED requirement — "field Claim: <old> -> <new>; field Owner: <old> ->
@@ -191,7 +219,7 @@ func deriveClaimFromDefaultLanguage(entry ontology.Requirement, defaultLanguage 
 func summarizeSyncFieldDiffs(diffs []FieldDiff) string {
 	parts := make([]string, 0, len(diffs))
 	for _, d := range diffs {
-		parts = append(parts, fmt.Sprintf("field %s: %v -> %v", d.Field, d.Old, d.New))
+		parts = append(parts, fmt.Sprintf("field %s: %s -> %s", d.Field, FormatSyncValue(d.Old), FormatSyncValue(d.New)))
 	}
 	return strings.Join(parts, "; ")
 }

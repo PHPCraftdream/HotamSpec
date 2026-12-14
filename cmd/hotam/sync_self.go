@@ -839,7 +839,7 @@ func renderSyncDryRun(out *os.File, report *selfspec.SyncReport, diffHash string
 // used for computeSyncDiffHash, which always hashes the full untruncated
 // SyncReport.
 func abbrevSyncValue(v any) string {
-	s := fmt.Sprintf("%v", v)
+	s := selfspec.FormatSyncValue(v)
 	fields := strings.Join(strings.Fields(s), " ")
 	runes := []rune(fields)
 	const limit = 150
