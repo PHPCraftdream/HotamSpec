@@ -20,13 +20,17 @@ import (
 // Report is a deterministic snapshot of current observations. It is derived
 // afresh by Collect and is never a verdict cache.
 type Report struct {
-	SchemaVersion int                     `json:"schema_version"`
-	Requirements  []RequirementResult     `json:"requirements"`
-	Findings      []Finding               `json:"findings"`
-	Sources       []source.Check          `json:"sources"`
-	Conformance   conformance.Report      `json:"conformance"`
-	SpecRows      map[string]gate.SpecRow `json:"-"`
-	Limitations   []string                `json:"limitations,omitempty"`
+	SchemaVersion int `json:"schema_version"`
+	// Packet marks a machine packet the user asked for (`evidence --json`).
+	// Default publication removes recognized LEGACY automatic dumps, which
+	// share the schema but never carry this marker (AUTHORED-SPEC-CONTRACT §12).
+	Packet       string                  `json:"packet,omitempty"`
+	Requirements []RequirementResult     `json:"requirements"`
+	Findings     []Finding               `json:"findings"`
+	Sources      []source.Check          `json:"sources"`
+	Conformance  conformance.Report      `json:"conformance"`
+	SpecRows     map[string]gate.SpecRow `json:"-"`
+	Limitations  []string                `json:"limitations,omitempty"`
 }
 
 type RequirementResult struct {
@@ -1434,3 +1438,6 @@ func sortSourceChecks(checks []source.Check) {
 		return a.ActualSHA256 < b.ActualSHA256
 	})
 }
+
+// PacketExplicit is the Report.Packet value of a packet the user requested.
+const PacketExplicit = "explicit"

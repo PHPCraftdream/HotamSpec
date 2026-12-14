@@ -6,9 +6,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
 )
 
-// Legacy automatic dumps are removable only when their report schema is present.
+// Legacy automatic dumps are removable only when their report schema is present
+// and they do not carry the explicit-packet marker of `evidence --json --write`.
 func removeGeneratedEvidenceJSON(genDir string) error {
 	path := filepath.Join(genDir, "evidence.json")
 	file, err := os.Open(path)
@@ -20,6 +23,7 @@ func removeGeneratedEvidenceJSON(genDir string) error {
 	}
 	var header struct {
 		SchemaVersion int       `json:"schema_version"`
+		Packet        string    `json:"packet"`
 		Conformance   *struct{} `json:"conformance"`
 	}
 	decoder := json.NewDecoder(file)
@@ -37,7 +41,7 @@ func removeGeneratedEvidenceJSON(genDir string) error {
 	if closeErr != nil {
 		return closeErr
 	}
-	if decodeErr != nil || header.SchemaVersion != 2 || header.Conformance == nil {
+	if decodeErr != nil || header.SchemaVersion != 2 || header.Conformance == nil || header.Packet == evidence.PacketExplicit {
 		return nil
 	}
 	if err := os.Remove(path); err != nil {

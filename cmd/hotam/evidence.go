@@ -97,6 +97,9 @@ func cmdEvidence(args []string) error {
 }
 
 func encodeEvidenceReport(report evidence.Report) ([]byte, error) {
+	// Only the explicit --json path encodes a packet, so it is the one place
+	// that stamps the origin removeGeneratedEvidenceJSON honours.
+	report.Packet = evidence.PacketExplicit
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
