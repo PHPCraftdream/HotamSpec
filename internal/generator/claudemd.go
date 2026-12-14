@@ -1038,6 +1038,10 @@ func renderBusinessContentWithViolations(g *ontology.Graph, domainName, repoRoot
 		liveState = BuildLiveState(g, domainName, claudeMDCharCount, today)
 		domainMap = renderDomainMapBlockWithLanguage(g.RenderLanguage, repoRoot, domainGraphs, today, nil, selfCrystalPath)
 	}
+	// The crystal never carries the generation date (it would rewrite three
+	// tracked files every calendar day); the marker lives only in the
+	// artifacts domainGenerationDate reads.
+	liveState = withoutPublicationDateMarker(liveState)
 	// Violation/finding messages can embed the renderer's own absolute repo
 	// paths (check_spec_md_current, check_domain_claude_md_current, ...);
 	// rewrite any under repoRoot to root-relative, forward-slashed form so
