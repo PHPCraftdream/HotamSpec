@@ -80,6 +80,7 @@ Registered in the methodology but not yet implemented as `hotam` subcommands: at
 - `domains/hotam-spec-self/docs/gen/spec/internal/graphfacts.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/internal/invariants.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/internal/localization.md` — generated normative text
+- `domains/hotam-spec-self/docs/gen/spec/internal/mirror.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/internal/ontology.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/internal/proposal.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/root.md` — generated normative text

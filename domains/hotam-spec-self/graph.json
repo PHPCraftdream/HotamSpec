@@ -8959,6 +8959,89 @@
       "decl_order": 172
     },
     {
+      "id": "R-mirror-mark-goes-stale",
+      "claim": "A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.",
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "A reading of a pair is only true of the pair it read. The fingerprint (internal/mirror.Pair) covers the claim and the source text of every cited symbol, independent of line endings, so a later edit visibly invalidates the reading instead of leaving a stale 'matches'. The engine reports only that the pair changed, never whether it got better or worse.",
+      "assumptions": null,
+      "relations": [
+        {
+          "kind": "refines",
+          "target": "R-structural-floor-vs-mirror-audit"
+        }
+      ],
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-14",
+      "settled_at": "2026-12-14",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "internal/mirror/mirror.go",
+        "cmd/hotam/mirror.go"
+      ],
+      "history": [
+        {
+          "at": "2026-12-14",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "implemented_by": [
+        "internal/mirror/mirror.go:Pair",
+        "internal/mirror/mirror.go:StateOf"
+      ],
+      "verified_by": [
+        "internal/mirror/mirror_test.go:TestMarkGoesStaleWhenCodeChanges",
+        "internal/mirror/mirror_test.go:TestPairIgnoresUnrelatedCodeAndLineEndings"
+      ]
+    },
+    {
+      "id": "R-mirror-mark-shape",
+      "claim": "A recorded mirror mark -- a reader's verdict on whether a requirement's phrase matches its code and test -- shall name a human or an LLM as reviewer, a verdict from a fixed set, a non-empty rationale and a well-formed pair hash, and refer to an existing requirement -- mechanically checked by check_mirror_mark_shape.",
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "Whether text means what code does cannot be formalized (R-structural-floor-vs-mirror-audit), so the engine never issues the verdict: reviewer_kind admits only human and llm. It checks that a reading is attributable and complete, and keeps the readings append-only in docs/reviews/mirror-marks.json beside the findings reviews. Sprint 2026-12, first slice of docs/reviews/2026-12-14-mirror-mark-design.md.",
+      "assumptions": null,
+      "relations": [
+        {
+          "kind": "refines",
+          "target": "R-structural-floor-vs-mirror-audit"
+        }
+      ],
+      "enforcement": "ENFORCED",
+      "enforced_by": [
+        "check_mirror_mark_shape"
+      ],
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-14",
+      "settled_at": "2026-12-14",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "internal/mirror/mirror.go",
+        "internal/invariants/mirror_marks.go",
+        "cmd/hotam/mirror.go"
+      ],
+      "history": [
+        {
+          "at": "2026-12-14",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0
+    },
+    {
       "id": "R-missing-translation-message",
       "claim": "The missing-translation error names the locale and template — missing authored translation for locale \"de\" and template \"## Status\".",
       "owner": "framework-author",

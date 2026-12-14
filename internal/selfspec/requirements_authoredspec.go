@@ -388,3 +388,42 @@ var _ = Requirements.MustRegister("R-normative-document-valid", ontology.Require
 	SourceRefs:     []string{"internal/invariants/normative_document.go", "internal/gate/normative_document.go", "docs/AUTHORED-SPEC-CONTRACT.md"},
 	DeclOrder:      0,
 })
+
+var _ = Requirements.MustRegister("R-mirror-mark-shape", ontology.Requirement{
+	ID:             "R-mirror-mark-shape",
+	Claim:          "A recorded mirror mark -- a reader's verdict on whether a requirement's phrase matches its code and test -- shall name a human or an LLM as reviewer, a verdict from a fixed set, a non-empty rationale and a well-formed pair hash, and refer to an existing requirement -- mechanically checked by check_mirror_mark_shape.",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Whether text means what code does cannot be formalized (R-structural-floor-vs-mirror-audit), so the engine never issues the verdict: reviewer_kind admits only human and llm. It checks that a reading is attributable and complete, and keeps the readings append-only in docs/reviews/mirror-marks.json beside the findings reviews. Sprint 2026-12, first slice of docs/reviews/2026-12-14-mirror-mark-design.md.",
+	Assumptions:    nil,
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     []string{"check_mirror_mark_shape"},
+	MTag:           "",
+	Enforceability: "ENFORCEABLE",
+	Summary:        "",
+	CreatedAt:      "2026-12-14",
+	SettledAt:      "2026-12-14",
+	SourceRefs:     []string{"internal/mirror/mirror.go", "internal/invariants/mirror_marks.go", "cmd/hotam/mirror.go"},
+	DeclOrder:      0,
+})
+
+var _ = Requirements.MustRegister("R-mirror-mark-goes-stale", ontology.Requirement{
+	ID:             "R-mirror-mark-goes-stale",
+	Claim:          "A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A reading of a pair is only true of the pair it read. The fingerprint (internal/mirror.Pair) covers the claim and the source text of every cited symbol, independent of line endings, so a later edit visibly invalidates the reading instead of leaving a stale 'matches'. The engine reports only that the pair changed, never whether it got better or worse.",
+	Assumptions:    nil,
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	ImplementedBy:  []string{"internal/mirror/mirror.go:Pair", "internal/mirror/mirror.go:StateOf"},
+	VerifiedBy:     []string{"internal/mirror/mirror_test.go:TestMarkGoesStaleWhenCodeChanges", "internal/mirror/mirror_test.go:TestPairIgnoresUnrelatedCodeAndLineEndings"},
+	MTag:           "",
+	Summary:        "",
+	CreatedAt:      "2026-12-14",
+	SettledAt:      "2026-12-14",
+	SourceRefs:     []string{"internal/mirror/mirror.go", "cmd/hotam/mirror.go"},
+	DeclOrder:      0,
+})

@@ -106,6 +106,8 @@ func runCLI(argv []string) (code int) {
 		err = cmdEvidence(args)
 	case "findings":
 		err = cmdFindings(args)
+	case "mirror":
+		err = cmdMirror(args)
 	case "vendor-recorder":
 		err = cmdVendorRecorder(args)
 	case "vendor-ontology":
@@ -212,6 +214,11 @@ Commands:
         Inspect findings in the latest generated evidence report. Review notes
         require explicit human classification, status, rationale, and
         decision reference; they are stored separately under docs/reviews/.
+  mirror <show|record|stale> [args] [--domain <path>]
+        Record a human's or an LLM's reading that a requirement's phrase
+        matches its code and test. The engine never issues the verdict: it
+        shows the pair, stores the reading (docs/reviews/mirror-marks.json)
+        and reports STALE when the pair changed after it was read.
   vendor-recorder [--domain <path>]
         Copy the engine's canonical hotamspec scenario-recorder source
         (internal/recorder/canon/hotamspec.go) into

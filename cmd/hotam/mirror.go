@@ -1,0 +1,230 @@
+package main
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
+	"github.com/PHPCraftdream/HotamSpec/internal/mirror"
+	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+)
+
+func printMirrorUsage() {
+	fmt.Print(`hotam mirror — record a reader's judgment that a requirement's phrase matches its code and test
+
+The engine never issues the verdict: a human or an LLM reads the pair and records
+what they concluded. The engine fingerprints the pair, stores the reading, and
+reports STALE when the phrase, the implementing code or the test changed after it.
+
+Usage:
+  hotam mirror show <requirement-id> [--domain <path>]
+        Print the pair on one screen: claim, implementing source, verifying
+        source, the pair hash and the state of the latest recorded reading.
+  hotam mirror record <requirement-id> --pair-hash <hash> --verdict <v> --reviewer-kind <human|llm>
+        --reviewer <name> --rationale <text> [--decision-ref <ref>] [--today YYYY-MM-DD] [--domain <path>]
+        Append a reading. --pair-hash must be the hash 'show' printed: if the pair
+        changed since, the record is refused, so a reading is always of what was read.
+        Verdicts: matches | partial | mismatch | cannot_judge
+  hotam mirror stale [--domain <path>]
+        List requirements whose latest reading no longer matches the current pair.
+
+Readings are append-only in docs/reviews/mirror-marks.json; they never change the graph.
+`)
+}
+
+func cmdMirror(args []string) error {
+	for _, a := range args {
+		if a == "-h" || a == "--help" {
+			printMirrorUsage()
+			return nil
+		}
+	}
+	sub, rest, ok := splitSubcommand(args)
+	if !ok {
+		return fmt.Errorf("usage: hotam mirror <show|record|stale> [args] [--domain <path>]")
+	}
+	switch sub {
+	case "show":
+		return cmdMirrorShow(rest)
+	case "record":
+		return cmdMirrorRecord(rest)
+	case "stale":
+		return cmdMirrorStale(rest)
+	case "help":
+		printMirrorUsage()
+		return nil
+	default:
+		return fmt.Errorf("hotam mirror: unknown subcommand %q (want show|record|stale)", sub)
+	}
+}
+
+func mirrorPair(g *ontology.Graph, req ontology.Requirement) (string, []mirror.Part, error) {
+	return mirror.Pair(gate.SpecRootForGraph(g), req.Claim, req.ImplementedBy, req.VerifiedBy)
+}
+
+func findRequirement(g *ontology.Graph, id string) (ontology.Requirement, bool) {
+	for _, r := range g.Requirements {
+		if r.ID == id {
+			return r, true
+		}
+	}
+	return ontology.Requirement{}, false
+}
+
+func cmdMirrorShow(args []string) error {
+	id, rest, ok := splitSubcommand(args)
+	if !ok {
+		return fmt.Errorf("usage: hotam mirror show <requirement-id> [--domain <path>]")
+	}
+	fs := newFlagSet("mirror show")
+	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
+	if err := parseCommandFlags(fs, rest); err != nil {
+		return err
+	}
+	domainDir, err := resolveDomain(*domain)
+	if err != nil {
+		return err
+	}
+	g, err := loadDomainGraph(domainDir)
+	if err != nil {
+		return err
+	}
+	req, found := findRequirement(g, id)
+	if !found {
+		return fmt.Errorf("hotam mirror: requirement %q not found in %s", id, domainDir)
+	}
+	hash, parts, err := mirrorPair(g, req)
+	if err != nil {
+		return fmt.Errorf("hotam mirror: cannot fingerprint %s: %w", id, err)
+	}
+	marks, err := mirror.Load(domainDir)
+	if err != nil {
+		return err
+	}
+	state, latest := mirror.StateOf(marks, id, hash)
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s [%s]\n", req.ID, req.Status)
+	for _, p := range parts {
+		if p.Label == "claim" {
+			fmt.Fprintf(&b, "\nCLAIM\n%s\n", p.Text)
+			continue
+		}
+		fmt.Fprintf(&b, "\n%s  %s\n%s\n", strings.ToUpper(p.Label), p.Ref, p.Text)
+	}
+	if len(req.ImplementedBy) == 0 && len(req.VerifiedBy) == 0 {
+		b.WriteString("\n(no implemented_by / verified_by: only the claim is fingerprinted)\n")
+	}
+	fmt.Fprintf(&b, "\npair hash: %s\nreading:   %s", hash, state)
+	if latest != nil {
+		fmt.Fprintf(&b, " — %s by %s (%s) on %s: %s", latest.Verdict, latest.Reviewer, latest.ReviewerKind, latest.Date, latest.Rationale)
+	}
+	b.WriteString("\n")
+	fmt.Print(b.String())
+	return nil
+}
+
+func cmdMirrorRecord(args []string) error {
+	id, rest, ok := splitSubcommand(args)
+	if !ok {
+		return fmt.Errorf("usage: hotam mirror record <requirement-id> --pair-hash <hash> --verdict <v> --reviewer-kind <human|llm> --reviewer <name> --rationale <text>")
+	}
+	fs := newFlagSet("mirror record")
+	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
+	pairHash := fs.String("pair-hash", "", "the pair hash printed by 'hotam mirror show' (required)")
+	verdict := fs.String("verdict", "", "matches | partial | mismatch | cannot_judge")
+	kind := fs.String("reviewer-kind", "", "human | llm")
+	reviewer := fs.String("reviewer", "", "who read the pair (a name, or the model for llm)")
+	rationale := fs.String("rationale", "", "what was read and why the verdict follows")
+	decisionRef := fs.String("decision-ref", "", "optional reference to where the decision is recorded")
+	today := fs.String("today", "", "date YYYY-MM-DD (default: system date)")
+	if err := parseCommandFlags(fs, rest); err != nil {
+		return err
+	}
+	domainDir, err := resolveDomain(*domain)
+	if err != nil {
+		return err
+	}
+	g, err := loadDomainGraph(domainDir)
+	if err != nil {
+		return err
+	}
+	req, found := findRequirement(g, id)
+	if !found {
+		return fmt.Errorf("hotam mirror: requirement %q not found in %s", id, domainDir)
+	}
+	current, _, err := mirrorPair(g, req)
+	if err != nil {
+		return fmt.Errorf("hotam mirror: cannot fingerprint %s: %w", id, err)
+	}
+	if *pairHash == "" {
+		return fmt.Errorf("hotam mirror record: --pair-hash is required (run `hotam mirror show %s` and pass the hash it prints)", id)
+	}
+	if *pairHash != current {
+		return fmt.Errorf("hotam mirror record: the pair of %s changed since it was shown (shown %s, current %s) — read it again with `hotam mirror show`", id, *pairHash, current)
+	}
+	date := *today
+	if date == "" {
+		date = time.Now().Format("2006-01-02")
+	}
+	mark := mirror.Mark{RequirementID: id, PairHash: current, Verdict: *verdict, ReviewerKind: *kind,
+		Reviewer: *reviewer, Date: date, Rationale: *rationale, DecisionRef: *decisionRef}
+	if err := mirror.Append(domainDir, mark); err != nil {
+		return err
+	}
+	fmt.Printf("recorded: %s — %s by %s (%s) on %s\n", id, mark.Verdict, mark.Reviewer, mark.ReviewerKind, mark.Date)
+	return nil
+}
+
+func cmdMirrorStale(args []string) error {
+	fs := newFlagSet("mirror stale")
+	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
+	if err := parseCommandFlags(fs, args); err != nil {
+		return err
+	}
+	domainDir, err := resolveDomain(*domain)
+	if err != nil {
+		return err
+	}
+	g, err := loadDomainGraph(domainDir)
+	if err != nil {
+		return err
+	}
+	marks, err := mirror.Load(domainDir)
+	if err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	var stale []string
+	for _, m := range marks {
+		if seen[m.RequirementID] {
+			continue
+		}
+		seen[m.RequirementID] = true
+		req, found := findRequirement(g, m.RequirementID)
+		if !found {
+			stale = append(stale, m.RequirementID+" (requirement no longer exists)")
+			continue
+		}
+		hash, _, perr := mirrorPair(g, req)
+		if perr != nil {
+			stale = append(stale, m.RequirementID+" (pair cannot be fingerprinted: "+perr.Error()+")")
+			continue
+		}
+		if state, _ := mirror.StateOf(marks, m.RequirementID, hash); state == mirror.StateStale {
+			stale = append(stale, m.RequirementID)
+		}
+	}
+	sort.Strings(stale)
+	if len(stale) == 0 {
+		fmt.Printf("mirror: %d requirement(s) with a recorded reading, none stale\n", len(seen))
+		return nil
+	}
+	fmt.Printf("mirror: %d of %d read requirement(s) are STALE — read again:\n", len(stale), len(seen))
+	for _, id := range stale {
+		fmt.Println("  " + id)
+	}
+	return nil
+}

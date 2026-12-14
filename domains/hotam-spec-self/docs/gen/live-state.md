@@ -3,7 +3,7 @@
 
 - **generated:** 2026-12-14
 - **top action:** [P3] CONFLICT_STALLED on `C-d20cf537` — conflict 'C-d20cf537' on axis 'reviewability-vs-code-authority' is DETECTED with no resolver movement; resolver 'framework-reviewer' must ACKNOWLEDGE it
-- **debt:** 199/270 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 35 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL)
-- **graph:** 346 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 24260 chars (headroom 125740)
+- **debt:** 201/272 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 35 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL)
+- **graph:** 348 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 24260 chars (headroom 125740)
 - **crystal:** OK — under 130000 char warn threshold (host cap 150000)
 - context: UNMEASURED — measuring working-context requires host cooperation the framework will not touch (R-work-within-launch-dir); it measures only if the local stdin payload honestly carries ctx_pct — R-unmeasured-cipher-names-host-boundary

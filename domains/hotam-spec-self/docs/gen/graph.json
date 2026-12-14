@@ -415,6 +415,8 @@
     "R-machine-check-syntactic",
     "R-measure-context-size",
     "R-method-matches-docstring",
+    "R-mirror-mark-goes-stale",
+    "R-mirror-mark-shape",
     "R-missing-translation-message",
     "R-no-hand-edit-graph",
     "R-no-observation-type",
@@ -1308,6 +1310,67 @@
       "status": "SETTLED",
       "verified_by": [],
       "why": "Review finding P3-12: docs/gen/live-state.md was the last non-localized docs/gen projection with no freshness check -- fully overwriting the committed file with garbage yielded 0 violations from `hotam all-violations`. The render genuinely depends on `today` (diagnose.DiagnoseSignalsWithViolations embeds it: OVERDUE counts vs review_after, the `--today` advisory), yet the file carried no date at all, so the fix is two-sided: generator.BuildLiveStateWithViolationsRoot now stamps the generation date into the file (the self-carried pin), and check_live_state_md_current (internal/invariants/live_state_current.go, real implementation wired in from cmd/hotam/live_state_current_wiring.go via registry.Update -- the same pattern check_agent_context_md_current establishes, needed because internal/invariants must never import internal/generator) compares as of that stamped date over the publication flavor (PublicationViolationsFromPhaseOne, the same single selector P3-13 established). This requirement is the self-hosting anchor (mirrors R-agent-context-md-current's identical role) that satisfies check_bijection_r_to_enforcer for the new check."
+    },
+    {
+      "assumptions": [],
+      "claim": "A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.",
+      "enforced_by": [],
+      "enforcement": "ENFORCED",
+      "evidence": [],
+      "history": [
+        {
+          "at": "2026-12-14",
+          "decided_by": "",
+          "summary": "created via sync-self"
+        }
+      ],
+      "id": "R-mirror-mark-goes-stale",
+      "implemented_by": [
+        "internal/mirror/mirror.go:Pair",
+        "internal/mirror/mirror.go:StateOf"
+      ],
+      "last_reviewed_at": "",
+      "owner": "framework-author",
+      "review_after": "",
+      "source_refs": [
+        "internal/mirror/mirror.go",
+        "cmd/hotam/mirror.go"
+      ],
+      "status": "SETTLED",
+      "verified_by": [
+        "internal/mirror/mirror_test.go:TestMarkGoesStaleWhenCodeChanges",
+        "internal/mirror/mirror_test.go:TestPairIgnoresUnrelatedCodeAndLineEndings"
+      ],
+      "why": "A reading of a pair is only true of the pair it read. The fingerprint (internal/mirror.Pair) covers the claim and the source text of every cited symbol, independent of line endings, so a later edit visibly invalidates the reading instead of leaving a stale 'matches'. The engine reports only that the pair changed, never whether it got better or worse."
+    },
+    {
+      "assumptions": [],
+      "claim": "A recorded mirror mark -- a reader's verdict on whether a requirement's phrase matches its code and test -- shall name a human or an LLM as reviewer, a verdict from a fixed set, a non-empty rationale and a well-formed pair hash, and refer to an existing requirement -- mechanically checked by check_mirror_mark_shape.",
+      "enforced_by": [
+        "check_mirror_mark_shape"
+      ],
+      "enforcement": "ENFORCED",
+      "evidence": [],
+      "history": [
+        {
+          "at": "2026-12-14",
+          "decided_by": "",
+          "summary": "created via sync-self"
+        }
+      ],
+      "id": "R-mirror-mark-shape",
+      "implemented_by": [],
+      "last_reviewed_at": "",
+      "owner": "framework-author",
+      "review_after": "",
+      "source_refs": [
+        "internal/mirror/mirror.go",
+        "internal/invariants/mirror_marks.go",
+        "cmd/hotam/mirror.go"
+      ],
+      "status": "SETTLED",
+      "verified_by": [],
+      "why": "Whether text means what code does cannot be formalized (R-structural-floor-vs-mirror-audit), so the engine never issues the verdict: reviewer_kind admits only human and llm. It checks that a reading is attributable and complete, and keeps the readings append-only in docs/reviews/mirror-marks.json beside the findings reviews. Sprint 2026-12, first slice of docs/reviews/2026-12-14-mirror-mark-design.md."
     },
     {
       "assumptions": [],
