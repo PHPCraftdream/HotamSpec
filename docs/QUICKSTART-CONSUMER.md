@@ -296,6 +296,9 @@ reference.
 
 ### What's next
 
+- [DESCRIBING-ANY-SPEC.md](DESCRIBING-ANY-SPEC.md) — how to describe functions
+  with parameters, state changes, tables of cases, prose-only rules and rejected
+  decisions with the patterns above.
 - [PROPOSAL-REFERENCE.md](PROPOSAL-REFERENCE.md) — the full JSON reference for every proposal kind.
 - The root [README.md](../README.md) — build instructions, the full command
   list, and repository layout.

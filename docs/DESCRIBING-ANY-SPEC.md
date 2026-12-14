@@ -1,0 +1,240 @@
+# Describing any spec with Hotam-Spec
+
+[QUICKSTART-CONSUMER.md](QUICKSTART-CONSUMER.md) shows the shortest path: one
+zero-argument method, one `Fact`, one generated sentence. This page answers the
+next question: **how do I describe a spec that does not look like that** —
+functions with parameters, state that changes, tables of cases, rules that
+cannot be tested, decisions that were rejected?
+
+Every pattern below was run end to end on foreign domains (a lending library,
+an order workflow, tax and pricing rules, a clinic with prose-only policy, a
+two-language counter) with `init-project` → `go test` → `sync-domain` →
+`gen-spec --spec` → `all-violations`. None of them needs engine changes.
+
+## The one rule behind all of it
+
+An **atom** is a *bound method value with zero arguments*: `recv.Method`, where
+`recv` is a value you construct in the test. The test proves the method; the
+method's doc comment is the sentence that is generated. Everything else is a way
+of turning "a function with arguments" or "something that happens over time"
+into such a method.
+
+| You want to say | Write |
+|---|---|
+| a computed value | `func (x T) Value() V` + `hotamspec.Fact(t, T{...}.Value, want)` |
+| a yes/no relation | `func (x T) Is…() bool` + `hotamspec.Holds(t, T{...}.Is…)`; for a false case add `hotamspec.Expect(false)` |
+| a function of several inputs | put the inputs in a struct (the **operand object**) and make the function its method |
+| something that changes state | a **journey object** holding the state before, with one query method per fact about the result |
+| a table of cases | one atom, many `WithCase` calls |
+| a rule that cannot be run | a prose requirement in `spec/requirements.go` |
+| something you decided *not* to do | a `REJECTED` requirement that `replaces` its successor |
+
+## Functions with parameters: the operand object
+
+`Fact` takes `recv.Method`, never `Method(args)`. Make the arguments the
+receiver:
+
+```go
+// Sale is an amount and the VAT rate that applies to it.
+type Sale struct {
+	AmountCents  int64
+	RatePermille int64
+}
+
+// Tax in cents, rounding half up (away from zero for refunds)
+func (s Sale) TaxHalfUp() int64 { … }
+```
+
+```go
+hotamspec.Fact(t, Sale{1000, 190}.TaxHalfUp, int64(190))
+hotamspec.Fact(t, Sale{5, 500}.TaxHalfUp, int64(3))   // 2.5 rounds up
+```
+
+The generated sentence is about the *operation*; the cases are its evidence.
+Several cases on one method are normal and never create new requirements.
+
+A lookup that can fail returns two facts, so give each its own atom:
+
+```go
+// Standard VAT rate of a country in permille
+func (c Country) VATPermille() int64 { return lookupVAT(c).Rate }
+
+// Looking up the VAT rate of a country outside the table fails with the unknown-country error
+func (c Country) VATError() error { return lookupVAT(c).Err }
+```
+
+Errors are compared by message, so two different errors with the same text are
+not told apart: give distinct failures distinct messages.
+
+## State that changes: the journey object
+
+A method on a value cannot mutate it, and an atom must be a pure question. Model
+the *sequence* as a value and ask questions about where it ends:
+
+```go
+// HappyPath is an order that is paid, shipped and delivered, in that order.
+type HappyPath struct{ Shop Shop }
+
+// Final state of the order after payment, shipping and delivery
+func (h HappyPath) FinalState() State { … }
+```
+
+```go
+hotamspec.Fact(t, HappyPath{stocked(big, 5)}.FinalState, Delivered)
+```
+
+Use one journey object per story (`HappyPath`, `CancelAfterPay`,
+`PayTwice`…) and one atom per thing you want to say about its outcome. For the
+step-by-step narrative, add a scenario that **shares the atom's ID**:
+
+```go
+s := hotamspec.NewScenario(t, "R-happy-path-final-state", "An order is paid, shipped and delivered")
+s.Given("a created order of a desk and two pens", "total_cents", big.TotalCents())
+s.When("the customer pays")
+sh, err = sh.Pay()
+s.Then("payment is accepted", err == nil)
+```
+
+A scenario whose ID matches no atom and no existing requirement is **refused**
+at discovery (it would appear in no generated text): give it a `Fact`/`Holds`
+atom with the same ID, point it at an existing requirement ID, or delete it.
+Use `Then(label, condition)` for outcomes; `Eq` currently renders its line under
+"Given".
+
+## A table of cases: `WithCase`
+
+When one rule has many rows, keep **one atom** and add a `WithCase` per row.
+Turn the mode on once in `manifest.json`:
+
+```json
+"conformance": {"rule_cases": true}
+```
+
+```go
+func c(id string) hotamspec.Evidence {
+	return hotamspec.WithCase(hotamspec.CaseContext{ID: id, Operation: "compute", Target: "pricing"})
+}
+
+for _, tc := range rows {
+	hotamspec.Fact(t, tc.sale.TaxBankers, tc.want, c(tc.id),
+		hotamspec.WithInput(saleInput(tc.sale)))
+}
+```
+
+- `ID` is the stable identity of the case; it is not shown in the normative
+  text, only in the evidence pages.
+- `Producer` is optional. Declare it only if the execution really reports it.
+- Without `WithInput` the evidence shows the *expected* value but not the input
+  that produced it; add `WithInput` whenever a reader needs to see the row.
+- A **rule atom** shows "unverified" in evidence coverage **by design**: passing
+  examples cannot prove a rule for every input. The sentence is the rule, the
+  cases are what it was checked against. This is not a failure.
+
+If the engine says a `WithCase` call needs `rule_cases`, the message names the
+exact manifest key to add.
+
+## Requirements that cannot be run
+
+Policy, legal duties, human procedures and performance targets have no
+`go test`. Declare them as requirements in `spec/requirements.go`; they live in
+the graph, owned and anchored, and are honest about not being executable:
+
+```go
+prose(hotamontology.Requirement{
+	ID: "R-privacy-retain-nothing", Owner: "dpo", Enforceability: "INHERENTLY_PROSE",
+	Claim:      "Personal data of a patient MUST NOT be retained after the appointment is completed.",
+	Why:        "Data minimisation: keep nothing that is not needed.",
+	SourceRefs: []string{"GDPR Art. 5(1)(c)(e)"},
+})
+```
+
+A prose requirement needs, besides the ID, owner and claim: `Enforcement:
+"PROSE"`, `Enforceability` (`INHERENTLY_PROSE` for what can never be a test,
+`ENFORCEABLE` for what could be once a harness exists), `DeclOrder` (source
+order), and the `CreatedAt`/`SettledAt` dates. Fill them once in a helper
+instead of by hand each time:
+
+```go
+var order = 0
+
+func prose(r hotamontology.Requirement) {
+	order++
+	r.DeclOrder = order
+	if r.Status == "" {
+		r.Status = "SETTLED"
+	}
+	r.Enforcement = "PROSE"
+	r.EnforcedBy = []string{}
+	r.Relations = append([]hotamontology.Relation{}, r.Relations...)
+	if r.Assumptions == nil {
+		r.Assumptions = []string{}
+	}
+	r.CreatedAt = "2026-12-14"
+	if r.Status == "SETTLED" {
+		r.SettledAt = "2026-12-14"
+	}
+	Requirements.MustRegister(r.ID, r)
+}
+```
+
+`ENFORCEABLE` + `DRAFT` + `BlockedOn: "what is missing"` is the way to say "this
+should become a test, and here is what stops it".
+
+## Decisions: rejected, replaced, in tension
+
+- **Rejected.** An idea you chose not to follow stays in the graph so nobody
+  proposes it again. Register it with `Status: "REJECTED"` and state in `Why`
+  which requirement replaces it (`REPLACES R-…`). When you rename an atom's
+  method, reject the old ID and give the new one a `replaces` relation: the
+  graph is append-only.
+- **Assumptions, axes, conflicts.** These are not requirements, so they go
+  through the ordinary proposals (`hotam apply-proposal`, see
+  [PROPOSAL-REFERENCE.md](PROPOSAL-REFERENCE.md)). Land the assumptions a
+  requirement cites *before* syncing that requirement; `all-violations` names
+  any dangling reference.
+- **A real tension** between two requirements is a Conflict node with an axis,
+  a context and a resolver. The resolver is a person, decided by a person; the
+  AI presents, it does not decide.
+
+## First time on a new domain
+
+1. `hotam init-project <dir> --domain <name>`; add `"conformance":
+   {"rule_cases": true}` if you will use `WithCase`.
+2. Write the model, then the tests, in `domains/<name>/spec/model/`. Run
+   `go test ./...` there until green — this is the proof.
+3. `hotam sync-domain --domain domains/<name>`: the dry run lists exactly what
+   would change and prints a `diff-hash`. Read it. Then repeat with
+   `--today YYYY-MM-DD --confirm-hash <hash>` to land.
+4. `hotam gen-spec --domain domains/<name> --claude-md CLAUDE.md --today
+   YYYY-MM-DD --spec`.
+5. `hotam all-violations --domain domains/<name>` must say `0 violations`.
+6. Commit the whole tree, generated documents included. In CI, a plain
+   `gen-spec` with the same pinned `--today` must leave it unchanged.
+
+Later, whenever you add or change an atom, step 3 comes before step 4. If you
+run `gen-spec` first, it stops and names the `sync-domain` command to run.
+
+## What the mirror pair does and does not cover
+
+`hotam mirror show <id>` prints the claim, the `implemented_by` source and the
+`verified_by` source with one **pair hash**. A reviewer — a person or a model —
+reads them, records a verdict, and the reading goes **STALE** the moment the
+claim or either source changes. The engine never issues a verdict itself.
+
+The pair covers the *symbol* named in `implemented_by`, not the helpers it
+calls. If the behaviour lives in helpers, list them in `implemented_by` too, or
+a change in a helper will not mark the reading stale.
+
+## Known limits (honest list)
+
+- An atom's subject is `recv.Method` with zero arguments. There is no way to
+  hand `Fact` a function call; the operand object is the pattern, not a
+  workaround.
+- Struct and error values are compared and rendered generically: errors by
+  message, a nil slice and an empty slice are equal. Put what matters into a
+  comparable scalar (a string, a count, a state) when the difference is the
+  point of the requirement.
+- `Fact` has no float tolerance. Prefer integers (cents, permille) as the
+  examples do, or compare through a rounded integer method.
+- Case IDs are never part of the normative text; they appear in evidence only.
+- Rule atoms are listed as "unverified" in evidence coverage by design.

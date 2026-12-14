@@ -17,6 +17,10 @@ History predating this file is not backfilled — see `git log` and
 ## [Unreleased]
 
 ### Added
+- `docs/DESCRIBING-ANY-SPEC.md`: how to describe functions with parameters (the operand
+  object), state changes (journey objects), tables of cases (`WithCase`), prose-only
+  requirements, rejected decisions, and the first-time authoring order, with the
+  limits of each; linked from the consumer quickstart.
 - `hotam mirror show|record|stale`: a human's or an LLM's reading that a
   requirement's phrase matches its implementing code and test is recorded
   against a fingerprint of that exact pair (`docs/reviews/mirror-marks.json`,
