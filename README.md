@@ -6,6 +6,14 @@ declared, to real test executions. The framework checks structural contracts;
 it does not infer semantic completeness from matching words or a passing
 fixture corpus.
 
+## Status
+
+Pre-release: there is no published tag yet, so build from source (see
+[Install](#install)). The project describes itself with its own tool; how much
+of its own spec is enforced, what is still debt and what awaits a human
+decision is generated, not written here: run `hotam status` and read
+`domains/hotam-spec-self/docs/gen/UNENFORCED.md` and `docs/gen/TENSIONS.md`.
+
 ## Quick start
 
 Build the CLI from a clone of this repo (there is no published `@latest`

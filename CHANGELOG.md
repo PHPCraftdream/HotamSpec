@@ -16,7 +16,34 @@ History predating this file is not backfilled — see `git log` and
 
 ## [Unreleased]
 
+### Added
+- `hotam mirror show|record|stale`: a human's or an LLM's reading that a
+  requirement's phrase matches its implementing code and test is recorded
+  against a fingerprint of that exact pair (`docs/reviews/mirror-marks.json`,
+  append-only). The engine never issues the verdict: reviewers are `human` or
+  `llm`, a record is refused when the pair changed since `show`, and a reading
+  goes STALE when the phrase, the code or the test changes afterwards.
+  Structural floor: `check_mirror_mark_shape`.
+- `make test-affected` (`scripts/affected`): inside a sprint, run only the
+  packages the change can reach (reverse-dependency closure plus the packages
+  that read the real domains); the full suite stays for the end of the sprint.
+
 ### Fixed
+- The crystal (`CLAUDE.md`/`AGENTS.md`/`GEMINI.md`) no longer carries the
+  generation date, so an unchanged graph regenerates to identical bytes on any
+  day. The date stays in `docs/gen/live-state*.md` and `AGENT-CONTEXT*.md`.
+- `gen-spec` keeps an `evidence.json` written by `evidence --json --write`
+  (it now carries `"packet": "explicit"`) and still removes legacy automatic
+  dumps, so `hotam findings` keeps working after publication.
+- A rule claim and an unmarked doc phrase take the whole first paragraph (line
+  wraps collapsed, stopping at a blank line, a list/table/fence/indent or a
+  `not:` line) instead of the first physical line. Marked language blocks of a
+  fact or holds method again accept only one short phrase.
+- One admitted test without a terminal verdict is reported on that test; its
+  healthy siblings in the package keep their own verdicts.
+- Path checks no longer depend on the host OS: Windows drive/backslash paths
+  are rejected in `self_executing_atom_packages` and recognised when rewriting
+  repo paths on POSIX.
 - Typed collections now use explicit object Fields and ordered array Items in
   recorder/schema/evidence transports. Literal `kind`, `entries`, `items` and
   `length` object keys cannot select or lose a domain value; empty collections,
