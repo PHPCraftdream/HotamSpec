@@ -46,6 +46,10 @@ type TestVerdict struct {
 // asserts + artifact + coverprofile" contract).
 type RecordingResult struct {
 	TestRunResult
+	// VerdictGaps joins the errors of admitted tests that produced no terminal
+	// verdict. The package run carries the same value in Err (it is not a
+	// PASS), and ForTest recognises it so a healthy sibling does not inherit it.
+	VerdictGaps error
 	// TestVerdicts preserves each terminal test/subtest action independently
 	// of the package exit status.
 	TestVerdicts []TestVerdict

@@ -48,6 +48,11 @@ func snapshotCoverageFiles(g *ontology.Graph) map[string][]string {
 // failure must not erase passing siblings or invent a result for an absent test.
 func (recorded RecordingResult) ForTest(test string) TestRunResult {
 	result := recorded.TestRunResult
+	// The aggregate of verdict gaps describes the tests that have them, not
+	// this one: judge each test by its own terminal verdicts below.
+	if recorded.VerdictGaps != nil && result.Err == recorded.VerdictGaps {
+		result.Err = nil
+	}
 	if result.Err != nil || result.CompileFailed || result.Skipped {
 		return result
 	}

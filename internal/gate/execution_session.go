@@ -249,15 +249,7 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 				continue
 			}
 			run := s.runAtomRecording(root, snapshot.PackageFiles[dir], testPattern, coverageFiles[dir], true)
-			if run.Err == nil && !run.CompileFailed && !run.Skipped {
-				for _, test := range admitted {
-					if verdict := run.ForTest(test); verdict.Err != nil {
-						run.Err = errors.Join(run.Err, verdict.Err)
-						run.Passed = false
-					}
-				}
-			}
-			snapshot.PackageRuns[dir] = run
+			snapshot.PackageRuns[dir] = markVerdictGaps(run, admitted)
 		}
 	}
 	currentHash, err := hashExecutionInputs(g)
@@ -297,4 +289,26 @@ func (s *ExecutionSession) ensureCompileTmpDir() error {
 	s.compileTmpDir = filepath.Clean(dir)
 	s.paths[s.compileTmpDir] = struct{}{}
 	return nil
+}
+
+// markVerdictGaps records, on a finished package run, which admitted tests
+// produced no terminal verdict. The package run stays NOT passed (a renamed
+// admitted reference must never read as PASS), but the gap belongs to THOSE
+// tests: ForTest does not hand the aggregate to a healthy sibling, and each
+// test without a verdict reports its own error.
+func markVerdictGaps(run RecordingResult, admitted []string) RecordingResult {
+	if run.Err != nil || run.CompileFailed || run.Skipped {
+		return run
+	}
+	var gaps []error
+	for _, test := range admitted {
+		if verdict := run.ForTest(test); verdict.Err != nil {
+			gaps = append(gaps, verdict.Err)
+		}
+	}
+	if run.VerdictGaps = errors.Join(gaps...); run.VerdictGaps != nil {
+		run.Err = run.VerdictGaps
+		run.Passed = false
+	}
+	return run
 }
