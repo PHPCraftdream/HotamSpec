@@ -57,7 +57,11 @@ func validateSelfExecutingAtomPackages(packages []string, recorderImportPath str
 		if pkg == "" {
 			return fmt.Errorf("self_executing_atom_packages[%d] is empty", i)
 		}
-		if filepath.IsAbs(pkg) || filepath.ToSlash(pkg) != pkg || path.Clean(pkg) != pkg ||
+		// Host-OS independent: a Windows drive path ("C:/x") or a backslash
+		// spelling must be rejected on POSIX too, so one manifest means the
+		// same thing on every machine.
+		if filepath.IsAbs(pkg) || hasWindowsDrivePrefix(pkg) || strings.Contains(pkg, `\`) ||
+			filepath.ToSlash(pkg) != pkg || path.Clean(pkg) != pkg ||
 			pkg == "." || pkg == ".." || strings.HasPrefix(pkg, "../") || strings.Contains(pkg, "/./") {
 			return fmt.Errorf("self_executing_atom_packages[%d] %q is not a clean relative path", i, pkg)
 		}
@@ -68,6 +72,15 @@ func validateSelfExecutingAtomPackages(packages []string, recorderImportPath str
 	}
 	return nil
 }
+
+// hasWindowsDrivePrefix reports whether p starts with a drive letter and
+// colon ("C:"), an absolute-path spelling that filepath.IsAbs recognizes
+// only on Windows.
+func hasWindowsDrivePrefix(p string) bool {
+	return len(p) >= 2 && p[1] == ':' &&
+		(p[0] >= 'a' && p[0] <= 'z' || p[0] >= 'A' && p[0] <= 'Z')
+}
+
 func validateAtomicManifestFieldNames(data []byte) error {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 || trimmed[0] != '{' {

@@ -18,18 +18,26 @@ import (
 // Windows (\\) and POSIX (/) separators are handled, in the root and in the
 // text, independently.
 func rewriteRepoAbsPaths(root, text string) string {
-	if root == "" || text == "" || !strings.Contains(text, root) &&
-		!strings.Contains(text, filepath.ToSlash(root)) &&
-		!strings.Contains(text, filepath.FromSlash(root)) {
+	if root == "" || text == "" {
 		return text
 	}
 	cleaned := filepath.Clean(root)
-	// The same root spelled with either separator; deduped (on POSIX the
-	// three variants are usually one string).
+	// The same root spelled with either separator, independent of the host
+	// OS: a Windows-style root must match on POSIX too (and vice versa),
+	// because violation text may have been produced on another machine.
+	// Deduped (a root without separators or of one style is one string).
+	variants := []string{
+		cleaned,
+		strings.ReplaceAll(cleaned, `\`, "/"),
+		strings.ReplaceAll(cleaned, "/", `\`),
+	}
 	seen := map[string]bool{}
-	for _, variant := range []string{cleaned, filepath.ToSlash(cleaned), filepath.FromSlash(cleaned)} {
-		if !seen[variant] {
-			seen[variant] = true
+	for _, variant := range variants {
+		if seen[variant] {
+			continue
+		}
+		seen[variant] = true
+		if strings.Contains(text, variant) {
 			text = replaceRootPrefixedPaths(text, variant)
 		}
 	}
@@ -85,7 +93,7 @@ func replaceRootPrefixedPaths(text, root string) string {
 			j++
 		}
 		b.WriteString(text[:i])
-		b.WriteString(filepath.ToSlash(rest[1:j]))
+		b.WriteString(strings.ReplaceAll(rest[1:j], `\`, "/"))
 		text = rest[j:]
 	}
 }
