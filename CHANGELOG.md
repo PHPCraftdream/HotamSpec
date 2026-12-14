@@ -29,6 +29,14 @@ History predating this file is not backfilled — see `git log` and
   that read the real domains); the full suite stays for the end of the sprint.
 
 ### Fixed
+- A `hotamspec.NewScenario` that no requirement owns (its ID matches no `Fact`/`Holds`
+  atom and no existing requirement) is now refused at discovery with the three ways
+  out, instead of being silently dropped from every generated text.
+- `MODELS.<lang>.md` shows only the model doc block of its own language (it used to
+  print every `>>>>> lang=` block of a multilingual doc comment).
+- `gen-spec` on a spec that is ahead of `graph.json` (a new atom or registry entry not
+  projected yet) now names the command to run — `hotam sync-domain --domain <dir>` —
+  next to the "not found in graph" error.
 - The fingerprint stamped into evidence case journals no longer includes the
   absolute path of the spec module, so a project cloned to another directory (a
   CI checkout) keeps reading its committed journals as current instead of failing

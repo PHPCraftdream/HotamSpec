@@ -200,6 +200,21 @@ func TestExternal_ForeignDomainFullCycle(t *testing.T) {
 	if out := hotam(proj, "mirror", "stale", "--domain", domain); !strings.Contains(out, "R-loan-fee-cents") || !strings.Contains(out, "STALE") {
 		t.Fatalf("changing the phrase must make the recorded reading STALE:\n%s", out)
 	}
+
+	// A new atom authored in code but not yet projected: gen-spec must say what
+	// to run, not only that a requirement is "not found in graph".
+	grown := edited + "\n// Copies the library holds in total\nfunc (b Book) Total() int { return b.Copies }\n"
+	if err := os.WriteFile(modelPath, []byte(grown), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testPath := h.file("model/library_test.go")
+	if err := os.WriteFile(testPath, []byte(foreignLibraryTests+"\nfunc TestBookTotal(t *testing.T) {\n\thotamspec.Fact(t, Book{Copies: 4}.Total, 4, c(\"total-four\"))\n}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err := runIn(proj, binPath, "gen-spec", "--domain", domain, "--claude-md", "CLAUDE.md", "--today", "2026-12-14")
+	if err == nil || !strings.Contains(out, "sync-domain") {
+		t.Fatalf("gen-spec on a spec that is ahead of graph.json must fail and name sync-domain: %v\n%s", err, out)
+	}
 }
 
 // foreignProject is a freshly scaffolded consumer project plus the helpers every

@@ -98,6 +98,10 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 	// follow it.
 	proofOrder := map[string]proofSeq{}
 	hasRuleCaseOption := false
+	// scenarioTests maps the requirement ID of every NewScenario call to the test
+	// that makes it: a scenario that belongs to no requirement is refused below
+	// instead of silently appearing in no generated text.
+	scenarioTests := map[string]string{}
 	dirs := make([]string, 0, len(snapshot.TestFiles))
 	for dir := range snapshot.TestFiles {
 		if snapshotDirAllowed(dir, manifest.SelfExecutingAtomPackages) {
@@ -155,10 +159,11 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 				if !ok || !isAtomTest(fn, testingAliases) {
 					continue
 				}
+				collectScenarioIDs(fn, recorderAliases, testFile, scenarioTests)
 				mapped, recorded := tests[dir][fn.Name.Name]
-				if !recorded && !callsRecorder(fn, recorderAliases) {
-					// An ordinary Go test: it never records an observation, so
-					// it is not in the snapshot map and proves no atom.
+				if !recorded && !callsAtomRecorder(fn, recorderAliases) {
+					// A plain test or a scenario-only test: it records no atom, so
+					// it is not in the snapshot map and proves no atom here.
 					continue
 				}
 				if mapped != testFile {
@@ -185,6 +190,7 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 					if sel.Sel.Name == "WithCase" {
 						hasRuleCaseOption = true
 					}
+
 					if sel.Sel.Name == "Fact" || sel.Sel.Name == "Holds" {
 						expectedTests[testFile+":"+fn.Name.Name] = true
 						if len(call.Args) > 1 {
@@ -216,6 +222,7 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 	evidenceLinks := map[string][]string{}
 	caseByID := map[string]ontology.CaseDefinition{}
 	caseAtoms := map[string]map[string]bool{}
+
 	for _, dir := range dirs {
 		result, found := snapshot.PackageRuns[dir]
 		if !found {
@@ -516,6 +523,16 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 			out.MustRegister(o.ID, o)
 		}
 	}
+	ids := make([]string, 0, len(scenarioTests))
+	for id := range scenarioTests {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		if _, known := out.Get(id); !known {
+			return nil, fmt.Errorf("scenario %s (recorded by %s) belongs to no requirement: it would appear in no generated text. Give it a Fact/Holds atom with the same ID, point it at an existing requirement ID, or remove it", id, scenarioTests[id])
+		}
+	}
 	return out, nil
 }
 
@@ -780,9 +797,37 @@ func containsString(values []string, target string) bool {
 	return false
 }
 
-// callsRecorder reports whether fn's body calls anything through one of the
-// recorder import aliases (hotamspec.Fact, hotamspec.NewScenario, ...).
-func callsRecorder(fn *ast.FuncDecl, recorderAliases map[string]bool) bool {
+// collectScenarioIDs records, for every hotamspec.NewScenario(t, "<id>", ...) call
+// in fn with a literal ID, the test that makes it.
+func collectScenarioIDs(fn *ast.FuncDecl, recorderAliases map[string]bool, testFile string, into map[string]string) {
+	if fn.Body == nil {
+		return
+	}
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok || len(call.Args) < 2 {
+			return true
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok || sel.Sel.Name != "NewScenario" {
+			return true
+		}
+		if id, ok := sel.X.(*ast.Ident); !ok || !recorderAliases[id.Name] {
+			return true
+		}
+		if lit, ok := ast.Unparen(call.Args[1]).(*ast.BasicLit); ok && lit.Kind == token.STRING {
+			if value, err := strconv.Unquote(lit.Value); err == nil && value != "" {
+				into[value] = testFile + ":" + fn.Name.Name
+			}
+		}
+		return true
+	})
+}
+
+// callsAtomRecorder reports whether fn's body records an atom through one of the
+// recorder import aliases (hotamspec.Fact or hotamspec.Holds). A test that only
+// builds a scenario, or only asserts, records no atom and is not an atom test.
+func callsAtomRecorder(fn *ast.FuncDecl, recorderAliases map[string]bool) bool {
 	if fn.Body == nil {
 		return false
 	}
@@ -795,7 +840,7 @@ func callsRecorder(fn *ast.FuncDecl, recorderAliases map[string]bool) bool {
 		if !ok {
 			return true
 		}
-		if id, ok := sel.X.(*ast.Ident); ok && recorderAliases[id.Name] {
+		if id, ok := sel.X.(*ast.Ident); ok && recorderAliases[id.Name] && (sel.Sel.Name == "Fact" || sel.Sel.Name == "Holds") {
 			found = true
 		}
 		return !found

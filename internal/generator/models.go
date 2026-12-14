@@ -162,7 +162,7 @@ func BuildModels(g *ontology.Graph) string {
 			lines = append(lines, "### `"+obj.Name+"` ("+modelKindHeadingSuffix(obj)+")")
 			lines = append(lines, "")
 			if obj.Doc != "" {
-				lines = append(lines, Cell(obj.Doc))
+				lines = append(lines, Cell(modelDoc(g, obj.Doc)))
 				lines = append(lines, "")
 			}
 			if len(obj.Fields) > 0 {
@@ -175,7 +175,7 @@ func BuildModels(g *ontology.Graph) string {
 					if fld.Tag != "" {
 						tagCell = "`" + fld.Tag + "`"
 					}
-					lines = append(lines, "| `"+fld.Name+"` | `"+fld.Typ+"` | "+tagCell+" | "+Cell(fld.Doc)+" |")
+					lines = append(lines, "| `"+fld.Name+"` | `"+fld.Typ+"` | "+tagCell+" | "+Cell(modelDoc(g, fld.Doc))+" |")
 				}
 				lines = append(lines, "")
 			}
@@ -189,7 +189,7 @@ func BuildModels(g *ontology.Graph) string {
 						lines = append(lines, "- `"+im.Signature+"`")
 					}
 					if im.Doc != "" {
-						lines = append(lines, "  "+Cell(im.Doc))
+						lines = append(lines, "  "+Cell(modelDoc(g, im.Doc)))
 					}
 				}
 				lines = append(lines, "")
@@ -200,7 +200,7 @@ func BuildModels(g *ontology.Graph) string {
 				for _, m := range obj.Methods {
 					lines = append(lines, "- `"+m.Signature+"`")
 					if m.Doc != "" {
-						lines = append(lines, "  "+Cell(m.Doc))
+						lines = append(lines, "  "+Cell(modelDoc(g, m.Doc)))
 					}
 				}
 				lines = append(lines, "")
@@ -211,7 +211,7 @@ func BuildModels(g *ontology.Graph) string {
 				lines = append(lines, serviceText(g, "| name | value | doc |"))
 				lines = append(lines, "|---|---|---|")
 				for _, c := range obj.Consts {
-					lines = append(lines, "| `"+c.Name+"` | `"+c.Value+"` | "+Cell(c.Doc)+" |")
+					lines = append(lines, "| `"+c.Name+"` | `"+c.Value+"` | "+Cell(modelDoc(g, c.Doc))+" |")
 				}
 				lines = append(lines, "")
 			}
@@ -223,7 +223,7 @@ func BuildModels(g *ontology.Graph) string {
 			for _, fn := range f.Funcs {
 				lines = append(lines, "- `"+fn.Signature+"`")
 				if fn.Doc != "" {
-					lines = append(lines, "  "+Cell(fn.Doc))
+					lines = append(lines, "  "+Cell(modelDoc(g, fn.Doc)))
 				}
 			}
 			lines = append(lines, "")
@@ -239,7 +239,7 @@ func BuildModels(g *ontology.Graph) string {
 				if c.Typ != "" {
 					typCell = "`" + c.Typ + "`"
 				}
-				lines = append(lines, "| `"+c.Name+"` | "+typCell+" | `"+c.Value+"` | "+Cell(c.Doc)+" |")
+				lines = append(lines, "| `"+c.Name+"` | "+typCell+" | `"+c.Value+"` | "+Cell(modelDoc(g, c.Doc))+" |")
 			}
 			lines = append(lines, "")
 		}
@@ -250,7 +250,7 @@ func BuildModels(g *ontology.Graph) string {
 			lines = append(lines, serviceText(g, "| name | doc |"))
 			lines = append(lines, "|---|---|")
 			for _, e := range f.Errors {
-				lines = append(lines, "| `"+e.Name+"` | "+Cell(e.Doc)+" |")
+				lines = append(lines, "| `"+e.Name+"` | "+Cell(modelDoc(g, e.Doc))+" |")
 			}
 			lines = append(lines, "")
 		}
@@ -339,4 +339,51 @@ func itoa(n int) string {
 		buf[i] = '-'
 	}
 	return string(buf[i:])
+}
+
+// modelDoc picks, from a doc comment authored with `>>>>> lang=<code>` blocks,
+// the block of the view's language (falling back to the default language, then
+// to the first block). A `>>>>> lang=*` block is a verbatim value for every
+// language. A doc with no markers is returned as written. Without this, every
+// language view of MODELS printed all the blocks flattened into one cell.
+func modelDoc(g *ontology.Graph, doc string) string {
+	if !strings.Contains(doc, ">>>>> lang=") {
+		return doc
+	}
+	type block struct {
+		language string
+		lines    []string
+	}
+	var blocks []*block
+	var current *block
+	for _, line := range strings.Split(doc, "\n") {
+		if trimmed := strings.TrimSpace(line); strings.HasPrefix(trimmed, ">>>>> lang=") {
+			current = &block{language: strings.TrimSpace(strings.TrimPrefix(trimmed, ">>>>> lang="))}
+			blocks = append(blocks, current)
+			continue
+		}
+		if current != nil {
+			current.lines = append(current.lines, line)
+		}
+	}
+	if len(blocks) == 0 {
+		return doc
+	}
+	text := func(b *block) string { return strings.TrimSpace(strings.Join(b.lines, "\n")) }
+	want := renderLanguage(g)
+	fallback := ""
+	if g != nil {
+		fallback = g.DefaultLanguage
+	}
+	for _, candidate := range []string{want, "*", fallback} {
+		if candidate == "" {
+			continue
+		}
+		for _, b := range blocks {
+			if b.language == candidate {
+				return text(b)
+			}
+		}
+	}
+	return text(blocks[0])
 }

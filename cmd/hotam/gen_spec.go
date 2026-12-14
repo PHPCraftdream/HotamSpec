@@ -176,6 +176,9 @@ func genSpecStaged(domainDir, claudeMDPath, today, profile string, includeSpec b
 				return nil, nil, fmt.Errorf("gen-spec: merge atoms: %w", err)
 			}
 		} else if err := selfspec.MergeIntoGraph(g, discovered); err != nil {
+			if strings.Contains(err.Error(), "not found in graph") {
+				return nil, nil, fmt.Errorf("gen-spec: merge atoms: %w\n  the spec in code is ahead of graph.json (a new atom or registry entry was authored but not projected yet): run `hotam sync-domain --domain %s` (dry run first, then --confirm-hash), then gen-spec again", err, domainDir)
+			}
 			return nil, nil, fmt.Errorf("gen-spec: merge atoms: %w", err)
 		}
 	}
