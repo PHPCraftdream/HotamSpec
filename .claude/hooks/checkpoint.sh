@@ -131,7 +131,7 @@ after_compact() {
   cat > /dev/null 2>&1 || true
   newest="$(newest_snapshot)"
   [ -n "$newest" ] || return 0
-  context="Context was just compacted. The pre-compaction snapshot is ${newest#"$root"/} (the state before compaction, then the summary). Read it before continuing and check the summary against it: branch, uncommitted work, running builds and tests, the user's latest request. Then write the narrative checkpoint: docs/checkpoints/YYYY-MM-DD-HHMM.md in the format of the newest entry there, plus a row at the top of docs/checkpoints/INDEX.md, and commit it with the next commit. While a test run or check-gen is running in the main tree, the tree is frozen: write the checkpoint once they finish."
+  context="Context was just compacted. The pre-compaction snapshot is ${newest#"$root"/} (the state before compaction, then the summary). Read it before continuing and check the summary against it: branch, uncommitted work, running builds and tests, the user's latest request. Then write the narrative checkpoint: docs/checkpoints/YYYY-MM-DD-HHMM.md in the format of the newest entry there, plus a row at the top of docs/checkpoints/INDEX.md, and commit it with the next commit. If you changed the engine or a graph since the last gen-spec, run gen-spec before relying on CLAUDE.md. While a test run or check-gen is running in the main tree, the tree is frozen: do both once they finish."
   jq -n --arg c "$context" '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $c}}'
 }
 

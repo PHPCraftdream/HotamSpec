@@ -8,7 +8,7 @@ Not an enforcement gate itself — `internal/invariants/authored_links.go` is th
 Every scenario signal below (the Layer table's scenarios column, the scenario ratchet) is the CHEAP, AST-only `hotamspec.NewScenario(...)` detection — never a real executed verdict — so this document stays byte-identical regardless of mode.
 The REAL, executed narrative lives in `docs/gen/SPEC.md` (`hotam gen-spec --spec` only); its freshness is separately enforced by `check_spec_md_current`.
 
-**282 SETTLED requirement(s): 22 authored-carrier, 189 engine-carrier, 35 roadmap-debt, 36 permanent discipline.**
+**280 SETTLED requirement(s): 22 authored-carrier, 189 engine-carrier, 33 roadmap-debt, 36 permanent discipline.**
 
 ---
 
@@ -293,8 +293,6 @@ Honest debt, not a silent gap (PLAN-authored-spec-discipline.md §5): a requirem
 | `R-agent-scoped-constitution` | PROSE | `framework-author` | — | — | For each domains/<name>/agents/<name>/ directory, `hotam gen-spec` shall regenerate that agent's CLAUDE.md CONSTITUTION block filtered by the agent's SCOPE tuple of R-id prefixes. |
 | `R-agent-declares-purpose` | PROSE | `framework-author` | — | — | Every agent at domains/<name>/agents/<name>/ shall declare a non-empty PURPOSE describing what the agent resolvers in one line (machine-readable, alongside its SCOPE). |
 | `R-agent-references-shared-docs` | PROSE | `framework-author` | — | — | Each agent CLAUDE.md shall contain a SHARED-DOCS block listing relative paths to the shared thinking docs (all) and tool docs (filtered by SCOPE), without duplicating their content. |
-| `R-operator-prompt-loaded-at-session-start` | PROSE | `framework-author` | — | — | A SessionStart hook shall run `hotam gen-spec` before the operator's first turn of any session, ensuring root CLAUDE.md is current substrate-derived state. |
-| `R-post-compact-regen-from-substrate` | PROSE | `framework-author` | — | — | A PostCompact hook shall run `hotam gen-spec` after every auto-compact so the post-compact prompt reload reads fresh substrate-derived CLAUDE.md, not the stale pre-compact version. |
 | `R-sub-agent-crystal-triad` | PROSE | `framework-author` | — | — | Every sub-agent's CLAUDE.md shall contain three parts: scope-filtered embedded methodology thinking, a reference to its parent/senior agent, and its own scope-filtered domain business (CONSTITUTION). |
 | `R-presented-pending-decision-type` | PROSE | `framework-reviewer` | — | — | Proposals shall be organized under wave-numbered folders in `proposals/` (`waveN-<slug>/`, optionally with batch subfolders), which serves the pending-vs-applied practical need without a dedicated `pending/`/`applied/` runtime split or a new graph node type; a proposal file lives in its wave folder from the TRANSLATE step through LAND. |
 | `R-land-tier-trace` | PROSE | `framework-author` | — | — | Every applied proposal that reaches the LAND verify step shall append its verification tier (T1 targeted or T2 full-suite), selected test node-ids (or the literal 'full'), and verify/closure outcome to a runtime land-log, written AFTER the verify step so the record states what actually ran. |

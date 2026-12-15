@@ -407,27 +407,6 @@ The atomic requirements that constitute the operator's role, identity, and disci
 - 2026-07-13 — why: Realizes the sensor-substrate inversion: consciousness (the operator-prompt) is GENERATED from the graph, not hand-maintained. In the Go port, two la…→Realizes the sensor-substrate inversion: consciousness (the operator-prompt) is GENERATED from the graph, not hand-maintained. Two layers carry this:…; settled_at: 2026-07-12→2026-07-13; last_reviewed_at: 2026-07-12→2026-07-13
 - 2026-07-13 — why: Realizes the sensor-substrate inversion: consciousness (the operator-prompt) is GENERATED from the graph, not hand-maintained. Two layers carry this:…→Realizes the sensor-substrate inversion: consciousness (the operator-prompt) is GENERATED from the graph, not hand-maintained. Two layers carry this:…; settled_at: 2026-07-13→2026-07-12
 
-## `R-operator-prompt-loaded-at-session-start` (PROSE)
-
-**Claim.** A SessionStart hook shall run `hotam gen-spec` before the operator's first turn of any session, ensuring root CLAUDE.md is current substrate-derived state.
-
-**Why.** Not yet implemented: the Go CLI (cmd/hotam) is a pure command-line tool with no host-hook / SessionStart integration, so there is no mechanism that automatically runs gen-spec at session boot. Closes the boot edge of the sensor-substrate inversion (R-operator-prompt-from-substrate): without SessionStart regen, the host may auto-load a stale CLAUDE.md whose DOMAIN-CRYSTAL / LIVE-STATE blocks reflect an older graph state. The equivalent would invoke `hotam gen-spec` from a host-side hook, but no such hook is wired. (Historical Python mechanism: a SessionStart hook in .claude/settings.local.json ran gen_spec.py.) PROSE (not ENFORCED): no enforcer exists. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.
-
-**Last reviewed.** 2026-07-13
-
-**Review after.** 2026-12-12
-
-**Sources.** cmd/hotam/gen_spec.go
-
-**Change history.**
-
-- 2026-07-12 — last_reviewed_at: →2026-06-30; review_after: →2026-12-30
-- 2026-07-12 — enforcement: ENFORCED→PROSE; enforced_by: [test_session_start_hook_runs_gen_spec]→[]; settled_at: 2026-06-30→2026-07-12
-- 2026-07-12 — claim: A SessionStart hook in .claude/settings.local.json shall run gen_spec.py before the operator's first turn of any session, ensuring root CLAUDE.md is …→A SessionStart hook shall run `hotam gen-spec` before the operator's first turn of any session, ensuring root CLAUDE.md is current substrate-derived …; why: Closes the boot edge of the sensor-substrate inversion. Without SessionStart regen, Claude Code may auto-load a stale CLAUDE.md whose DOMAIN-CRYSTAL …→Not yet ported in the Go port: the Go CLI (cmd/hotam) is a pure command-line tool with no host-hook / SessionStart integration, so there is no mechan…; last_reviewed_at: 2026-06-30→2026-07-12; review_after: 2026-12-30→2026-12-12; source_refs: []→[cmd/hotam/gen_spec.go]
-- 2026-07-13 — why: Not yet ported in the Go port: the Go CLI (cmd/hotam) is a pure command-line tool with no host-hook / SessionStart integration, so there is no mechan…→Not yet implemented: the Go CLI (cmd/hotam) is a pure command-line tool with no host-hook / SessionStart integration, so there is no mechanism that a…; settled_at: 2026-07-12→2026-07-13; last_reviewed_at: 2026-07-12→2026-07-13
-- 2026-07-13 — why: Not yet implemented: the Go CLI (cmd/hotam) is a pure command-line tool with no host-hook / SessionStart integration, so there is no mechanism that a…→Not yet implemented: the Go CLI (cmd/hotam) is a pure command-line tool with no host-hook / SessionStart integration, so there is no mechanism that a…; settled_at: 2026-07-13→2026-07-12
-- 2026-07-13 — blocked_on: →blocked on the setup_hooks tool (Planned) + a host SessionStart hook
-
 ## `R-operator-references-stakeholder` (ENFORCED)
 
 **Claim.** An Operator.stakeholder shall reference an existing Stakeholder.id.

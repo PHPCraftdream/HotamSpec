@@ -5,7 +5,7 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API (PLAN-scenario-generated-spec.md §1/§2 D1/D2, task W1.3): the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**0 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 259 carry no `verified_by` yet (no code carrier, honest gap).**
+**0 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 257 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
@@ -194,9 +194,7 @@ Requirements with no `verified_by` entry at all: SETTLED without a code carrier 
 | `R-entity-checks-by-iteration` | SETTLED | The check_entity_* invariant family shall cover every declared EntityType by iterating g.EntityTypes, requiring no new check_* code per additional type. |
 | `R-entity-state-conflict-surfaced` | SETTLED | Two processes driving one EntityType to disjoint terminal or quiescent states shall surface as a P5 LATENT_CONNECTOR action via entity_state_conflict_suspects(). |
 | `R-recently-rejected-surfaced` | SETTLED | Root CLAUDE.md shall contain a RECENTLY-REJECTED sentinel block listing every REJECTED requirement whose why contains 'REJECTED — REPLACES' to surface anti-relitigation evidence before re-derivation. |
-| `R-operator-prompt-loaded-at-session-start` | SETTLED | A SessionStart hook shall run `hotam gen-spec` before the operator's first turn of any session, ensuring root CLAUDE.md is current substrate-derived state. |
 | `R-three-cipher-pulse-structurally-injected` | SETTLED | The three-cipher pulse (top action / debt / context) shall be structurally present in the LIVE-STATE block of the root CLAUDE.md, regenerated on every gen-spec / land, so the operator's per-turn ORIENT step reads it by reference rather than re-deriving it. |
-| `R-post-compact-regen-from-substrate` | SETTLED | A PostCompact hook shall run `hotam gen-spec` after every auto-compact so the post-compact prompt reload reads fresh substrate-derived CLAUDE.md, not the stale pre-compact version. |
 | `R-project-name-hotam-spec` | SETTLED | The project's name shall be Hotam-Spec (display) and hotam-spec (kebab-case for domain-level artifacts — domain directory names like `domains/hotam-spec-self`, the `hotam` CLI binary name, and repository slug conventions), while the Go module path shall match the real git remote and is deliberately `github.com/PHPCraftdream/HotamSpec` (PascalCase suffix, per commit 4325ac8), closing M1. |
 | `R-enforceability-kind-declared` | SETTLED | A requirement shall carry an enforceability kind from the set ENFORCEABLE or INHERENTLY_PROSE, distinguishing real closeable debt from permanent discipline. |
 | `R-parallel-mutating-agents-use-worktree` | SETTLED | Parallel agent invocations that mutate tracked repository files shall use git worktree isolation unless their target files are provably disjoint and no history-rewriting git operation is planned during their execution window. |

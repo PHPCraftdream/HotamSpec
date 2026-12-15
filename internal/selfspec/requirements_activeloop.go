@@ -136,9 +136,9 @@ var _ = Requirements.MustRegister("R-post-compact-regen-from-substrate", ontolog
 	ID:             "R-post-compact-regen-from-substrate",
 	Claim:          "A PostCompact hook shall run `hotam gen-spec` after every auto-compact so the post-compact prompt reload reads fresh substrate-derived CLAUDE.md, not the stale pre-compact version.",
 	Owner:          "framework-author",
-	Status:         "SETTLED",
-	Why:            "Not yet implemented: the Go CLI (cmd/hotam) is a pure command-line tool with no host-hook / PostCompact integration, so there is no mechanism that automatically runs gen-spec after an auto-compact event. Auto-compact rewrites session context but does not re-read CLAUDE.md unless triggered. Without this hook, the operator post-compact runs on summary + stale CLAUDE.md. The equivalent would invoke `hotam gen-spec` from a host-side hook, but no such hook is wired. (Historical Python mechanism: a PostCompact hook in .claude/settings.local.json ran gen_spec.py.) PROSE (not ENFORCED): no enforcer exists. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
-	Assumptions:    []string{"A-python-stack"},
+	Status:         "REJECTED",
+	Why:            "REJECTED — REPLACES by R-claude-md-current: the committed crystal stays byte-identical to a fresh render (check_domain_claude_md_current, and the CI gen-spec-idempotency job). The host re-reads CLAUDE.md from disk when it compacts, so a compacted session does not keep the pre-compact crystal. Decided 2026-12-15 under delegation DG-6 (delegations/DG-6.md). The crystal can be stale only between an edit and its regen, and in that window an automatic gen-spec does harm: it rewrites generated files while a test run or check-gen holds the tree, builds an engine that may be half-edited, and changes generated files the operator did not ask to regenerate. Continuity across compaction is carried instead by the checkpoint hooks in .claude/settings.json: a snapshot before compaction, the summary kept beside it, and an instruction after compaction to read it and to regenerate by hand only when nothing holds the tree. — (was: Not yet implemented: the Go CLI (cmd/hotam) is a pure command-line tool with no host-hook / PostCompact integration, so there is no mechanism that automatically runs gen-spec after an auto-compact event. Auto-compact rewrites session context but does not re-read CLAUDE.md unless triggered. Without this hook, the operator post-compact runs on summary + stale CLAUDE.md. The equivalent would invoke `hotam gen-spec` from a host-side hook, but no such hook is wired. (Historical Python mechanism: a PostCompact hook in .claude/settings.local.json ran gen_spec.py.) PROSE (not ENFORCED): no enforcer exists. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.)",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "PROSE",
 	EnforcedBy:     []string{},
@@ -146,10 +146,9 @@ var _ = Requirements.MustRegister("R-post-compact-regen-from-substrate", ontolog
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
 	CreatedAt:      "2026-06-30",
-	SettledAt:      "2026-07-12",
+	SettledAt:      "",
 	SourceRefs:     []string{"cmd/hotam/gen_spec.go"},
 	DeclOrder:      184,
-	BlockedOn:      "blocked on the setup_hooks tool (Planned) + a host PostCompact hook",
 })
 
 var _ = Requirements.MustRegister("R-verify-closure-per-action", ontology.Requirement{

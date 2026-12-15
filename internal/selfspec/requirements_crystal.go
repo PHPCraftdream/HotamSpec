@@ -63,7 +63,7 @@ var _ = Requirements.MustRegister("R-claude-md-current", ontology.Requirement{
 	Status:         "SETTLED",
 	Why:            "External review P1: check_spec_md_current closed the staleness gap for docs/gen/SPEC.md, but CLAUDE.md -- the resident boot crystal every operator session actually reads first -- had no equivalent freshness invariant at all. check_domain_claude_md_current (internal/invariants/claude_md_current.go, real implementation wired in from cmd/hotam/claude_md_current_wiring.go via registry.Update -- the same pattern tool_wiring.go already establishes for methodology.Tools' Run field, needed here because internal/invariants must never import internal/generator, a real, mechanically-enforced import cycle) closes that gap by comparing the committed crystal's generated span against a fresh render on every all-violations pass, ignoring the durable-notes tail the template's own text invites operators to write below the marker line. This requirement is the self-hosting anchor (mirrors R-orientation-faq-answerable's and R-scenario-spec-obligations-mechanically-enforced's identical role for their own check_* gates) that satisfies check_bijection_r_to_enforcer for this new check.",
 	Assumptions:    nil,
-	Relations:      nil,
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-operator-prompt-loaded-at-session-start"}, {Kind: "replaces", Target: "R-post-compact-regen-from-substrate"}},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"check_domain_claude_md_current"},
 	MTag:           "",

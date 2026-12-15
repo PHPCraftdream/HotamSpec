@@ -16,4 +16,4 @@ reader: domain-user
 | [internal/ontology](spec/internal/ontology.md) | 3 |
 | [internal/proposal](spec/internal/proposal.md) | 3 |
 | [internal/recorder/canon](spec/internal/recorder/canon.md) | 2 |
-| [root](spec/root.md) | 259 |
+| [root](spec/root.md) | 257 |

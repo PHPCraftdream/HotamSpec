@@ -41,6 +41,7 @@ The atomic requirements that govern how the substrate (graph + generated docs) b
 **Change history.**
 
 - 2026-07-22 — enforcement: PROSE→ENFORCED
+- 2026-12-15 — field Relations: null -> [{"kind":"replaces","target":"R-operator-prompt-loaded-at-session-start"},{"kind":"replaces","target":"R-post-compact-regen-from-substrate"}]
 
 ## `R-claude-md-live-state-generated` (ENFORCED)
 
