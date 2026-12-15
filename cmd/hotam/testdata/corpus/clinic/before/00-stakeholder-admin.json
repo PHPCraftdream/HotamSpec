@@ -1,0 +1,1 @@
+{"kind": "Stakeholder", "id": "clinic-admin", "name": "Clinic administrator", "domain": "clinic", "why": "owns the assumptions below, which the requirements rest on; spec/stakeholders.go declares the same person and sync-domain keeps this one"}

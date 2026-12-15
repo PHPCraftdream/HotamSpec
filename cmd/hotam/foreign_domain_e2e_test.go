@@ -12,110 +12,6 @@ import (
 	"testing"
 )
 
-// foreignLibraryModel and foreignLibraryTests are a deliberately foreign spec
-// (a lending library: objects, fields, guards, a capped fee, a desk that
-// combines two objects) written ONLY with the documented consumer path:
-// zero-argument bound methods, hotamspec.Fact/Holds and WithCase rule cases.
-const foreignLibraryModel = `package model
-
-// MaxLoans is the per-member limit on simultaneous loans.
-const MaxLoans = 3
-
-// FeePerDayCents and FeeCapCents define the late fee.
-const (
-	FeePerDayCents = 25
-	FeeCapCents    = 1000
-)
-
-// Book is a title held by the library in a number of physical copies.
-type Book struct {
-	Copies int
-	OnLoan int
-}
-
-// Copies currently on the shelf
-func (b Book) Available() int { return b.Copies - b.OnLoan }
-
-// A book can be borrowed only while at least one copy is on the shelf
-// not: A book with no copy on the shelf cannot be borrowed
-func (b Book) CanBeBorrowed() bool { return b.Available() > 0 }
-
-// Member is a person who may borrow books.
-type Member struct {
-	Loans      int
-	FinesCents int
-}
-
-// A member may borrow only while holding fewer than the loan limit and owing no fines
-// not: A member at the loan limit or owing a fine may not borrow
-func (m Member) MayBorrow() bool { return m.Loans < MaxLoans && m.FinesCents == 0 }
-
-// Loan is one borrowed copy, late by some number of days (zero if on time).
-type Loan struct {
-	DaysLate int
-}
-
-// Late fee in cents
-func (l Loan) FeeCents() int {
-	fee := l.DaysLate * FeePerDayCents
-	if fee > FeeCapCents {
-		return FeeCapCents
-	}
-	return fee
-}
-
-// Desk is the counter where one member asks to borrow one book.
-type Desk struct {
-	Member Member
-	Book   Book
-}
-
-// A loan is granted only when the member may borrow and the book can be borrowed
-// not: A loan is refused when the member may not borrow or the book cannot be borrowed
-func (d Desk) Grants() bool { return d.Member.MayBorrow() && d.Book.CanBeBorrowed() }
-`
-
-const foreignLibraryTests = `package model
-
-import (
-	"testing"
-
-	"library-spec/hotamspec"
-)
-
-func c(id string) hotamspec.Evidence {
-	return hotamspec.WithCase(hotamspec.CaseContext{ID: id, Operation: "query", Target: "library", Producer: "model"})
-}
-
-func TestBookAvailable(t *testing.T) {
-	hotamspec.Fact(t, Book{Copies: 3, OnLoan: 1}.Available, 2, c("available-one-out"))
-	hotamspec.Fact(t, Book{Copies: 3, OnLoan: 3}.Available, 0, c("available-none-left"))
-}
-
-func TestBookCanBeBorrowed(t *testing.T) {
-	hotamspec.Holds(t, Book{Copies: 2, OnLoan: 1}.CanBeBorrowed, c("borrowable-copy-left"))
-	hotamspec.Holds(t, Book{Copies: 2, OnLoan: 2}.CanBeBorrowed, hotamspec.Expect(false), c("borrowable-shelf-empty"))
-}
-
-func TestMemberMayBorrow(t *testing.T) {
-	hotamspec.Holds(t, Member{Loans: 2}.MayBorrow, c("member-under-limit"))
-	hotamspec.Holds(t, Member{Loans: 3}.MayBorrow, hotamspec.Expect(false), c("member-at-limit"))
-	hotamspec.Holds(t, Member{Loans: 0, FinesCents: 5}.MayBorrow, hotamspec.Expect(false), c("member-owes-fine"))
-}
-
-func TestLoanFeeCents(t *testing.T) {
-	hotamspec.Fact(t, Loan{DaysLate: 0}.FeeCents, 0, c("fee-on-time"))
-	hotamspec.Fact(t, Loan{DaysLate: 4}.FeeCents, 100, c("fee-four-days"))
-	hotamspec.Fact(t, Loan{DaysLate: 400}.FeeCents, 1000, c("fee-capped"))
-}
-
-func TestDeskGrants(t *testing.T) {
-	hotamspec.Holds(t, Desk{Member{Loans: 1}, Book{Copies: 1}}.Grants, c("grant-both-ok"))
-	hotamspec.Holds(t, Desk{Member{Loans: 3}, Book{Copies: 1}}.Grants, hotamspec.Expect(false), c("grant-member-at-limit"))
-	hotamspec.Holds(t, Desk{Member{Loans: 1}, Book{Copies: 1, OnLoan: 1}}.Grants, hotamspec.Expect(false), c("grant-no-copy"))
-}
-`
-
 // TestExternal_ForeignDomainFullCycle proves a spec the framework was never
 // written about travels the WHOLE consumer pipeline from a clean directory:
 // init-project -> spec in Go -> go test -> sync-domain (dry-run, then
@@ -132,10 +28,11 @@ func TestExternal_ForeignDomainFullCycle(t *testing.T) {
 	if testing.Short() {
 		t.Skip("external e2e: builds a real binary and runs go test + several hotam subprocesses; skipped in -short")
 	}
-	h := newForeignProject(t, "library", `"conformance": {"rule_cases": true}`, map[string]string{
-		"model/library.go":      foreignLibraryModel,
-		"model/library_test.go": foreignLibraryTests,
-	})
+	// The fixture is the corpus's library domain (testdata/corpus/library): a
+	// lending library written only with the documented consumer path.
+	files := corpusSpecFiles(t, filepath.Join(corpusRoot, "library", "spec"))
+	foreignLibraryModel, foreignLibraryTests := files["model/library.go"], files["model/library_test.go"]
+	h := newForeignProject(t, "library", `"conformance": {"rule_cases": true}`, files)
 	hotam, runIn, binPath, workDir, proj, domain, modelPath := h.hotam, h.runIn, h.bin, h.workDir, h.proj, h.domain, h.file("model/library.go")
 
 	sync := h.land
@@ -239,18 +136,17 @@ func (h *foreignProject) file(rel string) string {
 // that the authored spec's own go tests pass.
 func newForeignProject(t *testing.T, domainName, manifestExtra string, specFiles map[string]string) *foreignProject {
 	t.Helper()
+	// The clean temp root reaches the subprocesses through their own env, not
+	// t.Setenv, so the corpus can run its domains as parallel subtests.
 	cleanTmp := cleanTmpRoot(t)
-	t.Setenv("TMP", cleanTmp)
-	t.Setenv("TEMP", cleanTmp)
-
 	binPath := buildSharedHotamBinary(t)
-	workDir, err := os.MkdirTemp("", "hotam-foreign-")
+	workDir, err := os.MkdirTemp(cleanTmp, "hotam-foreign-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
 	t.Cleanup(func() { os.RemoveAll(workDir) })
 
-	env := filteredEnv(t, "HOTAM_SPEC_PROJECT_ROOT", "HOTAM_SPEC_DOMAINS_ROOT")
+	env := append(filteredEnv(t, "HOTAM_SPEC_PROJECT_ROOT", "HOTAM_SPEC_DOMAINS_ROOT", "TMP", "TEMP"), "TMP="+cleanTmp, "TEMP="+cleanTmp)
 	h := &foreignProject{t: t, bin: binPath, workDir: workDir}
 	h.runIn = func(dir, name string, args ...string) (string, error) {
 		t.Helper()
@@ -278,8 +174,11 @@ func newForeignProject(t *testing.T, domainName, manifestExtra string, specFiles
 	if err != nil {
 		t.Fatal(err)
 	}
-	patched := strings.Replace(string(manifest), `"profile": "atoms"`, `"profile": "atoms", `+manifestExtra, 1)
-	if patched == string(manifest) {
+	patched := string(manifest)
+	if manifestExtra != "" {
+		patched = strings.Replace(patched, `"profile": "atoms"`, `"profile": "atoms", `+manifestExtra, 1)
+	}
+	if !strings.Contains(patched, `"profile": "atoms"`) {
 		t.Fatalf("manifest has no atoms profile to extend: %s", manifest)
 	}
 	if err := os.WriteFile(manifestPath, []byte(patched), 0o644); err != nil {
@@ -376,67 +275,5 @@ func copyTree(t *testing.T, from, to string) {
 	})
 	if err != nil {
 		t.Fatal(err)
-	}
-}
-
-const foreignCounterModel = `package model
-
-// Counter counts upward from a start value.
-type Counter struct{ Value int }
-
-// >>>>> lang=en
-// The next value of a counter is one more than its current value
-//
-// >>>>> lang=ru
-// Следующее значение счётчика на единицу больше текущего
-func (c Counter) Next() int { return c.Value + 1 }
-`
-
-const foreignCounterTests = `package model
-
-import (
-	"testing"
-
-	"counter-spec/hotamspec"
-)
-
-func TestCounterNext(t *testing.T) {
-	hotamspec.Fact(t, Counter{Value: 1}.Next, 2, hotamspec.WithCase(hotamspec.CaseContext{ID: "next-one"}))
-	hotamspec.Fact(t, Counter{Value: 9}.Next, 10, hotamspec.WithCase(hotamspec.CaseContext{ID: "next-nine"}))
-}
-`
-
-// TestExternal_ForeignMultilingualDomainSurvivesRelocation guards the failure a
-// CI checkout hits: a multilingual domain publishes one evidence case journal
-// per language, each stamped with a fingerprint of the authored inputs. That
-// fingerprint once included the absolute path of the spec module, so the very
-// same committed project, cloned to another directory, reported every journal as
-// stale and `all-violations` failed.
-func TestExternal_ForeignMultilingualDomainSurvivesRelocation(t *testing.T) {
-	if testing.Short() {
-		t.Skip("external e2e: builds a real binary and runs go test + several hotam subprocesses; skipped in -short")
-	}
-	h := newForeignProject(t, "counter", `"languages": ["en", "ru"], "default_language": "en", "conformance": {"rule_cases": true}`, map[string]string{
-		"model/counter.go":      foreignCounterModel,
-		"model/counter_test.go": foreignCounterTests,
-	})
-	h.land()
-	h.genSpec("--spec")
-	if out := h.hotam(h.proj, "all-violations", "--domain", h.domain); !strings.Contains(out, "0 violations") {
-		t.Fatalf("a freshly generated multilingual domain must be clean:\n%s", out)
-	}
-
-	relocated := filepath.Join(h.workDir, "ci", "checkout-q", "counter-project")
-	copyTree(t, h.proj, relocated)
-	relocatedDomain := filepath.Join(relocated, "domains", "counter")
-	if out, err := h.runIn(relocated, h.bin, "all-violations", "--domain", relocatedDomain); err != nil || !strings.Contains(out, "0 violations") {
-		t.Fatalf("the same multilingual project at another path must stay clean: %v\n%s", err, out)
-	}
-	// Both language views of the case journal exist, so the check had something to read.
-	for _, language := range []string{"en", "ru"} {
-		matches, _ := filepath.Glob(filepath.Join(h.domain, "docs", "gen", "evidence", language, "cases", "*.md"))
-		if len(matches) == 0 {
-			t.Errorf("no %s evidence case journal was published", language)
-		}
 	}
 }

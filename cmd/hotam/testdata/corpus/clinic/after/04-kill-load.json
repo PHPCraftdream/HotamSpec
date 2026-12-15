@@ -1,0 +1,1 @@
+{"kind": "AssumptionTransition", "assumption_id": "A-peak-load-under-30-rps", "new_status": "DEAD", "reason": "the new mobile app campaign forecasts 120 rps at peak", "decided_by": "clinic-admin", "verbatim": "Marketing confirmed 120 rps; the 30 rps figure is dead.", "date": "2026-12-14"}

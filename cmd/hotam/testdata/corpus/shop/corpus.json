@@ -1,0 +1,5 @@
+{
+  "covers": "a state machine (order life cycle with refused transitions), money with a discount rounded down, journeys over several steps, scenario narratives, a plain go test beside the atoms",
+  "manifest": {"conformance": {"rule_cases": true}},
+  "proven": ["R-order-discount-cents", "R-shop-can-ship", "R-journey-refused-ops", "R-happy-path-final-state", "R-cancel-after-pay-refund"]
+}

@@ -202,6 +202,51 @@ func TestCatalogSupported(t *testing.T) { hotamspec.Holds(t, (Catalog{}).Support
 	}
 }
 
+// An atom narrated as a scenario in the same test (shop: an order paid,
+// shipped and delivered, then its final state as the atom) takes its Claim from
+// the atom alone; the scenario title must not turn it STALE, and an atom of
+// another requirement recorded by the same test is not its text either.
+func TestRequirementState_NarratedAtomIsProvenByItsOwnAtom(t *testing.T) {
+	if testing.Short() {
+		t.Skip("atom proof state runs real recording; skipped in -short")
+	}
+	root := writeClaimDeriveFixtureModule(t, map[string]string{
+		"impl.go": `package model
+type Door struct{ Open bool }
+// A door is open after it is opened
+func (d Door) IsOpen() bool { return d.Open }
+// A door is locked only while closed
+func (d Door) Locked() bool { return !d.Open }
+`,
+		"impl_test.go": `package model
+import (
+ "testing"
+ "example.com/claimderive/hotamspec"
+)
+func TestDoorJourney(t *testing.T) {
+ hotamspec.Holds(t, Door{Open: true}.IsOpen)
+ hotamspec.Holds(t, Door{Open: false}.Locked)
+ s := hotamspec.NewScenario(t, "R-door-is-open", "A closed door is opened")
+ s.Given("a closed door")
+ s.When("someone opens it")
+ s.Then("it is open", Door{Open: true}.IsOpen())
+}
+`,
+	})
+	atoms, err := gate.NewAtomSourceIndexForGraph(&ontology.Graph{DomainDir: root, SelfExecutingAtoms: true, SelfExecutingAtomPackages: []string{"model"}, AtomRecorderImportPath: "example.com/claimderive/hotamspec"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := requirementStateFixtureReq("R-door-is-open", "A door is open after it is opened.", []string{"model/impl_test.go:TestDoorJourney"})
+	if got := RequirementState(r, root, false, atoms); got != "PROVEN" {
+		t.Fatalf("RequirementState = %q, want PROVEN: the scenario title and the other atom are not this requirement's text", got)
+	}
+	r.Claim = "A door is open whenever it exists."
+	if got := RequirementState(r, root, false, atoms); got != "STALE" {
+		t.Fatalf("RequirementState = %q, want STALE when the Claim drifted from its own atom", got)
+	}
+}
+
 func TestRequirementState_StaleWhenClaimDrifted(t *testing.T) {
 	if testing.Short() {
 		t.Skip("requirement-state e2e: a real fixture module is compiled and run TWICE via gate.RunVerifiedByTestRecording (verdict + deriveClaimFromVerifiedBy) to drive the drift verdict to STALE; skipped in -short")

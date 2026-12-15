@@ -1,0 +1,5 @@
+{
+  "covers": "randomness: the seed is a field of the object, so a random draw is a reproducible case; properties that hold for every seed",
+  "manifest": {"conformance": {"rule_cases": true}},
+  "proven": ["R-draw-winner", "R-draw-replayable", "R-draw-winner-in-range"]
+}

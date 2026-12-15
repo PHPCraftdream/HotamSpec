@@ -1,0 +1,5 @@
+{
+  "covers": "money rounding (half-up and bankers), float with a tolerance, a lookup table with an error case, parsing and validation errors, splitting a total into shares, slices and maps as results",
+  "manifest": {"conformance": {"rule_cases": true}},
+  "proven": ["R-sale-tax-half-up", "R-sale-tax-bankers", "R-conversion-round-trip-within-tolerance", "R-country-vat-error", "R-split-shares-sum-to-total", "R-vat-table-nordic"]
+}

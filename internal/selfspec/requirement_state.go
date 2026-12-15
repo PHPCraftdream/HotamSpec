@@ -97,7 +97,13 @@ func RequirementState(r ontology.Requirement, specRoot string, selfHosting bool,
 		return "FAILING"
 	}
 
-	fresh, ok := deriveClaimFromVerifiedBy(specRoot, selfHosting, r.VerifiedBy, atoms)
+	var fresh string
+	var ok bool
+	if atoms != nil {
+		fresh, ok = deriveAtomClaimFromVerifiedBy(specRoot, r.ID, r.VerifiedBy, atoms)
+	} else {
+		fresh, ok = deriveClaimFromVerifiedBy(specRoot, selfHosting, r.VerifiedBy, nil)
+	}
 	if !ok || fresh == r.Claim {
 		// Either nothing narrated (a plain, non-scenario passing test -- no
 		// drift is even computable, so the passing evidence alone is enough
@@ -107,4 +113,45 @@ func RequirementState(r ontology.Requirement, specRoot string, selfHosting bool,
 		return "PROVEN"
 	}
 	return "STALE"
+}
+
+// deriveAtomClaimFromVerifiedBy re-derives the Claim of requirement id the way
+// a self-executing-atoms domain authors it: from the passing atom artifacts
+// recorded for id alone. A scenario narrated in the same test accompanies its
+// atom (a scenario with no atom is refused at sync) and never authors the
+// Claim there — DeriveClaimsFromScenarios is off for such domains — so
+// counting its title made every narrated atom read as STALE. Atoms of other
+// requirements recorded by the same test are not this requirement's text.
+func deriveAtomClaimFromVerifiedBy(specRoot, id string, verifiedBy []string, atoms *gate.AtomSourceIndex) (string, bool) {
+	var titles []string
+	seen := map[string]bool{}
+	for _, entry := range verifiedBy {
+		file, testName, parsedOK := gate.ParseFileColonSymbol(strings.TrimSpace(entry))
+		if !parsedOK {
+			continue
+		}
+		result := gate.RunVerifiedByTestRecording(specRoot, file, testName, "")
+		if result.Skipped || result.Err != nil || result.CompileFailed || !result.Passed {
+			continue
+		}
+		for _, art := range result.Artifacts {
+			if _, verdictOK := scenarioArtifactTitleIfPass(art.RawJSON); !verdictOK {
+				continue
+			}
+			atom, err := gate.DecodeAtomArtifact(art.RawJSON)
+			if err != nil || atom.Mode == "" || atom.ReqID != id {
+				continue
+			}
+			title, err := atoms.DeriveClaim(atom)
+			if err != nil || strings.TrimSpace(title) == "" || seen[title] {
+				continue
+			}
+			seen[title] = true
+			titles = append(titles, title)
+		}
+	}
+	if len(titles) == 0 {
+		return "", false
+	}
+	return strings.Join(titles, ClaimDerivationSeparator), true
 }

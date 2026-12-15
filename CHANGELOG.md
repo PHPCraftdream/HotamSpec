@@ -27,6 +27,13 @@ History predating this file is not backfilled — see `git log` and
   questions of `docs/PLAN-analyst-atoms.md`.
 
 ### Added
+- The universality corpus: `cmd/hotam/testdata/corpus/` holds ten consumer domains — five
+  foreign specs (library, bilingual counter, shop, pricing, clinic) and the hard forms of
+  requirement (time and "now" as a field, a seeded random draw, an external system behind a
+  port, an access matrix, a large case table; state machines, money rounding and floats live
+  in shop and pricing). `TestExternal_UniversalityCorpus` walks each through the whole
+  consumer pipeline in parallel. A new obligation or tighter check is accepted only if the
+  corpus stays green without editing its domains (CONTRIBUTING.md).
 - The crystal of a consumer domain (`CLAUDE.md`/`AGENTS.md`/`GEMINI.md`) gains a
   `TENSIONS` block — the conflicts nobody has decided yet and the assumptions that are
   uncertain or dead, capped at six each — so what is still open is visible at boot, not only
@@ -47,6 +54,10 @@ History predating this file is not backfilled — see `git log` and
   that read the real domains); the full suite stays for the end of the sprint.
 
 ### Fixed
+- `hotam req show` no longer reports STALE for an atom that a scenario narrates in the same
+  test. In an atoms domain the claim comes from the atom alone, so the proof state is now
+  re-derived from the requirement's own atom artifacts, not from every title the test
+  recorded.
 - A consumer project's crystal no longer turns stale at midnight. A consumer domain has no
   `live-state.md` to stamp its generation date into, so its crystal checks render as of the
   day they run; the review-freshness advisory (the usual top action of a young domain) put

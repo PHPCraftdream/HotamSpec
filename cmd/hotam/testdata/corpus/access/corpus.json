@@ -1,0 +1,5 @@
+{
+  "covers": "access rights: a role-by-action matrix proven cell by cell, an owner exception, an undeclared role",
+  "manifest": {"conformance": {"rule_cases": true}},
+  "proven": ["R-request-allowed"]
+}

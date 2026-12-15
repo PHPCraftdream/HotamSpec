@@ -1,0 +1,6 @@
+{
+  "covers": "a bilingual domain: one phrase per language on the same atom, one evidence journal per language",
+  "manifest": {"languages": ["en", "ru"], "default_language": "en", "conformance": {"rule_cases": true}},
+  "proven": ["R-counter-next"],
+  "present": ["docs/gen/evidence/en/cases/*.md", "docs/gen/evidence/ru/cases/*.md"]
+}

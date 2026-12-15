@@ -1,0 +1,5 @@
+{
+  "covers": "time and \"now\": the current moment is a field of the object, never the system clock; dates as results",
+  "manifest": {"conformance": {"rule_cases": true}},
+  "proven": ["R-subscription-end", "R-subscription-expired", "R-subscription-days-left"]
+}

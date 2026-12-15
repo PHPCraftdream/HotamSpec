@@ -1,0 +1,5 @@
+{
+  "covers": "an external system behind a port: the provider is an interface field, each case supplies its answer, and the domain is proven without the real service",
+  "manifest": {"conformance": {"rule_cases": true}},
+  "proven": ["R-checkout-paid", "R-checkout-message"]
+}

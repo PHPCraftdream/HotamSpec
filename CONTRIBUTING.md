@@ -38,6 +38,14 @@ All changes to a domain graph (`domains/*/graph.json`) go through `hotam apply-p
 - Before pushing, run the full suite: `make check` (build + gofmt + vet +
   `go test -race -timeout 30m ./...`). Full mode runs every test; `-short`
   changes nothing there.
+- The universality corpus (`cmd/hotam/testdata/corpus/`, run by
+  `TestExternal_UniversalityCorpus`) is the guard for "once a requirement could
+  be written down, it stays writable": foreign domains and hard forms of
+  requirement walk the whole consumer pipeline. A new obligation, a tighter
+  check or a new flag is accepted only if the corpus stays green without editing
+  its domains; a domain that would have to change is a regression in
+  universality, not a fixture to update. A form that becomes writable joins the
+  corpus as a new domain.
 
 Compile artifacts belong to the process that created `hotam-compile-*`, not to
 a persistent cross-process cache. CLI command handlers must return errors/status

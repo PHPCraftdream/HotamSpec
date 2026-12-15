@@ -1,0 +1,1 @@
+{"kind": "Conflict", "axis": "patient-convenience-vs-clinic-load", "context": "minimum lead time for a booking", "members": ["R-booking-patient-last-minute", "R-policy-min-booking-lead-hours"], "resolver": "clinic-director", "note": "patient advocate wants 5 minutes, clinic code enforces 24 hours", "source_refs": ["patient-survey-2026-10.md", "reception-handbook.md section 2"]}

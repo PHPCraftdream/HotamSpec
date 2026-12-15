@@ -1,0 +1,1 @@
+{"kind": "Conflict", "axis": "privacy-vs-auditability", "context": "retention of appointment access records", "members": ["R-privacy-retain-nothing", "R-audit-retention-10-years"], "resolver": "clinic-director", "shared_assumption": "", "source_refs": ["GDPR Art. 5", "health-records-act section 12"]}
