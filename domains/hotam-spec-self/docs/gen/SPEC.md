@@ -12,7 +12,7 @@ reader: domain-user
 | [internal/graphfacts](spec/internal/graphfacts.md) | 1 |
 | [internal/invariants](spec/internal/invariants.md) | 6 |
 | [internal/localization](spec/internal/localization.md) | 3 |
-| [internal/mirror](spec/internal/mirror.md) | 1 |
+| [internal/mirror](spec/internal/mirror.md) | 2 |
 | [internal/ontology](spec/internal/ontology.md) | 3 |
 | [internal/proposal](spec/internal/proposal.md) | 3 |
 | [internal/recorder/canon](spec/internal/recorder/canon.md) | 2 |

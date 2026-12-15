@@ -529,3 +529,24 @@ var _ = Requirements.MustRegister("R-atom-rule-page-reads-for-analyst", ontology
 	VerifiedBy:     []string{"internal/gate/spec_analyst_test.go:TestAnalystPageGroupsRulesByObjectWithExamples", "internal/gate/spec_analyst_test.go:TestAnalystPageKeepsSectionedSpecificationFlat", "internal/gate/spec_analyst_test.go:TestAnalystCellReadsValuesInTheReadersTerms", "internal/gate/spec_localized_atom_test.go:TestSpecLocalizedAtomSteps"},
 	DeclOrder:      0,
 })
+
+var _ = Requirements.MustRegister("R-mirror-owed-readings-listed", ontology.Requirement{
+	ID:             "R-mirror-owed-readings-listed",
+	Claim:          "hotam mirror todo, and a band under hotam what-now, shall list for a domain the requirements whose implemented_by names an atom and that carry no reading, the requirements whose pair changed after their latest reading, and the current readings whose verdict is not matches (partial, mismatch or cannot_judge) as questions for the analyst; the list is computed live from the authored source and the mark store, outside the diagnosis and the generated documents, and the engine records no verdict.",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "T-19 (docs/PLAN-analyst-atoms.md, Э4): reading the phrase against the code is the agent's step, so the agent must see where reading is owed without asking. A reading is per requirement, and in an atom domain a requirement is one atom whose pair stops at every other atom (R-mirror-mark-goes-stale), so per-requirement readings are per-atom readings; a separate per-ref mark was judged unneeded under delegation DG-5. The band stays out of the diagnosis because it reads the file system and a mark store that grows with practice, and out of the crystal so that an edit does not change generated documents. A reading that found the phrase and the code apart stays a question for the analyst (R-ai-presents-not-decides).",
+	Assumptions:    nil,
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}, {Kind: "refines", Target: "R-ai-presents-not-decides"}},
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     nil,
+	MTag:           "",
+	Enforceability: "ENFORCEABLE",
+	Summary:        "",
+	CreatedAt:      "2026-12-15",
+	SettledAt:      "2026-12-15",
+	SourceRefs:     []string{"docs/PLAN-analyst-atoms.md", "internal/mirror/survey.go", "cmd/hotam/mirror.go", "cmd/hotam/what_now.go"},
+	ImplementedBy:  []string{"internal/mirror/survey.go:Take", "cmd/hotam/mirror.go:formatMirrorTodo", "cmd/hotam/what_now.go:readingBand"},
+	VerifiedBy:     []string{"internal/mirror/survey_test.go:TestTakeListsWhereReadingIsOwed", "cmd/hotam/mirror_test.go:TestCmdMirrorTodoAndWhatNowBand"},
+	DeclOrder:      0,
+})

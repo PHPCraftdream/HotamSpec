@@ -5,7 +5,7 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API (PLAN-scenario-generated-spec.md §1/§2 D1/D2, task W1.3): the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**1 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 0 carry no `verified_by` yet (no code carrier, honest gap).**
+**2 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 0 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
@@ -34,6 +34,20 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ### `internal/mirror/helpers_test.go:TestPairFollowsADocumentedMethodNoRequirementNames`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+## `R-mirror-owed-readings-listed`
+
+**Claim:** hotam mirror todo, and a band under hotam what-now, shall list for a domain the requirements whose implemented_by names an atom and that carry no reading, the requirements whose pair changed after their latest reading, and the current readings whose verdict is not matches (partial, mismatch or cannot_judge) as questions for the analyst; the list is computed live from the authored source and the mark store, outside the diagnosis and the generated documents, and the engine records no verdict.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `internal/mirror/survey_test.go:TestTakeListsWhereReadingIsOwed`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+### `cmd/hotam/mirror_test.go:TestCmdMirrorTodoAndWhatNowBand`
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 

@@ -29,6 +29,11 @@ Usage:
         Verdicts: matches | partial | mismatch | cannot_judge
   hotam mirror stale [--domain <path>]
         List requirements whose latest reading no longer matches the current pair.
+  hotam mirror todo [--json] [--domain <path>]
+        Where reading is owed: the atoms nobody has read, the readings that went
+        stale, and the current readings whose verdict is not "matches" — each of
+        those is a question for the analyst, never a quiet edit of phrase or code.
+        hotam what-now shows the same as a short band; neither is a diagnosis.
 
 Readings are append-only in docs/reviews/mirror-marks.json; they never change the graph.
 `)
@@ -43,7 +48,7 @@ func cmdMirror(args []string) error {
 	}
 	sub, rest, ok := splitSubcommand(args)
 	if !ok {
-		return fmt.Errorf("usage: hotam mirror <show|record|stale> [args] [--domain <path>]")
+		return fmt.Errorf("usage: hotam mirror <show|record|stale|todo> [args] [--domain <path>]")
 	}
 	switch sub {
 	case "show":
@@ -52,11 +57,13 @@ func cmdMirror(args []string) error {
 		return cmdMirrorRecord(rest)
 	case "stale":
 		return cmdMirrorStale(rest)
+	case "todo":
+		return cmdMirrorTodo(rest)
 	case "help":
 		printMirrorUsage()
 		return nil
 	default:
-		return fmt.Errorf("hotam mirror: unknown subcommand %q (want show|record|stale)", sub)
+		return fmt.Errorf("hotam mirror: unknown subcommand %q (want show|record|stale|todo)", sub)
 	}
 }
 
@@ -227,4 +234,73 @@ func cmdMirrorStale(args []string) error {
 		fmt.Println("  " + id)
 	}
 	return nil
+}
+
+func cmdMirrorTodo(args []string) error {
+	fs := newFlagSet("mirror todo")
+	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
+	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
+	if err := parseCommandFlags(fs, args); err != nil {
+		return err
+	}
+	domainDir, err := resolveDomain(*domain)
+	if err != nil {
+		return err
+	}
+	survey, err := surveyReadings(domainDir)
+	if err != nil {
+		return err
+	}
+	if *asJSON {
+		return printJSON(survey)
+	}
+	fmt.Print(formatMirrorTodo(survey))
+	return nil
+}
+
+// surveyReadings loads the domain's graph and marks and takes the survey.
+func surveyReadings(domainDir string) (mirror.Survey, error) {
+	g, err := loadDomainGraph(domainDir)
+	if err != nil {
+		return mirror.Survey{}, err
+	}
+	marks, err := mirror.Load(domainDir)
+	if err != nil {
+		return mirror.Survey{}, err
+	}
+	return mirror.Take(g, marks), nil
+}
+
+func formatMirrorTodo(s mirror.Survey) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "mirror: %d atom(s); %d unread, %d stale, %d to ask the analyst, %d read and current\n",
+		s.Atoms, len(s.Unread), len(s.Stale), len(s.Questions), s.Current)
+	if !s.Owed() {
+		b.WriteString("nothing to read: every reading is of the current pair\n")
+		return b.String()
+	}
+	list := func(title string, ids []string) {
+		if len(ids) == 0 {
+			return
+		}
+		fmt.Fprintf(&b, "\n%s\n", title)
+		for _, id := range ids {
+			fmt.Fprintf(&b, "  %s\n", id)
+		}
+	}
+	list("unread — read each with `hotam mirror show <id>`, then record what you found with `hotam mirror record`:", s.Unread)
+	list("stale — the phrase, the code or the test changed after the reading; read it again:", s.Stale)
+	if len(s.Questions) > 0 {
+		b.WriteString("\nask the analyst — the reading found the phrase and the code apart; never fix either quietly:\n")
+		for _, q := range s.Questions {
+			fmt.Fprintf(&b, "  %s  %s — %s\n", q.RequirementID, q.Verdict, q.Note)
+		}
+	}
+	if len(s.Unreadable) > 0 {
+		b.WriteString("\ncannot be fingerprinted — fix the link first:\n")
+		for _, q := range s.Unreadable {
+			fmt.Fprintf(&b, "  %s — %s\n", q.RequirementID, q.Note)
+		}
+	}
+	return b.String()
 }

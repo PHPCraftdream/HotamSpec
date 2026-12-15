@@ -199,12 +199,15 @@ func (p *PackageFuncs) Helpers(start *PackageFunc) []*PackageFunc {
 // Helpers), in discovery order, without the refs already given. atomRefs, when
 // not nil, limits which methods stand as atoms (see LimitAtomsTo): pass every
 // ref the domain's requirements implement.
-func HelperRefs(specRoot string, implementedBy []string, atomRefs map[string]bool) ([]string, error) {
+//
+// packages caches the loaded packages across calls (CachedPackageFuncs): a
+// caller that walks many atoms of the same packages passes one map to every
+// call; a single walk passes a fresh one.
+func HelperRefs(specRoot string, implementedBy []string, atomRefs map[string]bool, packages map[string]*PackageFuncs) ([]string, error) {
 	given := map[string]bool{}
 	for _, ref := range implementedBy {
 		given[ref] = true
 	}
-	packages := map[string]*PackageFuncs{}
 	var out []string
 	for _, ref := range implementedBy {
 		file, symbol, ok := ParseFileColonSymbol(ref)
@@ -212,18 +215,9 @@ func HelperRefs(specRoot string, implementedBy []string, atomRefs map[string]boo
 			continue
 		}
 		dir := filepath.Dir(filepath.Join(specRoot, filepath.FromSlash(file)))
-		pkg, cached := packages[dir]
-		if !cached {
-			if _, err := os.Stat(dir); err != nil {
-				return nil, err
-			}
-			loaded, err := LoadPackageFuncs(specRoot, dir)
-			if err != nil {
-				return nil, err
-			}
-			pkg = loaded
-			pkg.LimitAtomsTo(atomRefs)
-			packages[dir] = pkg
+		pkg, err := CachedPackageFuncs(specRoot, dir, atomRefs, packages)
+		if err != nil {
+			return nil, err
 		}
 		start := pkg.Lookup(symbol)
 		if start == nil || !start.Atom {
@@ -237,6 +231,25 @@ func HelperRefs(specRoot string, implementedBy []string, atomRefs map[string]boo
 		}
 	}
 	return out, nil
+}
+
+// CachedPackageFuncs returns the package in dir from cache, loading it on
+// first use with its atoms limited to atomRefs. A missing directory is an
+// error and is not cached.
+func CachedPackageFuncs(specRoot, dir string, atomRefs map[string]bool, cache map[string]*PackageFuncs) (*PackageFuncs, error) {
+	if pkg, ok := cache[dir]; ok {
+		return pkg, nil
+	}
+	if _, err := os.Stat(dir); err != nil {
+		return nil, err
+	}
+	pkg, err := LoadPackageFuncs(specRoot, dir)
+	if err != nil {
+		return nil, err
+	}
+	pkg.LimitAtomsTo(atomRefs)
+	cache[dir] = pkg
+	return pkg, nil
 }
 
 // importNames returns the names under which file refers to its imports.

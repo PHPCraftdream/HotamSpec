@@ -48,6 +48,13 @@ History predating this file is not backfilled — see `git log` and
   questions of `docs/PLAN-analyst-atoms.md`.
 
 ### Added
+- `hotam mirror todo` lists where reading is owed: the atoms nobody has read, the readings
+  whose pair changed since, and the current readings whose verdict is not `matches` — each a
+  question for the analyst. `hotam what-now` shows the same as a short `[reading]` band
+  under the diagnosis; it is live (source and mark store), not a signal, not in `--json` and
+  not in any generated document. The consumer crystal of an atom domain tells the agent to
+  read the listed pairs after `sync-domain` and record its verdict as `--reviewer-kind llm`.
+  A reading stays per requirement: in an atom domain that is one atom (T-19).
 - Recorder: `hotamspec.WithTolerance(t)` for `Fact` compares floats within `t` and shows
   `want ± t`; it is refused in rule cases, in `Holds`, twice, or with a NaN, infinite or
   negative tolerance (T-23).

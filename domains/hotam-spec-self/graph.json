@@ -9218,6 +9218,57 @@
       "decl_order": 0
     },
     {
+      "id": "R-mirror-owed-readings-listed",
+      "claim": "hotam mirror todo, and a band under hotam what-now, shall list for a domain the requirements whose implemented_by names an atom and that carry no reading, the requirements whose pair changed after their latest reading, and the current readings whose verdict is not matches (partial, mismatch or cannot_judge) as questions for the analyst; the list is computed live from the authored source and the mark store, outside the diagnosis and the generated documents, and the engine records no verdict.",
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "T-19 (docs/PLAN-analyst-atoms.md, Э4): reading the phrase against the code is the agent's step, so the agent must see where reading is owed without asking. A reading is per requirement, and in an atom domain a requirement is one atom whose pair stops at every other atom (R-mirror-mark-goes-stale), so per-requirement readings are per-atom readings; a separate per-ref mark was judged unneeded under delegation DG-5. The band stays out of the diagnosis because it reads the file system and a mark store that grows with practice, and out of the crystal so that an edit does not change generated documents. A reading that found the phrase and the code apart stays a question for the analyst (R-ai-presents-not-decides).",
+      "assumptions": null,
+      "relations": [
+        {
+          "kind": "refines",
+          "target": "R-structural-floor-vs-mirror-audit"
+        },
+        {
+          "kind": "refines",
+          "target": "R-ai-presents-not-decides"
+        }
+      ],
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-15",
+      "settled_at": "2026-12-15",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "docs/PLAN-analyst-atoms.md",
+        "internal/mirror/survey.go",
+        "cmd/hotam/mirror.go",
+        "cmd/hotam/what_now.go"
+      ],
+      "history": [
+        {
+          "at": "2026-12-15",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "implemented_by": [
+        "internal/mirror/survey.go:Take",
+        "cmd/hotam/mirror.go:formatMirrorTodo",
+        "cmd/hotam/what_now.go:readingBand"
+      ],
+      "verified_by": [
+        "internal/mirror/survey_test.go:TestTakeListsWhereReadingIsOwed",
+        "cmd/hotam/mirror_test.go:TestCmdMirrorTodoAndWhatNowBand"
+      ]
+    },
+    {
       "id": "R-missing-translation-message",
       "claim": "The missing-translation error names the locale and template — missing authored translation for locale \"de\" and template \"## Status\".",
       "owner": "framework-author",

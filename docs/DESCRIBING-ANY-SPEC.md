@@ -333,6 +333,21 @@ documented method that no requirement implements is a helper too. A change in
 a helper marks the reading stale. The walk is syntactic: a method call counts
 every method of that name declared in the package.
 
+`hotam mirror todo` says where reading is owed: the atoms nobody has read,
+the readings that went stale, and the current readings whose verdict is not
+`matches`. A `mismatch`, `partial` or `cannot_judge` is a question for the
+analyst — the phrase says one thing and the code does another, and only the
+analyst knows which one is right; never fix either quietly. `hotam what-now`
+shows the same as a short `[reading]` band under the diagnosis. The band is
+computed live from the source and the mark store: it is not a violation, it
+is not in the diagnosis and it never enters the generated documents.
+
+The unit of reading is the requirement. In an atom domain a requirement is one
+atom, and its pair stops at every other atom, so a reading is a reading of that
+atom. A test shared by several atoms is part of each of their pairs: when it
+changes, all of them go stale. One test per atom, as the scaffold writes them,
+keeps a change to one rule from asking to reread the others.
+
 ## Known limits (honest list)
 
 - An atom's subject is `recv.Method` with zero arguments. There is no way to

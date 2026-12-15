@@ -2,10 +2,13 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
+	"github.com/PHPCraftdream/HotamSpec/internal/mirror"
 )
 
 func cmdWhatNow(args []string) error {
@@ -35,6 +38,18 @@ func cmdWhatNow(args []string) error {
 		return printJSON(limitSignals(signals, *limit))
 	}
 	fmt.Println(formatSignals(signals, *limit))
+	// The reading band is live and outside the diagnosis: it reads the source
+	// and the mark store, so it stays out of --json (the signal contract) and
+	// out of every generated document.
+	marks, err := mirror.Load(domainDir)
+	if err != nil {
+		fmt.Printf("\n[reading] unavailable: %v\n", err)
+		return nil
+	}
+	if band := readingBand(mirror.Take(g, marks), shownPath(domainDir)); band != "" {
+		fmt.Println()
+		fmt.Println(band)
+	}
 	return nil
 }
 
@@ -194,4 +209,60 @@ func priorityLabel(p int) string {
 
 func joinLines(lines []string) string {
 	return strings.Join(lines, "\n")
+}
+
+// readingBand renders where reading is owed as a short band under what-now:
+// the atoms nobody has read, the readings that went stale, and the readings
+// that found the phrase and the code apart. It is live (the authored source
+// and the mark store), outside the diagnosis: these lines are not signals and
+// never enter the generated documents. Empty when nothing is owed.
+func readingBand(s mirror.Survey, domainDir string) string {
+	if !s.Owed() {
+		return ""
+	}
+	var lines []string
+	if n := len(s.Unread); n > 0 {
+		lines = append(lines, fmt.Sprintf("[reading] %d of %d atom(s) unread: %s", n, s.Atoms, shortIDList(s.Unread)))
+	}
+	if n := len(s.Stale); n > 0 {
+		lines = append(lines, fmt.Sprintf("[reading] %d stale since read: %s", n, shortIDList(s.Stale)))
+	}
+	if n := len(s.Questions); n > 0 {
+		ids := make([]string, 0, n)
+		for _, q := range s.Questions {
+			ids = append(ids, q.RequirementID+" ("+q.Verdict+")")
+		}
+		lines = append(lines, fmt.Sprintf("[reading] %d to ask the analyst: %s", n, shortIDList(ids)))
+	}
+	if n := len(s.Unreadable); n > 0 {
+		ids := make([]string, 0, n)
+		for _, q := range s.Unreadable {
+			ids = append(ids, q.RequirementID)
+		}
+		lines = append(lines, fmt.Sprintf("[reading] %d cannot be fingerprinted: %s", n, shortIDList(ids)))
+	}
+	lines = append(lines, fmt.Sprintf("[reading] live, outside the diagnosis — `hotam mirror todo --domain %s`", domainDir))
+	return strings.Join(lines, "\n")
+}
+
+// shortIDList joins ids, naming at most maxCollapsedIDs of them.
+func shortIDList(ids []string) string {
+	if len(ids) <= maxCollapsedIDs {
+		return strings.Join(ids, ", ")
+	}
+	return fmt.Sprintf("%s (and %d more)", strings.Join(ids[:maxCollapsedIDs], ", "), len(ids)-maxCollapsedIDs)
+}
+
+// shownPath is path relative to the working directory when it lies under it,
+// so a suggested command reads as the operator would type it.
+func shownPath(path string) string {
+	wd, err := os.Getwd()
+	if err != nil {
+		return path
+	}
+	rel, err := filepath.Rel(wd, path)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return path
+	}
+	return filepath.ToSlash(rel)
 }

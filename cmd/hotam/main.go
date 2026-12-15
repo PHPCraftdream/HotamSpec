@@ -216,11 +216,13 @@ Commands:
         Inspect findings in the latest generated evidence report. Review notes
         require explicit human classification, status, rationale, and
         decision reference; they are stored separately under docs/reviews/.
-  mirror <show|record|stale> [args] [--domain <path>]
+  mirror <show|record|stale|todo> [args] [--domain <path>]
         Record a human's or an LLM's reading that a requirement's phrase
         matches its code and test. The engine never issues the verdict: it
         shows the pair, stores the reading (docs/reviews/mirror-marks.json)
-        and reports STALE when the pair changed after it was read.
+        and reports STALE when the pair changed after it was read; todo
+        lists the atoms nobody has read and the readings to redo or to ask
+        the analyst about.
   gaps [<requirement-id>...] [--changed] [--json] [--domain <path>]
         Atom domains: one card per atom (claim, method, helpers, recorded
         examples) with advisory hints about what the examples leave out: an

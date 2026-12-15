@@ -81,7 +81,12 @@ type Part struct {
 // is the honest limit of the fingerprint. atomRefs are the refs that stand as
 // atoms (AtomRefs of the graph): the helper walk stops there and nowhere else.
 func Pair(specRoot, claim string, implementedBy, verifiedBy []string, atomRefs map[string]bool) (string, []Part, error) {
-	helpers, err := gate.HelperRefs(specRoot, implementedBy, atomRefs)
+	return pairIn(specRoot, claim, implementedBy, verifiedBy, atomRefs, map[string]*gate.PackageFuncs{})
+}
+
+// pairIn is Pair over a package cache shared across calls.
+func pairIn(specRoot, claim string, implementedBy, verifiedBy []string, atomRefs map[string]bool, packages map[string]*gate.PackageFuncs) (string, []Part, error) {
+	helpers, err := gate.HelperRefs(specRoot, implementedBy, atomRefs, packages)
 	if err != nil {
 		return "", nil, fmt.Errorf("helpers of %v: %w", implementedBy, err)
 	}
