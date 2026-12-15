@@ -6,6 +6,7 @@ Pre-2026-07-08 entries with no live cross-references live under `archive/`; file
 
 | Date | File | Summary |
 |---|---|---|
+| 2026-12-15 | [2026-12-15-1300.md](2026-12-15-1300.md) | analyst-plan-done-tests-fast |
 | 2026-12-14 | [2026-12-14-2330.md](2026-12-14-2330.md) | framework-any-spec-pass |
 | 2026-12-14 | [2026-12-14-2057.md](2026-12-14-2057.md) | sprint-2-done |
 | 2026-12-14 | [2026-12-14-1954.md](2026-12-14-1954.md) | sprint-2026-12-done |
