@@ -38,6 +38,16 @@ type readerOnly struct{ io.Reader }
 // fileDigest returns the SHA-256 of the file's contents, reading it only when
 // its stamp changed since the last read in this process.
 func fileDigest(path string) ([]byte, error) {
+	// An unchanged file costs one stat: it is opened only to be read.
+	if info, err := os.Stat(path); err == nil {
+		if stamp, ok := stampOf(info); ok {
+			if cached, found := fileDigests.Load(path); found {
+				if entry := cached.(digestEntry); entry.stamp == stamp {
+					return entry.sum, nil
+				}
+			}
+		}
+	}
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err

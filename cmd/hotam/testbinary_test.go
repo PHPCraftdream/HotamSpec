@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"sync"
 	"testing"
 
@@ -61,6 +62,7 @@ func buildSharedHotamBinary(t *testing.T) string {
 // more than one test shares the build).
 func TestMain(m *testing.M) {
 	gate.RememberExecutionsInThisTestProcess()
+	debug.SetGCPercent(gate.TestProcessGCPercent)
 	code := m.Run()
 	if err := gate.CloseExecutionSessions(); err != nil {
 		fmt.Fprintf(os.Stderr, "compile-cache cleanup: %v\n", err)

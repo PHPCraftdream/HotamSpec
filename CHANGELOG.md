@@ -21,6 +21,19 @@ History predating this file is not backfilled — see `git log` and
   in the TRANSLATE step is an English sentence, and `TestTrackedCrystalsHaveNoCyrillic` keeps
   Cyrillic out of every committed CLAUDE.md/AGENTS.md/GEMINI.md. A consumer domain that
   declares another language still gets its crystal in that language.
+- Test speed, second step (owner's request, 2026-12-15). The fingerprint of a module's inputs
+  walks the tree from directory listings remembered for the life of the process, re-read only
+  when the directory's own stamp changes (an entry added, removed or renamed in it; a module
+  root reached through a link is stamped as the directory it names), and an unchanged file
+  costs one stat; the fingerprint stays byte-identical to the full walk
+  (`TestInputHashRemembersListingsAndMatchesTheFullWalk`,
+  `TestInputHashOfThisModuleMatchesTheFullWalk`, which until now skipped itself,
+  `TestInputHashThroughALinkedRootFollowsTheDirectory`). A test process that diagnoses the self
+  domain collects garbage less often (`gate.TestProcessGCPercent`, set in its TestMain only; the
+  go tool it spawns keeps the default, so parallel compilers do not hold more memory). The
+  engine's own CPU in `TestCmdPropose_Axis_Land_AppliesRegeneratesReverifies` fell from about
+  20 s to about 8 s; `go test ./cmd/hotam` takes about 12 minutes instead of 15, at a peak of
+  about 7 GB on a 4-core machine.
 - Test speed (owner's request, 2026-12-15). A `go test` process that diagnoses the self domain
   many times now remembers each execution of a verified_by test for its own lifetime
   (`gate.RememberExecutionsInThisTestProcess`, called from the TestMain of those packages):

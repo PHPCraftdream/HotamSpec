@@ -32,6 +32,13 @@ type processMemoEntry struct {
 	kept   bool
 }
 
+// TestProcessGCPercent is the collector setting for a test process that
+// diagnoses the self domain many times: the work is CPU-bound and a quarter of
+// the engine's own CPU went to the collector (measured 2026-12-15). Only the
+// test process collects less often, not the go tool it spawns, whose parallel
+// compilers would otherwise hold several gigabytes at once.
+const TestProcessGCPercent = 400
+
 // RememberExecutionsInThisTestProcess lets the calling test process reuse an
 // execution whose inputs and environment are unchanged. It has no effect
 // outside a test binary.

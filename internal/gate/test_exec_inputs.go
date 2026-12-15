@@ -3,7 +3,6 @@ package gate
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -11,7 +10,6 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
-	"github.com/PHPCraftdream/HotamSpec/internal/paths"
 )
 
 // hashPackageInputs fingerprints actual contents, never publication dates,
@@ -21,63 +19,18 @@ import (
 // unchanged (fileDigest); the fingerprint is the same as reading every file.
 func hashPackageInputs(moduleRoot, pkgDir string) (string, error) {
 	_ = pkgDir
-	h := sha256.New()
-	writeFile := func(relative string) error {
-		sum, err := fileDigest(filepath.Join(moduleRoot, filepath.FromSlash(relative)))
-		if err != nil {
-			return err
-		}
-		h.Write([]byte(relative + "\x00"))
-		h.Write(sum)
-		return nil
-	}
-	var paths []string
-	err := filepath.WalkDir(moduleRoot, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			if path != moduleRoot {
-				if strings.HasPrefix(entry.Name(), ".") || entry.Name() == "vendor" {
-					return filepath.SkipDir
-				}
-				relative, err := filepath.Rel(moduleRoot, path)
-				if err != nil {
-					return err
-				}
-				if !isAuthoredFixturePath(filepath.ToSlash(relative)) {
-					boundary, err := unrelatedInputRoot(path)
-					if err != nil {
-						return err
-					}
-					if boundary {
-						return filepath.SkipDir
-					}
-				}
-			}
-			return nil
-		}
-		if !entry.Type().IsRegular() || isBuildOutputExtension(entry.Name()) {
-			return nil
-		}
-		rel, err := filepath.Rel(moduleRoot, path)
-		if err != nil {
-			return err
-		}
-		if !isAuthoredFixturePath(filepath.ToSlash(rel)) && isPublishedOutput(filepath.ToSlash(rel), path, moduleRoot) {
-			return nil
-		}
-		paths = append(paths, filepath.ToSlash(rel))
-		return nil
-	})
+	inputs, err := moduleInputPaths(moduleRoot)
 	if err != nil {
 		return "", err
 	}
-	sort.Strings(paths)
-	for _, relative := range paths {
-		if err := writeFile(relative); err != nil {
+	h := sha256.New()
+	for _, relative := range inputs {
+		sum, err := fileDigest(filepath.Join(moduleRoot, filepath.FromSlash(relative)))
+		if err != nil {
 			return "", err
 		}
+		h.Write([]byte(relative + "\x00"))
+		h.Write(sum)
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
@@ -107,19 +60,9 @@ func isAuthoredFixturePath(relative string) bool {
 	return false
 }
 
-// A nested module/worktree is a separate owner, not this package's source.
-func unrelatedInputRoot(directory string) (bool, error) {
-	for _, marker := range []string{"go.mod", ".git"} {
-		if _, err := os.Stat(filepath.Join(directory, marker)); err == nil {
-			return true, nil
-		} else if !os.IsNotExist(err) {
-			return false, err
-		}
-	}
-	return false, nil
-}
-
-func isPublishedOutput(relative, path, root string) bool {
+// isPublishedSegment: a file the engine publishes under a docs/ or
+// framework/ directory it owns.
+func isPublishedSegment(relative string) bool {
 	segments := strings.Split(relative, "/")
 	for index, segment := range segments {
 		suffix := strings.Join(segments[index:], "/")
@@ -130,17 +73,11 @@ func isPublishedOutput(relative, path, root string) bool {
 			return true
 		}
 	}
-	name := filepath.Base(path)
-	crystal := name == "CLAUDE.md" || name == "AGENTS.md" || name == "GEMINI.md" || docbundle.OwnedCrystalPath(name)
-	if !crystal {
-		return false
-	}
-	directory := filepath.Dir(path)
-	if directory == root {
-		return true
-	}
-	_, err := os.Stat(filepath.Join(directory, paths.MarkerFilename))
-	return err == nil
+	return false
+}
+
+func isCrystalName(name string) bool {
+	return name == "CLAUDE.md" || name == "AGENTS.md" || name == "GEMINI.md" || docbundle.OwnedCrystalPath(name)
 }
 
 // A domain can live beneath another Go module while its executable spec owns a
