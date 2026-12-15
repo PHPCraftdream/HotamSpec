@@ -6,7 +6,7 @@ This domain's `docs/gen/` output was produced by an engine build with the
 content fingerprint below. If the current engine's fingerprint differs, the
 generated docs may be stale — regenerate via `hotam gen-spec --domain <path>`.
 
-**Engine content fingerprint:** `57e59ced753a4f74`
+**Engine content fingerprint:** `d020d70bf663043b`
 
 The fingerprint is a deterministic sha256 content-hash over the three
 generator-relevant engine packages (`internal/generator`,

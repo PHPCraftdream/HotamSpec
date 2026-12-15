@@ -34,8 +34,20 @@ Usage:
         stale, and the current readings whose verdict is not "matches" — each of
         those is a question for the analyst, never a quiet edit of phrase or code.
         hotam what-now shows the same as a short band; neither is a diagnosis.
+        Once anyone has accepted a rule, it also lists the atoms not accepted
+        and the accepted ones that changed since.
+  hotam mirror accept <requirement-id>... --by <stakeholder> --words <their words>
+        [--pair-hash <hash>] [--pipeline-run <run>] [--instrument personal|DEL]
+        [--today YYYY-MM-DD] [--domain <path>]
+        Record that a person (the analyst) accepted the rules as shown: their
+        phrase with their examples. Each gets a gate_signoffs entry at stage
+        "acceptance", SIGNED, with --words verbatim and the current pair hash as
+        evidence, landed like 'hotam land'. When the phrase, the code or the
+        examples change, the acceptance reads "changed since accepted".
+        --pair-hash (one requirement) refuses if the pair moved since it was shown.
 
 Readings are append-only in docs/reviews/mirror-marks.json; they never change the graph.
+Acceptances are a person's decisions, so they live in the graph, as gate_signoffs.
 `)
 }
 
@@ -48,7 +60,7 @@ func cmdMirror(args []string) error {
 	}
 	sub, rest, ok := splitSubcommand(args)
 	if !ok {
-		return fmt.Errorf("usage: hotam mirror <show|record|stale|todo> [args] [--domain <path>]")
+		return fmt.Errorf("usage: hotam mirror <show|record|stale|todo|accept> [args] [--domain <path>]")
 	}
 	switch sub {
 	case "show":
@@ -59,11 +71,13 @@ func cmdMirror(args []string) error {
 		return cmdMirrorStale(rest)
 	case "todo":
 		return cmdMirrorTodo(rest)
+	case "accept":
+		return cmdMirrorAccept(rest)
 	case "help":
 		printMirrorUsage()
 		return nil
 	default:
-		return fmt.Errorf("hotam mirror: unknown subcommand %q (want show|record|stale|todo)", sub)
+		return fmt.Errorf("hotam mirror: unknown subcommand %q (want show|record|stale|todo|accept)", sub)
 	}
 }
 
@@ -275,9 +289,14 @@ func formatMirrorTodo(s mirror.Survey) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "mirror: %d atom(s); %d unread, %d stale, %d to ask the analyst, %d read and current\n",
 		s.Atoms, len(s.Unread), len(s.Stale), len(s.Questions), s.Current)
+	if s.Accepting {
+		fmt.Fprintf(&b, "acceptance: %d accepted and current, %d not accepted, %d changed since accepted\n",
+			s.Accepted, len(s.Unaccepted), len(s.AcceptedChanged))
+	} else {
+		b.WriteString("acceptance: none recorded yet — when the analyst accepts a rule in chat, record it with `hotam mirror accept`\n")
+	}
 	if !s.Owed() {
 		b.WriteString("nothing to read: every reading is of the current pair\n")
-		return b.String()
 	}
 	list := func(title string, ids []string) {
 		if len(ids) == 0 {
@@ -302,5 +321,7 @@ func formatMirrorTodo(s mirror.Survey) string {
 			fmt.Fprintf(&b, "  %s — %s\n", q.RequirementID, q.Note)
 		}
 	}
+	list("not accepted — show the analyst the rule (its phrase with its examples) and record their answer with `hotam mirror accept <id> --by <analyst> --words \"<their words>\"`:", s.Unaccepted)
+	list("changed since accepted — the phrase, the code or the examples changed after the analyst accepted; show the rule again:", s.AcceptedChanged)
 	return b.String()
 }

@@ -17,6 +17,9 @@ History predating this file is not backfilled — see `git log` and
 ## [Unreleased]
 
 ### Changed
+- `check_gate_signoff_monotonic` no longer reports a SIGNED entry at the `acceptance` stage
+  when the domain's `gate_stage_order` does not declare it: acceptance is a signal unless the
+  domain makes it a gate. Declared, it is ordered like any other stage (T-21).
 - The rule page of a consumer domain with self-executing atoms or rule cases reads for the
   analyst: rules are grouped by the object their method belongs to (doc comment and exported
   fields first), and each rule shows its phrase, domain operation and a table of its examples
@@ -48,6 +51,15 @@ History predating this file is not backfilled — see `git log` and
   questions of `docs/PLAN-analyst-atoms.md`.
 
 ### Added
+- `hotam mirror accept <id>... --by <stakeholder> --words "<their words>"` records that the
+  analyst accepted rules as shown (phrase with examples): a SIGNED `gate_signoffs` entry at
+  stage `acceptance`, with their words verbatim and the current mirror pair hash as evidence,
+  landed like `hotam land`. It refuses someone who is not a stakeholder, empty words, a
+  REJECTED requirement and a `--pair-hash` the pair has moved away from. From a domain's first
+  acceptance on, `hotam mirror todo` and the `what-now` band list the atoms not accepted and
+  the acceptances whose phrase, code or examples changed since; a domain that never accepts
+  is not asked to. The consumer crystal and docs/DESCRIBING-ANY-SPEC.md say how. The corpus
+  domain `parcels` declares its analyst as a stakeholder (T-21, decided under delegation DG-5).
 - The analyst's task as a source with its points: docs/DESCRIBING-ANY-SPEC.md gains "The
   analyst's task: a source and its points" (the message kept verbatim and hashed in
   `specification_sources`, one clause per demand in `conformance.clauses`, atoms linked by

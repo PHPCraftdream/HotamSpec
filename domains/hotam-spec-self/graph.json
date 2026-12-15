@@ -276,6 +276,150 @@
   ],
   "requirements": [
     {
+      "id": "R-acceptance-changed-since-is-shown",
+      "claim": "Once a domain holds any acceptance, hotam mirror todo and the hotam what-now band shall list the atoms whose latest acceptance is missing or not SIGNED and the acceptances given for a pair hash that is no longer the current pair (changed since accepted); a domain that holds no acceptance shall be shown no acceptance line in the band.",
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "T-21 (docs/PLAN-analyst-atoms.md, Э5): decision T-8 made acceptance a signal by default, not a gate, so the agent must see without asking which rules wait for the analyst and which changed after they accepted. Asking every domain for acceptance would leave domains without an analyst (this one, hotam-dev) with a permanent line nobody clears, which teaches readers to ignore the band; so acceptance is asked of a domain from its first recorded acceptance on, and the consumer crystal tells the agent how to record the first one. Computed live like the reading band (R-mirror-owed-readings-listed), outside the diagnosis and the generated documents. Decided under delegation DG-5.",
+      "assumptions": null,
+      "relations": [
+        {
+          "kind": "refines",
+          "target": "R-mirror-owed-readings-listed"
+        },
+        {
+          "kind": "refines",
+          "target": "R-acceptance-recorded-against-the-pair"
+        }
+      ],
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-15",
+      "settled_at": "2026-12-15",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "docs/PLAN-analyst-atoms.md",
+        "internal/mirror/acceptance.go",
+        "internal/mirror/survey.go",
+        "cmd/hotam/mirror.go",
+        "cmd/hotam/what_now.go"
+      ],
+      "history": [
+        {
+          "at": "2026-12-15",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "implemented_by": [
+        "internal/mirror/acceptance.go:acceptanceOf",
+        "internal/mirror/survey.go:Take",
+        "cmd/hotam/mirror.go:formatMirrorTodo",
+        "cmd/hotam/what_now.go:readingBand"
+      ],
+      "verified_by": [
+        "internal/mirror/survey_test.go:TestTakeShowsAcceptance",
+        "cmd/hotam/mirror_accept_test.go:TestAcceptanceLinesInTodoAndBand",
+        "cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair"
+      ]
+    },
+    {
+      "id": "R-acceptance-recorded-against-the-pair",
+      "claim": "hotam mirror accept shall record a person's acceptance of a rule as a SIGNED gate_signoffs entry at the acceptance stage that carries their stakeholder id, their words verbatim and the rule's current mirror pair hash as evidence, landed through the transactional land path; it shall refuse a person who is not a stakeholder of the domain, empty words, a REJECTED or unknown requirement and a shown pair hash that is no longer the current pair.",
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "T-21 (docs/PLAN-analyst-atoms.md, Э5): the analyst accepts the rendered rule, its phrase with its examples, not the source (decision T-7 on C-d20cf537), so the acceptance must name what was rendered: the pair hash covers the phrase, the implementing code with its helpers and the test that holds the examples. Acceptance is a person's decision, so it lives in the graph as the existing Signoff payload on a GateSignoff (decision T-8: no new node type), not in the agent's mark store; instrument stays personal or DEL, the chat being only the channel. Recording goes through landProposalValue so a refused write leaves nothing behind (R-no-hand-edit-graph, R-land-is-transactional). Decided under delegation DG-5.",
+      "assumptions": null,
+      "relations": [
+        {
+          "kind": "refines",
+          "target": "R-decided-needs-human-signoff"
+        },
+        {
+          "kind": "refines",
+          "target": "R-gate-signoff-single-carrier"
+        }
+      ],
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-15",
+      "settled_at": "2026-12-15",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "docs/PLAN-analyst-atoms.md",
+        "docs/reviews/2026-12-15-analyst-plan-decisions.md",
+        "cmd/hotam/mirror_accept.go"
+      ],
+      "history": [
+        {
+          "at": "2026-12-15",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "implemented_by": [
+        "cmd/hotam/mirror_accept.go:acceptanceBatch"
+      ],
+      "verified_by": [
+        "cmd/hotam/mirror_accept_test.go:TestAcceptanceBatchBindsWordsToThePair",
+        "cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair"
+      ]
+    },
+    {
+      "id": "R-acceptance-stage-outside-gate-order",
+      "claim": "check_gate_signoff_monotonic shall not report a SIGNED gate_signoffs entry at the acceptance stage when the domain's gate_stage_order does not declare that stage, and shall order it like any other stage when it does.",
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "T-21: decision T-8 lets a domain make acceptance a gate by declaring it in its gate_stage_order and keeps it a signal otherwise. Without this exception a domain with its own stages (P-G0..P-G4) could not record that its analyst accepted a rule, because an undeclared stage reads as a typo. Decided under delegation DG-5.",
+      "assumptions": null,
+      "relations": [
+        {
+          "kind": "refines",
+          "target": "R-gate-signoff-single-carrier"
+        }
+      ],
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-15",
+      "settled_at": "2026-12-15",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "docs/reviews/2026-12-15-analyst-plan-decisions.md",
+        "internal/invariants/gate_signoff_checks.go"
+      ],
+      "history": [
+        {
+          "at": "2026-12-15",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "implemented_by": [
+        "internal/invariants/gate_signoff_checks.go:checkGateSignoffMonotonic"
+      ],
+      "verified_by": [
+        "internal/invariants/gate_signoff_checks_test.go:TestCheckGateSignoffMonotonic_AcceptanceOutsideTheOrderIsASignal"
+      ]
+    },
+    {
       "id": "R-active-loop-apply-tool",
       "claim": "A CLI command (`hotam apply-proposal`, `cmd/hotam`) shall consume an approved Proposed* JSON proposal and mechanically apply the change to the domain's graph.json (`domains/<name>/graph.json`) via `internal/proposal.Apply`, never by a hand-edit.",
       "owner": "ai-agent",

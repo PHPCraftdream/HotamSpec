@@ -38,6 +38,22 @@ type Survey struct {
 	Questions []Question `json:"questions"`
 	// Unreadable lists the requirements whose pair cannot be fingerprinted.
 	Unreadable []Question `json:"unreadable"`
+
+	// Accepting is true once anyone has accepted a rule of this domain (a
+	// gate_signoffs entry at the acceptance stage). Until then acceptance is
+	// not asked of the domain and Unaccepted stays empty: a domain with no
+	// analyst sees no acceptance lines.
+	Accepting bool `json:"accepting"`
+	// Accepted counts the requirements whose latest acceptance is SIGNED for
+	// the current pair.
+	Accepted int `json:"accepted"`
+	// Unaccepted lists, once the domain is Accepting, the atoms nobody has
+	// accepted (or whose latest acceptance entry is not SIGNED).
+	Unaccepted []string `json:"unaccepted"`
+	// AcceptedChanged lists the requirements whose latest acceptance was
+	// given for another pair: the phrase, the code or the examples changed
+	// after the person accepted. Each is shown to them again.
+	AcceptedChanged []string `json:"accepted_changed"`
 }
 
 // Question is one requirement the survey cannot leave to the agent alone.
@@ -54,6 +70,12 @@ func (s Survey) Owed() bool {
 	return len(s.Unread)+len(s.Stale)+len(s.Questions)+len(s.Unreadable) > 0
 }
 
+// AcceptanceOwed reports whether a rule waits for acceptance or for being
+// accepted again.
+func (s Survey) AcceptanceOwed() bool {
+	return len(s.Unaccepted)+len(s.AcceptedChanged) > 0
+}
+
 // Take surveys g against marks. Requirements are visited in id order; a
 // REJECTED requirement owes no reading.
 func Take(g *ontology.Graph, marks []Mark) Survey {
@@ -67,13 +89,17 @@ func Take(g *ontology.Graph, marks []Mark) Survey {
 	reqs := append([]ontology.Requirement(nil), g.Requirements...)
 	sort.SliceStable(reqs, func(i, j int) bool { return reqs[i].ID < reqs[j].ID })
 
-	s := Survey{Unread: []string{}, Stale: []string{}, Questions: []Question{}, Unreadable: []Question{}}
+	s := Survey{Unread: []string{}, Stale: []string{}, Questions: []Question{}, Unreadable: []Question{},
+		Unaccepted: []string{}, AcceptedChanged: []string{}}
+	var unaccepted []string
 	for _, r := range reqs {
 		if r.Status == "REJECTED" {
 			continue
 		}
+		accepted := LatestAcceptance(r) != nil
+		s.Accepting = s.Accepting || accepted
 		atom := namesAtom(specRoot, r.ImplementedBy, atomRefs, packages)
-		if !atom && !read[r.ID] {
+		if !atom && !read[r.ID] && !accepted {
 			continue
 		}
 		if atom {
@@ -82,6 +108,19 @@ func Take(g *ontology.Graph, marks []Mark) Survey {
 		hash, _, err := pairIn(specRoot, r.Claim, r.ImplementedBy, r.VerifiedBy, atomRefs, packages)
 		if err != nil {
 			s.Unreadable = append(s.Unreadable, Question{RequirementID: r.ID, Note: err.Error()})
+			continue
+		}
+		switch acceptanceOf(r, hash) {
+		case acceptanceCurrent:
+			s.Accepted++
+		case acceptanceChanged:
+			s.AcceptedChanged = append(s.AcceptedChanged, r.ID)
+		default:
+			if atom || accepted {
+				unaccepted = append(unaccepted, r.ID)
+			}
+		}
+		if !atom && !read[r.ID] {
 			continue
 		}
 		state, latest := StateOf(marks, r.ID, hash)
@@ -95,6 +134,9 @@ func Take(g *ontology.Graph, marks []Mark) Survey {
 		default:
 			s.Questions = append(s.Questions, Question{RequirementID: r.ID, Verdict: latest.Verdict, Note: latest.Rationale})
 		}
+	}
+	if s.Accepting && unaccepted != nil {
+		s.Unaccepted = unaccepted
 	}
 	return s
 }

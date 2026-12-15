@@ -225,6 +225,9 @@
     "C-d20cf537",
     "C-d210d6d0",
     "C-d4f3eadf",
+    "R-acceptance-changed-since-is-shown",
+    "R-acceptance-recorded-against-the-pair",
+    "R-acceptance-stage-outside-gate-order",
     "R-active-loop-apply-tool",
     "R-active-loop-playbook-doc",
     "R-active-loop-playbooks",
@@ -562,6 +565,106 @@
   ],
   "note": "READ-ONLY generated snapshot. Source of truth is the domain's graph.json; edit the graph only via `hotam apply-proposal` (R-no-hand-edit-graph, R-per-node-json-store REJECTED).",
   "requirements": [
+    {
+      "assumptions": [],
+      "claim": "Once a domain holds any acceptance, hotam mirror todo and the hotam what-now band shall list the atoms whose latest acceptance is missing or not SIGNED and the acceptances given for a pair hash that is no longer the current pair (changed since accepted); a domain that holds no acceptance shall be shown no acceptance line in the band.",
+      "enforced_by": [],
+      "enforcement": "ENFORCED",
+      "evidence": [],
+      "history": [
+        {
+          "at": "2026-12-15",
+          "decided_by": "",
+          "summary": "created via sync-self"
+        }
+      ],
+      "id": "R-acceptance-changed-since-is-shown",
+      "implemented_by": [
+        "internal/mirror/acceptance.go:acceptanceOf",
+        "internal/mirror/survey.go:Take",
+        "cmd/hotam/mirror.go:formatMirrorTodo",
+        "cmd/hotam/what_now.go:readingBand"
+      ],
+      "last_reviewed_at": "",
+      "owner": "framework-author",
+      "review_after": "",
+      "source_refs": [
+        "docs/PLAN-analyst-atoms.md",
+        "internal/mirror/acceptance.go",
+        "internal/mirror/survey.go",
+        "cmd/hotam/mirror.go",
+        "cmd/hotam/what_now.go"
+      ],
+      "status": "SETTLED",
+      "verified_by": [
+        "internal/mirror/survey_test.go:TestTakeShowsAcceptance",
+        "cmd/hotam/mirror_accept_test.go:TestAcceptanceLinesInTodoAndBand",
+        "cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair"
+      ],
+      "why": "T-21 (docs/PLAN-analyst-atoms.md, Э5): decision T-8 made acceptance a signal by default, not a gate, so the agent must see without asking which rules wait for the analyst and which changed after they accepted. Asking every domain for acceptance would leave domains without an analyst (this one, hotam-dev) with a permanent line nobody clears, which teaches readers to ignore the band; so acceptance is asked of a domain from its first recorded acceptance on, and the consumer crystal tells the agent how to record the first one. Computed live like the reading band (R-mirror-owed-readings-listed), outside the diagnosis and the generated documents. Decided under delegation DG-5."
+    },
+    {
+      "assumptions": [],
+      "claim": "hotam mirror accept shall record a person's acceptance of a rule as a SIGNED gate_signoffs entry at the acceptance stage that carries their stakeholder id, their words verbatim and the rule's current mirror pair hash as evidence, landed through the transactional land path; it shall refuse a person who is not a stakeholder of the domain, empty words, a REJECTED or unknown requirement and a shown pair hash that is no longer the current pair.",
+      "enforced_by": [],
+      "enforcement": "ENFORCED",
+      "evidence": [],
+      "history": [
+        {
+          "at": "2026-12-15",
+          "decided_by": "",
+          "summary": "created via sync-self"
+        }
+      ],
+      "id": "R-acceptance-recorded-against-the-pair",
+      "implemented_by": [
+        "cmd/hotam/mirror_accept.go:acceptanceBatch"
+      ],
+      "last_reviewed_at": "",
+      "owner": "framework-author",
+      "review_after": "",
+      "source_refs": [
+        "docs/PLAN-analyst-atoms.md",
+        "docs/reviews/2026-12-15-analyst-plan-decisions.md",
+        "cmd/hotam/mirror_accept.go"
+      ],
+      "status": "SETTLED",
+      "verified_by": [
+        "cmd/hotam/mirror_accept_test.go:TestAcceptanceBatchBindsWordsToThePair",
+        "cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair"
+      ],
+      "why": "T-21 (docs/PLAN-analyst-atoms.md, Э5): the analyst accepts the rendered rule, its phrase with its examples, not the source (decision T-7 on C-d20cf537), so the acceptance must name what was rendered: the pair hash covers the phrase, the implementing code with its helpers and the test that holds the examples. Acceptance is a person's decision, so it lives in the graph as the existing Signoff payload on a GateSignoff (decision T-8: no new node type), not in the agent's mark store; instrument stays personal or DEL, the chat being only the channel. Recording goes through landProposalValue so a refused write leaves nothing behind (R-no-hand-edit-graph, R-land-is-transactional). Decided under delegation DG-5."
+    },
+    {
+      "assumptions": [],
+      "claim": "check_gate_signoff_monotonic shall not report a SIGNED gate_signoffs entry at the acceptance stage when the domain's gate_stage_order does not declare that stage, and shall order it like any other stage when it does.",
+      "enforced_by": [],
+      "enforcement": "ENFORCED",
+      "evidence": [],
+      "history": [
+        {
+          "at": "2026-12-15",
+          "decided_by": "",
+          "summary": "created via sync-self"
+        }
+      ],
+      "id": "R-acceptance-stage-outside-gate-order",
+      "implemented_by": [
+        "internal/invariants/gate_signoff_checks.go:checkGateSignoffMonotonic"
+      ],
+      "last_reviewed_at": "",
+      "owner": "framework-author",
+      "review_after": "",
+      "source_refs": [
+        "docs/reviews/2026-12-15-analyst-plan-decisions.md",
+        "internal/invariants/gate_signoff_checks.go"
+      ],
+      "status": "SETTLED",
+      "verified_by": [
+        "internal/invariants/gate_signoff_checks_test.go:TestCheckGateSignoffMonotonic_AcceptanceOutsideTheOrderIsASignal"
+      ],
+      "why": "T-21: decision T-8 lets a domain make acceptance a gate by declaring it in its gate_stage_order and keeps it a signal otherwise. Without this exception a domain with its own stages (P-G0..P-G4) could not record that its analyst accepted a rule, because an undeclared stage reads as a typo. Decided under delegation DG-5."
+    },
     {
       "assumptions": [],
       "claim": "A domain's committed docs/gen/AGENT-CONTEXT.md, once generated, shall stay byte-identical to a fresh hotam gen-spec render of the current graph -- the render embedding the SAME publication violation snapshot gen-spec threads into the file (its live-state pulse and top actions), never the full pre-write AllViolations set whose disk-projection signals the same run's publication makes false -- mechanically checked by check_agent_context_md_current; a domain that has never generated the file is an honest no-op.",

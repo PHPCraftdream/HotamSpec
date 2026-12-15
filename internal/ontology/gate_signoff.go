@@ -40,6 +40,12 @@ var GateSignoffStates = map[string]struct{}{
 	GateSignoffStateDeferred: {},
 }
 
+// GateStageAcceptance is the stage at which a person accepts a rule as it
+// was shown to them: its phrase with its examples (hotam mirror accept). It
+// is a signal, outside any gate order, unless a domain's gate_stage_order
+// declares it; check_gate_signoff_monotonic leaves it alone otherwise.
+const GateStageAcceptance = "acceptance"
+
 type GateSignoff struct {
 	// Stage names the gate this signoff records passage (or deferral) of, in
 	// whatever vocabulary the owning domain's manifest.json gate_stage_order

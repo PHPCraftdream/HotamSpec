@@ -91,6 +91,11 @@ func checkGateSignoffMonotonic(g *ontology.Graph) []Violation {
 			signedIdx := map[int]struct{}{}
 			for _, gs := range byRun[run] {
 				idx, known := stageIndex[gs.Stage]
+				if !known && gs.Stage == ontology.GateStageAcceptance {
+					// Acceptance is a signal unless the domain puts it in its
+					// gate order (decided under DG-5, T-8).
+					continue
+				}
 				if !known {
 					// A stage not in the declared order cannot be checked
 					// for monotonicity — that is a separate malformed-data

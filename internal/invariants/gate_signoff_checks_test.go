@@ -153,6 +153,27 @@ func TestCheckGateSignoffMonotonic_FiresWhenStageNotDeclared(t *testing.T) {
 	}
 }
 
+// The acceptance stage (hotam mirror accept) is a signal outside the gate
+// order unless the domain declares it there: a domain with its own stages can
+// still record that the analyst accepted a rule. Declared, it is ordered like
+// any other stage.
+func TestCheckGateSignoffMonotonic_AcceptanceOutsideTheOrderIsASignal(t *testing.T) {
+	t.Parallel()
+	g := &ontology.Graph{
+		DomainDir: gateSignoffFixture(t, `["P-G0", "P-G1"]`),
+		Requirements: []ontology.Requirement{
+			{ID: "R-1", GateSignoffs: []ontology.GateSignoff{gsSigned(ontology.GateStageAcceptance, "acceptance-2026-12-15")}},
+		},
+	}
+	if vs := runCheck(t, "check_gate_signoff_monotonic", g); len(vs) != 0 {
+		t.Fatalf("an undeclared acceptance stage must not be reported as a typo, got %v", vs)
+	}
+	g.DomainDir = gateSignoffFixture(t, `["P-G0", "acceptance"]`)
+	if vs := runCheck(t, "check_gate_signoff_monotonic", g); len(vs) != 1 {
+		t.Fatalf("a declared acceptance stage signed before P-G0 must violate the order, got %v", vs)
+	}
+}
+
 func TestCheckGateSignoffMonotonic_DeferredEntriesIgnoredForOrdering(t *testing.T) {
 	t.Parallel()
 	domainDir := gateSignoffFixture(t, `["P-G0", "P-G1", "P-G2"]`)

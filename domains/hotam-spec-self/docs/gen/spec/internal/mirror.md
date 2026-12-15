@@ -5,11 +5,29 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API (PLAN-scenario-generated-spec.md §1/§2 D1/D2, task W1.3): the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**2 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 0 carry no `verified_by` yet (no code carrier, honest gap).**
+**3 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 0 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
 ## Requirements with a verified_by scenario
+
+## `R-acceptance-changed-since-is-shown`
+
+**Claim:** Once a domain holds any acceptance, hotam mirror todo and the hotam what-now band shall list the atoms whose latest acceptance is missing or not SIGNED and the acceptances given for a pair hash that is no longer the current pair (changed since accepted); a domain that holds no acceptance shall be shown no acceptance line in the band.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `internal/mirror/survey_test.go:TestTakeShowsAcceptance`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+### `cmd/hotam/mirror_accept_test.go:TestAcceptanceLinesInTodoAndBand`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+### `cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## `R-mirror-mark-goes-stale`
 

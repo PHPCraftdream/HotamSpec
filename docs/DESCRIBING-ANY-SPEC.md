@@ -396,6 +396,34 @@ atom. A test shared by several atoms is part of each of their pairs: when it
 changes, all of them go stale. One test per atom, as the scaffold writes them,
 keeps a change to one rule from asking to reread the others.
 
+## The analyst accepts the rule as shown
+
+Reading is the agent's step; accepting is the analyst's. Show the analyst the
+rule as it reads on the rule page — its phrase with its examples — and when
+they answer that it is right, record their words:
+
+```bash
+hotam mirror accept R-parcel-too-heavy --by analyst \
+  --words "Yes, that is right: nothing over 30 kg ships." --domain domains/parcels
+```
+
+- The acceptance is a `gate_signoffs` entry on the requirement, stage
+  `acceptance`, SIGNED, with the analyst's words verbatim and the current pair
+  hash as evidence. It lands like `hotam land`: a refused write leaves nothing.
+- `--by` must be a declared stakeholder: the analyst resolves questions about
+  the rules and owns none of them, so declare them beside the business owners.
+- Pass `--pair-hash` (from `hotam mirror show`) to be sure the rule did not
+  change between showing it and recording the answer; a moved pair is refused.
+- From the first acceptance on, `hotam mirror todo` and the `what-now` band
+  list the atoms **not accepted** and those **changed since accepted** — the
+  phrase, the code or the examples changed after the analyst said yes. Show
+  those again. A domain that never records an acceptance is not asked for one.
+- Acceptance is a signal, not a gate. A domain that wants it as a gate puts
+  `acceptance` in its `gate_stage_order`; otherwise the stage stays outside
+  the order and `check_gate_signoff_monotonic` leaves it alone.
+- When the analyst says no, nothing is recorded: change the phrase, the code or
+  the examples with them, then show the rule again.
+
 ## Known limits (honest list)
 
 - An atom's subject is `recv.Method` with zero arguments. There is no way to

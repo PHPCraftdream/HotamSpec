@@ -5,11 +5,25 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API (PLAN-scenario-generated-spec.md §1/§2 D1/D2, task W1.3): the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**1 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 1 carry no `verified_by` yet (no code carrier, honest gap).**
+**2 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 1 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
 ## Requirements with a verified_by scenario
+
+## `R-acceptance-recorded-against-the-pair`
+
+**Claim:** hotam mirror accept shall record a person's acceptance of a rule as a SIGNED gate_signoffs entry at the acceptance stage that carries their stakeholder id, their words verbatim and the rule's current mirror pair hash as evidence, landed through the transactional land path; it shall refuse a person who is not a stakeholder of the domain, empty words, a REJECTED or unknown requirement and a shown pair hash that is no longer the current pair.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `cmd/hotam/mirror_accept_test.go:TestAcceptanceBatchBindsWordsToThePair`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+### `cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## `R-write-carries-debt-it-did-not-introduce`
 

@@ -5,14 +5,14 @@ reader: domain-user
 
 | Package | Requirements |
 |---|---:|
-| [cmd/hotam](spec/cmd/hotam.md) | 2 |
+| [cmd/hotam](spec/cmd/hotam.md) | 3 |
 | [internal/gaps](spec/internal/gaps.md) | 1 |
 | [internal/gate](spec/internal/gate.md) | 1 |
 | [internal/generator](spec/internal/generator.md) | 2 |
 | [internal/graphfacts](spec/internal/graphfacts.md) | 1 |
-| [internal/invariants](spec/internal/invariants.md) | 6 |
+| [internal/invariants](spec/internal/invariants.md) | 7 |
 | [internal/localization](spec/internal/localization.md) | 3 |
-| [internal/mirror](spec/internal/mirror.md) | 2 |
+| [internal/mirror](spec/internal/mirror.md) | 3 |
 | [internal/ontology](spec/internal/ontology.md) | 3 |
 | [internal/proposal](spec/internal/proposal.md) | 3 |
 | [internal/recorder/canon](spec/internal/recorder/canon.md) | 2 |

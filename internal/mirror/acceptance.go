@@ -1,0 +1,55 @@
+package mirror
+
+import (
+	"strings"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+)
+
+// PairEvidencePrefix marks the evidence entry of an acceptance that names the
+// pair it was given for: "mirror-pair:<sha256>".
+const PairEvidencePrefix = "mirror-pair:"
+
+// LatestAcceptance returns the last gate_signoffs entry of r at the
+// acceptance stage, or nil when nobody has accepted or declined r.
+func LatestAcceptance(r ontology.Requirement) *ontology.GateSignoff {
+	for i := len(r.GateSignoffs) - 1; i >= 0; i-- {
+		if r.GateSignoffs[i].Stage == ontology.GateStageAcceptance {
+			gs := r.GateSignoffs[i]
+			return &gs
+		}
+	}
+	return nil
+}
+
+// AcceptedPair returns the pair hash an acceptance names in its evidence, or
+// "" when it names none: such an acceptance cannot be checked against the
+// current pair and reads as changed since.
+func AcceptedPair(gs ontology.GateSignoff) string {
+	for _, e := range gs.Evidence {
+		if hash, ok := strings.CutPrefix(strings.TrimSpace(e), PairEvidencePrefix); ok {
+			return hash
+		}
+	}
+	return ""
+}
+
+// acceptanceOf classifies r's latest acceptance against the current pair.
+type acceptance int
+
+const (
+	acceptanceNone acceptance = iota
+	acceptanceCurrent
+	acceptanceChanged
+)
+
+func acceptanceOf(r ontology.Requirement, currentHash string) acceptance {
+	gs := LatestAcceptance(r)
+	if gs == nil || gs.State != ontology.GateSignoffStateSigned {
+		return acceptanceNone
+	}
+	if AcceptedPair(*gs) == currentHash {
+		return acceptanceCurrent
+	}
+	return acceptanceChanged
+}

@@ -112,3 +112,65 @@ func TestTakeListsWhereReadingIsOwed(t *testing.T) {
 		t.Errorf("all read: %+v, want nothing owed", s)
 	}
 }
+
+// TestTakeShowsAcceptance proves the acceptance half of the survey: a domain
+// where nobody has accepted anything is asked for no acceptance; once one rule
+// is accepted, the other atoms read as not accepted; an acceptance given for
+// another pair, or with no pair fingerprint, reads as changed since; a
+// declined (DEFERRED) latest entry is not an acceptance; and editing the code
+// an accepted atom reaches turns its acceptance into changed since.
+func TestTakeShowsAcceptance(t *testing.T) {
+	root := writeSrc(t, ledgerSrc)
+	req := func(id, ref string) ontology.Requirement {
+		return ontology.Requirement{ID: id, Claim: id + " claim", Status: "SETTLED", ImplementedBy: []string{ref}}
+	}
+	g := &ontology.Graph{DomainDir: root, Requirements: []ontology.Requirement{
+		req("R-balance", "p.go:Account.BalanceCents"),
+		req("R-fee", "p.go:Account.FeeCents"),
+		req("R-open", "p.go:Account.Open"),
+		req("R-interest", "p.go:Account.InterestCents"),
+	}}
+	s := Take(g, nil)
+	if s.Accepting || len(s.Unaccepted) != 0 || s.AcceptanceOwed() {
+		t.Fatalf("no acceptance recorded: %+v, want acceptance not asked of the domain", s)
+	}
+
+	hash := func(i int) string {
+		h, _, err := Pair(root, g.Requirements[i].Claim, g.Requirements[i].ImplementedBy, nil, AtomRefs(g))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return h
+	}
+	accept := func(state string, evidence ...string) ontology.GateSignoff {
+		return ontology.GateSignoff{Stage: ontology.GateStageAcceptance, State: state, Evidence: evidence,
+			PipelineRun: "acceptance-2026-12-15", DeferredReason: "asked for a change",
+			Signoff: &ontology.Signoff{DecidedBy: "analyst", Verbatim: "yes", Instrument: "personal"}}
+	}
+	g.Requirements[1].GateSignoffs = []ontology.GateSignoff{accept("SIGNED", PairEvidencePrefix+hash(1))}
+	g.Requirements[2].GateSignoffs = []ontology.GateSignoff{accept("SIGNED", PairEvidencePrefix+strings.Repeat("0", 64))}
+	g.Requirements[3].GateSignoffs = []ontology.GateSignoff{
+		accept("SIGNED", PairEvidencePrefix+hash(3)),
+		accept("DEFERRED"),
+	}
+	s = Take(g, nil)
+	if !s.Accepting || s.Accepted != 1 {
+		t.Errorf("accepting=%v accepted=%d, want accepting with R-fee accepted", s.Accepting, s.Accepted)
+	}
+	if !reflect.DeepEqual(s.Unaccepted, []string{"R-balance", "R-interest"}) {
+		t.Errorf("unaccepted=%v, want R-balance (never) and R-interest (declined last)", s.Unaccepted)
+	}
+	if !reflect.DeepEqual(s.AcceptedChanged, []string{"R-open"}) || !s.AcceptanceOwed() {
+		t.Errorf("accepted_changed=%v, want R-open (accepted for another pair)", s.AcceptedChanged)
+	}
+
+	// Editing the helper only the fee atom reaches: its acceptance is now of
+	// another pair.
+	edited := strings.Replace(ledgerSrc, "return cents / 100", "return cents / 99", 1)
+	if err := os.WriteFile(filepath.Join(root, "p.go"), []byte(edited), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s = Take(g, nil); s.Accepted != 0 || !reflect.DeepEqual(s.AcceptedChanged, []string{"R-fee", "R-open"}) {
+		t.Errorf("after the helper edit: accepted=%d changed=%v, want R-fee and R-open changed since", s.Accepted, s.AcceptedChanged)
+	}
+}

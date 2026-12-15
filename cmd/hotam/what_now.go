@@ -217,7 +217,7 @@ func joinLines(lines []string) string {
 // and the mark store), outside the diagnosis: these lines are not signals and
 // never enter the generated documents. Empty when nothing is owed.
 func readingBand(s mirror.Survey, domainDir string) string {
-	if !s.Owed() {
+	if !s.Owed() && !s.AcceptanceOwed() {
 		return ""
 	}
 	var lines []string
@@ -240,6 +240,12 @@ func readingBand(s mirror.Survey, domainDir string) string {
 			ids = append(ids, q.RequirementID)
 		}
 		lines = append(lines, fmt.Sprintf("[reading] %d cannot be fingerprinted: %s", n, shortIDList(ids)))
+	}
+	if n := len(s.Unaccepted); n > 0 {
+		lines = append(lines, fmt.Sprintf("[acceptance] %d of %d atom(s) not accepted by the analyst: %s", n, s.Atoms, shortIDList(s.Unaccepted)))
+	}
+	if n := len(s.AcceptedChanged); n > 0 {
+		lines = append(lines, fmt.Sprintf("[acceptance] %d changed since accepted — show again: %s", n, shortIDList(s.AcceptedChanged)))
 	}
 	lines = append(lines, fmt.Sprintf("[reading] live, outside the diagnosis — `hotam mirror todo --domain %s`", domainDir))
 	return strings.Join(lines, "\n")

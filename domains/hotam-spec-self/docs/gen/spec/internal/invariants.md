@@ -5,11 +5,21 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API (PLAN-scenario-generated-spec.md §1/§2 D1/D2, task W1.3): the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**4 requirement(s) carry `verified_by`; 1 have at least one recorded scenario narrative; 2 carry no `verified_by` yet (no code carrier, honest gap).**
+**5 requirement(s) carry `verified_by`; 1 have at least one recorded scenario narrative; 2 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
 ## Requirements with a verified_by scenario
+
+## `R-acceptance-stage-outside-gate-order`
+
+**Claim:** check_gate_signoff_monotonic shall not report a SIGNED gate_signoffs entry at the acceptance stage when the domain's gate_stage_order does not declare that stage, and shall order it like any other stage when it does.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `internal/invariants/gate_signoff_checks_test.go:TestCheckGateSignoffMonotonic_AcceptanceOutsideTheOrderIsASignal`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## `R-authored-prose-no-live-tallies`
 
