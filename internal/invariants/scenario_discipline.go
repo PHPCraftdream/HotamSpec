@@ -116,6 +116,12 @@ func checkSettledRequiresScenario(g *ontology.Graph) []Violation {
 			// it never disappears into a silent "0 violations".
 			continue
 		}
+		if IsAcceptedButBlocked(r) {
+			// "Accepted, not yet executable": honest roadmap debt with a named
+			// reason (decision T-10, docs/reviews/2026-12-15-analyst-plan-decisions.md).
+			// Visible in COVERAGE.md's discipline-exempt list, never silent.
+			continue
+		}
 		if len(r.ImplementedBy) == 0 || len(r.VerifiedBy) == 0 {
 			out = append(out, Violation{
 				Check: "check_settled_requires_scenario",
@@ -234,3 +240,14 @@ var _ = All.MustRegister("check_settled_requires_scenario", Invariant{
 		"silently hidden behind a 0-violations count.",
 	Check: checkSettledRequiresScenario,
 })
+
+// IsAcceptedButBlocked reports a SETTLED requirement that is ENFORCEABLE, not
+// yet ENFORCED, and names what blocks it in blocked_on: accepted, not yet
+// executable. discipline:full exempts it from the carrier demand; a blank
+// blocked_on names nothing and exempts nothing.
+func IsAcceptedButBlocked(r ontology.Requirement) bool {
+	return r.Status == ontology.StatusSETTLED &&
+		r.Enforceability == ontology.EnforceabilityENFORCEABLE &&
+		r.Enforcement != ontology.EnforcementENFORCED &&
+		strings.TrimSpace(r.BlockedOn) != ""
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "ConflictTransition",
+  "conflict_id": "C-d20cf537",
+  "new_lifecycle": "DECIDED(the resolver signs a render, not the source, on any domain, provided the render is in the resolver's language: the FieldDiff render for a programmer resolver; a business-language render of phrase plus input-to-result examples, with acceptance bound to the reviewed pair, for an analyst resolver - built in T-18 and T-21)",
+  "decided_by": "framework-reviewer",
+  "revisit_marker": "REVISIT if the business-language render fails to show a requirement change faithfully in the analyst pilot (T-9)",
+  "date": "2026-12-15",
+  "verbatim": "реши все вопросы сам в лучшем виде. Выбери мудрые решения. И приступай к реализации",
+  "instrument": "DEL",
+  "source_refs": ["delegations/DG-5.md", "docs/reviews/2026-12-15-analyst-plan-decisions.md"]
+}

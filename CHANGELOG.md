@@ -16,6 +16,16 @@ History predating this file is not backfilled — see `git log` and
 
 ## [Unreleased]
 
+### Changed
+- `discipline: full` (and therefore the `atoms` profile) no longer forces a requirement
+  the business has accepted to stay DRAFT just because the means to execute it does not
+  exist yet. A SETTLED, ENFORCEABLE, not-yet-ENFORCED requirement with a non-blank
+  `blocked_on` is exempt from the carrier demand of `check_settled_requires_scenario`; it
+  stays visible in UNENFORCED.md and in a new "Discipline-exempt" section of COVERAGE.md.
+  A blank or whitespace `blocked_on` is no excuse. Decided under delegation DG-5 (see
+  `docs/reviews/2026-12-15-analyst-plan-decisions.md`), together with the other owner
+  questions of `docs/PLAN-analyst-atoms.md`.
+
 ### Added
 - The crystal of a consumer domain (`CLAUDE.md`/`AGENTS.md`/`GEMINI.md`) gains a
   `TENSIONS` block — the conflicts nobody has decided yet and the assumptions that are

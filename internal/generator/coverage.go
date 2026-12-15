@@ -31,6 +31,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
+	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
@@ -270,6 +271,27 @@ func BuildCoverage(g *ontology.Graph) string {
 			lines = append(lines, "|---|---|---|")
 			for _, r := range disciplineExempt {
 				lines = append(lines, "| `"+r.ID+"` | `"+r.Owner+"` | "+Cell(requirementClaim(g, r))+" |")
+			}
+			lines = append(lines, "")
+		}
+	}
+
+	if g.Discipline == loader.DisciplineFull {
+		var blocked []ontology.Requirement
+		for _, r := range settled {
+			if invariants.IsAcceptedButBlocked(r) && requirementLacksDisciplineCarrier(specRoot, r) {
+				blocked = append(blocked, r)
+			}
+		}
+		if len(blocked) > 0 {
+			lines = append(lines, serviceText(g, "## Discipline-exempt (accepted, not yet executable)"))
+			lines = append(lines, "")
+			lines = append(lines, serviceText(g, "SETTLED and ENFORCEABLE, not yet ENFORCED, with `blocked_on` naming what is missing: `check_settled_requires_scenario` does not demand a carrier for them. Each one is debt until its blocker is built."))
+			lines = append(lines, "")
+			lines = append(lines, serviceText(g, "| id | owner | blocked on | claim |"))
+			lines = append(lines, "|---|---|---|---|")
+			for _, r := range blocked {
+				lines = append(lines, "| `"+r.ID+"` | `"+r.Owner+"` | "+Cell(r.BlockedOn)+" | "+Cell(requirementClaim(g, r))+" |")
 			}
 			lines = append(lines, "")
 		}
