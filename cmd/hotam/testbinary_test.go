@@ -54,10 +54,13 @@ func buildSharedHotamBinary(t *testing.T) string {
 	return sharedBinaryPath
 }
 
-// TestMain removes the shared binary's temp directory once every test in
-// this package has finished with it (individual tests deliberately do not
-// register a t.Cleanup for it, since more than one test shares the build).
+// TestMain lets the package's many diagnoses of the same unchanged module
+// share one execution of each test, and removes the shared binary's temp
+// directory once every test in this package has finished with it
+// (individual tests deliberately do not register a t.Cleanup for it, since
+// more than one test shares the build).
 func TestMain(m *testing.M) {
+	gate.RememberExecutionsInThisTestProcess()
 	code := m.Run()
 	if err := gate.CloseExecutionSessions(); err != nil {
 		fmt.Fprintf(os.Stderr, "compile-cache cleanup: %v\n", err)

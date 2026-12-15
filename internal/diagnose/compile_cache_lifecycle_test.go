@@ -9,6 +9,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	gate.RememberExecutionsInThisTestProcess()
 	code := m.Run()
 	if err := gate.CloseExecutionSessions(); err != nil {
 		fmt.Fprintf(os.Stderr, "compile-cache cleanup: %v\n", err)

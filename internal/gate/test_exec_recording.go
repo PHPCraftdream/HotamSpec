@@ -231,6 +231,12 @@ func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, 
 	}
 	sort.Strings(patterns)
 	coverPattern := strings.Join(patterns, ",")
+	return s.rememberedRun(root, pattern, testPattern, coverPattern, recording, func() RecordingResult {
+		return s.runResolvedAtomRecording(root, pattern, testPattern, coverPattern, recording)
+	})
+}
+
+func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, coverPattern string, recording bool) (result RecordingResult) {
 	waitCtx, waitCancel := context.WithTimeout(context.Background(), testExecTimeout())
 	defer waitCancel()
 	bin := s.compileTestBinary(waitCtx, root, pattern, coverPattern)

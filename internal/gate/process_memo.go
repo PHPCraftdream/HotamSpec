@@ -1,0 +1,120 @@
+package gate
+
+import (
+	"sync"
+	"sync/atomic"
+	"testing"
+)
+
+// A `go test` process may remember executions for its own lifetime. Many
+// tests in one such process diagnose copies of the same domain whose tests
+// run against the same, unchanged module; without the memo every diagnosis
+// compiles and runs the same tests again, and a slow test is paid once per
+// diagnosis. A hotam command never remembers: testing.Testing() is false in
+// it, so between its sessions no verdict is reused. The memo lives only in
+// memory, never on disk, and its key holds the content of every authored
+// input of the module and the whole execution environment.
+var processMemo struct {
+	enabled atomic.Bool
+	mu      sync.Mutex
+	entries map[processMemoKey]*processMemoEntry
+}
+
+type processMemoKey struct {
+	root, pattern, testPattern, coverPattern string
+	recording                                bool
+	inputs, profile                          string
+}
+
+type processMemoEntry struct {
+	done   chan struct{}
+	result RecordingResult
+	kept   bool
+}
+
+// RememberExecutionsInThisTestProcess lets the calling test process reuse an
+// execution whose inputs and environment are unchanged. It has no effect
+// outside a test binary.
+func RememberExecutionsInThisTestProcess() {
+	if testing.Testing() {
+		processMemo.enabled.Store(true)
+	}
+}
+
+// ForgetRememberedExecutions drops every remembered execution and turns the
+// memo off, so a test can prove that execution happens.
+func ForgetRememberedExecutions() {
+	processMemo.mu.Lock()
+	defer processMemo.mu.Unlock()
+	processMemo.enabled.Store(false)
+	processMemo.entries = nil
+}
+
+var processMemoRuns int64
+
+// ProcessMemoRunCount counts executions the memo let through.
+func ProcessMemoRunCount() int64 { return atomic.LoadInt64(&processMemoRuns) }
+
+// A result is kept only if it is a verdict: a run that failed to start or to
+// finish (Err) is tried again by the next caller. It is kept only if the
+// inputs it was keyed by are still the inputs once it finished.
+func (s *ExecutionSession) rememberedRun(root, pattern, testPattern, coverPattern string, recording bool, run func() RecordingResult) RecordingResult {
+	if !processMemo.enabled.Load() {
+		return run()
+	}
+	inputs, err := hashPackageInputs(root, packageDirFromPattern(root, pattern))
+	if err != nil {
+		return run()
+	}
+	key := processMemoKey{root, pattern, testPattern, coverPattern, recording, inputs, executionProfile()}
+	for {
+		processMemo.mu.Lock()
+		if !processMemo.enabled.Load() {
+			processMemo.mu.Unlock()
+			return run()
+		}
+		if processMemo.entries == nil {
+			processMemo.entries = make(map[processMemoKey]*processMemoEntry)
+		}
+		entry, found := processMemo.entries[key]
+		if !found {
+			entry = &processMemoEntry{done: make(chan struct{})}
+			processMemo.entries[key] = entry
+			processMemo.mu.Unlock()
+			atomic.AddInt64(&processMemoRuns, 1)
+			entry.result = run()
+			after, err := hashPackageInputs(root, packageDirFromPattern(root, pattern))
+			entry.kept = entry.result.Err == nil && err == nil && after == inputs
+			processMemo.mu.Lock()
+			if !entry.kept && processMemo.entries[key] == entry {
+				delete(processMemo.entries, key)
+			}
+			processMemo.mu.Unlock()
+			close(entry.done)
+			return cloneRecordingResult(entry.result)
+		}
+		processMemo.mu.Unlock()
+		<-entry.done
+		if entry.kept {
+			return cloneRecordingResult(entry.result)
+		}
+	}
+}
+
+// Each caller owns its copy: no caller can change what another one reads.
+func cloneRecordingResult(result RecordingResult) RecordingResult {
+	clone := result
+	if result.TestVerdicts != nil {
+		clone.TestVerdicts = append([]TestVerdict{}, result.TestVerdicts...)
+	}
+	if result.CoverProfile != nil {
+		clone.CoverProfile = append([]byte{}, result.CoverProfile...)
+	}
+	if result.Artifacts != nil {
+		clone.Artifacts = make([]RecordedArtifact, len(result.Artifacts))
+		for index, artifact := range result.Artifacts {
+			clone.Artifacts[index] = RecordedArtifact{FileName: artifact.FileName, RawJSON: append([]byte{}, artifact.RawJSON...)}
+		}
+	}
+	return clone
+}

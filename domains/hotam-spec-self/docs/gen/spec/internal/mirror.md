@@ -25,10 +25,6 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
-### `cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair`
-
-_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
-
 ## `R-mirror-mark-goes-stale`
 
 **Claim:** A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source, the source of a helper that an atom among its implemented_by calls, or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.
@@ -65,7 +61,7 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
-### `cmd/hotam/mirror_test.go:TestCmdMirrorTodoAndWhatNowBand`
+### `cmd/hotam/mirror_test.go:TestReadingLinesInTodoAndBand`
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 

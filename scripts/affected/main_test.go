@@ -95,3 +95,12 @@ func TestEverySelectionIsAGoPackagePattern(t *testing.T) {
 		}
 	}
 }
+
+// A package's own data (a fixture under testdata, a file beside its code) is
+// read by its own tests: the package re-runs, its importers do not.
+func TestPackageDataSelectsItsPackage(t *testing.T) {
+	got, _ := selectPackages(fixture(), "", []string{"internal/gate/testdata/corpus/parcels/corpus.json"})
+	if !contains(got, "./internal/gate") || contains(got, "./internal/invariants") {
+		t.Fatalf("got %v", got)
+	}
+}

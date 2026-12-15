@@ -1,0 +1,170 @@
+package main
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+)
+
+// A tiny module: a model package, a gate package that imports it, and tests.
+func reachFixture() ([]goFile, map[string]string) {
+	m := modulePath
+	return []goFile{
+		{pkg: "internal/model", file: "internal/model/parcel.go", text: []byte(`package model
+
+// FreeDelivery is true from 50 euros.
+func FreeDelivery(cents int) bool { return cents >= 5000 }
+
+func TooHeavy(grams int) bool { return grams > 30000 }
+
+type Parcel struct{ Grams int }
+
+func (p Parcel) Heavy() bool { return TooHeavy(p.Grams) }
+`)},
+		{pkg: "internal/model", file: "internal/model/parcel_test.go", testFile: true, text: []byte(`package model
+
+import "testing"
+
+func TestFreeDelivery(t *testing.T) { _ = FreeDelivery(5000) }
+
+func TestTooHeavy(t *testing.T) { _ = TooHeavy(1) }
+`)},
+		{pkg: "internal/gate", file: "internal/gate/gate.go", text: []byte(`package gate
+
+import "` + m + `/internal/model"
+
+func Check(p model.Parcel) bool { return p.Heavy() }
+
+func Free(c int) bool { return model.FreeDelivery(c) }
+`)},
+		{pkg: "internal/gate", file: "internal/gate/gate_test.go", testFile: true, text: []byte(`package gate
+
+import (
+	"path/filepath"
+	"testing"
+)
+
+const selfGraph = "../../domains/self/graph.json"
+
+func TestCheck(t *testing.T) { _ = Check(model.Parcel{}) }
+
+func TestFree(t *testing.T) { _ = Free(1) }
+
+func TestReadsSelf(t *testing.T) { _ = selfGraph }
+
+func TestReadsCorpus(t *testing.T) { _ = filepath.Join("testdata", "corpus") }
+
+func TestBuildsTheBinary(t *testing.T) { _ = "./cmd/hotam" }
+`)},
+		{pkg: "cmd/hotam", file: "cmd/hotam/main.go", text: []byte(`package main
+
+import "` + m + `/internal/gate"
+
+func main() { _ = gate.Free(1) }
+`)},
+	}, map[string]string{"internal/model": "model", "internal/gate": "gate", "cmd/hotam": "main"}
+}
+
+func runSelection(t *testing.T, changes ...fileChange) selection {
+	t.Helper()
+	files, names := reachFixture()
+	idx := buildIndex(files, names)
+	isGo := func(f string) bool { return strings.HasSuffix(f, ".go") && !strings.Contains(f, "testdata/") }
+	pkgOf := func(f string) string { return f[:strings.LastIndex(f, "/")] }
+	return selectTests(idx, changes, isGo, pkgOf, names)
+}
+
+// A changed function selects the tests that call it, in its own package and
+// through imports, and no other test.
+func TestChangedFunctionSelectsTheTestsThatReachIt(t *testing.T) {
+	sel := runSelection(t, fileChange{file: "internal/model/parcel.go", current: []lineRange{{6, 6}}})
+	want := map[string][]string{"internal/model": {"TestTooHeavy"}, "internal/gate": {"TestCheck"}}
+	if !reflect.DeepEqual(sel.tests, want) {
+		t.Fatalf("got %v, want %v", sel.tests, want)
+	}
+}
+
+// A changed doc comment is a change to its declaration: the phrase the
+// engine reads is part of it.
+func TestChangedDocCommentSelectsLikeItsDeclaration(t *testing.T) {
+	sel := runSelection(t, fileChange{file: "internal/model/parcel.go", current: []lineRange{{3, 3}}})
+	if got := sel.tests["internal/model"]; !reflect.DeepEqual(got, []string{"TestFreeDelivery"}) {
+		t.Fatalf("model: got %v", got)
+	}
+	if got := sel.tests["internal/gate"]; !reflect.DeepEqual(got, []string{"TestBuildsTheBinary", "TestFree"}) {
+		t.Fatalf("gate: got %v (a test that builds the binary reaches what main reaches)", got)
+	}
+}
+
+// A change outside every declaration (an import) touches the whole file.
+func TestChangeOutsideDeclarationsTouchesTheFile(t *testing.T) {
+	sel := runSelection(t, fileChange{file: "internal/gate/gate.go", current: []lineRange{{3, 3}}})
+	if got := sel.tests["internal/gate"]; !reflect.DeepEqual(got, []string{"TestBuildsTheBinary", "TestCheck", "TestFree"}) {
+		t.Fatalf("got %v", got)
+	}
+}
+
+// A removed declaration, seen only in the base version, still selects the
+// tests that name it.
+func TestRemovedDeclarationSelectsFromTheBase(t *testing.T) {
+	base := []byte("package model\n\nfunc Gone() {}\n")
+	sel := runSelection(t, fileChange{file: "internal/model/old.go", whole: true, baseText: base})
+	if len(sel.tests) != 0 {
+		t.Fatalf("nothing names Gone, got %v", sel.tests)
+	}
+	sel = runSelection(t, fileChange{file: "internal/model/parcel.go", base: []lineRange{{3, 4}}, current: []lineRange{{3, 2}},
+		baseText: []byte("package model\n\n// FreeDelivery doc.\nfunc FreeDelivery(cents int) bool { return true }\n")})
+	if got := sel.tests["internal/model"]; !reflect.DeepEqual(got, []string{"TestFreeDelivery"}) {
+		t.Fatalf("got %v", got)
+	}
+}
+
+// A data file is reached by the test declarations that spell its path: a
+// literal relative to the package, a filepath.Join run, a base name.
+func TestDataFileSelectsTheTestsThatNameIt(t *testing.T) {
+	sel := runSelection(t, fileChange{file: "domains/self/graph.json"})
+	if got := sel.tests["internal/gate"]; !reflect.DeepEqual(got, []string{"TestReadsSelf"}) {
+		t.Fatalf("graph change: got %v", got)
+	}
+	sel = runSelection(t, fileChange{file: "internal/gate/testdata/corpus/parcels/corpus.json"})
+	if got := sel.tests["internal/gate"]; !reflect.DeepEqual(got, []string{"TestReadsCorpus"}) {
+		t.Fatalf("fixture change: got %v", got)
+	}
+	if sel := runSelection(t, fileChange{file: "domains/other/notes.md"}); len(sel.tests) != 0 {
+		t.Fatalf("a file no test names selects nothing, got %v", sel.tests)
+	}
+}
+
+// A method is reached through any call of its name.
+func TestMethodIsReachedByName(t *testing.T) {
+	sel := runSelection(t, fileChange{file: "internal/model/parcel.go", current: []lineRange{{10, 10}}})
+	if got := sel.tests["internal/gate"]; !reflect.DeepEqual(got, []string{"TestCheck"}) {
+		t.Fatalf("got %v", got)
+	}
+}
+
+func TestParseHunks(t *testing.T) {
+	current, base := parseHunks("diff --git a/x b/x\n@@ -3,2 +3,0 @@\n-a\n-b\n@@ -10 +8,3 @@ func f() {\n")
+	if !reflect.DeepEqual(current, []lineRange{{4, 3}, {8, 10}}) || !reflect.DeepEqual(base, []lineRange{{3, 4}, {10, 10}}) {
+		t.Fatalf("current %v base %v", current, base)
+	}
+}
+
+// The plan runs tree readers and packages whose TestMain is reached whole,
+// keeps a selected package with no reached test as compiled only, and gives
+// narrowed packages one -run pattern.
+func TestPlanFromSelection(t *testing.T) {
+	sel := selection{tests: map[string][]string{"internal/gate": {"TestCheck"}, "internal/query": {"TestQ"}}, whole: map[string]bool{"cmd/hotam": true}}
+	counts := map[string]int{"internal/gate": 5, "internal/query": 2, "internal/model": 3, "cmd/hotam": 9, "internal/repohygiene": 1}
+	plan := planFrom(sel, []string{"./internal/gate", "./internal/model"}, counts, true)
+	if !reflect.DeepEqual(plan.whole, []string{"./cmd/hotam", "./internal/repohygiene"}) {
+		t.Fatalf("whole: %v", plan.whole)
+	}
+	if !reflect.DeepEqual(plan.narrowed, map[string][]string{"./internal/gate": {"TestCheck"}, "./internal/model": {}, "./internal/query": {"TestQ"}}) {
+		t.Fatalf("narrowed: %v", plan.narrowed)
+	}
+	cmds := plan.commands(true)
+	if len(cmds) != 2 || !contains(cmds[0], "./cmd/hotam") || !contains(cmds[1], "^(TestCheck|TestQ)$") || !contains(cmds[1], "-short") {
+		t.Fatalf("commands: %v", cmds)
+	}
+}

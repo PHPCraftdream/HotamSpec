@@ -1,14 +1,22 @@
-// Command affected runs `go test` only for the packages a change can reach.
+// Command affected runs `go test` only for the tests a change can reach.
 //
 // Inside a sprint the loop is: edit, run what the edit can break, repeat; the
-// full `make test` runs once at the end. "Can reach" is the reverse-dependency
-// closure of the changed packages (a package whose code OR tests import a
-// changed package is affected), plus a fixed set of packages that read the
-// real domains from disk when files under domains/, proposals/ or the root
-// crystals changed. A change to go.mod, go.sum, the Makefile or CI selects
-// everything. The selection errs toward running more, never less.
+// full `make test` runs once at the end. Selection has two steps.
 //
-// Usage: go run ./scripts/affected [-base REF] [-short] [-print]
+// Packages: the reverse-dependency closure of the changed packages (a package
+// whose code OR tests import a changed package is affected), plus a fixed set
+// of packages that read the real domains from disk when files under domains/,
+// proposals/ or the root crystals changed, plus a package whose own data
+// (testdata and other files in its directory) changed. A change to go.mod,
+// go.sum, the Makefile or CI selects everything.
+//
+// Tests: inside each selected package, only the tests that can reach a changed
+// declaration or name a changed data file (reach.go says how). The packages
+// that check the whole tree (treeReaders) always run whole, and so does a
+// package whose TestMain is reached. -whole skips this step and runs every
+// test of the selected packages.
+//
+// Usage: go run ./scripts/affected [-base REF] [-short] [-print] [-whole]
 package main
 
 import (
@@ -32,16 +40,23 @@ var readsRealDomains = []string{
 	"internal/invariants", "internal/loader", "internal/selfspec", "internal/repohygiene",
 }
 
+// treeReaders check the whole tree (every tracked file, every Go source): any
+// change can break them, and they are quick, so they always run whole.
+var treeReaders = []string{"internal/repohygiene", "internal/selfcheck", "internal/localization"}
+
 type pkg struct {
 	ImportPath                         string
+	Name                               string
 	Dir                                string
 	Imports, TestImports, XTestImports []string
+	GoFiles, TestGoFiles, XTestGoFiles []string
 }
 
 func main() {
 	base := flag.String("base", "origin/master", "git ref the change is measured against")
 	short := flag.Bool("short", false, "pass -short to go test (skips the heavy e2e layer)")
-	printOnly := flag.Bool("print", false, "print the selected packages and exit")
+	printOnly := flag.Bool("print", false, "print the selection and exit")
+	whole := flag.Bool("whole", false, "run every test of the selected packages, not only the tests that reach the change")
 	flag.Parse()
 
 	pkgs, root, err := listPackages()
@@ -58,20 +73,26 @@ func main() {
 		fmt.Println("nothing to run (no Go-relevant change); the full `make test` still runs at sprint end")
 		return
 	}
-	for _, p := range selected {
-		fmt.Println("  " + p)
+	plan := testPlan{whole: selected}
+	if !*whole && !buildDefinitionChanged(changed) {
+		plan, err = narrow(pkgs, root, *base, changed, selected)
+		if err != nil {
+			fatal(err)
+		}
 	}
+	plan.print(os.Stdout)
 	if *printOnly {
 		return
 	}
-	args := []string{"test", "-timeout", "30m"}
-	if *short {
-		args = append(args, "-short")
+	failed := false
+	for _, args := range plan.commands(*short) {
+		cmd := exec.Command("go", args...)
+		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+		if err := cmd.Run(); err != nil {
+			failed = true
+		}
 	}
-	args = append(args, selected...)
-	cmd := exec.Command("go", args...)
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if err := cmd.Run(); err != nil {
+	if failed {
 		os.Exit(1)
 	}
 }
@@ -155,7 +176,7 @@ func selectPackages(pkgs []pkg, root string, files []string) ([]string, string) 
 	reason := ""
 	for _, f := range files {
 		switch {
-		case f == "go.mod" || f == "go.sum" || f == "Makefile" || strings.HasPrefix(f, ".github/"):
+		case isBuildDefinition(f):
 			return patterns(all), " (build/CI definition changed: everything)"
 		case strings.HasSuffix(f, ".go"):
 			if dir := owningPackage(byRel, path.Dir(f)); dir != "" {
@@ -169,6 +190,12 @@ func selectPackages(pkgs []pkg, root string, files []string) ([]string, string) 
 				}
 			}
 			reason = " (domain/doc files changed: packages that read the real domains included)"
+		default:
+			// A package's own data (testdata, fixtures beside its code) is read
+			// by that package's tests.
+			if dir := owningPackage(byRel, path.Dir(f)); dir != "" && dir != "." {
+				readers[dir] = true
+			}
 		}
 	}
 
@@ -211,6 +238,21 @@ func selectPackages(pkgs []pkg, root string, files []string) ([]string, string) 
 		selected = append(selected, p)
 	}
 	return patterns(selected), reason
+}
+
+// A build or CI definition can change how every test builds and runs, so it
+// selects every package, each run whole.
+func isBuildDefinition(f string) bool {
+	return f == "go.mod" || f == "go.sum" || f == "Makefile" || strings.HasPrefix(f, ".github/")
+}
+
+func buildDefinitionChanged(files []string) bool {
+	for _, f := range files {
+		if isBuildDefinition(f) {
+			return true
+		}
+	}
+	return false
 }
 
 // patterns turns module-relative package directories into the `./dir` patterns

@@ -17,6 +17,30 @@ History predating this file is not backfilled — see `git log` and
 ## [Unreleased]
 
 ### Changed
+- Test speed (owner's request, 2026-12-15). A `go test` process that diagnoses the self domain
+  many times now remembers each execution of a verified_by test for its own lifetime
+  (`gate.RememberExecutionsInThisTestProcess`, called from the TestMain of those packages):
+  the key is the content of every authored input of the module plus the whole environment, a
+  run that failed to start or finish is not kept, nothing is written to disk, and a hotam
+  command never remembers between its sessions (`testing.Testing()` is false there).
+  `go test ./cmd/hotam` fell from about 45 to about 15 minutes on a 4-core machine.
+- A file's content digest is reused while its size, modification and change times, inode and
+  device are unchanged, so the fingerprint of a module's inputs no longer re-reads every file
+  on every execution; the fingerprint itself is byte-identical. One self-domain diagnosis
+  spends about 5 s of engine CPU instead of 26 s.
+- `make test-affected` selects tests, not only packages: inside each affected package only the
+  tests that can reach a changed declaration (by name, through imports and method names) or
+  that name a changed data file run; the tree-wide checks (`internal/repohygiene`,
+  `internal/selfcheck`, `internal/localization`) and a package whose TestMain is reached run
+  whole; a change to go.mod, go.sum, the Makefile or CI still runs every package whole; `-whole`
+  restores package granularity. A package's own data (testdata, files beside
+  its code) now selects that package. A test that executes other tests through a diagnosis is
+  not taken to reach what those tests reach: they are selected by their own reach, and the
+  full run at the end of the sprint runs everything.
+- R-mirror-owed-readings-listed, R-acceptance-recorded-against-the-pair and
+  R-acceptance-changed-since-is-shown are proven by in-process unit tests; their end-to-end
+  tests stay in the suite and are named in SourceRefs. Every diagnosis of the self domain ran
+  those end-to-end tests twice (plainly and for coverage).
 - `check_gate_signoff_monotonic` no longer reports a SIGNED entry at the `acceptance` stage
   when the domain's `gate_stage_order` does not declare it: acceptance is a signal unless the
   domain makes it a gate. Declared, it is ordered like any other stage (T-21).

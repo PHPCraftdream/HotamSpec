@@ -307,12 +307,18 @@
         "internal/mirror/acceptance.go",
         "internal/mirror/survey.go",
         "cmd/hotam/mirror.go",
-        "cmd/hotam/what_now.go"
+        "cmd/hotam/what_now.go",
+        "cmd/hotam/mirror_accept_e2e_test.go"
       ],
       "history": [
         {
           "at": "2026-12-15",
           "summary": "created via sync-self",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-15",
+          "summary": "field SourceRefs: [\"docs/PLAN-analyst-atoms.md\",\"internal/mirror/acceptance.go\",\"internal/mirror/survey.go\",\"cmd/hotam/mirror.go\",\"cmd/hotam/what_now.go\"] -> [\"docs/PLAN-analyst-atoms.md\",\"internal/mirror/acceptance.go\",\"internal/mirror/survey.go\",\"cmd/hotam/mirror.go\",\"cmd/hotam/what_now.go\",\"cmd/hotam/mirror_accept_e2e_test.go\"]; field VerifiedBy: [\"internal/mirror/survey_test.go:TestTakeShowsAcceptance\",\"cmd/hotam/mirror_accept_test.go:TestAcceptanceLinesInTodoAndBand\",\"cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair\"] -> [\"internal/mirror/survey_test.go:TestTakeShowsAcceptance\",\"cmd/hotam/mirror_accept_test.go:TestAcceptanceLinesInTodoAndBand\"]",
           "decided_by": ""
         }
       ],
@@ -325,8 +331,7 @@
       ],
       "verified_by": [
         "internal/mirror/survey_test.go:TestTakeShowsAcceptance",
-        "cmd/hotam/mirror_accept_test.go:TestAcceptanceLinesInTodoAndBand",
-        "cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair"
+        "cmd/hotam/mirror_accept_test.go:TestAcceptanceLinesInTodoAndBand"
       ]
     },
     {
@@ -359,12 +364,18 @@
       "source_refs": [
         "docs/PLAN-analyst-atoms.md",
         "docs/reviews/2026-12-15-analyst-plan-decisions.md",
-        "cmd/hotam/mirror_accept.go"
+        "cmd/hotam/mirror_accept.go",
+        "cmd/hotam/mirror_accept_e2e_test.go"
       ],
       "history": [
         {
           "at": "2026-12-15",
           "summary": "created via sync-self",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-15",
+          "summary": "field SourceRefs: [\"docs/PLAN-analyst-atoms.md\",\"docs/reviews/2026-12-15-analyst-plan-decisions.md\",\"cmd/hotam/mirror_accept.go\"] -> [\"docs/PLAN-analyst-atoms.md\",\"docs/reviews/2026-12-15-analyst-plan-decisions.md\",\"cmd/hotam/mirror_accept.go\",\"cmd/hotam/mirror_accept_e2e_test.go\"]; field VerifiedBy: [\"cmd/hotam/mirror_accept_test.go:TestAcceptanceBatchBindsWordsToThePair\",\"cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair\"] -> [\"cmd/hotam/mirror_accept_test.go:TestAcceptanceBatchBindsWordsToThePair\"]",
           "decided_by": ""
         }
       ],
@@ -373,8 +384,7 @@
         "cmd/hotam/mirror_accept.go:acceptanceBatch"
       ],
       "verified_by": [
-        "cmd/hotam/mirror_accept_test.go:TestAcceptanceBatchBindsWordsToThePair",
-        "cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair"
+        "cmd/hotam/mirror_accept_test.go:TestAcceptanceBatchBindsWordsToThePair"
       ]
     },
     {
@@ -9392,12 +9402,18 @@
         "docs/PLAN-analyst-atoms.md",
         "internal/mirror/survey.go",
         "cmd/hotam/mirror.go",
-        "cmd/hotam/what_now.go"
+        "cmd/hotam/what_now.go",
+        "cmd/hotam/mirror_test.go"
       ],
       "history": [
         {
           "at": "2026-12-15",
           "summary": "created via sync-self",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-15",
+          "summary": "field SourceRefs: [\"docs/PLAN-analyst-atoms.md\",\"internal/mirror/survey.go\",\"cmd/hotam/mirror.go\",\"cmd/hotam/what_now.go\"] -> [\"docs/PLAN-analyst-atoms.md\",\"internal/mirror/survey.go\",\"cmd/hotam/mirror.go\",\"cmd/hotam/what_now.go\",\"cmd/hotam/mirror_test.go\"]; field VerifiedBy: [\"internal/mirror/survey_test.go:TestTakeListsWhereReadingIsOwed\",\"cmd/hotam/mirror_test.go:TestCmdMirrorTodoAndWhatNowBand\"] -> [\"internal/mirror/survey_test.go:TestTakeListsWhereReadingIsOwed\",\"cmd/hotam/mirror_test.go:TestReadingLinesInTodoAndBand\"]",
           "decided_by": ""
         }
       ],
@@ -9409,7 +9425,7 @@
       ],
       "verified_by": [
         "internal/mirror/survey_test.go:TestTakeListsWhereReadingIsOwed",
-        "cmd/hotam/mirror_test.go:TestCmdMirrorTodoAndWhatNowBand"
+        "cmd/hotam/mirror_test.go:TestReadingLinesInTodoAndBand"
       ]
     },
     {

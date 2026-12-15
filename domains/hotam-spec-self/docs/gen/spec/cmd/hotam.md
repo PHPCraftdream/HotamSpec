@@ -21,10 +21,6 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
-### `cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair`
-
-_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
-
 ## `R-write-carries-debt-it-did-not-introduce`
 
 **Claim:** hotam land, hotam sync-domain and hotam sync-self shall roll back a write only when the regenerated domain shows an invariant violation that the graph did not show before the write; a violation the domain already had is carried over and listed in the write's output, so a write never has to clear unrelated debt first and never adds to it.

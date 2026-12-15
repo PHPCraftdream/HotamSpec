@@ -3,7 +3,6 @@ package gate
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -17,22 +16,19 @@ import (
 
 // hashPackageInputs fingerprints actual contents, never publication dates,
 // mtimes or file sizes. Streaming bounds memory even for large input fixtures;
-// there is no process-lifetime copy of the source tree to become stale.
+// there is no process-lifetime copy of the source tree to become stale. Each
+// file's content digest is reused while the kernel's write metadata for it is
+// unchanged (fileDigest); the fingerprint is the same as reading every file.
 func hashPackageInputs(moduleRoot, pkgDir string) (string, error) {
 	_ = pkgDir
 	h := sha256.New()
 	writeFile := func(relative string) error {
-		file, err := os.Open(filepath.Join(moduleRoot, filepath.FromSlash(relative)))
+		sum, err := fileDigest(filepath.Join(moduleRoot, filepath.FromSlash(relative)))
 		if err != nil {
 			return err
 		}
-		defer file.Close()
-		fileHash := sha256.New()
-		if _, err := io.Copy(fileHash, file); err != nil {
-			return err
-		}
 		h.Write([]byte(relative + "\x00"))
-		h.Write(fileHash.Sum(nil))
+		h.Write(sum)
 		return nil
 	}
 	var paths []string

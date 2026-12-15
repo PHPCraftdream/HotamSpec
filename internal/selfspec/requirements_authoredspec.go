@@ -545,9 +545,9 @@ var _ = Requirements.MustRegister("R-mirror-owed-readings-listed", ontology.Requ
 	Summary:        "",
 	CreatedAt:      "2026-12-15",
 	SettledAt:      "2026-12-15",
-	SourceRefs:     []string{"docs/PLAN-analyst-atoms.md", "internal/mirror/survey.go", "cmd/hotam/mirror.go", "cmd/hotam/what_now.go"},
+	SourceRefs:     []string{"docs/PLAN-analyst-atoms.md", "internal/mirror/survey.go", "cmd/hotam/mirror.go", "cmd/hotam/what_now.go", "cmd/hotam/mirror_test.go"},
 	ImplementedBy:  []string{"internal/mirror/survey.go:Take", "cmd/hotam/mirror.go:formatMirrorTodo", "cmd/hotam/what_now.go:readingBand"},
-	VerifiedBy:     []string{"internal/mirror/survey_test.go:TestTakeListsWhereReadingIsOwed", "cmd/hotam/mirror_test.go:TestCmdMirrorTodoAndWhatNowBand"},
+	VerifiedBy:     []string{"internal/mirror/survey_test.go:TestTakeListsWhereReadingIsOwed", "cmd/hotam/mirror_test.go:TestReadingLinesInTodoAndBand"},
 	DeclOrder:      0,
 })
 
@@ -566,9 +566,9 @@ var _ = Requirements.MustRegister("R-acceptance-recorded-against-the-pair", onto
 	Summary:        "",
 	CreatedAt:      "2026-12-15",
 	SettledAt:      "2026-12-15",
-	SourceRefs:     []string{"docs/PLAN-analyst-atoms.md", "docs/reviews/2026-12-15-analyst-plan-decisions.md", "cmd/hotam/mirror_accept.go"},
+	SourceRefs:     []string{"docs/PLAN-analyst-atoms.md", "docs/reviews/2026-12-15-analyst-plan-decisions.md", "cmd/hotam/mirror_accept.go", "cmd/hotam/mirror_accept_e2e_test.go"},
 	ImplementedBy:  []string{"cmd/hotam/mirror_accept.go:acceptanceBatch"},
-	VerifiedBy:     []string{"cmd/hotam/mirror_accept_test.go:TestAcceptanceBatchBindsWordsToThePair", "cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair"},
+	VerifiedBy:     []string{"cmd/hotam/mirror_accept_test.go:TestAcceptanceBatchBindsWordsToThePair"},
 	DeclOrder:      0,
 })
 
@@ -587,9 +587,9 @@ var _ = Requirements.MustRegister("R-acceptance-changed-since-is-shown", ontolog
 	Summary:        "",
 	CreatedAt:      "2026-12-15",
 	SettledAt:      "2026-12-15",
-	SourceRefs:     []string{"docs/PLAN-analyst-atoms.md", "internal/mirror/acceptance.go", "internal/mirror/survey.go", "cmd/hotam/mirror.go", "cmd/hotam/what_now.go"},
+	SourceRefs:     []string{"docs/PLAN-analyst-atoms.md", "internal/mirror/acceptance.go", "internal/mirror/survey.go", "cmd/hotam/mirror.go", "cmd/hotam/what_now.go", "cmd/hotam/mirror_accept_e2e_test.go"},
 	ImplementedBy:  []string{"internal/mirror/acceptance.go:acceptanceOf", "internal/mirror/survey.go:Take", "cmd/hotam/mirror.go:formatMirrorTodo", "cmd/hotam/what_now.go:readingBand"},
-	VerifiedBy:     []string{"internal/mirror/survey_test.go:TestTakeShowsAcceptance", "cmd/hotam/mirror_accept_test.go:TestAcceptanceLinesInTodoAndBand", "cmd/hotam/mirror_accept_e2e_test.go:TestExternal_MirrorAcceptBindsToThePair"},
+	VerifiedBy:     []string{"internal/mirror/survey_test.go:TestTakeShowsAcceptance", "cmd/hotam/mirror_accept_test.go:TestAcceptanceLinesInTodoAndBand"},
 	DeclOrder:      0,
 })
 

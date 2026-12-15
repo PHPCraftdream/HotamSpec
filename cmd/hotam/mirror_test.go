@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
+	"github.com/PHPCraftdream/HotamSpec/internal/mirror"
 )
 
 var mirrorHashLine = regexp.MustCompile(`pair hash: ([0-9a-f]{64})`)
@@ -158,5 +159,48 @@ func restoreSelfRequirement(t *testing.T, domainDir, id string) {
 	}
 	if err := loader.WriteGraph(gp, g); err != nil {
 		t.Fatalf("write %s: %v", gp, err)
+	}
+}
+
+// TestReadingLinesInTodoAndBand proves, in process and without a domain,
+// what mirror todo and the what-now band say for each kind of owed reading:
+// unread and stale atoms, questions for the analyst and pairs that cannot be
+// fingerprinted, each named by its id; and that nothing owed shows no band.
+func TestReadingLinesInTodoAndBand(t *testing.T) {
+	if band := readingBand(mirror.Survey{Atoms: 2, Current: 2}, "domains/d"); band != "" {
+		t.Errorf("nothing owed shows no band, got:\n%s", band)
+	}
+	owed := mirror.Survey{Atoms: 5, Current: 1,
+		Unread:     []string{"R-free"},
+		Stale:      []string{"R-heavy"},
+		Questions:  []mirror.Question{{RequirementID: "R-express", Verdict: "mismatch", Note: "the phrase names a fee the code never adds"}},
+		Unreadable: []mirror.Question{{RequirementID: "R-lost", Note: "implemented_by names no symbol"}},
+	}
+	out := formatMirrorTodo(owed)
+	for _, want := range []string{
+		"mirror: 5 atom(s); 1 unread, 1 stale, 1 to ask the analyst, 1 read and current\n",
+		"unread — read each with `hotam mirror show <id>`, then record what you found with `hotam mirror record`:\n  R-free\n",
+		"stale — the phrase, the code or the test changed after the reading; read it again:\n  R-heavy\n",
+		"ask the analyst — the reading found the phrase and the code apart; never fix either quietly:\n  R-express  mismatch — the phrase names a fee the code never adds\n",
+		"cannot be fingerprinted — fix the link first:\n  R-lost — implemented_by names no symbol\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("todo lacks %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "nothing to read") {
+		t.Errorf("todo with owed readings must not say nothing is owed:\n%s", out)
+	}
+	band := readingBand(owed, "domains/d")
+	for _, want := range []string{
+		"[reading] 1 of 5 atom(s) unread: R-free",
+		"[reading] 1 stale since read: R-heavy",
+		"[reading] 1 to ask the analyst: R-express (mismatch)",
+		"[reading] 1 cannot be fingerprinted: R-lost",
+		"[reading] live, outside the diagnosis — `hotam mirror todo --domain domains/d`",
+	} {
+		if !strings.Contains(band, want) {
+			t.Errorf("band lacks %q:\n%s", want, band)
+		}
 	}
 }

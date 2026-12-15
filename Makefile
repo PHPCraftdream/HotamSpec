@@ -26,14 +26,17 @@ test:
 test-race:
 	go test -race -timeout 30m ./...
 
-# Sprint-time loop: test only the packages the change since BASE can reach
-# (reverse-dependency closure + real-domain readers; see scripts/affected).
-# The full `make test` runs once, at the end of the sprint. Examples:
+# Sprint-time loop: test only the tests the change since BASE can reach —
+# the packages (reverse-dependency closure + real-domain readers + a
+# package's own data), and inside them the tests that reach a changed
+# declaration or name a changed data file; see scripts/affected. WHOLE=1
+# runs every test of the selected packages. The full `make test` runs once,
+# at the end of the sprint. Examples:
 #   make test-affected            # vs origin/master
 #   make test-affected BASE=HEAD~3 SHORT=1
 BASE ?= origin/master
 test-affected:
-	go run ./scripts/affected -base $(BASE) $(if $(SHORT),-short,)
+	go run ./scripts/affected -base $(BASE) $(if $(SHORT),-short,) $(if $(WHOLE),-whole,)
 
 # The following three targets mirror CI's split (.github/workflows/ci.yml,
 # task #327 stage 2) for local-dev parity: run just the slice you're
