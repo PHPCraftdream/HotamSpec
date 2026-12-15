@@ -14,6 +14,11 @@ import (
 // a graph the size of hotam-spec-self (232/232 SETTLED currently
 // NEVER-REVIEWED) a per-requirement signal would drown every other signal
 // DiagnoseSignals produces. Detail belongs to `hotam due`, not what-now.
+//
+// The texts carry no date: they reach the boot crystal as its top action, and a
+// crystal must give the same bytes on any day for an unchanged graph (a dated
+// hint once turned every consumer's crystal stale at midnight). `hotam due`
+// defaults to the system date.
 func FreshnessSignals(g *ontology.Graph, today string) []Signal {
 	classified := freshness.ClassifyGraph(g, today)
 
@@ -35,8 +40,8 @@ func FreshnessSignals(g *ontology.Graph, today string) []Signal {
 			Check:    "freshness_overdue",
 			Target:   "review-freshness",
 			Message: fmt.Sprintf(
-				"%d SETTLED requirement(s) are OVERDUE for review (review_after < %s) — run `hotam due --today %s` for the list, then land a ProposedReviewMark per requirement re-affirmed.",
-				overdue, today, today,
+				"%d SETTLED requirement(s) are OVERDUE for review (their review_after date has passed) — run `hotam due` for the list, then land a ProposedReviewMark per requirement re-affirmed.",
+				overdue,
 			),
 		})
 	}
@@ -47,8 +52,8 @@ func FreshnessSignals(g *ontology.Graph, today string) []Signal {
 			Check:    "freshness_never_reviewed",
 			Target:   "review-freshness",
 			Message: fmt.Sprintf(
-				"%d SETTLED requirement(s) have NEVER been reviewed (no last_reviewed_at, no review_after) — run `hotam due --today %s` for the list; freshness metadata is currently unpopulated (R-requirement-freshness-fields).",
-				neverReviewed, today,
+				"%d SETTLED requirement(s) have NEVER been reviewed (no last_reviewed_at, no review_after) — run `hotam due` for the list; freshness metadata is currently unpopulated (R-requirement-freshness-fields).",
+				neverReviewed,
 			),
 		})
 	}

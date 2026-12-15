@@ -47,6 +47,11 @@ History predating this file is not backfilled — see `git log` and
   that read the real domains); the full suite stays for the end of the sprint.
 
 ### Fixed
+- A consumer project's crystal no longer turns stale at midnight. A consumer domain has no
+  `live-state.md` to stamp its generation date into, so its crystal checks render as of the
+  day they run; the review-freshness advisory (the usual top action of a young domain) put
+  `hotam due --today <date>` into the crystal, and `all-violations` failed the day after
+  every `gen-spec`. The advisory texts carry no date now (`hotam due` defaults to today).
 - Two atoms that derive the same ID, or one method checked against two values, now fail
   with a message that names both implementing methods (or the conflicting sentences) and
   the way out, instead of "produced conflicting subjects or legacy executed values".
