@@ -6,9 +6,9 @@
   "to": "operator",
   "task": "Decide whether the compaction and session-start hooks run hotam gen-spec (R-post-compact-regen-from-substrate, R-operator-prompt-loaded-at-session-start)",
   "boundaries": "decision recorded with rationale here, reversible; graph change through sync-self; no release tag, no history rewrite, no force push",
-  "expected_return": "decision recorded, graph and hooks consistent with it, check-gen identical, affected tests green",
+  "expected_return": "decision recorded, graph consistent with it, check-gen identical, affected tests green",
   "status": "done",
-  "result": "GREEN: gen-spec is not wired into any hook. Both requirements REJECTED, REPLACES by R-claude-md-current; continuity across compaction is carried by the checkpoint hooks (.claude/hooks/checkpoint.sh, commit fe98ce9), whose after-compaction instruction now also says when to regenerate by hand.",
+  "result": "GREEN: gen-spec is not wired into any hook. Both requirements REJECTED, REPLACES by R-claude-md-current. The checkpoint hooks of commit fe98ce9 were removed the same day at the owner's word; regeneration after an edit stays a deliberate step of the LAND loop.",
   "result_commit": "fe98ce9"
 }
 ```
@@ -38,15 +38,18 @@ Why:
    did not ask to regenerate.
 3. A regen at every session start costs a diagnosis run (about 25 s, more with a cold build cache) before the first turn.
 
-What carries the intent instead: the checkpoint hooks in `.claude/settings.json` (commit fe98ce9) save a snapshot
-before compaction, keep the summary beside it, and after compaction tell the session to read it and to run
-`hotam gen-spec` by hand if it changed the engine or the graph since the last regen and nothing holds the tree.
+What carries the intent instead: regeneration stays a deliberate step. After an edit the session runs
+`hotam gen-spec` by hand, as the LAND step prescribes, once no test run or check-gen holds the tree.
+
+Update, same day: the checkpoint hooks of commit fe98ce9 were removed at the owner's word, verbatim: «давай удалим
+все хуки - оин только тормозят работу вопросами - работай в обычном режиме». The decision above does not depend on
+them.
 
 Reversal marker: if the host stops re-reading CLAUDE.md on compaction, or the crystal starts drifting between commits
 in practice, reopen this with a hook that regenerates only when no test run or check-gen holds the tree.
 
 ## Result
 
-GREEN: gen-spec is not wired into any hook. Both requirements REJECTED, REPLACES by R-claude-md-current; continuity
-across compaction is carried by the checkpoint hooks (.claude/hooks/checkpoint.sh, commit fe98ce9), whose
-after-compaction instruction now also says when to regenerate by hand.
+GREEN: gen-spec is not wired into any hook. Both requirements REJECTED, REPLACES by R-claude-md-current. The checkpoint
+hooks of commit fe98ce9 were removed the same day at the owner's word; regeneration after an edit stays a deliberate
+step of the LAND loop.
