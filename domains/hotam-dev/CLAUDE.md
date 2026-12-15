@@ -58,8 +58,9 @@ a direct anchor-cited answer — steps 2-6 are for graph/code changes
    (always/never/must/must-not/only-any, in whatever language the business
    used), the AGENT — not the author — embeds the matching literal ALL-CAPS
    English reserved token (ALWAYS, NEVER, MUST, MUST NOT, ONLY, ANY) into the
-   ProposedRequirement claim text it drafts here, e.g. "экспорт всегда
-   должен шифроваться" becomes "Экспорт ALWAYS должен шифроваться". This is
+   ProposedRequirement claim text it drafts here, e.g. a source saying exports
+   "must always be encrypted" becomes the claim "Exports MUST ALWAYS be
+   encrypted"; in a source in another language only the token is English. This is
    the same established pattern as RFC 2119's MUST/SHALL/SHOULD/MAY reserved
    keywords in prose, except the embedding is an agent responsibility during
    TRANSLATE, not an authoring convention imposed on humans. Markers help

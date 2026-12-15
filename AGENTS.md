@@ -58,8 +58,9 @@ a direct anchor-cited answer — steps 2-6 are for graph/code changes
    (always/never/must/must-not/only-any, in whatever language the business
    used), the AGENT — not the author — embeds the matching literal ALL-CAPS
    English reserved token (ALWAYS, NEVER, MUST, MUST NOT, ONLY, ANY) into the
-   ProposedRequirement claim text it drafts here, e.g. "экспорт всегда
-   должен шифроваться" becomes "Экспорт ALWAYS должен шифроваться". This is
+   ProposedRequirement claim text it drafts here, e.g. a source saying exports
+   "must always be encrypted" becomes the claim "Exports MUST ALWAYS be
+   encrypted"; in a source in another language only the token is English. This is
    the same established pattern as RFC 2119's MUST/SHALL/SHOULD/MAY reserved
    keywords in prose, except the embedding is an agent responsibility during
    TRANSLATE, not an authoring convention imposed on humans. Markers help
@@ -185,7 +186,7 @@ Sub-operator = THIS SAME seed, narrowed: same Role text + narrower scope line, s
 
 - **top action:** [P7] ADVISORY on `feature-blocked-roadmap` — 33 SETTLED requirements are feature-blocked debt (ENFORCEABLE, but the described feature does not exist yet — correctly PROSE, frozen by R-speculative-aspects-frozen). Honest roadmap, not neglected. See docs/reviews/2026-07-13-c1-roadmap-debt-triage.md.
 - **debt:** 211/282 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 35 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL)
-- **graph:** 358 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 24350 chars (headroom 125650)
+- **graph:** 358 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 24436 chars (headroom 125564)
 - **crystal:** OK — under 130000 char warn threshold (host cap 150000)
 - context: UNMEASURED — measuring working-context requires host cooperation the framework will not touch (R-work-within-launch-dir); it measures only if the local stdin payload honestly carries ctx_pct — R-unmeasured-cipher-names-host-boundary
 <!-- LIVE-STATE:END -->

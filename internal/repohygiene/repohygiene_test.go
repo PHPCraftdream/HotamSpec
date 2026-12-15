@@ -104,3 +104,39 @@ func TestNoPrivateMachinePathsInTrackedFiles(t *testing.T) {
 		}
 	}
 }
+
+// The repository's own crystals (CLAUDE.md, AGENTS.md, GEMINI.md and their
+// variants, at the root and in each domain) are English for now: the owner's
+// word, 2026-12-15, «в репе пока не должно быть русского языка в кристалле».
+// A consumer domain that declares another language still gets its crystal in
+// that language; this check covers only the crystals committed here.
+func TestTrackedCrystalsHaveNoCyrillic(t *testing.T) {
+	root := repoRoot(t)
+	out, err := exec.Command("git", "-C", root, "ls-files").Output()
+	if err != nil {
+		t.Skipf("git ls-files: %v", err)
+	}
+	crystal := regexp.MustCompile(`(^|/)(CLAUDE|AGENTS|GEMINI)[^/]*\.md$`)
+	checked := 0
+	for _, path := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		if !crystal.MatchString(path) || strings.Contains(path, "testdata/") {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		checked++
+		for number, line := range strings.Split(string(data), "\n") {
+			for _, r := range line {
+				if r >= 0x0400 && r <= 0x04FF {
+					t.Errorf("%s:%d carries Cyrillic: %s", path, number+1, line)
+					break
+				}
+			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("found no tracked crystal to check")
+	}
+}

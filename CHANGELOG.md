@@ -17,6 +17,10 @@ History predating this file is not backfilled — see `git log` and
 ## [Unreleased]
 
 ### Changed
+- The repository's crystals are English for now (owner, 2026-12-15): the meta-language example
+  in the TRANSLATE step is an English sentence, and `TestTrackedCrystalsHaveNoCyrillic` keeps
+  Cyrillic out of every committed CLAUDE.md/AGENTS.md/GEMINI.md. A consumer domain that
+  declares another language still gets its crystal in that language.
 - Test speed (owner's request, 2026-12-15). A `go test` process that diagnoses the self domain
   many times now remembers each execution of a verified_by test for its own lifetime
   (`gate.RememberExecutionsInThisTestProcess`, called from the TestMain of those packages):
