@@ -16,6 +16,7 @@ func TestInvocationWrappersValidateMutationAndClosedOwnership(t *testing.T) {
 	if testing.Short() {
 		t.Skip("compiles and executes wrapper lifecycle fixtures")
 	}
+	gate.ExecuteAfreshDuring(t)
 	root := t.TempDir()
 	marker := filepath.Join(t.TempDir(), "executions")
 	t.Setenv("HOTAM_INVOCATION_MARKER", marker)

@@ -18,7 +18,7 @@ func TestProcessMemoReusesAnExecutionOnlyWhileItsInputsAreUnchanged(t *testing.T
 	}
 	t.Cleanup(ForgetRememberedExecutions)
 	root := writeModuleFixture(t, "example.com/memo", "model", twoTestImplSrc, twoTestTestSrc)
-	run := func() TestRunResult {
+	run := func(t *testing.T) TestRunResult {
 		t.Helper()
 		session := NewExecutionSession()
 		defer func() {
@@ -35,10 +35,10 @@ func TestProcessMemoReusesAnExecutionOnlyWhileItsInputsAreUnchanged(t *testing.T
 
 	RememberExecutionsInThisTestProcess()
 	before := ProcessMemoRunCount()
-	if first := run(); !first.Passed {
+	if first := run(t); !first.Passed {
 		t.Fatalf("first run should pass: %+v", first)
 	}
-	if second := run(); !second.Passed {
+	if second := run(t); !second.Passed {
 		t.Fatalf("remembered run should pass: %+v", second)
 	}
 	if executed := ProcessMemoRunCount() - before; executed != 1 {
@@ -50,17 +50,30 @@ func TestProcessMemoReusesAnExecutionOnlyWhileItsInputsAreUnchanged(t *testing.T
 	if err := os.WriteFile(testFile, []byte(broken), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if third := run(); third.Passed {
+	if third := run(t); third.Passed {
 		t.Fatalf("a changed test must be executed afresh and fail, got %+v", third)
 	}
 	if executed := ProcessMemoRunCount() - before; executed != 2 {
 		t.Fatalf("a changed module should execute again, executed %d times in all", executed)
 	}
 
+	t.Run("a test that counts executions gets real ones", func(t *testing.T) {
+		ExecuteAfreshDuring(t)
+		held := ProcessMemoRunCount()
+		run(t)
+		run(t)
+		if counted := ProcessMemoRunCount() - held; counted != 0 {
+			t.Fatalf("while a test holds fresh execution nothing goes through the memo, counted %d", counted)
+		}
+	})
+	if counted := ProcessMemoRunCount(); run(t).Passed || ProcessMemoRunCount() != counted {
+		t.Fatalf("after the hold ends the memo answers again (the broken test still fails, from memory)")
+	}
+
 	ForgetRememberedExecutions()
 	afterOff := ProcessMemoRunCount()
-	run()
-	run()
+	run(t)
+	run(t)
 	if counted := ProcessMemoRunCount() - afterOff; counted != 0 {
 		t.Fatalf("with the memo off nothing goes through it, counted %d", counted)
 	}

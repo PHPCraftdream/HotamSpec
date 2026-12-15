@@ -41,6 +41,17 @@ func RememberExecutionsInThisTestProcess() {
 	}
 }
 
+var freshHolds atomic.Int32
+
+// ExecuteAfreshDuring makes every execution in the process real until the
+// test ends. A test that counts executions proves the product's own promise
+// that no verdict is reused between invocations; the memo must not answer it.
+func ExecuteAfreshDuring(t testing.TB) {
+	t.Helper()
+	freshHolds.Add(1)
+	t.Cleanup(func() { freshHolds.Add(-1) })
+}
+
 // ForgetRememberedExecutions drops every remembered execution and turns the
 // memo off, so a test can prove that execution happens.
 func ForgetRememberedExecutions() {
@@ -59,7 +70,7 @@ func ProcessMemoRunCount() int64 { return atomic.LoadInt64(&processMemoRuns) }
 // finish (Err) is tried again by the next caller. It is kept only if the
 // inputs it was keyed by are still the inputs once it finished.
 func (s *ExecutionSession) rememberedRun(root, pattern, testPattern, coverPattern string, recording bool, run func() RecordingResult) RecordingResult {
-	if !processMemo.enabled.Load() {
+	if !processMemo.enabled.Load() || freshHolds.Load() > 0 {
 		return run()
 	}
 	inputs, err := hashPackageInputs(root, packageDirFromPattern(root, pattern))
@@ -69,7 +80,7 @@ func (s *ExecutionSession) rememberedRun(root, pattern, testPattern, coverPatter
 	key := processMemoKey{root, pattern, testPattern, coverPattern, recording, inputs, executionProfile()}
 	for {
 		processMemo.mu.Lock()
-		if !processMemo.enabled.Load() {
+		if !processMemo.enabled.Load() || freshHolds.Load() > 0 {
 			processMemo.mu.Unlock()
 			return run()
 		}
