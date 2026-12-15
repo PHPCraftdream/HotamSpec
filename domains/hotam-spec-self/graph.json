@@ -15306,6 +15306,52 @@
         }
       ],
       "decl_order": 54
+    },
+    {
+      "id": "R-write-carries-debt-it-did-not-introduce",
+      "claim": "hotam land, hotam sync-domain and hotam sync-self shall roll back a write only when the regenerated domain shows an invariant violation that the graph did not show before the write; a violation the domain already had is carried over and listed in the write's output, so a write never has to clear unrelated debt first and never adds to it.",
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "T-20 probe (docs/PLAN-analyst-atoms.md, Э5): an analyst's task saved as a source with its points as clauses makes every point without an atom a violation (clause_missing_decomposition), which is the honest state while the task is implemented. The pre-write gates already refused only what a write would add, but the post-regeneration check refused any violation at all, under a message that blamed drift from gen-spec — so linking atoms for five clauses was rolled back because a sixth was still open. Decided under delegation DG-5: the post-write check compares against the pre-write gate's own baseline (by check and node id); disk-projection staleness, which regeneration is meant to clear, still fails the write.",
+      "assumptions": null,
+      "relations": [
+        {
+          "kind": "refines",
+          "target": "R-land-is-transactional"
+        }
+      ],
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-15",
+      "settled_at": "2026-12-15",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "docs/PLAN-analyst-atoms.md",
+        "cmd/hotam/land.go",
+        "cmd/hotam/sync_domain.go",
+        "cmd/hotam/sync_self.go",
+        "internal/proposal/apply.go"
+      ],
+      "history": [
+        {
+          "at": "2026-12-15",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "implemented_by": [
+        "cmd/hotam/carried_violations.go:splitCarried"
+      ],
+      "verified_by": [
+        "cmd/hotam/carried_violations_test.go:TestSplitCarried",
+        "cmd/hotam/carried_violations_test.go:TestCmdLand_CarriesDebtItDidNotIntroduce"
+      ]
     }
   ],
   "conflicts": [

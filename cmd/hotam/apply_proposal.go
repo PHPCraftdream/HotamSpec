@@ -135,11 +135,19 @@ func parseProposalFile(path string) (proposal.Proposal, error) {
 // shared by landProposalValue (land pipeline) and the command-level branches
 // that parse once + run a confront check + apply.
 func applyProposalValue(p proposal.Proposal, domainDir, today string) (string, error) {
+	gp, _, err := applyProposalValueWithBaseline(p, domainDir, today)
+	return gp, err
+}
+
+// applyProposalValueWithBaseline is applyProposalValue that also returns the
+// violations the graph showed before the proposal (proposal.Baseline).
+func applyProposalValueWithBaseline(p proposal.Proposal, domainDir, today string) (string, proposal.Baseline, error) {
 	gp := graphPathForDomain(domainDir)
-	if err := proposal.Apply(gp, today, p); err != nil {
-		return "", err
+	baseline, err := proposal.ApplyWithBaseline(gp, today, p)
+	if err != nil {
+		return "", nil, err
 	}
-	return gp, nil
+	return gp, baseline, nil
 }
 
 // loadBatchDir reads every *.json file in dir, sorted by filename, and

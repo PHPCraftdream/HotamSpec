@@ -217,7 +217,11 @@ func cmdSyncDomain(args []string) error {
 		return fmt.Errorf("sync-domain: refusing to write, nothing changed: the domain already breaks a one-way door that a sync cannot clear:\n%s", formatSyncViolations(ratchets))
 	}
 
-	return runSyncDomainWrite(domainDir, gp, before, after, report, addedStk, diffHash, syncToday, *reason, ackOpts, out, *asJSON, claimNotes)
+	var baseline map[string]struct{}
+	if gateReport != nil {
+		baseline = gateReport.baseline
+	}
+	return runSyncDomainWrite(domainDir, gp, before, after, report, addedStk, diffHash, syncToday, *reason, ackOpts, out, *asJSON, claimNotes, baseline)
 }
 
 // domainRatchetViolations returns the one-way-door (`*_ratchet`) violations the
@@ -462,10 +466,14 @@ func computeDomainSyncDiffHash(graphPath string, report *selfspec.SyncReport, ad
 // reasoning computeDomainSyncDiffHash's doc comment gives for not sharing
 // that helper either.
 type domainSyncGateReport struct {
-	ConfrontBlockers  []confrontBlockerDigest `json:"confront_blockers,omitempty"`
-	ConfrontAcked     bool                    `json:"confront_acked"`
-	NewViolations     []invariants.Violation  `json:"new_violations,omitempty"`
-	AppendOnlyChecked bool                    `json:"append_only_checked"`
+	ConfrontBlockers []confrontBlockerDigest `json:"confront_blockers,omitempty"`
+	ConfrontAcked    bool                    `json:"confront_acked"`
+	NewViolations    []invariants.Violation  `json:"new_violations,omitempty"`
+	// baseline is the graph's violations before the sync (gate 8's "before"),
+	// handed to the write so its post-regeneration check fails only on what
+	// the sync introduced.
+	baseline          map[string]struct{}
+	AppendOnlyChecked bool `json:"append_only_checked"`
 	// RatchetViolations are one-way-door violations the domain already has on
 	// disk (see domainRatchetViolations): a sync cannot clear them, so a write
 	// would be rolled back.
@@ -531,6 +539,7 @@ func runDomainSyncGates(domainDir string, reg *registry.Registry[ontology.Requir
 	afterViolations := invariants.AllViolationsForProposalGate(after)
 	newViolations := newSyncViolationsSince(beforeViolations, afterViolations)
 	gr.NewViolations = newViolations
+	gr.baseline = beforeViolations
 	if len(newViolations) > 0 {
 		return gr, fmt.Errorf("sync-domain: SyncGraph would introduce %d new invariant violation(s):\n%s",
 			len(newViolations), formatSyncViolations(newViolations))
@@ -586,7 +595,7 @@ func domainClaimForConfront(reg *registry.Registry[ontology.Requirement], entry 
 // own contracts, not from anything self-hosting-specific), so this function
 // reuses rollbackSyncSelf directly rather than duplicating it under a new
 // name.
-func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, addedStk []ontology.Stakeholder, diffHash, today, reason string, ackOpts landAckOptions, out *os.File, asJSON bool, claimNotes []string) error {
+func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, addedStk []ontology.Stakeholder, diffHash, today, reason string, ackOpts landAckOptions, out *os.File, asJSON bool, claimNotes []string, baseline map[string]struct{}) error {
 	claudeMDPath := resolveClaudeMDPath(domainDir, "")
 	snapshot, err := snapshotGraphFiles(domainDir)
 	if err != nil {
@@ -640,16 +649,18 @@ func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, rep
 		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
 		return rolledBackError("violation check failed to run", err, rerr)
 	}
-	if len(violations) > 0 {
-		for _, v := range violations {
+	introduced, carried := splitCarried(violations, baseline)
+	if len(introduced) > 0 {
+		for _, v := range introduced {
 			fmt.Fprintf(out, "[%s] %s: %s\n", v.Check, v.ID, v.Message)
 		}
-		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec (sync already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not the sync itself)", len(violations))
+		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this sync (sync already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not the sync itself)", len(introduced))
 		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
 		return rolledBackError("graph invalid after gen-spec", cause, rerr)
 	}
+	printCarried(out, carried)
 
-	fmt.Fprintln(out, "sync-domain landed: graph synced, docs regenerated, 0 violations")
+	fmt.Fprintln(out, "sync-domain landed: graph synced, docs regenerated, "+landedTail(carried))
 	if asJSON {
 		return printJSON(newSyncDomainResult(true, report, diffHash, nil, nil, violations, claimNotes).withStakeholders(addedStk))
 	}

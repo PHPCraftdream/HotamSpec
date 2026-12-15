@@ -208,7 +208,7 @@ Sub-operator = THIS SAME seed, narrowed: same Role text + narrower scope line, s
 - **goals** — burn down SETTLED-unenforced to zero, atomize all compound check_*, every CLAUDE.md section auto-generated from substrate
 - **director** — director
 - **path** — `domains/hotam-spec-self/`
-- **atoms-count** — 278 SETTLED
+- **atoms-count** — 279 SETTLED
 - **open actions** — 3 (top: [P7] feature-blocked-roadmap: 33 SETTLED requirements are feature-blocked debt (ENFORCEABLE, but the described feature does not exist yet — correctly PROSE, frozen by R-speculative-aspects-frozen).)
 <!-- DOMAIN-MAP:END -->
 <!-- PARENT-PROJECT:BEGIN -->

@@ -48,6 +48,12 @@ History predating this file is not backfilled — see `git log` and
   questions of `docs/PLAN-analyst-atoms.md`.
 
 ### Added
+- The analyst's task as a source with its points: docs/DESCRIBING-ANY-SPEC.md gains "The
+  analyst's task: a source and its points" (the message kept verbatim and hashed in
+  `specification_sources`, one clause per demand in `conformance.clauses`, atoms linked by
+  `ClauseLinks` in `spec/requirements.go`), and the consumer crystal says the same in one
+  line. The universality corpus gains `parcels`, where an analyst's chat message is the
+  source and each of its five demands is decomposed by a linked atom (T-20).
 - `hotam mirror todo` lists where reading is owed: the atoms nobody has read, the readings
   whose pair changed since, and the current readings whose verdict is not `matches` — each a
   question for the analyst. `hotam what-now` shows the same as a short `[reading]` band
@@ -114,6 +120,14 @@ History predating this file is not backfilled — see `git log` and
   that read the real domains); the full suite stays for the end of the sprint.
 
 ### Fixed
+- `land`, `sync-domain` and `sync-self` no longer roll back a write for violations the graph
+  already had before it. The check after regeneration refused any violation at all, under a
+  message that blamed gen-spec drift, so linking atoms to five points of an analyst's task
+  was undone because a sixth point was still open. It now compares against the pre-write
+  baseline by check and node: a violation the write introduced still rolls it back; an
+  older one is listed as `[carried]` and the write ends "N violation(s) carried over from
+  before this write". Staleness of on-disk projections, which regeneration is meant to
+  clear, still fails the write (T-20, decided under delegation DG-5).
 - `hotam upgrade` reports how many rendered files the pass actually changed ("0 of 578 file(s)
   changed" on a repeat run), not how many it rendered (T-23).
 - `hotam req show` no longer reports STALE for an atom that a scenario narrates in the same

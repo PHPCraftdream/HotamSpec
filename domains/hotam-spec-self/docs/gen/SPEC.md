@@ -5,7 +5,7 @@ reader: domain-user
 
 | Package | Requirements |
 |---|---:|
-| [cmd/hotam](spec/cmd/hotam.md) | 1 |
+| [cmd/hotam](spec/cmd/hotam.md) | 2 |
 | [internal/gaps](spec/internal/gaps.md) | 1 |
 | [internal/gate](spec/internal/gate.md) | 1 |
 | [internal/generator](spec/internal/generator.md) | 2 |

@@ -300,6 +300,53 @@ status `UNCERTAIN`. `--json` gives the same report to an agent.
   a context and a resolver. The resolver is a person, decided by a person; the
   AI presents, it does not decide.
 
+## The analyst's task: a source and its points
+
+Keep the analyst's message exactly as they wrote it, in the domain
+(`sources/2026-12-15-orders.md`), and declare it with its SHA-256 in
+`manifest.json`. Then list every point of the task as a **clause**:
+
+```json
+"specification_sources": [
+  {"id": "task-2026-12-15", "path": "sources/2026-12-15-orders.md",
+   "version": "2026-12-15", "sha256": "<sha256sum of the file>"}
+],
+"conformance": {
+  "rule_cases": true,
+  "clauses": [
+    {"id": "orders-2", "strength": "MUST",
+     "source_links": [{"source_id": "task-2026-12-15", "anchor": "L5"}]}
+  ]
+}
+```
+
+Link each atom to the point it answers, in `spec/requirements.go`:
+
+```go
+func init() {
+	Requirements.MustRegister("R-order-discount-cents", hotamontology.Requirement{
+		ID:          "R-order-discount-cents",
+		ClauseLinks: []hotamontology.ClauseLink{{ClauseID: "orders-2"}},
+	})
+}
+```
+
+- A point that no atom answers is a violation, `clause_missing_decomposition`:
+  the violation list is the list of what the task still asks for. A sync that
+  links atoms for the other points still lands; the open point is carried over
+  and named on every write until an atom answers it.
+- The inventory is yours. The engine never guesses the points from the text:
+  one demand per clause, so a sentence with two demands is two clauses.
+- `strength` is MUST, SHOULD or MAY, as the analyst put it; `anchor` is the
+  line (`L5`, `L5-L7`) or heading of the message.
+- The saved message is never edited: its hash is checked
+  (`check_specification_sources_current`). A new message from the analyst is a
+  new source with its own clauses.
+
+A whole worked example, kept green by the universality corpus:
+`cmd/hotam/testdata/corpus/parcels` (the message in `spec/sources/`, its five
+clauses in `corpus.json`, the links in `spec/requirements.go`).
+
 ## First time on a new domain
 
 1. `hotam init-project <dir> --domain <name>`; add `"conformance":
@@ -312,7 +359,8 @@ status `UNCERTAIN`. `--json` gives the same report to an agent.
    `--today YYYY-MM-DD --confirm-hash <hash>` to land.
 4. `hotam gen-spec --domain domains/<name> --claude-md CLAUDE.md --today
    YYYY-MM-DD --spec`.
-5. `hotam all-violations --domain domains/<name>` must say `0 violations`.
+5. `hotam all-violations --domain domains/<name>` must say `0 violations`
+   once every point of the analyst's task has its atom.
 6. Commit the whole tree, generated documents included. In CI, a plain
    `gen-spec` with the same pinned `--today` must leave it unchanged.
 

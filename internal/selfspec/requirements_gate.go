@@ -232,3 +232,24 @@ var _ = Requirements.MustRegister("R-tiered-gate-not-a-commit-gate", ontology.Re
 	SourceRefs:     []string{"cmd/hotam/land.go", "cmd/hotam/gate_cmd.go", "internal/gate"},
 	DeclOrder:      208,
 })
+
+var _ = Requirements.MustRegister("R-write-carries-debt-it-did-not-introduce", ontology.Requirement{
+	ID:             "R-write-carries-debt-it-did-not-introduce",
+	Claim:          "hotam land, hotam sync-domain and hotam sync-self shall roll back a write only when the regenerated domain shows an invariant violation that the graph did not show before the write; a violation the domain already had is carried over and listed in the write's output, so a write never has to clear unrelated debt first and never adds to it.",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "T-20 probe (docs/PLAN-analyst-atoms.md, Э5): an analyst's task saved as a source with its points as clauses makes every point without an atom a violation (clause_missing_decomposition), which is the honest state while the task is implemented. The pre-write gates already refused only what a write would add, but the post-regeneration check refused any violation at all, under a message that blamed drift from gen-spec — so linking atoms for five clauses was rolled back because a sixth was still open. Decided under delegation DG-5: the post-write check compares against the pre-write gate's own baseline (by check and node id); disk-projection staleness, which regeneration is meant to clear, still fails the write.",
+	Assumptions:    nil,
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-land-is-transactional"}},
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     nil,
+	MTag:           "",
+	Enforceability: "ENFORCEABLE",
+	Summary:        "",
+	CreatedAt:      "2026-12-15",
+	SettledAt:      "2026-12-15",
+	SourceRefs:     []string{"docs/PLAN-analyst-atoms.md", "cmd/hotam/land.go", "cmd/hotam/sync_domain.go", "cmd/hotam/sync_self.go", "internal/proposal/apply.go"},
+	ImplementedBy:  []string{"cmd/hotam/carried_violations.go:splitCarried"},
+	VerifiedBy:     []string{"cmd/hotam/carried_violations_test.go:TestSplitCarried", "cmd/hotam/carried_violations_test.go:TestCmdLand_CarriesDebtItDidNotIntroduce"},
+	DeclOrder:      0,
+})

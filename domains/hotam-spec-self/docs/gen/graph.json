@@ -554,6 +554,7 @@
     "R-wheel-build-atomic-verified",
     "R-work-within-launch-dir",
     "R-working-vs-substrate-budget",
+    "R-write-carries-debt-it-did-not-introduce",
     "ai-agent",
     "domain-user",
     "framework-author",
@@ -2420,6 +2421,40 @@
       "status": "SETTLED",
       "verified_by": [],
       "why": "PLAN-scenario-generated-spec.md §2 D1: the scenario-recorder (the hotamspec Scenario/Given/When/Then API) is VENDORED into a consumer domain's own spec/ module as a generated single-package file -- the same crystal-style copy pattern, NOT a cross-module `replace` (which would reopen the NEW-2-bis dependency debt). Vendoring means the domain compiles and runs its OWN copy; without an integrity check that copy could silently drift from the engine canon (a partial update, a local patch, a stale vendoring), so a domain's scenario artifacts would be produced by a DIFFERENT contract than the engine documents and generates SPEC.md from -- defeating the byte-identical-across-domains guarantee the recorder's deterministic renderer exists to provide. check_recorder_current closes that the same filesystem-aware, honest-no-op-when-absent shape check_graph_lock_pins_graph_json already established for graph.json+graph.lock integrity (R-no-hand-edit-graph): a vendored recorder that diverges from the canon is the recorder-side analog of a hand-edited graph, and is detected the same way (sha256, content-addressed). This requirement is the self-hosting anchor (W3.2 spirit) for the orphan-enforcer gate check_bijection_r_to_enforcer flagged on hotam-spec-self: the engine holds its own vendored-recorder integrity obligation, symmetric to the one it imposes on consumer domains."
+    },
+    {
+      "assumptions": [],
+      "claim": "hotam land, hotam sync-domain and hotam sync-self shall roll back a write only when the regenerated domain shows an invariant violation that the graph did not show before the write; a violation the domain already had is carried over and listed in the write's output, so a write never has to clear unrelated debt first and never adds to it.",
+      "enforced_by": [],
+      "enforcement": "ENFORCED",
+      "evidence": [],
+      "history": [
+        {
+          "at": "2026-12-15",
+          "decided_by": "",
+          "summary": "created via sync-self"
+        }
+      ],
+      "id": "R-write-carries-debt-it-did-not-introduce",
+      "implemented_by": [
+        "cmd/hotam/carried_violations.go:splitCarried"
+      ],
+      "last_reviewed_at": "",
+      "owner": "framework-author",
+      "review_after": "",
+      "source_refs": [
+        "docs/PLAN-analyst-atoms.md",
+        "cmd/hotam/land.go",
+        "cmd/hotam/sync_domain.go",
+        "cmd/hotam/sync_self.go",
+        "internal/proposal/apply.go"
+      ],
+      "status": "SETTLED",
+      "verified_by": [
+        "cmd/hotam/carried_violations_test.go:TestSplitCarried",
+        "cmd/hotam/carried_violations_test.go:TestCmdLand_CarriesDebtItDidNotIntroduce"
+      ],
+      "why": "T-20 probe (docs/PLAN-analyst-atoms.md, Э5): an analyst's task saved as a source with its points as clauses makes every point without an atom a violation (clause_missing_decomposition), which is the honest state while the task is implemented. The pre-write gates already refused only what a write would add, but the post-regeneration check refused any violation at all, under a message that blamed drift from gen-spec — so linking atoms for five clauses was rolled back because a sixth was still open. Decided under delegation DG-5: the post-write check compares against the pre-write gate's own baseline (by check and node id); disk-projection staleness, which regeneration is meant to clear, still fails the write."
     },
     {
       "assumptions": [],

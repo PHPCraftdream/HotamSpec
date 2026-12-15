@@ -5,13 +5,25 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API (PLAN-scenario-generated-spec.md §1/§2 D1/D2, task W1.3): the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**0 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 1 carry no `verified_by` yet (no code carrier, honest gap).**
+**1 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 1 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
 ## Requirements with a verified_by scenario
 
-_None in this domain yet — the scenario-generated-spec layer (PLAN-scenario-generated-spec.md §3 W1.3) has not been started for this domain._
+## `R-write-carries-debt-it-did-not-introduce`
+
+**Claim:** hotam land, hotam sync-domain and hotam sync-self shall roll back a write only when the regenerated domain shows an invariant violation that the graph did not show before the write; a violation the domain already had is carried over and listed in the write's output, so a write never has to clear unrelated debt first and never adds to it.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `cmd/hotam/carried_violations_test.go:TestSplitCarried`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+### `cmd/hotam/carried_violations_test.go:TestCmdLand_CarriesDebtItDidNotIntroduce`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## Without a scenario (no verified_by — honest gap)
 

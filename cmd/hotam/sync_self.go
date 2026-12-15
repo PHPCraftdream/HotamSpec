@@ -168,7 +168,11 @@ func cmdSyncSelf(args []string) error {
 		return fmt.Errorf("sync-self: refusing to write: %w", gateErr)
 	}
 
-	return runSyncSelfWrite(domainDir, gp, before, after, report, diffHash, syncToday, *reason, ackOpts, out, *asJSON)
+	var baseline map[string]struct{}
+	if gateReport != nil {
+		baseline = gateReport.baseline
+	}
+	return runSyncSelfWrite(domainDir, gp, before, after, report, diffHash, syncToday, *reason, ackOpts, out, *asJSON, baseline)
 }
 
 // syncOut mirrors landOut: operational sync-self messages go to stderr when
@@ -309,10 +313,13 @@ func sha256HexFile(path string) (string, error) {
 // (runSyncGates) and therefore can never disagree about what a real run
 // would do.
 type syncGateReport struct {
-	ConfrontBlockers  []confrontBlockerDigest `json:"confront_blockers,omitempty"`
-	ConfrontAcked     bool                    `json:"confront_acked"`
-	NewViolations     []invariants.Violation  `json:"new_violations,omitempty"`
-	AppendOnlyChecked bool                    `json:"append_only_checked"`
+	ConfrontBlockers []confrontBlockerDigest `json:"confront_blockers,omitempty"`
+	ConfrontAcked    bool                    `json:"confront_acked"`
+	NewViolations    []invariants.Violation  `json:"new_violations,omitempty"`
+	// baseline: see syncDomain's gate report — the graph's violations before
+	// the sync, so the post-regeneration check fails only on what it introduced.
+	baseline          map[string]struct{}
+	AppendOnlyChecked bool `json:"append_only_checked"`
 }
 
 // confrontBlockerDigest is the JSON/render-friendly shape of one blocking
@@ -397,6 +404,7 @@ func runSyncGates(domainDir string, before, after *ontology.Graph, report *selfs
 	afterViolations := invariants.AllViolationsForProposalGate(after)
 	newViolations := newSyncViolationsSince(beforeViolations, afterViolations)
 	gr.NewViolations = newViolations
+	gr.baseline = beforeViolations
 	if len(newViolations) > 0 {
 		return gr, fmt.Errorf("sync-self: SyncGraph would introduce %d new invariant violation(s):\n%s",
 			len(newViolations), formatSyncViolations(newViolations))
@@ -576,7 +584,7 @@ func formatSyncViolations(vs []invariants.Violation) string {
 // rollbackLand) so a failure at any step after the write restores the domain
 // to its pre-sync state, rather than inventing a parallel transaction
 // mechanism.
-func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, diffHash, today, reason string, ackOpts landAckOptions, out *os.File, asJSON bool) error {
+func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, diffHash, today, reason string, ackOpts landAckOptions, out *os.File, asJSON bool, baseline map[string]struct{}) error {
 	claudeMDPath := resolveClaudeMDPath(domainDir, "")
 	snapshot, err := snapshotGraphFiles(domainDir)
 	if err != nil {
@@ -665,16 +673,18 @@ func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, repor
 		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
 		return rolledBackError("violation check failed to run", err, rerr)
 	}
-	if len(violations) > 0 {
-		for _, v := range violations {
+	introduced, carried := splitCarried(violations, baseline)
+	if len(introduced) > 0 {
+		for _, v := range introduced {
 			fmt.Fprintf(out, "[%s] %s: %s\n", v.Check, v.ID, v.Message)
 		}
-		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec (sync already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not the sync itself)", len(violations))
+		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this sync (sync already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not the sync itself)", len(introduced))
 		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
 		return rolledBackError("graph invalid after gen-spec", cause, rerr)
 	}
+	printCarried(out, carried)
 
-	fmt.Fprintln(out, "sync-self landed: graph synced, docs regenerated, 0 violations")
+	fmt.Fprintln(out, "sync-self landed: graph synced, docs regenerated, "+landedTail(carried))
 	if asJSON {
 		return printJSON(newSyncSelfResult(true, report, diffHash, nil, nil, violations))
 	}

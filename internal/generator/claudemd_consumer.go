@@ -339,6 +339,7 @@ func renderConsumerHowToChange(g *ontology.Graph, domainName string) string {
 			serviceText(g, "- money: the rounding, shown on an exact half;"),
 			serviceText(g, "- time: \"now\" is a field of the object, never the clock."),
 			serviceText(g, "Business values (deadlines, amounts, limits, rounding rules) are never invented: ask the analyst. A guess you are forced to make is an Assumption with status UNCERTAIN, listed under Assumptions at risk."),
+			serviceText(g, "The analyst's task is kept verbatim in `%s/sources/` and declared in `specification_sources`; each of its points is a clause in `conformance.clauses`, and each atom links the clause it answers. A clause no atom answers stays a violation, carried over on every write, until one does (docs/DESCRIBING-ANY-SPEC.md).", d),
 			serviceText(g, "After each edit: `hotam gaps --changed --domain %s` lists what the examples still leave out; `hotam gaps --model --domain %s` shows the holes in the structure.", d, d),
 			serviceText(g, "After `hotam sync-domain`: `hotam mirror todo --domain %s` lists the rules nobody has read against their code yet and those whose code changed since; read each with `hotam mirror show <id>` and record what you found with `hotam mirror record <id> … --reviewer-kind llm`. A phrase that says something its code does not do is a question for the analyst, never a quiet edit of either.", d),
 		)

@@ -152,7 +152,8 @@ func cmdLandBatch(batchDir, domainDir, today, claudeMDPath string, asJSON bool) 
 		return nil, err
 	}
 	gp := graphPathForDomain(domainDir)
-	if err := proposal.ApplyBatch(gp, today, proposals, batchConflictChecker, batchProvenanceChecker(domainDir)); err != nil {
+	baseline, err := proposal.ApplyBatchWithBaseline(gp, today, proposals, batchConflictChecker, batchProvenanceChecker(domainDir))
+	if err != nil {
 		return nil, fmt.Errorf("apply step failed, nothing landed: %w", err)
 	}
 	fmt.Fprintf(landOut(asJSON), "applied batch of %d proposals to %s\n", len(proposals), relPathForDisplay(gp))
@@ -169,21 +170,23 @@ func cmdLandBatch(batchDir, domainDir, today, claudeMDPath string, asJSON bool) 
 		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
 		return nil, rolledBackError("violation check failed to run", err, rerr)
 	}
-	if len(violations) > 0 {
-		for _, v := range violations {
+	introduced, carried := splitCarried(violations, baseline)
+	if len(introduced) > 0 {
+		for _, v := range introduced {
 			fmt.Fprintf(landOut(asJSON), "[%s] %s: %s\n", v.Check, v.ID, v.Message)
 		}
-		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec (apply already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not a bad proposal)", len(violations))
+		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this land (apply already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not a bad proposal)", len(introduced))
 		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
 		return nil, rolledBackError("graph invalid after gen-spec", cause, rerr)
 	}
+	printCarried(landOut(asJSON), carried)
 
-	fmt.Fprintln(landOut(asJSON), "landed: graph applied, docs regenerated, 0 violations")
+	fmt.Fprintln(landOut(asJSON), "landed: graph applied, docs regenerated, "+landedTail(carried))
 	return &LandResult{
 		Landed:          true,
 		GraphPath:       gp,
 		RegeneratedDocs: len(written),
-		Violations:      []string{},
+		Violations:      carriedStrings(carried),
 	}, nil
 }
 
@@ -361,7 +364,7 @@ func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today strin
 		return nil, fmt.Errorf("pre-land snapshot failed, nothing landed: %w", err)
 	}
 
-	gp, err := applyProposalValue(p, domainDir, today)
+	gp, baseline, err := applyProposalValueWithBaseline(p, domainDir, today)
 	if err != nil {
 		return nil, fmt.Errorf("apply step failed, nothing landed: %w", err)
 	}
@@ -392,22 +395,24 @@ func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today strin
 		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
 		return nil, rolledBackError("violation check failed to run", err, rerr)
 	}
-	if len(violations) > 0 {
-		for _, v := range violations {
+	introduced, carried := splitCarried(violations, baseline)
+	if len(introduced) > 0 {
+		for _, v := range introduced {
 			fmt.Fprintf(landOut(asJSON), "[%s] %s: %s\n", v.Check, v.ID, v.Message)
 		}
-		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec (apply already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not a bad proposal)", len(violations))
+		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this land (apply already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not a bad proposal)", len(introduced))
 		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
 		return nil, rolledBackError("graph invalid after gen-spec", cause, rerr)
 	}
+	printCarried(landOut(asJSON), carried)
 
-	fmt.Fprintln(landOut(asJSON), "landed: graph applied, docs regenerated, 0 violations")
+	fmt.Fprintln(landOut(asJSON), "landed: graph applied, docs regenerated, "+landedTail(carried))
 	return &LandResult{
 		Landed:          true,
 		Anchor:          p.TargetAnchor(),
 		GraphPath:       gp,
 		RegeneratedDocs: len(written),
-		Violations:      []string{},
+		Violations:      carriedStrings(carried),
 	}, nil
 }
 

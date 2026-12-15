@@ -1,0 +1,75 @@
+{
+  "covers": "an analyst's task as the source: the chat message kept verbatim and hashed, each of its demands a clause (a sentence with two demands is two clauses on one line), each clause decomposed by an atom linked to it",
+  "manifest": {
+    "atom_shape": "strict",
+    "purpose": "Parcel delivery for a shop, written from one task the analyst sent in chat.",
+    "specification_sources": [
+      {
+        "id": "task-2026-12-15",
+        "path": "spec/sources/2026-12-15-delivery.md",
+        "version": "2026-12-15",
+        "sha256": "72ea7f4f437c6ff4b4330f5d73a8022c87ecbc2af923462b233f27a2ef858c01"
+      }
+    ],
+    "conformance": {
+      "rule_cases": true,
+      "clauses": [
+        {
+          "id": "delivery-1",
+          "strength": "MUST",
+          "source_links": [
+            {
+              "source_id": "task-2026-12-15",
+              "anchor": "L4"
+            }
+          ]
+        },
+        {
+          "id": "delivery-2",
+          "strength": "MUST",
+          "source_links": [
+            {
+              "source_id": "task-2026-12-15",
+              "anchor": "L5"
+            }
+          ]
+        },
+        {
+          "id": "delivery-3-adds-10",
+          "strength": "MUST",
+          "source_links": [
+            {
+              "source_id": "task-2026-12-15",
+              "anchor": "L6"
+            }
+          ]
+        },
+        {
+          "id": "delivery-3-never-free",
+          "strength": "MUST",
+          "source_links": [
+            {
+              "source_id": "task-2026-12-15",
+              "anchor": "L6"
+            }
+          ]
+        },
+        {
+          "id": "delivery-4",
+          "strength": "MUST",
+          "source_links": [
+            {
+              "source_id": "task-2026-12-15",
+              "anchor": "L7"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "proven": [
+    "R-parcel-free-delivery",
+    "R-parcel-delivery-cents",
+    "R-parcel-too-heavy"
+  ]
+}
