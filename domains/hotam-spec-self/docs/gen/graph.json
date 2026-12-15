@@ -248,6 +248,7 @@
     "R-anchor-taxonomy",
     "R-assumption-implements-state",
     "R-assumption-transition-kind-exists",
+    "R-atom-rule-page-reads-for-analyst",
     "R-atom-shape-strict-own-obligations",
     "R-atomicity-ratchet-no-growth",
     "R-attention-agent-agnostic-core",
@@ -467,6 +468,8 @@
     "R-public-surface-authority-owns-its-own-obligations",
     "R-rdf-store",
     "R-recently-rejected-surfaced",
+    "R-recorder-fact-tolerance-and-wrapped-errors",
+    "R-recorder-renders-struct-by-field",
     "R-reflection-predicates-first-class",
     "R-rejected-preserved-not-deleted",
     "R-repo-map-generated",
@@ -627,6 +630,48 @@
       "status": "SETTLED",
       "verified_by": [],
       "why": "The centerpiece. Generalizes dev-coin's 'drift is structurally impossible' to 'being lost is structurally impossible'. `hotam what-now` (internal/diagnose) composes the named REFLECTION predicates in priority order and derives the prioritized next action from any graph state, so an agent is never forced to guess."
+    },
+    {
+      "assumptions": [],
+      "claim": "The generated rule page of a consumer domain with self-executing atoms shall group rules by the object their method belongs to, objects in the order of their first declared rule, each with its doc comment and exported fields, and show each rule as its phrase, its domain operation, a table of its executed examples in call order (case, supporting facts, input by field, the required result in the reader's language, and what the code returned when a case failed), its scenarios without per-step outcomes, the count of executed checks and a link to the technical evidence; requirement ids, statuses and test paths stay in the evidence. A specification whose claims carry section keys keeps its flat layout in section order, with its value blocks, and the engine's self-hosted domain keeps its technical layout.",
+      "enforced_by": [],
+      "enforcement": "ENFORCED",
+      "evidence": [],
+      "history": [
+        {
+          "at": "2026-12-15",
+          "decided_by": "",
+          "summary": "created via sync-self"
+        },
+        {
+          "at": "2026-12-15",
+          "decided_by": "",
+          "summary": "field Claim: The generated rule page of a consumer domain with self-executing atoms shall group rules by the object their method belongs to, objects in the order of their first declared rule, each with its doc comment and exported fields, and show each rule as its phrase, its domain operation, a table of its executed examples in call order (case, supporting facts, input by field, the required result in the reader's language, and what the code returned when a case failed), its scenarios without per-step outcomes, the count of executed checks and a link to the technical evidence; requirement ids, statuses and test paths stay in the evidence. A specification whose claims carry section keys keeps its section order, and the engine's self-hosted domain keeps its technical layout. -> The generated rule page of a consumer domain with self-executing atoms shall group rules by the object their method belongs to, objects in the order of their first declared rule, each with its doc comment and exported fields, and show each rule as its phrase, its domain operation, a table of its executed examples in call order (case, supporting facts, input by field, the required result in the reader's language, and what the code returned when a case failed), its scenarios without per-step outcomes, the count of executed checks and a link to the technical evidence; requirement ids, statuses and test paths stay in the evidence. A specification whose claims carry section keys keeps its flat layout in section order, with its value blocks, and the engine's self-hosted domain keeps its technical layout."
+        }
+      ],
+      "id": "R-atom-rule-page-reads-for-analyst",
+      "implemented_by": [
+        "internal/gate/spec_analyst.go:analystGroups",
+        "internal/gate/spec_analyst.go:renderAnalystTable",
+        "internal/gate/spec_normative.go:renderNormativeRequirementAt"
+      ],
+      "last_reviewed_at": "",
+      "owner": "framework-author",
+      "review_after": "",
+      "source_refs": [
+        "docs/reviews/2026-12-15-analyst-plan-decisions.md",
+        "docs/PLAN-analyst-atoms.md",
+        "internal/gate/spec_analyst.go",
+        "internal/gate/spec_normative.go"
+      ],
+      "status": "SETTLED",
+      "verified_by": [
+        "internal/gate/spec_analyst_test.go:TestAnalystPageGroupsRulesByObjectWithExamples",
+        "internal/gate/spec_analyst_test.go:TestAnalystPageKeepsSectionedSpecificationFlat",
+        "internal/gate/spec_analyst_test.go:TestAnalystCellReadsValuesInTheReadersTerms",
+        "internal/gate/spec_localized_atom_test.go:TestSpecLocalizedAtomSteps"
+      ],
+      "why": "C-d20cf537 was decided under delegation DG-5 as boundary (b) plus building (c): a resolver signs a render, which is legal only when the render speaks the resolver's language, and for an analyst that is the phrase plus examples input → result (docs/reviews/2026-12-15-analyst-plan-decisions.md, T-7; docs/PLAN-analyst-atoms.md, Э3, T-18). Before this, the page showed examples only for typed rule cases with input, listed rules alphabetically by claim, and rendered value atoms with ids, statuses, test paths and 'held' lines. Value blocks remain for inputs that do not fit a cell, such as source text."
     },
     {
       "assumptions": [],
@@ -1641,6 +1686,73 @@
       "status": "SETTLED",
       "verified_by": [],
       "why": "Task #396 (W1.4): check_model_complete only asks 'for every method ALREADY cited as implemented_by, is it scenario-complete?' -- a public method/interface-method/constructor no requirement has ever cited is invisible to that check, so a domain's model can silently accumulate uncovered public surface with no gate noticing. check_public_surface_linked_or_marked (internal/invariants/model_complete_symmetric.go) closes that gap with the SYMMETRIC inverse obligation. This is a BRAND NEW class of duty, and R-opt-in-trigger-owns-its-own-obligations already states the general law it must obey: 'an already-spent opt-in trigger is closed to new mechanical obligations... a new duty requires its own, separately-declared opt-in trigger.' check_model_complete and its three siblings (check_settled_requires_scenario, check_scenario_executes_impl, check_spec_md_current) plus check_discipline_ratchet are ALL already bundled under discipline:\"full\", and TWO REAL CONSUMER DOMAINS (PRAT-hotam/domains/prat, domains/gpsm-sm) had ALREADY flipped that flag long before this check existed, consenting only to the obligation set live at that time -- never to this one. Tacking check_public_surface_linked_or_marked onto discipline:\"full\" would have reproduced EXACTLY the live regression task #369 caused and task #388 fixed: both domains would jump from 0 to many violations overnight, since neither has ever cited an interface method or constructor (those categories did not exist in gate.ScanAuthoredModels before task #393) nor added any infrastructure/ignored marker anywhere. This requirement is the concrete INSTANCE of R-opt-in-trigger-owns-its-own-obligations' general law for this specific new check -- mirroring the identical relationship R-scenario-spec-obligations-mechanically-enforced's own four gates have to their shared anchor -- not a restatement of the general law itself. The mechanical embodiment: public_surface_authority:\"linked\" (internal/loader/loader.go's PublicSurfaceAuthorityLinked, manifest.json's \"public_surface_authority\" field) is a wholly new, independently-resolved DomainManifest field, and check_public_surface_authority_ratchet (internal/invariants/public_surface_authority_ratchet.go, symmetric with check_claim_authority_ratchet) makes that trigger's own one-way-door promise mechanical: once a domain has explicitly opted in (pinned in graph.lock's PublicSurfaceAuthorityLinkedObserved), it cannot silently un-opt. This wave deliberately opts NO real domain into public_surface_authority:\"linked\" -- domains/hotam-spec-self, domains/hotam-dev, and everything under PRAT-hotam stay honest no-ops for this check."
+    },
+    {
+      "assumptions": [],
+      "claim": "hotamspec.Fact shall accept a float result within a declared WithTolerance of want, recording the expected value as \"want ± tolerance\", and refuse the option with WithCase, with Holds, with a non-float result or with a negative or non-finite tolerance; and a want that is a non-nil error shall match any got error that wraps it (errors.Is), while errors otherwise compare by type and message.",
+      "enforced_by": [],
+      "enforcement": "ENFORCED",
+      "evidence": [],
+      "history": [
+        {
+          "at": "2026-12-15",
+          "decided_by": "",
+          "summary": "created via sync-self"
+        }
+      ],
+      "id": "R-recorder-fact-tolerance-and-wrapped-errors",
+      "implemented_by": [
+        "internal/recorder/canon/hotamspec.go:WithTolerance",
+        "internal/recorder/canon/hotamspec.go:errorMatches"
+      ],
+      "last_reviewed_at": "",
+      "owner": "framework-author",
+      "review_after": "",
+      "source_refs": [
+        "docs/PLAN-analyst-atoms.md",
+        "internal/recorder/canon/hotamspec.go"
+      ],
+      "status": "SETTLED",
+      "verified_by": [
+        "internal/recorder/canon/display_test.go:TestFact_WithTolerance",
+        "internal/recorder/canon/display_test.go:TestFact_ErrorMatchesWrappedSentinel"
+      ],
+      "why": "Amounts computed through floating point could only be proven by an atom that hid its own tolerance, and a sentinel error returned with added context failed against itself (docs/PLAN-analyst-atoms.md, Э7, T-23). A rule case keeps exact typed comparison, so the tolerance is fact-only. Matching a wrapped sentinel only loosens: no green test turns red, which keeps the universality corpus's promise. A nil slice and an empty slice of one type stay equal, since both mean no items."
+    },
+    {
+      "assumptions": [],
+      "claim": "The hotamspec recorder shall render a struct whose fields are all exported and which defines no String, Error or Format method field by field in declaration order, as {Name:value Other:value}, and record its typed value as an object keyed by field name, so an input like WithInput(Transfer{From: 1, To: 2}) shows what went in; a struct with an unexported field or its own text keeps fmt's rendering, and an error's typed value is its message.",
+      "enforced_by": [],
+      "enforcement": "ENFORCED",
+      "evidence": [],
+      "history": [
+        {
+          "at": "2026-12-15",
+          "decided_by": "",
+          "summary": "created via sync-self"
+        }
+      ],
+      "id": "R-recorder-renders-struct-by-field",
+      "implemented_by": [
+        "internal/recorder/canon/hotamspec.go:renderValue",
+        "internal/recorder/canon/hotamspec.go:typedValue"
+      ],
+      "last_reviewed_at": "",
+      "owner": "framework-author",
+      "review_after": "",
+      "source_refs": [
+        "docs/PLAN-analyst-atoms.md",
+        "internal/recorder/canon/hotamspec.go"
+      ],
+      "status": "SETTLED",
+      "verified_by": [
+        "internal/recorder/canon/display_test.go:TestRenderValue_StructByField",
+        "internal/recorder/canon/display_test.go:TestTypedValue_StructIsAnObject",
+        "internal/recorder/canon/display_test.go:TestWithInput_StructShowsWhatWentIn",
+        "internal/recorder/canon/display_test.go:TestStructEqualityStaysFieldStrict",
+        "internal/recorder/canon/display_test.go:TestTypedValue_ErrorIsItsMessage"
+      ],
+      "why": "The analyst reads examples as input and result (docs/PLAN-analyst-atoms.md, Э3, T-17). Before this, a struct input rendered as fmt's {1 2} and its typed value as that same text, so the rule page could not show the input by field, and an error behind a pointer recorded its private fields ({unknown country}) instead of its message. Every field is shown, so field-wise equality is as strict as the old %v text; types still have to match."
     },
     {
       "assumptions": [],

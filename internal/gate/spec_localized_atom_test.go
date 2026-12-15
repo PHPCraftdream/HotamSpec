@@ -45,16 +45,51 @@ func (Box) Rule() int { return 7 }
 			if err != nil {
 				t.Fatal(err)
 			}
+			subject := func(method string) string { return "example.test/pipeline/model.Box." + method }
+			intValue := func(text string) *ontology.ObservedValue {
+				return &ontology.ObservedValue{Kind: "integer", Integer: text}
+			}
 			tests := []struct {
-				name, mode           string
-				steps                []AtomStep
-				thenRU, thenEN       string
-				givenRU, givenEN     string
-				foreignRU, foreignEN []string
+				name, mode       string
+				steps            []AtomStep
+				own              specObservation
+				resultRU         string
+				resultEN         string
+				givenRU, givenEN string
+				foreignRU        []string
+				foreignEN        []string
 			}{
-				{"fact_constant", "fact", []AtomStep{{Subject: "example.test/pipeline/model.Box.Value", Value: "переводчик"}}, "- Тогда Значение — переводчик.", "- Then Value — translator.", "", "", []string{"Value — translator"}, []string{"Значение", "переводчик"}},
-				{"holds_constant_evidence", "holds", []AtomStep{{Subject: "example.test/pipeline/model.Box.Holds", Value: "true"}, {Subject: "example.test/pipeline/model.Box.Value", Value: "переводчик"}}, "- Тогда Условие соблюдено.", "- Then The condition holds.", "- Дано Значение — переводчик.", "- Given Value — translator.", []string{"The condition holds", "The rule applies", "translator"}, []string{"Условие соблюдено", "Правило выполнено", "переводчик"}},
-				{"rule_constant_evidence", "rule", []AtomStep{{Subject: "example.test/pipeline/model.Box.Rule", Value: "7"}, {Subject: "example.test/pipeline/model.Box.Value", Value: "переводчик"}}, "- Тогда Правило выполнено.", "- Then The rule applies.", "- Дано Значение — переводчик.", "- Given Value — translator.", []string{"The rule applies", "translator"}, []string{"Правило выполнено", "переводчик"}},
+				{"fact_constant", "fact", []AtomStep{{Subject: subject("Value"), Value: "переводчик"}},
+					specObservation{Name: subject("Value"), Passed: true, Expected: "переводчик", Actual: "переводчик"},
+					"| переводчик |", "| translator |", "", "", []string{"translator"}, []string{"Значение", "переводчик"}},
+				{"holds_constant_evidence", "holds", []AtomStep{{Subject: subject("Holds"), Value: "true"}, {Subject: subject("Value"), Value: "переводчик"}},
+					specObservation{Name: subject("Holds"), Passed: true, Expected: "true", Actual: "true"},
+					"| да |", "| yes |", "Значение — переводчик", "Value — translator", []string{"The condition holds", "translator"}, []string{"Условие соблюдено", "переводчик"}},
+				{"rule_constant_evidence", "rule", []AtomStep{{Subject: subject("Rule"), Value: "7"}, {Subject: subject("Value"), Value: "переводчик"}},
+					specObservation{Name: subject("Rule"), Passed: true, RawExpected: intValue("7"), RawActual: intValue("7")},
+					"| 7 |", "| 7 |", "Значение — переводчик", "Value — translator", []string{"The rule applies", "translator"}, []string{"Правило выполнено", "переводчик"}},
+			}
+			// artifact builds what atomRecordingOutcome keeps: the raw steps
+			// annotated first, then rewritten into prose.
+			artifact := func(a AtomArtifact, own specObservation) specArtifact {
+				raw := specArtifact{ReqID: a.ReqID, Mode: a.Mode, Verdict: a.Verdict}
+				if a.Case != nil {
+					raw.Case = &ontology.CaseDefinition{ID: a.Case.ID}
+				}
+				for i, step := range a.Steps {
+					rawStep := specArtifactStep{Kind: "then", Subject: step.Subject, Value: step.Value}
+					if i == 0 {
+						rawStep.Observations = []specObservation{own}
+					}
+					raw.Steps = append(raw.Steps, rawStep)
+				}
+				annotateAtomArtifact(index, &raw)
+				steps, err := humanizeAtomSteps(index, a)
+				if err != nil {
+					t.Fatal(err)
+				}
+				raw.Steps = steps
+				return raw
 			}
 			for _, tc := range tests {
 				t.Run(tc.name, func(t *testing.T) {
@@ -78,31 +113,23 @@ func (Box) Rule() int { return 7 }
 						t.Fatal("localized texts unexpectedly entered serialized artifact schema")
 					}
 					g.Requirements = []ontology.Requirement{{ID: a.ReqID, Claim: "Source", ClaimTexts: ontology.LocalizedText{"ru": "Русская норма", "en": "English norm"}, Status: ontology.StatusSETTLED, VerifiedBy: []string{"spec/model/atoms_test.go:TestAtom"}}}
-					localizedSteps, err := humanizeAtomSteps(index, a)
-					if err != nil {
-						t.Fatal(err)
-					}
-					rows := map[string]SpecRow{a.ReqID: {req: g.Requirements[0], outcomes: []specTestOutcome{{entry: g.Requirements[0].VerifiedBy[0], artifacts: []specArtifact{{ReqID: a.ReqID, Mode: tc.mode, Verdict: "pass", Steps: localizedSteps}}}}}}
+					rows := map[string]SpecRow{a.ReqID: {req: g.Requirements[0], outcomes: []specTestOutcome{{entry: g.Requirements[0].VerifiedBy[0], artifacts: []specArtifact{artifact(a, tc.own)}}}}}
 					for _, lang := range []string{"ru", "en"} {
+						heading, result, given, foreignPhrases := "### Русская норма", tc.resultRU, tc.givenRU, tc.foreignRU
+						if lang == "en" {
+							heading, result, given, foreignPhrases = "### English norm", tc.resultEN, tc.givenEN, tc.foreignEN
+						}
 						doc, err := BuildSpecFromRowsForLanguage(g, rows, lang)
 						if err != nil {
 							t.Fatal(err)
-						}
-						then, given, foreignThen, foreignGiven := tc.thenRU, tc.givenRU, "- Then "+strings.TrimPrefix(tc.thenEN, "- Then "), tc.givenEN
-						if lang == "en" {
-							then, given, foreignThen, foreignGiven = tc.thenEN, tc.givenEN, "- Тогда "+strings.TrimPrefix(tc.thenRU, "- Тогда "), tc.givenRU
-						}
-						foreignPhrases := tc.foreignRU
-						if lang == "en" {
-							foreignPhrases = tc.foreignEN
 						}
 						for _, foreign := range foreignPhrases {
 							if strings.Contains(doc, foreign) {
 								t.Fatalf("foreign phrase %q in %s document:\n%s", foreign, lang, doc)
 							}
 						}
-						if !strings.Contains(doc, then) || (given != "" && !strings.Contains(doc, given)) {
-							t.Fatalf("wrong %s narrative, expected then=%q given=%q foreign=%q/%q:\n%s", lang, then, given, foreignThen, foreignGiven, doc)
+						if !strings.Contains(doc, heading) || !strings.Contains(doc, result) || (given != "" && !strings.Contains(doc, given)) {
+							t.Fatalf("wrong %s rule page, expected heading=%q result=%q given=%q:\n%s", lang, heading, result, given, doc)
 						}
 						shards, err := BuildSpecDocumentsFromRows(g, rows)
 						if err != nil {
@@ -112,39 +139,41 @@ func (Box) Rule() int { return 7 }
 						if !ok {
 							t.Fatalf("missing localized shard for %s", lang)
 						}
-						if !strings.Contains(shard, then) || (given != "" && !strings.Contains(shard, given)) || strings.Contains(shard, foreignThen) || (foreignGiven != "" && strings.Contains(shard, foreignGiven)) {
+						if !strings.Contains(shard, result) || (given != "" && !strings.Contains(shard, given)) {
 							t.Fatalf("wrong %s shard:\n%s", lang, shard)
+						}
+						for _, foreign := range foreignPhrases {
+							if strings.Contains(shard, foreign) {
+								t.Fatalf("foreign phrase %q in %s shard:\n%s", foreign, lang, shard)
+							}
 						}
 					}
 				})
 			}
-			failed := AtomArtifact{ReqID: "R-failed", Mode: "rule", Verdict: "fail", Case: &AtomCaseContext{ID: "failed"}, Steps: []AtomStep{{Subject: "example.test/pipeline/model.Box.Rule", Value: "7"}, {Subject: "example.test/pipeline/model.Box.Value", Value: "переводчик"}}}
-			failedSteps, err := humanizeAtomSteps(index, failed)
-			if err != nil {
-				t.Fatal(err)
-			}
+			failed := AtomArtifact{ReqID: "R-failed", Mode: "rule", Verdict: "fail", Case: &AtomCaseContext{ID: "failed"}, Steps: []AtomStep{{Subject: subject("Rule"), Value: "9"}, {Subject: subject("Value"), Value: "переводчик"}}}
 			failedReq := ontology.Requirement{ID: failed.ReqID, Claim: "Source", ClaimTexts: ontology.LocalizedText{"ru": "Русская норма", "en": "English norm"}, Status: ontology.StatusSETTLED, VerifiedBy: []string{"spec/model/atoms_test.go:TestAtom"}}
 			fg := *g
 			fg.Requirements = []ontology.Requirement{failedReq}
-			fr := map[string]SpecRow{failed.ReqID: {req: failedReq, outcomes: []specTestOutcome{{entry: failedReq.VerifiedBy[0], failedArtifacts: []specArtifact{{ReqID: failed.ReqID, Mode: "rule", Verdict: "fail", Steps: failedSteps}}}}}}
+			failedArtifact := artifact(failed, specObservation{Name: subject("Rule"), RawExpected: intValue("7"), RawActual: intValue("9")})
+			fr := map[string]SpecRow{failed.ReqID: {req: failedReq, outcomes: []specTestOutcome{{entry: failedReq.VerifiedBy[0], failedArtifacts: []specArtifact{failedArtifact}}}}}
 			for _, lang := range []string{"ru", "en"} {
 				doc, err := BuildSpecFromRowsForLanguage(&fg, fr, lang)
 				if err != nil {
 					t.Fatal(err)
 				}
-				then, given, foreign := "- Тогда Правило выполнено.", "- Дано Значение — переводчик.", "- Then The rule applies."
+				row, foreign := "| failed | Значение — переводчик | 7 | **ОШИБКА** 9 |", "Value — translator"
 				if lang == "en" {
-					then, given, foreign = "- Then The rule applies.", "- Given Value — translator.", "- Тогда Правило выполнено."
+					row, foreign = "| failed | Value — translator | 7 | **FAILED** 9 |", "Значение — переводчик"
 				}
-				if !strings.Contains(doc, then) || !strings.Contains(doc, given) || (lang == "en" && !strings.Contains(doc, "FAILED")) || (lang == "ru" && !strings.Contains(doc, "ОШИБКА")) || strings.Contains(doc, foreign) {
-					t.Fatalf("failed locale narrative mismatch %s:\n%s", lang, doc)
+				if !strings.Contains(doc, row) || strings.Contains(doc, foreign) {
+					t.Fatalf("failed locale row mismatch %s, want %q:\n%s", lang, row, doc)
 				}
 				shards, err := BuildSpecDocumentsFromRows(&fg, fr)
 				if err != nil {
 					t.Fatal(err)
 				}
 				shard, ok := shards["spec/"+lang+"/model.md"]
-				if !ok || !strings.Contains(shard, given) || strings.Contains(shard, foreign) {
+				if !ok || !strings.Contains(shard, row) || strings.Contains(shard, foreign) {
 					t.Fatalf("failed shard mismatch %s:\n%s", lang, shard)
 				}
 			}
@@ -188,5 +217,21 @@ func TestRenderSpecStepsMissingLocalizedAtomLanguage(t *testing.T) {
 	_, err := renderSpecSteps([]specArtifactStep{{Kind: "then", Desc: "Русский", Texts: ontology.LocalizedText{"ru": "Русский"}, Passed: true}}, "en")
 	if err == nil || !strings.Contains(err.Error(), `language "en"`) {
 		t.Fatalf("missing locale error=%v", err)
+	}
+}
+
+func TestRenderSpecStepsScenarioEqReadsAsThen(t *testing.T) {
+	steps := []specArtifactStep{
+		{Kind: "given", Desc: "an order of 2 pens"},
+		{Kind: "then", Desc: "cents charged 300", Subject: "cents charged", Value: "300", Passed: true},
+		{Kind: "then", Desc: "units left 1", Subject: "units left", Value: "1"},
+	}
+	got, err := renderSpecSteps(steps, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"- Given an order of 2 pens", "- Then cents charged 300 — **held**", "- Then units left 1 — **FAILED**"}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("scenario Eq rendering = %#v, want %#v", got, want)
 	}
 }

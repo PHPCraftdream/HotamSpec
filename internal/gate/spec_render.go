@@ -199,15 +199,19 @@ func renderSpecFromRows(g *ontology.Graph, rows map[string]SpecRow, language str
 	if err != nil {
 		return "", err
 	}
-	if g.Conformance != nil && g.Conformance.RuleCases {
+	analyst := analystView(g)
+	if analyst {
 		title, err = specText(language, "# Domain specification")
 		if err != nil {
 			return "", err
 		}
 	}
+	sectioned := sectionedClaims(g.Requirements)
 	intro, err := specText(language, specIntro)
-	if g.Conformance != nil && g.Conformance.RuleCases {
+	if analyst && sectioned {
 		intro, err = specText(language, "Domain rules are authored by executable model methods. Each rule states its required behavior in this language; examples show the input and required result. Failed checks retain the observed discrepancy. Technical evidence contains case identities, execution context and full observations. Passing examples do not prove exhaustive coverage.")
+	} else if analyst {
+		intro, err = specText(language, "Domain rules are authored by executable model methods and grouped by the object they belong to. Each rule states its required behavior in this language; its examples show the case, what went in and the required result, and a failed check shows what the code returned. Technical evidence holds the execution context and full observations. Passing examples do not prove exhaustive coverage.")
 	}
 	if err != nil {
 		return "", err
@@ -237,7 +241,7 @@ func renderSpecFromRows(g *ontology.Graph, rows map[string]SpecRow, language str
 			return reqs[i].ID < reqs[j].ID
 		})
 	}
-	if g.Conformance != nil && g.Conformance.RuleCases {
+	if g.Conformance != nil && g.Conformance.RuleCases && sectioned {
 		sortNormativeRequirements(reqs)
 	}
 
@@ -279,7 +283,7 @@ func renderSpecFromRows(g *ontology.Graph, rows map[string]SpecRow, language str
 			"**%d requirement(s) carry `verified_by`; %d carry declared case tests only; %d have at least one recorded scenario narrative; %d have neither test nor case reference (honest gap).**",
 			verifiedByCount, caseOnlyCount, narratedCount, len(withoutVerifiedBy))
 	}
-	if g.Conformance != nil && g.Conformance.RuleCases {
+	if analyst {
 		summary, err = specText(language, "**Domain rules:** %d; **with recorded checks:** %d; **without a declared check:** %d.", len(withScenario), narratedCount, len(withoutVerifiedBy))
 	}
 	if err != nil {
@@ -290,15 +294,42 @@ func renderSpecFromRows(g *ontology.Graph, rows map[string]SpecRow, language str
 	if caseOnlyCount > 0 {
 		withHeadingTemplate = "## Requirements with a verified_by scenario or declared case test"
 	}
-	if g.Conformance != nil && g.Conformance.RuleCases {
+	if analyst {
 		withHeadingTemplate = "## Normative rules"
 	}
 	withHeading, err := localization.Lookup(language, withHeadingTemplate)
 	if err != nil {
 		return "", err
 	}
-	lines = append(lines, withHeading, "")
-	if len(withScenario) == 0 {
+	if analyst && !sectioned && len(withScenario) > 0 {
+		models, err := ScanAuthoredModels(g)
+		if err != nil {
+			return "", err
+		}
+		seenNormativeText := make(map[string]string)
+		for _, group := range analystGroups(withScenario, models) {
+			heading, err := renderAnalystObject(group, language)
+			if err != nil {
+				return "", err
+			}
+			lines = append(lines, heading...)
+			for _, r := range group.reqs {
+				if rows[r.ID].sourceError != nil {
+					return "", rows[r.ID].sourceError
+				}
+				rendered, err := renderNormativeRequirementAt(g, rows[r.ID], language, seenNormativeText, "###", models, true)
+				if err != nil {
+					return "", err
+				}
+				lines = append(lines, rendered...)
+			}
+		}
+	} else {
+		lines = append(lines, withHeading, "")
+	}
+	if analyst && !sectioned && len(withScenario) > 0 {
+		// rendered above, object by object
+	} else if len(withScenario) == 0 {
 		none, err := specText(language, "_None in this domain yet — the scenario-generated-spec layer (PLAN-scenario-generated-spec.md §3 W1.3) has not been started for this domain._")
 		if err != nil {
 			return "", err
@@ -328,6 +359,28 @@ func renderSpecFromRows(g *ontology.Graph, rows map[string]SpecRow, language str
 	if caseOnlyCount > 0 {
 		withoutHeadingTemplate = "## Without a scenario or declared case test (honest gap)"
 		noCarrierTemplate = "Requirements with no `verified_by` or declared case test: no code carrier or executed case is available; honest gap."
+	}
+	if analyst {
+		if len(withoutVerifiedBy) > 0 {
+			heading, err := specText(language, "## Rules without an executed check")
+			if err != nil {
+				return "", err
+			}
+			note, err := specText(language, "These rules have no executed check yet; they are not shown as verified.")
+			if err != nil {
+				return "", err
+			}
+			lines = append(lines, heading, "", note, "")
+			for _, r := range withoutVerifiedBy {
+				claim, err := specClaim(g, r, language)
+				if err != nil {
+					return "", err
+				}
+				lines = append(lines, "- "+specCell(claim))
+			}
+			lines = append(lines, "")
+		}
+		return strings.TrimRight(strings.Join(lines, "\n"), " \t\r\n") + "\n", nil
 	}
 	withoutHeading, err := localization.Lookup(language, withoutHeadingTemplate)
 	if err != nil {
@@ -504,11 +557,19 @@ func renderSpecCase(caseDef *ontology.CaseDefinition, language string) ([]string
 }
 
 func renderSpecSteps(steps []specArtifactStep, language string) ([]string, error) {
+	return renderSpecStepsWith(steps, language, true)
+}
+
+// renderSpecStepsWith renders steps; without showHeld a passing Then reads as
+// a plain statement and only a failed one carries its outcome.
+func renderSpecStepsWith(steps []specArtifactStep, language string, showHeld bool) ([]string, error) {
 	var lines []string
 	for _, step := range steps {
 		var line string
 		var err error
-		if step.Subject != "" {
+		// A subject step of kind "then" is a scenario's own Eq check: it reads
+		// as Then, like any check. Other subject steps are supporting atoms.
+		if step.Subject != "" && step.Kind != "then" {
 			if claim, ok := step.Texts[language]; ok && strings.TrimSpace(claim) != "" {
 				line, err = specText(language, "- Given %s%s", specCell(claim), "")
 			} else if language == "" && strings.TrimSpace(step.Desc) != "" {
@@ -538,6 +599,9 @@ func renderSpecSteps(steps []specArtifactStep, language string) ([]string, error
 				outcome := "held"
 				if !step.Passed {
 					outcome = "FAILED"
+				} else if !showHeld {
+					line, err = specText(language, "- Then %s", specCell(step.Desc))
+					break
 				}
 				localizedOutcome, err := localization.Lookup(language, outcome)
 				if err != nil {

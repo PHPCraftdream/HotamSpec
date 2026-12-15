@@ -129,6 +129,8 @@ func TestUpgrade_Idempotent(t *testing.T) {
 		t.Fatalf("second upgrade: %v", err)
 	} else if joined := strings.Join(lines, "\n"); !strings.Contains(joined, "already current: spec/hotamspec") || !strings.Contains(joined, "already current: spec/hotamontology/") {
 		t.Errorf("second run summary should report vendored copies already current:\n%s", joined)
+	} else if !strings.Contains(joined, "regenerated: docs + crystal (0 of ") {
+		t.Errorf("second run summary should report that no rendered file changed:\n%s", joined)
 	}
 
 	for _, p := range owned {

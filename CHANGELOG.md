@@ -17,6 +17,22 @@ History predating this file is not backfilled — see `git log` and
 ## [Unreleased]
 
 ### Changed
+- The rule page of a consumer domain with self-executing atoms or rule cases reads for the
+  analyst: rules are grouped by the object their method belongs to (doc comment and exported
+  fields first), and each rule shows its phrase, domain operation and a table of its examples
+  in call order — case, supporting facts, input by field, required result, and what the code
+  returned for a failed case — then its scenarios without per-step "held" marks. Yes/no
+  results and translated constants read in the page's language. Requirement ids, statuses and
+  test paths stay in the technical evidence. Specifications with `§` section keys keep their
+  flat section order; the self-hosted domain keeps its technical layout (T-18, decided under
+  delegation DG-5 as C-d20cf537).
+- A scenario's `Eq` step renders as "Then", not "Given".
+- Uncased checks on the rule page are counted per recorded check, not per test, and a test's
+  examples are listed in the order it ran them (the recorder emits them in reverse).
+- Recorder: a struct with exported fields and no `String`/`Format`/`Error` method renders as
+  `{Name:value …}` and, in rule cases, as a field-by-field object; slices of such structs too.
+  An error value renders as its message. An expected error matches a returned one through
+  `errors.Is`, so wrapped sentinels pass (T-17).
 - A documented method with no parameters stands as an atom only when a requirement names
   it (the mirror pair) or a test records it (the strict shape). Otherwise it is a helper:
   its code now joins the mirror pair of the atom that calls it, and its shape is checked
@@ -32,6 +48,9 @@ History predating this file is not backfilled — see `git log` and
   questions of `docs/PLAN-analyst-atoms.md`.
 
 ### Added
+- Recorder: `hotamspec.WithTolerance(t)` for `Fact` compares floats within `t` and shows
+  `want ± t`; it is refused in rule cases, in `Holds`, twice, or with a NaN, infinite or
+  negative tolerance (T-23).
 - `hotam gaps` (advisory, outside the invariants, like `confront`): for the atoms you name,
   the ones you changed (`--changed`, against git HEAD) or all of them, one card per atom —
   claim, method and phrase, helpers, the examples of a fresh run — and hints at what the
@@ -88,6 +107,8 @@ History predating this file is not backfilled — see `git log` and
   that read the real domains); the full suite stays for the end of the sprint.
 
 ### Fixed
+- `hotam upgrade` reports how many rendered files the pass actually changed ("0 of 578 file(s)
+  changed" on a repeat run), not how many it rendered (T-23).
 - `hotam req show` no longer reports STALE for an atom that a scenario narrates in the same
   test. In an atoms domain the claim comes from the atom alone, so the proof state is now
   re-derived from the requirement's own atom artifacts, not from every title the test

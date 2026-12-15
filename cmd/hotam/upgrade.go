@@ -169,12 +169,71 @@ func runUpgradeSteps(domainDir, claudeMDPath, today string) ([]string, error) {
 	// committed SPEC.md exists or discipline is "full"); without it, one
 	// upgrade pass leaves such a domain non-converged (stale SPEC.md, and a
 	// crystal whose LIVE-STATE snapshot disagrees with the post-pass state).
+	//
+	// genSpec rewrites every projection it renders, so the count it returns is
+	// the size of the projection, not the change. The summary reports what the
+	// pass actually changed: the rendered files whose bytes differ from what
+	// stood before it (a new file counts as changed).
+	before := snapshotRendered(domainDir, claudeMDPath)
 	written, removed, err := genSpec(domainDir, claudeMDPath, today, "", specRenderNeeded(domainDir))
 	if err != nil {
 		return lines, fmt.Errorf("upgrade: regenerate docs: %w", err)
 	}
-	lines = append(lines, fmt.Sprintf("regenerated: docs + crystal (%d file(s) written, %d stale removed)", len(written), len(removed)))
+	changed := changedSince(before, written)
+	lines = append(lines, fmt.Sprintf("regenerated: docs + crystal (%d of %d file(s) changed, %d stale removed)", changed, len(written), len(removed)))
 	return lines, nil
+}
+
+// snapshotRendered reads the bytes of every file genSpec may rewrite: the
+// domain tree and the files beside the crystal (CLAUDE.md and its siblings).
+// Keys are absolute paths, so they match genSpec's results however the
+// domain path was spelled.
+func snapshotRendered(domainDir, claudeMDPath string) map[string][]byte {
+	snap := map[string][]byte{}
+	keep := func(path string) {
+		abs, err := filepath.Abs(path)
+		if err != nil {
+			return
+		}
+		if b, err := os.ReadFile(abs); err == nil {
+			snap[abs] = b
+		}
+	}
+	_ = filepath.WalkDir(domainDir, func(path string, d os.DirEntry, err error) error {
+		if err == nil && d.Type().IsRegular() {
+			keep(path)
+		}
+		return nil
+	})
+	if claudeMDPath != "" {
+		if entries, err := os.ReadDir(filepath.Dir(claudeMDPath)); err == nil {
+			for _, e := range entries {
+				if e.Type().IsRegular() {
+					keep(filepath.Join(filepath.Dir(claudeMDPath), e.Name()))
+				}
+			}
+		}
+	}
+	return snap
+}
+
+// changedSince counts the written files whose bytes differ from the snapshot
+// taken before they were rendered; a file absent from the snapshot is new.
+func changedSince(before map[string][]byte, written []string) int {
+	n := 0
+	for _, path := range written {
+		abs, err := filepath.Abs(path)
+		if err != nil {
+			n++
+			continue
+		}
+		now, err := os.ReadFile(abs)
+		old, had := before[abs]
+		if err != nil || !had || !bytes.Equal(old, now) {
+			n++
+		}
+	}
+	return n
 }
 
 // ontologyCurrent reports whether all three vendored ontology mirror files

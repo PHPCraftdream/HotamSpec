@@ -18,6 +18,17 @@ func renderNormativeRequirement(g *ontology.Graph, row SpecRow, language string)
 }
 
 func renderNormativeRequirementShared(g *ontology.Graph, row SpecRow, language string, seen map[string]string) ([]string, error) {
+	return renderNormativeRequirementAt(g, row, language, seen, "##", nil, false)
+}
+
+// renderNormativeRequirementAt renders one rule under a heading of the given
+// level: its phrase, its domain operation, its examples, the count of
+// executed checks and the link to the technical evidence. With table (the
+// analyst's object-grouped page) every executed case is a table row and the
+// rule's scenarios follow; without it (a sectioned specification) typed
+// examples with an input are value blocks. models orders an input table's
+// columns by the declaring type's fields.
+func renderNormativeRequirementAt(g *ontology.Graph, row SpecRow, language string, seen map[string]string, level string, models []ModelFile, table bool) ([]string, error) {
 	claim, err := specClaim(g, row.req, language)
 	if err != nil {
 		return nil, err
@@ -31,7 +42,7 @@ func renderNormativeRequirementShared(g *ontology.Graph, row SpecRow, language s
 	}
 	heading, body, _ := strings.Cut(claim, "\n")
 	anchor := "rule-" + row.req.ID
-	lines := []string{"<a id=\"" + html.EscapeString(anchor) + "\"></a>", "", "## " + heading, ""}
+	lines := []string{"<a id=\"" + html.EscapeString(anchor) + "\"></a>", "", level + " " + heading, ""}
 	for _, paragraph := range normativeParagraphs(strings.TrimSpace(body)) {
 		if previous, ok := seen[paragraph]; ok {
 			reference, err := specText(language, "[Shared normative text](#%s)", previous)
@@ -60,6 +71,9 @@ func renderNormativeRequirementShared(g *ontology.Graph, row SpecRow, language s
 	lines = append(lines, model, "")
 	type outcomeCount struct{ pass, fail int }
 	cases := make(map[string]outcomeCount)
+	// A case id names one check however often it ran; a check without a
+	// case id is counted once per recorded artifact.
+	uncased := outcomeCount{}
 	var examples []specObservation
 	seenExamples := make(map[string]bool)
 	var issues []string
@@ -67,27 +81,29 @@ func renderNormativeRequirementShared(g *ontology.Graph, row SpecRow, language s
 		if outcome.sourceError != nil {
 			return nil, outcome.sourceError
 		}
-		if outcome.problem != "" {
+		if outcome.problem != "" && !containsString(issues, outcome.problem) {
 			issues = append(issues, outcome.problem)
 		}
 		for _, artifacts := range [][]specArtifact{outcome.artifacts, outcome.failedArtifacts} {
 			for _, artifact := range artifacts {
-				identity := artifact.Test
-				if artifact.Case != nil {
-					identity = artifact.Case.ID
-				}
 				counts := outcomeCount{}
 				if artifact.Verdict == "pass" {
 					counts.pass = 1
 				} else {
 					counts.fail = 1
 				}
-				if previous, exists := cases[identity]; exists {
-					if previous.fail > 0 || counts.fail == 0 {
-						continue
+				if artifact.Case == nil {
+					uncased.pass += counts.pass
+					uncased.fail += counts.fail
+				} else {
+					identity := artifact.Case.ID
+					if previous, exists := cases[identity]; exists {
+						if previous.fail > 0 || counts.fail == 0 {
+							continue
+						}
 					}
+					cases[identity] = counts
 				}
-				cases[identity] = counts
 				// Corpus fixtures are a compliance inventory, not new normative prose.
 				if artifact.Case != nil && len(artifact.Case.Fixtures) > 0 {
 					continue
@@ -106,24 +122,25 @@ func renderNormativeRequirementShared(g *ontology.Graph, row SpecRow, language s
 			}
 		}
 	}
-	passed, failed := 0, 0
+	passed, failed := uncased.pass, uncased.fail
 	for _, counts := range cases {
 		passed += counts.pass
 		failed += counts.fail
 	}
-	verification, err := specText(language, "**Executed checks:** %d passed; %d failed. These examples do not establish exhaustive input coverage.", passed, failed)
-	if err != nil {
-		return nil, err
+	rows, tableOK := []analystExample(nil), false
+	if table {
+		var err error
+		if rows, tableOK, err = analystExamples(row, language); err != nil {
+			return nil, err
+		}
 	}
-	lines = append(lines, verification, "")
-	for _, issue := range issues {
-		label, err := specText(language, "_Evidence issue: %s._", specCell(issue))
+	if tableOK {
+		rendered, err := renderAnalystTable(rows, models, language)
 		if err != nil {
 			return nil, err
 		}
-		lines = append(lines, label, "")
-	}
-	if len(examples) > 0 {
+		lines = append(lines, rendered...)
+	} else if len(examples) > 0 {
 		heading, err := specText(language, "### Verified domain examples")
 		if err != nil {
 			return nil, err
@@ -152,6 +169,25 @@ func renderNormativeRequirementShared(g *ontology.Graph, row SpecRow, language s
 			}
 			lines = append(lines, "")
 		}
+	}
+	if table {
+		scenarios, err := renderAnalystScenarios(row, language)
+		if err != nil {
+			return nil, err
+		}
+		lines = append(lines, scenarios...)
+	}
+	verification, err := specText(language, "**Executed checks:** %d passed; %d failed. These examples do not establish exhaustive input coverage.", passed, failed)
+	if err != nil {
+		return nil, err
+	}
+	lines = append(lines, verification, "")
+	for _, issue := range issues {
+		label, err := specText(language, "_Evidence issue: %s._", specCell(issue))
+		if err != nil {
+			return nil, err
+		}
+		lines = append(lines, label, "")
 	}
 	layout, err := docbundle.NewLayout(g.Languages, g.DefaultLanguage)
 	if err != nil {
@@ -271,4 +307,13 @@ func normativeParagraphs(text string) []string {
 		paragraphs = append(paragraphs, strings.Join(lines, "\n"))
 	}
 	return paragraphs
+}
+
+func containsString(list []string, text string) bool {
+	for _, item := range list {
+		if item == text {
+			return true
+		}
+	}
+	return false
 }

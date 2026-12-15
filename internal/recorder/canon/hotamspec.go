@@ -59,6 +59,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -999,7 +1000,11 @@ func (s *Scenario) Then(desc string, cond bool) bool {
 // non-nil pointers on both sides, got and want must have the SAME dynamic type
 // AND the same canonical rendering (renderValue: float shortest form, maps
 // key-sorted, errors via Error()). So Eq("x", 1, 1.0) FAILS (int vs float64),
-// as do two distinct struct types that happen to render alike.
+// as do two distinct struct types that happen to render alike. ERRORS: a want
+// that is a non-nil error also matches any got error that wraps it
+// (errors.Is), so a sentinel matches itself returned with added context;
+// otherwise errors compare by type and Error() text like any value. A nil
+// slice and an empty slice of the same type are equal: both mean "no items".
 // CONVENIENCE FOR CONSTANTS: Go erases "untyped constant" at runtime, so a
 // want whose type is a predeclared default constant type (bool, int, rune/
 // int32, float64, string) is converted to got's type when got's basic kind is
@@ -1034,7 +1039,7 @@ func (s *Scenario) eq(label string, got, want any) (bool, string, string) {
 		equal = equalTypedValues(&rawGot, &rawWant)
 	} else {
 		gotS, wantS = renderValue(got), renderValue(w)
-		equal = reflect.TypeOf(g) == reflect.TypeOf(w) && renderValue(g) == renderValue(w)
+		equal = reflect.TypeOf(g) == reflect.TypeOf(w) && renderValue(g) == renderValue(w) || errorMatches(got, want)
 	}
 	if !equal {
 		s.t.Errorf("hotamspec: Eq(%q) failed for %s (%s): got %s (%T), want %s (%T)", label, s.reqID, s.title, gotS, g, wantS, w)
@@ -1049,6 +1054,51 @@ func (s *Scenario) eq(label string, got, want any) (bool, string, string) {
 		Observations: []Observation{observation},
 	})
 	return equal, gotS, wantS
+}
+
+// eqWithin is eq for WithTolerance: got must be a float, want any number,
+// and they agree when |got-want| <= tolerance. ok is false (after Fatalf)
+// when the types do not fit.
+func (s *Scenario) eqWithin(label string, got, want any, tolerance float64) (equal bool, gotS, wantS string, ok bool) {
+	s.t.Helper()
+	s.ensureWhen()
+	g, w := derefValue(got), derefValue(want)
+	gotFloat, gotOK := numberOf(g, true)
+	wantFloat, wantOK := numberOf(w, false)
+	if !gotOK || !wantOK {
+		s.t.Fatalf("hotamspec: WithTolerance needs a float result and a numeric want for %s: got %T, want %T", label, g, w)
+		return false, "", "", false
+	}
+	gotS = renderValue(got)
+	wantS = renderValue(w) + " ± " + strconv.FormatFloat(tolerance, 'g', -1, 64)
+	equal = math.Abs(gotFloat-wantFloat) <= tolerance
+	if !equal {
+		s.t.Errorf("hotamspec: Eq(%q) failed for %s (%s): got %s, want %s", label, s.reqID, s.title, gotS, wantS)
+	}
+	observation := Observation{Name: label, Actual: gotS, Expected: wantS, Passed: equal}
+	s.steps = append(s.steps, Step{
+		Kind: StepThen, Desc: label + " " + gotS, Passed: equal,
+		Subject: label, Value: gotS, Expected: wantS, HasExpected: true,
+		Observations: []Observation{observation},
+	})
+	return equal, gotS, wantS, true
+}
+
+// numberOf reads a float (and, unless floatOnly, an integer) as float64.
+func numberOf(value any, floatOnly bool) (float64, bool) {
+	if value == nil {
+		return 0, false
+	}
+	rv := reflect.ValueOf(value)
+	switch rv.Kind() {
+	case reflect.Float32, reflect.Float64:
+		return rv.Float(), true
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return float64(rv.Int()), !floatOnly
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return float64(rv.Uint()), !floatOnly
+	}
+	return 0, false
 }
 
 func renderExpected(got, want any) string {
@@ -1073,7 +1123,7 @@ func equalValues(got, want any) bool {
 	}
 	g, w := derefValue(got), derefValue(want)
 	w = coerceConst(g, w)
-	return reflect.TypeOf(g) == reflect.TypeOf(w) && renderValue(g) == renderValue(w)
+	return reflect.TypeOf(g) == reflect.TypeOf(w) && renderValue(g) == renderValue(w) || errorMatches(got, want)
 }
 
 // equalTypedValues compares exact payloads, not private decoder bookkeeping.
@@ -1149,6 +1199,12 @@ func typedValue(value any) TypedValue {
 		return TypedValue{Kind: "null"}
 	}
 	rv := reflect.ValueOf(value)
+	if err, ok := value.(error); ok && !(rv.Kind() == reflect.Ptr && rv.IsNil()) {
+		// An error is its message, as renderValue shows it; following the
+		// pointer first would expose the error's private fields instead.
+		text := err.Error()
+		return TypedValue{Kind: "text", Text: &text, ScalarKind: "error"}
+	}
 	switch rv.Kind() {
 	case reflect.Interface, reflect.Ptr:
 		if rv.IsNil() {
@@ -1187,6 +1243,14 @@ func typedValue(value any) TypedValue {
 			iter := rv.MapRange()
 			for iter.Next() {
 				fields[iter.Key().String()] = typedValue(iter.Value().Interface())
+			}
+			return TypedValue{Kind: "object", Fields: fields}
+		}
+	case reflect.Struct:
+		if displayStruct(rv.Type()) {
+			fields := make(map[string]TypedValue, rv.NumField())
+			for i := 0; i < rv.NumField(); i++ {
+				fields[rv.Type().Field(i).Name] = typedValue(rv.Field(i).Interface())
 			}
 			return TypedValue{Kind: "object", Fields: fields}
 		}
@@ -1325,9 +1389,77 @@ func renderValue(v any) string {
 		return strconv.FormatFloat(rv.Float(), 'g', -1, 64)
 	case reflect.Map:
 		return renderMap(rv)
-	default:
-		return fmt.Sprintf("%v", v)
+	case reflect.Struct:
+		if displayStruct(rv.Type()) {
+			return renderStruct(rv)
+		}
+	case reflect.Slice, reflect.Array:
+		if elem := rv.Type().Elem(); displayStruct(elem) || (elem.Kind() == reflect.Ptr && displayStruct(elem.Elem())) {
+			parts := make([]string, rv.Len())
+			for i := range parts {
+				parts[i] = renderValue(rv.Index(i).Interface())
+			}
+			return "[" + strings.Join(parts, " ") + "]"
+		}
 	}
+	return fmt.Sprintf("%v", v)
+}
+
+var (
+	formatterType = reflect.TypeOf((*fmt.Formatter)(nil)).Elem()
+	stringerType  = reflect.TypeOf((*fmt.Stringer)(nil)).Elem()
+	errorType     = reflect.TypeOf((*error)(nil)).Elem()
+)
+
+// displayStruct reports whether values of t render field by field: a struct
+// with at least one field, every field exported, and no Format, String or
+// Error method of its own. Such a value renders as {Name:value Other:value}
+// in declaration order, each value through renderValue (pointers followed,
+// floats shortest, maps sorted), and its typed form is an object keyed by
+// field name, so an input like WithInput(Transfer{From: 1, To: 2}) shows what
+// went in. Every field is shown, so field-wise equality is as strict as the
+// old %v text. A struct with an unexported field, or one that chose its own
+// text, keeps fmt's rendering.
+func displayStruct(t reflect.Type) bool {
+	if t.Kind() != reflect.Struct || t.NumField() == 0 {
+		return false
+	}
+	if t.Implements(formatterType) || t.Implements(stringerType) || t.Implements(errorType) {
+		return false
+	}
+	for i := 0; i < t.NumField(); i++ {
+		if !t.Field(i).IsExported() {
+			return false
+		}
+	}
+	return true
+}
+
+func renderStruct(rv reflect.Value) string {
+	var b strings.Builder
+	b.WriteByte('{')
+	for i := 0; i < rv.NumField(); i++ {
+		if i > 0 {
+			b.WriteByte(' ')
+		}
+		b.WriteString(rv.Type().Field(i).Name)
+		b.WriteByte(':')
+		b.WriteString(renderValue(rv.Field(i).Interface()))
+	}
+	b.WriteByte('}')
+	return b.String()
+}
+
+// errorMatches reports whether got is an error that wraps the non-nil error
+// want (errors.Is), so a sentinel matches the same sentinel returned with
+// added context.
+func errorMatches(got, want any) bool {
+	target, ok := want.(error)
+	if !ok || target == nil {
+		return false
+	}
+	actual, ok := got.(error)
+	return ok && actual != nil && errors.Is(actual, target)
 }
 func renderTypedValue(value TypedValue) string {
 	switch value.Kind {
@@ -1473,6 +1605,8 @@ type Evidence struct {
 	hasContext     bool
 	hasCase        bool
 	rawInput       *TypedValue
+	hasTolerance   bool
+	tolerance      float64
 }
 
 // EvidenceOption shares the Evidence carrier so Holds can consume execution
@@ -1485,6 +1619,14 @@ func Expect(want bool) Evidence { return Evidence{hasExpectation: true, want: wa
 // WithInput attaches the real input to a Fact or Holds observation.
 func WithInput(input any) EvidenceOption {
 	return Evidence{Input: renderValue(input), HasInput: true, isOption: true, rawInput: typedValuePointer(input)}
+}
+
+// WithTolerance lets Fact accept a float result within ±tolerance of want,
+// for amounts computed through floating point. Fact only, never with
+// WithCase (a rule case compares exact typed values); the recorded expected
+// value reads "want ± tolerance".
+func WithTolerance(tolerance float64) EvidenceOption {
+	return Evidence{isOption: true, hasTolerance: true, tolerance: tolerance}
 }
 
 // WithContext attaches explicitly supplied version/profile/target and producer
@@ -1532,10 +1674,18 @@ func Fact[V any](t T, method func() V, want any, options ...EvidenceOption) Evid
 	var ctx *ArtifactContext
 	var caseContext *CaseContext
 	caseSeen := false
+	toleranceSeen, tolerance := false, 0.0
 	for _, option := range options {
 		if !option.isOption || option.hasExpectation {
-			t.Fatalf("hotamspec: Fact: trailing values must be WithInput, WithContext, or WithCase options")
+			t.Fatalf("hotamspec: Fact: trailing values must be WithInput, WithContext, WithCase, or WithTolerance options")
 			return Evidence{}
+		}
+		if option.hasTolerance {
+			if toleranceSeen {
+				t.Fatalf("hotamspec: Fact: duplicate tolerance")
+				return Evidence{}
+			}
+			toleranceSeen, tolerance = true, option.tolerance
 		}
 		if option.HasInput {
 			if hasInput {
@@ -1564,6 +1714,14 @@ func Fact[V any](t T, method func() V, want any, options ...EvidenceOption) Evid
 	if caseSeen && !validateCaseContext(t, "Fact", caseContext) {
 		return Evidence{}
 	}
+	if toleranceSeen && caseSeen {
+		t.Fatalf("hotamspec: Fact: WithTolerance applies to fact mode; a rule case compares exact typed values")
+		return Evidence{}
+	}
+	if toleranceSeen && (math.IsNaN(tolerance) || math.IsInf(tolerance, 0) || tolerance < 0) {
+		t.Fatalf("hotamspec: Fact: WithTolerance needs a finite non-negative tolerance, got %v", tolerance)
+		return Evidence{}
+	}
 
 	result := method()
 	got := any(result)
@@ -1585,7 +1743,17 @@ func Fact[V any](t T, method func() V, want any, options ...EvidenceOption) Evid
 			s.caseExpected = typedValuePointer(want)
 		}
 	}
-	passed, rendered, expected := s.eq(subject, got, want)
+	var passed bool
+	var rendered, expected string
+	if toleranceSeen {
+		var ok bool
+		passed, rendered, expected, ok = s.eqWithin(subject, got, want, tolerance)
+		if !ok {
+			return Evidence{}
+		}
+	} else {
+		passed, rendered, expected = s.eq(subject, got, want)
+	}
 	eqObservation := s.steps[0].Observations[0]
 	step := &s.steps[0]
 	step.Subject, step.Value = subject, rendered
@@ -1651,6 +1819,10 @@ func Holds(t T, predicate func() bool, evidence ...Evidence) Evidence {
 			want, seen = e.want, true
 		}
 		if e.isOption {
+			if e.hasTolerance {
+				t.Fatalf("hotamspec: Holds: WithTolerance applies to Fact only")
+				return Evidence{}
+			}
 			if e.HasInput {
 				if hasInput {
 					t.Fatalf("hotamspec: Holds: duplicate input")

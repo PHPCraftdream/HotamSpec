@@ -7,6 +7,7 @@ reader: domain-user
 |---|---:|
 | [cmd/hotam](spec/cmd/hotam.md) | 1 |
 | [internal/gaps](spec/internal/gaps.md) | 1 |
+| [internal/gate](spec/internal/gate.md) | 1 |
 | [internal/generator](spec/internal/generator.md) | 2 |
 | [internal/graphfacts](spec/internal/graphfacts.md) | 1 |
 | [internal/invariants](spec/internal/invariants.md) | 6 |
@@ -14,4 +15,5 @@ reader: domain-user
 | [internal/mirror](spec/internal/mirror.md) | 1 |
 | [internal/ontology](spec/internal/ontology.md) | 3 |
 | [internal/proposal](spec/internal/proposal.md) | 3 |
+| [internal/recorder/canon](spec/internal/recorder/canon.md) | 2 |
 | [root](spec/root.md) | 259 |

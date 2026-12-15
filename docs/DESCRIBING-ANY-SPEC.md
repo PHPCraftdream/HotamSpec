@@ -98,8 +98,9 @@ s.Then("payment is accepted", err == nil)
 A scenario whose ID matches no atom and no existing requirement is **refused**
 at discovery (it would appear in no generated text): give it a `Fact`/`Holds`
 atom with the same ID, point it at an existing requirement ID, or delete it.
-Use `Then(label, condition)` for outcomes; `Eq` currently renders its line under
-"Given".
+Use `Then(label, condition)` for outcomes; `Eq(label, got, want)` renders as a
+"Then" line too, so `s.Eq("cents charged", got, 11070)` reads "Then cents
+charged 11070".
 
 ## A table of cases: `WithCase`
 
@@ -121,17 +122,44 @@ for _, tc := range rows {
 }
 ```
 
-- `ID` is the stable identity of the case; it is not shown in the normative
-  text, only in the evidence pages.
+- `ID` is the stable identity of the case. On the rule page it is the first
+  column of the rule's example table; the sentence itself never carries it.
 - `Producer` is optional. Declare it only if the execution really reports it.
-- Without `WithInput` the evidence shows the *expected* value but not the input
+- Without `WithInput` the page shows the *expected* value but not the input
   that produced it; add `WithInput` whenever a reader needs to see the row.
+  Pass the operand object itself (`hotamspec.WithInput(tc.sale)`): a struct with
+  exported fields and no `String` method is shown field by field, and when every
+  row's input has the same few short fields the table gives each field its own
+  column, in declaration order.
 - A **rule atom** shows "unverified" in evidence coverage **by design**: passing
   examples cannot prove a rule for every input. The sentence is the rule, the
   cases are what it was checked against. This is not a failure.
 
 If the engine says a `WithCase` call needs `rule_cases`, the message names the
 exact manifest key to add.
+
+## What the analyst reads: the rule page
+
+`hotam gen-spec --spec` writes the rule page (`docs/gen/spec/<package>.md`) in
+the reader's language, without requirement ids, statuses or test paths — those
+stay in the technical evidence it links to. For a domain with
+`self_executing_atoms` or `rule_cases` it reads like this:
+
+- rules are **grouped by the object** their method belongs to, objects in the
+  order of their first rule; each object shows its doc comment and exported
+  fields;
+- each rule shows its phrase (the method's doc comment), the domain operation
+  (`Line.TotalCents`), and a **table of its examples** in the order the test
+  ran them: case, supporting facts, input (by field when it fits), the required
+  result, and — only for a failed case — what the code returned;
+- a `true`/`false` result reads yes/no in the page's language; a constant with a
+  translated doc comment reads as its translation;
+- a scenario sharing the rule's ID follows the table as a short narrative
+  without per-step "held" marks; a failed step still shows what went wrong.
+
+A specification whose claims start with section keys (`§1 …`) keeps its flat
+section order instead of the grouping. Inputs that do not fit a table cell
+(source text, long values) fall back to the value blocks.
 
 ## Requirements that cannot be run
 
@@ -310,11 +338,19 @@ every method of that name declared in the package.
 - An atom's subject is `recv.Method` with zero arguments. There is no way to
   hand `Fact` a function call; the operand object is the pattern, not a
   workaround.
-- Struct and error values are compared and rendered generically: errors by
-  message, a nil slice and an empty slice are equal. Put what matters into a
-  comparable scalar (a string, a count, a state) when the difference is the
-  point of the requirement.
-- `Fact` has no float tolerance. Prefer integers (cents, permille) as the
-  examples do, or compare through a rounded integer method.
-- Case IDs are never part of the normative text; they appear in evidence only.
+- Structs are compared field by field, strictly, and shown as `{Name:value …}`
+  (or a field-by-field object in rule cases) when every field is exported and
+  the type has no `String` method; a type with unexported fields or a
+  `String`/`Format`/`Error` method is shown through that method or `%v`.
+- An expected error matches a returned error when `errors.Is` holds, so a
+  wrapped sentinel passes; otherwise errors compare by message. A nil slice
+  and an empty slice are equal. Put what matters into a comparable scalar (a
+  string, a count, a state) when the difference is the point of the
+  requirement.
+- Floats compare exactly unless the `Fact` carries
+  `hotamspec.WithTolerance(0.005)`; the page then shows `want ± 0.005`.
+  Tolerance is for fact mode only: a rule case compares exact typed values.
+  Integers (cents, permille) remain the clearer choice where they fit.
+- Case IDs are never part of a rule's sentence; on the rule page they label the
+  rows of its example table.
 - Rule atoms are listed as "unverified" in evidence coverage by design.

@@ -62,6 +62,14 @@ type specArtifact struct {
 	Mode         string                   `json:"mode,omitempty"`
 	Observations []specObservation        `json:"observations,omitempty"`
 	Case         *ontology.CaseDefinition `json:"-"`
+	// own and value are the atom's own comparison and recorded value, read
+	// before its steps are rewritten into prose; valueNames translates the
+	// result type's constants and boolResult marks a yes/no atom.
+	own        *specObservation
+	subject    string
+	value      string
+	valueNames map[string]ontology.LocalizedText
+	boolResult bool
 }
 
 type specArtifactStep struct {
@@ -83,6 +91,8 @@ type specArtifactKV struct {
 type specObservation struct {
 	Name        string                  `json:"name"`
 	Passed      bool                    `json:"passed"`
+	Actual      string                  `json:"actual"`
+	Expected    string                  `json:"expected"`
 	RawInput    *ontology.ObservedValue `json:"raw_input,omitempty"`
 	RawActual   *ontology.ObservedValue `json:"raw_actual,omitempty"`
 	RawExpected *ontology.ObservedValue `json:"raw_expected,omitempty"`
@@ -615,7 +625,7 @@ func atomRecordingOutcome(sourceIndex *AtomSourceIndex, req ontology.Requirement
 		return out
 	}
 	var artifactProblem string
-	for _, recorded := range result.Artifacts {
+	for _, recorded := range artifactsInCallOrder(result.Artifacts) {
 		var art specArtifact
 		if json.Unmarshal(recorded.RawJSON, &art) != nil || (art.Test != test && !strings.HasPrefix(art.Test, test+"/")) {
 			continue
@@ -633,6 +643,7 @@ func atomRecordingOutcome(sourceIndex *AtomSourceIndex, req ontology.Requirement
 		for _, step := range art.Steps {
 			art.Observations = append(art.Observations, step.Observations...)
 		}
+		annotateAtomArtifact(sourceIndex, &art)
 		var atom AtomArtifact
 		if art.Mode != "" {
 			var err error
@@ -689,6 +700,73 @@ func atomRecordingOutcome(sourceIndex *AtomSourceIndex, req ontology.Requirement
 	}
 	if len(out.artifacts) == 0 && len(out.failedArtifacts) == 0 && out.problem == "" {
 		out.problem = "verified_by test passed but recorded no matching atom evidence"
+	}
+	return out
+}
+
+// annotateAtomArtifact keeps what the rule page reads from an atom artifact
+// before its steps become prose: the atom's own comparison, its recorded
+// value, whether it answers yes or no, and the reader-language names of its
+// result type's constants.
+func annotateAtomArtifact(index *AtomSourceIndex, art *specArtifact) {
+	if art.Mode == "" || len(art.Steps) == 0 {
+		return
+	}
+	first := art.Steps[0]
+	art.subject, art.value = first.Subject, first.Value
+	for i := len(first.Observations) - 1; i >= 0; i-- {
+		if first.Observations[i].Name == first.Subject {
+			own := first.Observations[i]
+			art.own = &own
+			break
+		}
+	}
+	if index == nil {
+		return
+	}
+	source, err := index.Resolve(first.Subject)
+	if err != nil {
+		return
+	}
+	art.boolResult = source.returnsBool()
+	typeName, pkgName := source.returnType()
+	packagePath := source.PackagePath
+	if pkgName != "" {
+		packagePath = source.PackageImports[pkgName]
+	}
+	for value, entry := range index.constants[packagePath][typeName] {
+		if entry.verbatim || len(entry.translations) == 0 {
+			continue
+		}
+		if art.valueNames == nil {
+			art.valueNames = map[string]ontology.LocalizedText{}
+		}
+		art.valueNames[value] = entry.translations
+	}
+}
+
+// artifactsInCallOrder restores the order a test made its checks in. The
+// recorder emits each artifact from t.Cleanup, which runs last-in first-out,
+// so one test's artifacts arrive reversed; tests keep their run order.
+func artifactsInCallOrder(artifacts []RecordedArtifact) []RecordedArtifact {
+	var order []string
+	byTest := map[string][]RecordedArtifact{}
+	for _, recorded := range artifacts {
+		var head struct {
+			Test string `json:"test"`
+		}
+		_ = json.Unmarshal(recorded.RawJSON, &head)
+		if _, seen := byTest[head.Test]; !seen {
+			order = append(order, head.Test)
+		}
+		byTest[head.Test] = append(byTest[head.Test], recorded)
+	}
+	out := make([]RecordedArtifact, 0, len(artifacts))
+	for _, test := range order {
+		group := byTest[test]
+		for i := len(group) - 1; i >= 0; i-- {
+			out = append(out, group[i])
+		}
 	}
 	return out
 }
