@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -142,44 +143,13 @@ func (fx *syncDomainFixture) rewriteRequirementWhy(t *testing.T, why string) {
 	}
 }
 
-// runSyncDomain runs cmdSyncDomain in-process, capturing stdout/stderr —
-// mirrors sync_self_test.go's runSyncSelf helper exactly (same os.Pipe
-// capture mechanism, same non-parallel-with-itself caveat).
+// runSyncDomain runs sync-domain in-process with its own output streams, so
+// tests that use it run in parallel.
 func runSyncDomain(t *testing.T, args []string) (stdout, stderr string, err error) {
 	t.Helper()
-
-	outR, outW, perr := os.Pipe()
-	if perr != nil {
-		t.Fatalf("pipe: %v", perr)
-	}
-	errR, errW, perr := os.Pipe()
-	if perr != nil {
-		t.Fatalf("pipe: %v", perr)
-	}
-	prevOut, prevErr := os.Stdout, os.Stderr
-	os.Stdout, os.Stderr = outW, errW
-
-	done := make(chan struct{})
-	var gotOut, gotErr []byte
-	go func() {
-		gotOut, _ = readAllSync(outR)
-		close(done)
-	}()
-	doneErr := make(chan struct{})
-	go func() {
-		gotErr, _ = readAllSync(errR)
-		close(doneErr)
-	}()
-
-	err = cmdSyncDomain(args)
-
-	os.Stdout, os.Stderr = prevOut, prevErr
-	outW.Close()
-	errW.Close()
-	<-done
-	<-doneErr
-
-	return string(gotOut), string(gotErr), err
+	var out, errOut bytes.Buffer
+	err = syncDomain(args, &out, &errOut)
+	return out.String(), errOut.String(), err
 }
 
 // TestCmdSyncDomain_DryRunNeverWrites proves a dry-run against a fresh
@@ -187,6 +157,7 @@ func runSyncDomain(t *testing.T, args []string) (stdout, stderr string, err erro
 // it) prints the SyncReport + diff-hash and leaves graph.json byte-identical
 // to what was on disk before the call.
 func TestCmdSyncDomain_DryRunNeverWrites(t *testing.T) {
+	t.Parallel()
 	fx := newSyncDomainFixture(t)
 	before, err := os.ReadFile(fx.graphPath)
 	if err != nil {
@@ -238,6 +209,7 @@ func TestCmdSyncDomain_DryRunNeverWrites(t *testing.T) {
 // TestCmdSyncSelf_HashMismatchRefusesAndDoesNotWrite: a stale/incorrect
 // --confirm-hash must refuse and leave the graph untouched.
 func TestCmdSyncDomain_HashMismatchRefusesAndDoesNotWrite(t *testing.T) {
+	t.Parallel()
 	fx := newSyncDomainFixture(t)
 	before, err := os.ReadFile(fx.graphPath)
 	if err != nil {
@@ -273,6 +245,7 @@ func TestCmdSyncDomain_FullRoundTrip(t *testing.T) {
 	if testing.Short() {
 		t.Skip("sync-domain full round trip spawns a real `go run` subprocess; skipped in -short")
 	}
+	t.Parallel()
 	fx := newSyncDomainFixture(t)
 
 	dryOut, _, err := runSyncDomain(t, []string{"--domain", fx.domainDir})
@@ -370,6 +343,7 @@ func TestCmdSyncDomain_WhyRoundTripSurvivesChangedSync(t *testing.T) {
 	if testing.Short() {
 		t.Skip("sync-domain full round trip spawns a real `go run` subprocess; skipped in -short")
 	}
+	t.Parallel()
 	fx := newSyncDomainFixture(t)
 
 	// --- Pass 1: ADDED, with the fixture's default (non-empty) Why. ---
@@ -454,6 +428,7 @@ func whyOf(t *testing.T, g *ontology.Graph, id string) string {
 // mode: a domain with no spec/ tree at all gets a specific, actionable error
 // naming what's missing — never a silent empty-registry "nothing to sync".
 func TestCmdSyncDomain_MissingSpecDirIsClearError(t *testing.T) {
+	t.Parallel()
 	_, domainDir := initDomainUnderRoot(t, "fixture-no-spec", "2026-07-26")
 
 	_, _, err := runSyncDomain(t, []string{"--domain", domainDir})
@@ -470,6 +445,7 @@ func TestCmdSyncDomain_MissingSpecDirIsClearError(t *testing.T) {
 // yet (vendor-ontology ran, scaffold-registrydump did not) gets a specific
 // error naming the missing scaffold step.
 func TestCmdSyncDomain_MissingRegistrydumpIsClearError(t *testing.T) {
+	t.Parallel()
 	_, domainDir := initDomainUnderRoot(t, "fixture-no-dump", "2026-07-26")
 	specDir := filepath.Join(domainDir, "spec")
 	if err := os.MkdirAll(specDir, 0o755); err != nil {
@@ -498,6 +474,7 @@ func TestCmdSyncDomain_BrokenRegistrydumpSubprocessSurfacesRealError(t *testing.
 	if testing.Short() {
 		t.Skip("spawns a real `go run` subprocess; skipped in -short")
 	}
+	t.Parallel()
 	fx := newSyncDomainFixture(t)
 	reqPath := filepath.Join(fx.specDir, "requirements.go")
 	if err := os.WriteFile(reqPath, []byte("package spec\n\nthis is not valid go syntax {{{\n"), 0o644); err != nil {

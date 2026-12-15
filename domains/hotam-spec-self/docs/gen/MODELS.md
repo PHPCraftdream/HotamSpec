@@ -62,7 +62,7 @@ package `main`
 **Functions:**
 
 - `func TestCmdMirrorTodoAndWhatNowBand(t *testing.T)`
-  TestCmdMirrorTodoAndWhatNowBand proves that the agent sees where reading is owed without asking: `mirror todo` lists the self domain's atoms nobody has read, what-now repeats them in a band outside the diagnosis, and a reading that found the phrase and the code apart becomes a question for the analyst. Not parallel: captureStdout mutates process-global os.Stdout.
+  TestCmdMirrorTodoAndWhatNowBand proves that the agent sees where reading is owed without asking: `mirror todo` lists the self domain's atoms nobody has read, what-now repeats them in a band outside the diagnosis, and a reading that found the phrase and the code apart becomes a question for the analyst.
 - `func TestCmdMirror_RecordsReadingAndGoesStaleWhenClaimChanges(t *testing.T)`
   Not parallel: captureStdout mutates process-global os.Stdout.
 - `func TestReadingLinesInTodoAndBand(t *testing.T)`

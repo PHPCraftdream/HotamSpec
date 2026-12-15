@@ -20,6 +20,7 @@ func TestCmdSyncDomain_ClaimNotePrintedForIgnoredRegistryClaim(t *testing.T) {
 	if testing.Short() {
 		t.Skip("sync-domain claim derivation spawns real `go run`/`go test` subprocesses; skipped in -short")
 	}
+	t.Parallel()
 	fx := newClaimDeriveSyncDomainFixture(t)
 
 	const wantNote = "NOTE R-claim-derive-e2e: registry Claim ignored — under discipline:\"full\" the claim is derived from the scenario title; leave Claim empty in spec/requirements.go"
@@ -73,6 +74,7 @@ func TestCmdSyncDomain_ClaimNoteNotPrintedForEmptyClaim(t *testing.T) {
 	if testing.Short() {
 		t.Skip("sync-domain claim derivation spawns real `go run`/`go test` subprocesses; skipped in -short")
 	}
+	t.Parallel()
 	fx := newClaimDeriveSyncDomainFixture(t)
 
 	emptyClaimSrc := strings.ReplaceAll(
@@ -135,6 +137,7 @@ func TestCmdSyncDomain_ClaimNoteNotPrintedForSoftDiscipline(t *testing.T) {
 	if testing.Short() {
 		t.Skip("sync-domain claim derivation spawns real `go run`/`go test` subprocesses; skipped in -short")
 	}
+	t.Parallel()
 	fx := newSyncDomainFixture(t)
 
 	dryOut, _, err := runSyncDomain(t, []string{"--domain", fx.domainDir})

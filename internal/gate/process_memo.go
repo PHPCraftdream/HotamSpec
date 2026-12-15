@@ -21,9 +21,22 @@ var processMemo struct {
 }
 
 type processMemoKey struct {
-	root, pattern, testPattern, coverPattern string
-	recording                                bool
-	inputs, profile                          string
+	kind, root, pattern, testPattern, coverPattern string
+	recording                                      bool
+	inputs, profile                                string
+}
+
+// knownInputs is the fingerprint of a module's inputs that a request took
+// when it started, handed down so the steps of the same request do not walk
+// the module again. The zero value means none was taken.
+type knownInputs struct{ root, hash string }
+
+// inputsOf returns the request's fingerprint for root, or takes one.
+func (known knownInputs) inputsOf(root string) (string, error) {
+	if known.hash != "" && known.root == root {
+		return known.hash, nil
+	}
+	return hashPackageInputs(root, root)
 }
 
 type processMemoEntry struct {
@@ -76,15 +89,18 @@ func ProcessMemoRunCount() int64 { return atomic.LoadInt64(&processMemoRuns) }
 // A result is kept only if it is a verdict: a run that failed to start or to
 // finish (Err) is tried again by the next caller. It is kept only if the
 // inputs it was keyed by are still the inputs once it finished.
-func (s *ExecutionSession) rememberedRun(root, pattern, testPattern, coverPattern string, recording bool, run func() RecordingResult) RecordingResult {
+//
+// kind names the way the run executes, so two ways of running the same test
+// never answer for each other.
+func (s *ExecutionSession) rememberedRun(kind, root, pattern, testPattern, coverPattern string, recording bool, known knownInputs, run func() RecordingResult) RecordingResult {
 	if !processMemo.enabled.Load() || freshHolds.Load() > 0 {
 		return run()
 	}
-	inputs, err := hashPackageInputs(root, packageDirFromPattern(root, pattern))
+	inputs, err := known.inputsOf(root)
 	if err != nil {
 		return run()
 	}
-	key := processMemoKey{root, pattern, testPattern, coverPattern, recording, inputs, executionProfile()}
+	key := processMemoKey{kind, root, pattern, testPattern, coverPattern, recording, inputs, executionProfile()}
 	for {
 		processMemo.mu.Lock()
 		if !processMemo.enabled.Load() || freshHolds.Load() > 0 {

@@ -28,6 +28,7 @@ func TestExternal_ForeignDomainFullCycle(t *testing.T) {
 	if testing.Short() {
 		t.Skip("external e2e: builds a real binary and runs go test + several hotam subprocesses; skipped in -short")
 	}
+	t.Parallel()
 	// The fixture is the corpus's library domain (testdata/corpus/library): a
 	// lending library written only with the documented consumer path.
 	files := corpusSpecFiles(t, filepath.Join(corpusRoot, "library", "spec"))

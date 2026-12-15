@@ -16,6 +16,7 @@ func TestExternal_StrictAtomShape(t *testing.T) {
 	if testing.Short() {
 		t.Skip("external e2e: builds a real binary and runs go test + several hotam subprocesses; skipped in -short")
 	}
+	t.Parallel()
 	files := corpusSpecFiles(t, filepath.Join(corpusRoot, "library", "spec"))
 	h := newForeignProject(t, "library", `"atom_shape": "strict", "conformance": {"rule_cases": true}`, files)
 	h.land()

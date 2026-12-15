@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -73,44 +75,38 @@ func TestCmdMirror_RecordsReadingAndGoesStaleWhenClaimChanges(t *testing.T) {
 // owed without asking: `mirror todo` lists the self domain's atoms nobody has
 // read, what-now repeats them in a band outside the diagnosis, and a reading
 // that found the phrase and the code apart becomes a question for the analyst.
-// Not parallel: captureStdout mutates process-global os.Stdout.
 func TestCmdMirrorTodoAndWhatNowBand(t *testing.T) {
+	t.Parallel()
 	const atom = "R-catalog-supported"
 	domainDir := copySelfDomain(t)
 	restoreSelfRequirement(t, domainDir, atom)
-
-	todo := captureStdout(t, func() {
-		if err := cmdMirror([]string{"todo", "--domain", domainDir}); err != nil {
-			t.Fatalf("mirror todo: %v", err)
+	output := func(command func([]string, io.Writer) error, args ...string) string {
+		t.Helper()
+		var out bytes.Buffer
+		if err := command(args, &out); err != nil {
+			t.Fatalf("%s: %v", strings.Join(args, " "), err)
 		}
-	})
+		return out.String()
+	}
+
+	todo := output(mirrorCommand, "todo", "--domain", domainDir)
 	if !strings.Contains(todo, "unread") || !strings.Contains(todo, "  "+atom+"\n") || strings.Contains(todo, "R-no-hand-edit-graph") {
 		t.Fatalf("todo must list the unread atoms and nothing that is not an atom, got:\n%s", todo)
 	}
 
-	band := captureStdout(t, func() {
-		if err := cmdWhatNow([]string{"--domain", domainDir, "--today", "2026-12-15"}); err != nil {
-			t.Fatalf("what-now: %v", err)
-		}
-	})
+	band := output(whatNowCommand, "--domain", domainDir, "--today", "2026-12-15")
 	if !strings.Contains(band, "[reading] ") || !strings.Contains(band, "atom(s) unread: ") || !strings.Contains(band, atom) || !strings.Contains(band, "outside the diagnosis") {
 		t.Fatalf("what-now must show the reading band, got:\n%s", band)
 	}
 
-	shown := captureStdout(t, func() {
-		if err := cmdMirror([]string{"show", atom, "--domain", domainDir}); err != nil {
-			t.Fatalf("mirror show: %v", err)
-		}
-	})
+	shown := output(mirrorCommand, "show", atom, "--domain", domainDir)
 	m := mirrorHashLine.FindStringSubmatch(shown)
 	if m == nil {
 		t.Fatalf("show printed no pair hash:\n%s", shown)
 	}
-	if err := cmdMirror([]string{"record", atom, "--domain", domainDir, "--pair-hash", m[1], "--verdict", "mismatch",
-		"--reviewer-kind", "llm", "--reviewer", "agent", "--rationale", "the phrase names a language the code refuses", "--today", "2026-12-15"}); err != nil {
-		t.Fatalf("record: %v", err)
-	}
-	todo = captureStdout(t, func() { _ = cmdMirror([]string{"todo", "--domain", domainDir}) })
+	output(mirrorCommand, "record", atom, "--domain", domainDir, "--pair-hash", m[1], "--verdict", "mismatch",
+		"--reviewer-kind", "llm", "--reviewer", "agent", "--rationale", "the phrase names a language the code refuses", "--today", "2026-12-15")
+	todo = output(mirrorCommand, "todo", "--domain", domainDir)
 	if !strings.Contains(todo, "ask the analyst") || !strings.Contains(todo, atom+"  mismatch — the phrase names a language the code refuses") || strings.Contains(todo, "  "+atom+"\n") {
 		t.Fatalf("a mismatch reading must move the atom from unread to the analyst's questions, got:\n%s", todo)
 	}
@@ -122,7 +118,7 @@ func TestCmdMirrorTodoAndWhatNowBand(t *testing.T) {
 		t.Fatalf("what-now must name the question, got:\n%s", band)
 	}
 
-	asJSON := captureStdout(t, func() { _ = cmdMirror([]string{"todo", "--domain", domainDir, "--json"}) })
+	asJSON := output(mirrorCommand, "todo", "--domain", domainDir, "--json")
 	var survey struct {
 		Atoms     int `json:"atoms"`
 		Questions []struct {

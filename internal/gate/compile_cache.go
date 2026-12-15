@@ -61,7 +61,13 @@ func (s *ExecutionSession) syncCompileCacheToHash(moduleRoot, hash string) {
 }
 
 func (s *ExecutionSession) compileTestBinary(ctx context.Context, moduleRoot, pkgPattern, coverPkgPattern string) *compiledBinary {
-	hash, err := hashPackageInputs(moduleRoot, packageDirFromPattern(moduleRoot, pkgPattern))
+	return s.compileTestBinaryFor(ctx, moduleRoot, pkgPattern, coverPkgPattern, knownInputs{})
+}
+
+// compileTestBinaryFor compiles against the inputs the request already
+// fingerprinted, if it did.
+func (s *ExecutionSession) compileTestBinaryFor(ctx context.Context, moduleRoot, pkgPattern, coverPkgPattern string, known knownInputs) *compiledBinary {
+	hash, err := known.inputsOf(moduleRoot)
 	if err != nil {
 		return &compiledBinary{err: fmt.Errorf("hash compilation inputs: %w", err)}
 	}

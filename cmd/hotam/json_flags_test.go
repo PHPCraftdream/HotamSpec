@@ -25,7 +25,10 @@ func TestCmdWhatNow_JSON(t *testing.T) {
 	}
 	t.Parallel()
 	binPath := buildSharedHotamBinary(t)
-	domainDir := copySelfDomain(t)
+	// A small domain with more signals than the limit, so the limit and the
+	// equality with the in-process diagnosis are both exercised without a
+	// full diagnosis of the self domain in the child process.
+	domainDir := writeViolationsTestDomain(t)
 
 	cmd := exec.Command(binPath, "what-now", "--domain", domainDir, "--today", "2026-07-13", "--json", "--limit", "3")
 	out, err := cmd.Output()
@@ -63,6 +66,9 @@ func TestCmdWhatNow_JSON(t *testing.T) {
 		t.Fatalf("loadDomainGraph: %v", err)
 	}
 	full := diagnose.DiagnoseSignals(g, "2026-07-13")
+	if len(full) <= 3 {
+		t.Fatalf("the fixture must have more signals than the limit, has %d", len(full))
+	}
 	end := 3
 	if end > len(full) {
 		end = len(full)
@@ -145,21 +151,26 @@ func TestCmdAllViolations_JSON(t *testing.T) {
 	}
 	t.Parallel()
 	binPath := buildSharedHotamBinary(t)
-	domainDir := copySelfDomain(t)
+	// A domain with a real violation, so the fields of a reported violation
+	// are checked (on a clean domain the loop below has nothing to check);
+	// its exit code is 1.
+	domainDir := writeViolationsTestDomain(t)
 
-	// The real domain should be clean (0 violations), so --json emits `[]`.
 	cmd := exec.Command(binPath, "all-violations", "--domain", domainDir, "--json")
 	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("hotam all-violations --json: %v\n%s", err, out)
+	if exitErr, ok := err.(*exec.ExitError); !ok || exitErr.ExitCode() != 1 {
+		t.Fatalf("hotam all-violations --json on a domain with a violation: want exit 1, got %v\n%s", err, out)
 	}
 
 	var violations []invariants.Violation
 	if err := json.Unmarshal(out, &violations); err != nil {
 		t.Fatalf("unmarshal all-violations JSON: %v\nraw: %s", err, out)
 	}
+	if len(violations) == 0 {
+		t.Fatalf("all-violations --json reported no violation for a domain with one:\n%s", out)
+	}
 
-	// Every violation (if any) must have non-empty fields.
+	// Every violation must have non-empty fields.
 	for i, v := range violations {
 		if v.Check == "" {
 			t.Errorf("violation[%d] has empty Check", i)
@@ -204,7 +215,9 @@ func TestCmdAllViolations_JSONExitCode(t *testing.T) {
 	t.Parallel()
 	binPath := buildSharedHotamBinary(t)
 
-	cleanDomain := copySelfDomain(t)
+	// A freshly initialized domain has no violations; the self domain's own
+	// cleanliness is proven elsewhere and costs a full diagnosis per run.
+	_, cleanDomain := initDomainUnderRoot(t, "clean", "2026-07-13")
 	dirtyDomain := writeViolationsTestDomain(t)
 
 	cases := []struct {
@@ -221,6 +234,7 @@ func TestCmdAllViolations_JSONExitCode(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			args := []string{"all-violations", "--domain", tc.domainDir}
 			if tc.jsonFlag {
 				args = append(args, "--json")

@@ -76,6 +76,7 @@ func TestCmdSyncDomain_CodeStakeholderDryRunAndLand(t *testing.T) {
 	if testing.Short() {
 		t.Skip("spawns a real `go run` subprocess; skipped in -short")
 	}
+	t.Parallel()
 	fx := newSyncDomainFixture(t)
 	fx.declareStakeholders(t, "Code Owner")
 	before, err := os.ReadFile(fx.graphPath)
@@ -144,6 +145,7 @@ func TestCmdSyncDomain_StakeholderOnlyChangeLands(t *testing.T) {
 	if testing.Short() {
 		t.Skip("spawns a real `go run` subprocess; skipped in -short")
 	}
+	t.Parallel()
 	fx := newSyncDomainFixture(t)
 	dry, _, err := runSyncDomain(t, []string{"--domain", fx.domainDir})
 	if err != nil {

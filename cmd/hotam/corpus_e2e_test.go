@@ -45,6 +45,7 @@ func TestExternal_UniversalityCorpus(t *testing.T) {
 	if testing.Short() {
 		t.Skip("external e2e: builds a real binary and runs go test + several hotam subprocesses per corpus domain; skipped in -short")
 	}
+	t.Parallel()
 	entries, err := os.ReadDir(corpusRoot)
 	if err != nil {
 		t.Fatalf("read corpus: %v", err)

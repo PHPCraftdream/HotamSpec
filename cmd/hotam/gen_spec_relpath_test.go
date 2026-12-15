@@ -24,6 +24,7 @@ func TestGenSpec_LiveStateAndAgentContextRelativizeAbsPaths(t *testing.T) {
 	if testing.Short() {
 		t.Skip("renders the full hotam-spec-self crystal/docs pipeline; skipped in -short")
 	}
+	t.Parallel()
 
 	projectRoot, domainDir := copySelfDomainUnderRoot(t)
 	// Flip the copied domain to discipline:full so check_spec_md_current's

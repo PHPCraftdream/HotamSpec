@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -66,6 +67,13 @@ import (
 // self-hosting-only stale-binary gate 1): registrydump(0) -> confront(7) ->
 // pre/post-violations(8) -> append-only(9).
 func cmdSyncDomain(args []string) error {
+	return syncDomain(args, os.Stdout, os.Stderr)
+}
+
+// syncDomain is the sync-domain command writing to the given streams: the
+// report and messages to stdout, or to stderr under --json, which keeps stdout
+// for the one JSON document.
+func syncDomain(args []string, stdout, stderr io.Writer) error {
 	fs := newFlagSet("sync-domain")
 	domain := fs.String("domain", "", "consumer domain directory (default: "+defaultDomainRel+")")
 	today := fs.String("today", "", "date in YYYY-MM-DD format (required in --confirm-hash mode)")
@@ -181,7 +189,10 @@ func cmdSyncDomain(args []string) error {
 	ackOpts := landAckOptions{AckConflict: *ackConflict, DecisionRef: *decisionRef}
 	gateReport, gateErr := runDomainSyncGates(domainDir, reg, before, after, report, ackOpts)
 
-	out := syncOut(*asJSON)
+	out := stdout
+	if *asJSON {
+		out = stderr
+	}
 
 	ratchets, err := domainRatchetViolations(domainDir, syncToday)
 	if err != nil {
@@ -194,7 +205,7 @@ func cmdSyncDomain(args []string) error {
 	if *confirmHash == "" {
 		renderDomainSyncDryRun(out, report, addedStk, diffHash, gateReport, gateErr, claimNotes)
 		if *asJSON {
-			return printJSON(newSyncDomainResult(false, report, diffHash, gateReport, gateErr, nil, claimNotes).withStakeholders(addedStk))
+			return printJSONTo(stdout, newSyncDomainResult(false, report, diffHash, gateReport, gateErr, nil, claimNotes).withStakeholders(addedStk))
 		}
 		return nil
 	}
@@ -221,7 +232,7 @@ func cmdSyncDomain(args []string) error {
 	if gateReport != nil {
 		baseline = gateReport.baseline
 	}
-	return runSyncDomainWrite(domainDir, gp, before, after, report, addedStk, diffHash, syncToday, *reason, ackOpts, out, *asJSON, claimNotes, baseline)
+	return runSyncDomainWrite(domainDir, gp, before, after, report, addedStk, diffHash, syncToday, *reason, ackOpts, out, stdout, *asJSON, claimNotes, baseline)
 }
 
 // domainRatchetViolations returns the one-way-door (`*_ratchet`) violations the
@@ -595,7 +606,7 @@ func domainClaimForConfront(reg *registry.Registry[ontology.Requirement], entry 
 // own contracts, not from anything self-hosting-specific), so this function
 // reuses rollbackSyncSelf directly rather than duplicating it under a new
 // name.
-func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, addedStk []ontology.Stakeholder, diffHash, today, reason string, ackOpts landAckOptions, out *os.File, asJSON bool, claimNotes []string, baseline map[string]struct{}) error {
+func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, addedStk []ontology.Stakeholder, diffHash, today, reason string, ackOpts landAckOptions, out, jsonOut io.Writer, asJSON bool, claimNotes []string, baseline map[string]struct{}) error {
 	claudeMDPath := resolveClaudeMDPath(domainDir, "")
 	snapshot, err := snapshotGraphFiles(domainDir)
 	if err != nil {
@@ -662,7 +673,7 @@ func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, rep
 
 	fmt.Fprintln(out, "sync-domain landed: graph synced, docs regenerated, "+landedTail(carried))
 	if asJSON {
-		return printJSON(newSyncDomainResult(true, report, diffHash, nil, nil, violations, claimNotes).withStakeholders(addedStk))
+		return printJSONTo(jsonOut, newSyncDomainResult(true, report, diffHash, nil, nil, violations, claimNotes).withStakeholders(addedStk))
 	}
 	return nil
 }
@@ -716,7 +727,7 @@ func appendDomainSyncAckHistory(graphPath string, report *selfspec.SyncReport, t
 // --- dry-run render (byte-identical SHAPE to sync-self's renderSyncDryRun)
 // ---
 
-func renderDomainSyncDryRun(out *os.File, report *selfspec.SyncReport, addedStk []ontology.Stakeholder, diffHash string, gateReport *domainSyncGateReport, gateErr error, claimNotes []string) {
+func renderDomainSyncDryRun(out io.Writer, report *selfspec.SyncReport, addedStk []ontology.Stakeholder, diffHash string, gateReport *domainSyncGateReport, gateErr error, claimNotes []string) {
 	fmt.Fprintln(out, "hotam sync-domain — DRY RUN (default mode; pass --confirm-hash <hex> to write)")
 	fmt.Fprintln(out)
 	if len(report.Entries) == 0 && len(addedStk) == 0 {

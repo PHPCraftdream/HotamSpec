@@ -163,6 +163,7 @@ func TestCmdSyncDomain_ClaimDerivedFromScenarioEndToEnd(t *testing.T) {
 	if testing.Short() {
 		t.Skip("sync-domain claim derivation spawns real `go run`/`go test` subprocesses; skipped in -short")
 	}
+	t.Parallel()
 	fx := newClaimDeriveSyncDomainFixture(t)
 
 	dryOut, _, err := runSyncDomain(t, []string{"--domain", fx.domainDir})

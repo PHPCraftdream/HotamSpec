@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io"
+	"os"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -256,10 +258,15 @@ func loadReqDomain(domainFlag string) (*ontology.Graph, error) {
 }
 
 func printJSON(v any) error {
+	return printJSONTo(os.Stdout, v)
+}
+
+// printJSONTo writes v as one indented JSON document followed by a newline.
+func printJSONTo(w io.Writer, v any) error {
 	data, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal json: %w", err)
 	}
-	fmt.Println(string(data))
-	return nil
+	_, err = fmt.Fprintln(w, string(data))
+	return err
 }

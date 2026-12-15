@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"io"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -52,6 +54,12 @@ Acceptances are a person's decisions, so they live in the graph, as gate_signoff
 }
 
 func cmdMirror(args []string) error {
+	return mirrorCommand(args, os.Stdout)
+}
+
+// mirrorCommand is the mirror command writing its show, record, stale and
+// todo output to stdout.
+func mirrorCommand(args []string, stdout io.Writer) error {
 	for _, a := range args {
 		if a == "-h" || a == "--help" {
 			printMirrorUsage()
@@ -64,13 +72,13 @@ func cmdMirror(args []string) error {
 	}
 	switch sub {
 	case "show":
-		return cmdMirrorShow(rest)
+		return cmdMirrorShow(rest, stdout)
 	case "record":
-		return cmdMirrorRecord(rest)
+		return cmdMirrorRecord(rest, stdout)
 	case "stale":
-		return cmdMirrorStale(rest)
+		return cmdMirrorStale(rest, stdout)
 	case "todo":
-		return cmdMirrorTodo(rest)
+		return cmdMirrorTodo(rest, stdout)
 	case "accept":
 		return cmdMirrorAccept(rest)
 	case "help":
@@ -94,7 +102,7 @@ func findRequirement(g *ontology.Graph, id string) (ontology.Requirement, bool) 
 	return ontology.Requirement{}, false
 }
 
-func cmdMirrorShow(args []string) error {
+func cmdMirrorShow(args []string, stdout io.Writer) error {
 	id, rest, ok := splitSubcommand(args)
 	if !ok {
 		return fmt.Errorf("usage: hotam mirror show <requirement-id> [--domain <path>]")
@@ -143,11 +151,11 @@ func cmdMirrorShow(args []string) error {
 		fmt.Fprintf(&b, " — %s by %s (%s) on %s: %s", latest.Verdict, latest.Reviewer, latest.ReviewerKind, latest.Date, latest.Rationale)
 	}
 	b.WriteString("\n")
-	fmt.Print(b.String())
+	fmt.Fprint(stdout, b.String())
 	return nil
 }
 
-func cmdMirrorRecord(args []string) error {
+func cmdMirrorRecord(args []string, stdout io.Writer) error {
 	id, rest, ok := splitSubcommand(args)
 	if !ok {
 		return fmt.Errorf("usage: hotam mirror record <requirement-id> --pair-hash <hash> --verdict <v> --reviewer-kind <human|llm> --reviewer <name> --rationale <text>")
@@ -195,11 +203,11 @@ func cmdMirrorRecord(args []string) error {
 	if err := mirror.Append(domainDir, mark); err != nil {
 		return err
 	}
-	fmt.Printf("recorded: %s — %s by %s (%s) on %s\n", id, mark.Verdict, mark.Reviewer, mark.ReviewerKind, mark.Date)
+	fmt.Fprintf(stdout, "recorded: %s — %s by %s (%s) on %s\n", id, mark.Verdict, mark.Reviewer, mark.ReviewerKind, mark.Date)
 	return nil
 }
 
-func cmdMirrorStale(args []string) error {
+func cmdMirrorStale(args []string, stdout io.Writer) error {
 	fs := newFlagSet("mirror stale")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
 	if err := parseCommandFlags(fs, args); err != nil {
@@ -240,17 +248,17 @@ func cmdMirrorStale(args []string) error {
 	}
 	sort.Strings(stale)
 	if len(stale) == 0 {
-		fmt.Printf("mirror: %d requirement(s) with a recorded reading, none stale\n", len(seen))
+		fmt.Fprintf(stdout, "mirror: %d requirement(s) with a recorded reading, none stale\n", len(seen))
 		return nil
 	}
-	fmt.Printf("mirror: %d of %d read requirement(s) are STALE — read again:\n", len(stale), len(seen))
+	fmt.Fprintf(stdout, "mirror: %d of %d read requirement(s) are STALE — read again:\n", len(stale), len(seen))
 	for _, id := range stale {
-		fmt.Println("  " + id)
+		fmt.Fprintln(stdout, "  "+id)
 	}
 	return nil
 }
 
-func cmdMirrorTodo(args []string) error {
+func cmdMirrorTodo(args []string, stdout io.Writer) error {
 	fs := newFlagSet("mirror todo")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
@@ -266,9 +274,9 @@ func cmdMirrorTodo(args []string) error {
 		return err
 	}
 	if *asJSON {
-		return printJSON(survey)
+		return printJSONTo(stdout, survey)
 	}
-	fmt.Print(formatMirrorTodo(survey))
+	fmt.Fprint(stdout, formatMirrorTodo(survey))
 	return nil
 }
 

@@ -22,6 +22,7 @@ func TestExternal_MirrorAcceptBindsToThePair(t *testing.T) {
 	if testing.Short() {
 		t.Skip("external e2e: builds a real binary and runs a consumer project; skipped in -short")
 	}
+	t.Parallel()
 	dir := filepath.Join(corpusRoot, "parcels")
 	raw, err := os.ReadFile(filepath.Join(dir, "corpus.json"))
 	if err != nil {

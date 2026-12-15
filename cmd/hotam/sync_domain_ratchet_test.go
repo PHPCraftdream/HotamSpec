@@ -16,6 +16,7 @@ func TestSyncDomain_ADowngradedDisciplineIsRefusedBeforeAnythingIsWritten(t *tes
 	if testing.Short() {
 		t.Skip("external e2e: builds a real binary and runs go test + several hotam subprocesses; skipped in -short")
 	}
+	t.Parallel()
 	files := corpusSpecFiles(t, filepath.Join(corpusRoot, "library", "spec"))
 	foreignLibraryModel := files["model/library.go"]
 	h := newForeignProject(t, "library", `"conformance": {"rule_cases": true}`, files)

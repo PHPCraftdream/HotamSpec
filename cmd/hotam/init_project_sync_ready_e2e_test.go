@@ -23,6 +23,7 @@ func TestExternal_InitProjectSyncReady(t *testing.T) {
 	if testing.Short() {
 		t.Skip("external e2e: builds a real binary + spawns child processes; skipped in -short")
 	}
+	t.Parallel()
 
 	repoRoot := repoRootForTest(t)
 	binPath := buildSharedHotamBinary(t)

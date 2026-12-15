@@ -21,6 +21,24 @@ History predating this file is not backfilled — see `git log` and
   in the TRANSLATE step is an English sentence, and `TestTrackedCrystalsHaveNoCyrillic` keeps
   Cyrillic out of every committed CLAUDE.md/AGENTS.md/GEMINI.md. A consumer domain that
   declares another language still gets its crystal in that language.
+- Test speed, third step (owner's request, 2026-12-15).
+  - A record-mode run with coverage (the scenario-executes-implementation check) goes through
+    the test-process memo like a plain run; each way of running a test is its own key, so a
+    plain run is never answered by a record-mode one.
+  - The steps of one execution request share the request's fingerprint of the module instead
+    of walking it again (`gate.FingerprintModule`, `RunVerifiedByTestRecordingWith`).
+  - The test names and check literals of a test file are remembered for the life of the
+    process, keyed by the file's exact bytes, so a later session does not parse an unchanged
+    file again.
+  - sync-self, sync-domain and gen-spec write to given streams (`syncSelf`, `syncDomain`,
+    `genSpecCommand`), so their tests no longer swap the process's stdout and run in parallel;
+    so do the foreign-project end-to-end tests, whose harness never touched process state.
+  - `TestCmdAllViolations_JSON` checks the fields of a real violation on a small domain with
+    one (on the clean self domain it had nothing to check); `TestCmdWhatNow_JSON` compares the
+    child's signals with the in-process diagnosis on a small domain with more signals than
+    the limit; the exit-code test's clean case is a freshly initialized domain.
+  - `go test ./cmd/hotam`: about 9.5 minutes -> about 3 on a 4-core machine (warm build cache),
+    1611 -> 618 CPU-seconds with every child process, peak 1.4 GB.
 - Test speed, second step (owner's request, 2026-12-15). The fingerprint of a module's inputs
   walks the tree from directory listings remembered for the life of the process, re-read only
   when the directory's own stamp changes (an entry added, removed or renamed in it; a module

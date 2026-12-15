@@ -432,12 +432,12 @@ func (s *ExecutionSession) RunVerifiedByTest(specRoot, file, testName string) (o
 		return TestRunResult{Err: fmt.Errorf("no go.mod found walking up from %s -- cannot determine which Go module owns %s", absPkgDir, path)}
 	}
 
-	hash, err := hashPackageInputs(moduleRoot, absPkgDir)
+	inputs, err := hashPackageInputs(moduleRoot, absPkgDir)
 	if err != nil {
 		return TestRunResult{Err: fmt.Errorf("could not hash package inputs for %s: %w", absPkgDir, err)}
 	}
-	s.syncCompileCacheToHash(moduleRoot, hash)
-	hash += executionProfile()
+	s.syncCompileCacheToHash(moduleRoot, inputs)
+	hash := inputs + executionProfile()
 	key := cacheKey{pkgDir: absPkgDir, testName: testName}
 	if cached, ok := s.runCache.Load(key); ok {
 		entry := cached.(cacheEntry)
@@ -462,7 +462,7 @@ func (s *ExecutionSession) RunVerifiedByTest(specRoot, file, testName string) (o
 	// key blocks on the same result and reuses it, never spawning its own
 	// subprocess.
 	result := s.singleflightRun(key, hash, func() TestRunResult {
-		return s.runAtomRecording(specRoot, file, exactTestPattern(testName), nil, false).ForTest(testName)
+		return s.runAtomRecording(specRoot, file, exactTestPattern(testName), nil, false, knownInputs{root: moduleRoot, hash: inputs}).ForTest(testName)
 	})
 
 	return result

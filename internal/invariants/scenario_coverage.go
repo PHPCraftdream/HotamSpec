@@ -489,15 +489,16 @@ func scenarioExecutesImplViolation(session *gate.ExecutionSession, cache *sync.M
 			tried = append(tried, te.raw)
 			continue
 		}
-		hash, err = gate.HashPackageInputs(moduleRoot, absTestPkgDir)
+		fingerprint, err := gate.FingerprintModule(moduleRoot)
 		if err != nil {
 			infra = append(infra, fmt.Sprintf("%s: could not hash package inputs for %s: %v", te.raw, absTestPkgDir, err))
 			tried = append(tried, te.raw)
 			continue
 		}
+		hash = fingerprint.Hash()
 
 		result = runOrReuseCoverage(cache, key, hash, func() gate.RecordingResult {
-			return session.RunVerifiedByTestRecording(specRoot, te.file, te.symbol, relImplFile)
+			return session.RunVerifiedByTestRecordingWith(fingerprint, specRoot, te.file, te.symbol, relImplFile)
 		})
 		tried = append(tried, te.raw)
 

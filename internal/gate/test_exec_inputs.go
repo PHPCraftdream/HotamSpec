@@ -7,10 +7,15 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
+
+// inputWalks counts fingerprints taken, so a test can see that the steps of
+// one request share the request's fingerprint.
+var inputWalks atomic.Int64
 
 // hashPackageInputs fingerprints actual contents, never publication dates,
 // mtimes or file sizes. Streaming bounds memory even for large input fixtures;
@@ -19,6 +24,7 @@ import (
 // unchanged (fileDigest); the fingerprint is the same as reading every file.
 func hashPackageInputs(moduleRoot, pkgDir string) (string, error) {
 	_ = pkgDir
+	inputWalks.Add(1)
 	inputs, err := moduleInputPaths(moduleRoot)
 	if err != nil {
 		return "", err
@@ -33,10 +39,6 @@ func hashPackageInputs(moduleRoot, pkgDir string) (string, error) {
 		h.Write(sum)
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
-}
-
-func HashPackageInputs(moduleRoot, pkgDir string) (string, error) {
-	return hashPackageInputs(moduleRoot, pkgDir)
 }
 
 var buildOutputExtensions = map[string]bool{

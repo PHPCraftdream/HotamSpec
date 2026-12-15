@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -154,67 +155,13 @@ func removeRequirement(id string) func(map[string]any) {
 	}
 }
 
-// runSyncSelf runs cmdSyncSelf in-process against the fixture's domain and
-// captures stdout/stderr by redirecting os.Stdout/os.Stderr for the
-// duration of the call — cmdSyncSelf itself writes via fmt.Print*/printJSON,
-// which go through the process-global os.Stdout/os.Stderr, so this is the
-// simplest reliable capture mechanism for an in-process (non-subprocess)
-// invocation. NOT safe to run in parallel with another test doing the same
-// (both would race on the redirected globals) — callers must not mark a test
-// using this helper as t.Parallel() alongside another such test, though
-// SEQUENTIAL execution of every sync-self test in this file's own run is
-// fine (Go runs non-parallel tests within a file sequentially by default).
+// runSyncSelf runs sync-self in-process against the fixture's domain with its
+// own output streams, so tests that use it run in parallel.
 func runSyncSelf(t *testing.T, args []string) (stdout, stderr string, err error) {
 	t.Helper()
-
-	outR, outW, perr := os.Pipe()
-	if perr != nil {
-		t.Fatalf("pipe: %v", perr)
-	}
-	errR, errW, perr := os.Pipe()
-	if perr != nil {
-		t.Fatalf("pipe: %v", perr)
-	}
-	prevOut, prevErr := os.Stdout, os.Stderr
-	os.Stdout, os.Stderr = outW, errW
-
-	done := make(chan struct{})
-	var gotOut, gotErr []byte
-	go func() {
-		gotOut, _ = readAllSync(outR)
-		close(done)
-	}()
-	doneErr := make(chan struct{})
-	go func() {
-		gotErr, _ = readAllSync(errR)
-		close(doneErr)
-	}()
-
-	err = cmdSyncSelf(args)
-
-	os.Stdout, os.Stderr = prevOut, prevErr
-	outW.Close()
-	errW.Close()
-	<-done
-	<-doneErr
-
-	return string(gotOut), string(gotErr), err
-}
-
-// readAllSync reads r to completion (small buffer loop, no external
-// dependency on io/ioutil.ReadAll's specific version behavior).
-func readAllSync(r *os.File) ([]byte, error) {
-	var buf []byte
-	tmp := make([]byte, 4096)
-	for {
-		n, err := r.Read(tmp)
-		if n > 0 {
-			buf = append(buf, tmp[:n]...)
-		}
-		if err != nil {
-			return buf, nil
-		}
-	}
+	var out, errOut bytes.Buffer
+	err = syncSelf(args, &out, &errOut)
+	return out.String(), errOut.String(), err
 }
 
 // extractDiffHash pulls the "diff-hash: <hex>" line's hex value out of a
@@ -243,6 +190,7 @@ func TestCmdSyncSelf_DryRunNeverWrites(t *testing.T) {
 	if testing.Short() {
 		t.Skip("heavy real self-domain dryrun/preview gates skipped in -short")
 	}
+	t.Parallel()
 	fx := newSyncSelfFixture(t, mutateSummary(syncSelfSummaryTargetID, "diverged placeholder summary"))
 	before, err := os.ReadFile(fx.graphPath)
 	if err != nil {
@@ -283,6 +231,7 @@ func TestCmdSyncSelf_HashMismatchRefusesAndDoesNotWrite(t *testing.T) {
 	if testing.Short() {
 		t.Skip("end-to-end land/apply/gen-spec flow (15-45s); skipped in -short, covered by the full run")
 	}
+	t.Parallel()
 	fx := newSyncSelfFixture(t, mutateSummary(syncSelfSummaryTargetID, "diverged placeholder summary"))
 	before, err := os.ReadFile(fx.graphPath)
 	if err != nil {
@@ -348,6 +297,7 @@ func TestCmdSyncSelf_FullRoundTrip(t *testing.T) {
 	if testing.Short() {
 		t.Skip("sync-self full self-domain round trip runs genSpec and all-violations; skipped in -short")
 	}
+	t.Parallel()
 	fx := newSyncSelfFixture(t, mutateSummary(syncSelfSummaryTargetID, "diverged placeholder summary"))
 
 	dryOut, _, err := runSyncSelf(t, []string{"--domain", fx.domainDir})
@@ -427,6 +377,7 @@ func TestCmdSyncSelf_AddedEntryRoundTrip(t *testing.T) {
 	if testing.Short() {
 		t.Skip("sync-self added-entry round trip runs genSpec and all-violations on the full self domain; skipped in -short")
 	}
+	t.Parallel()
 	const targetID = syncSelfSummaryTargetID
 	fx := newSyncSelfFixture(t, removeRequirement(targetID))
 
@@ -491,6 +442,7 @@ func TestCmdSyncSelf_RollbackOnPostWriteFailure(t *testing.T) {
 	if testing.Short() {
 		t.Skip("sync-self rollback scenario runs full self-domain gates and genSpec; skipped in -short")
 	}
+	t.Parallel()
 	fx := newSyncSelfFixture(t, mutateSummary(syncSelfSummaryTargetID, "diverged placeholder summary"))
 
 	dryOut, _, err := runSyncSelf(t, []string{"--domain", fx.domainDir})
@@ -546,6 +498,7 @@ func TestCmdSyncSelf_RollbackOnPostWriteFailure(t *testing.T) {
 // (gate 0): a plain domain fixture with self_hosting unset/false must be
 // refused outright, before any other gate runs.
 func TestCmdSyncSelf_RefusesNonSelfHostingDomain(t *testing.T) {
+	t.Parallel()
 	domainDir := copySelfDomain(t)
 	// copySelfDomain's manifest carries self_hosting: true (it's a literal
 	// copy of the real one) — flip it off to exercise the guard.
@@ -582,6 +535,7 @@ func TestCmdSyncSelf_RefusesNonSelfHostingDomain(t *testing.T) {
 // else — simulated here by corrupting ONE fixture-copied source file's bytes
 // after newSyncSelfFixture already made them byte-identical.
 func TestCmdSyncSelf_StaleBinaryGuardRefuses(t *testing.T) {
+	t.Parallel()
 	fx := newSyncSelfFixture(t, nil)
 	corrupted := filepath.Join(fx.root, "internal", "selfspec", "selfspec.go")
 	if err := os.WriteFile(corrupted, []byte("package selfspec\n// corrupted for the stale-binary guard test\n"), 0o644); err != nil {

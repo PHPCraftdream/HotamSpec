@@ -12,6 +12,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/localization"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -20,6 +21,11 @@ import (
 )
 
 func cmdGenSpec(args []string) error {
+	return genSpecCommand(args, os.Stdout)
+}
+
+// genSpecCommand is the gen-spec command listing what it wrote to stdout.
+func genSpecCommand(args []string, stdout io.Writer) error {
 	// Process-owner teardown is centralized in runCLI; genSpec also closes its
 	// explicit invocation after all staged publication consumers finish.
 	fs := newFlagSet("gen-spec")
@@ -65,12 +71,12 @@ func cmdGenSpec(args []string) error {
 		return err
 	}
 	for _, p := range written {
-		fmt.Println(relPathForDisplay(p))
+		fmt.Fprintln(stdout, relPathForDisplay(p))
 	}
 	if len(removed) > 0 {
-		fmt.Printf("removed %d stale file(s):\n", len(removed))
+		fmt.Fprintf(stdout, "removed %d stale file(s):\n", len(removed))
 		for _, p := range removed {
-			fmt.Println(relPathForDisplay(p))
+			fmt.Fprintln(stdout, relPathForDisplay(p))
 		}
 	}
 	return nil

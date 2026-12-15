@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -87,6 +88,7 @@ func TestGenSpecKeepsExplicitEvidencePacketAndRemovesLegacyOne(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs the full gen-spec pipeline on a copied domain; skipped in -short")
 	}
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		packet   func(t *testing.T) []byte
@@ -104,6 +106,7 @@ func TestGenSpecKeepsExplicitEvidencePacketAndRemovesLegacyOne(t *testing.T) {
 		}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			domainDir := copySelfDomain(t)
 			path := filepath.Join(domainDir, "docs", "gen", "evidence.json")
 			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -112,11 +115,9 @@ func TestGenSpecKeepsExplicitEvidencePacketAndRemovesLegacyOne(t *testing.T) {
 			if err := os.WriteFile(path, tc.packet(t), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			captureStdout(t, func() {
-				if err := cmdGenSpec([]string{"--domain", domainDir}); err != nil {
-					t.Fatalf("gen-spec: %v", err)
-				}
-			})
+			if err := genSpecCommand([]string{"--domain", domainDir}, io.Discard); err != nil {
+				t.Fatalf("gen-spec: %v", err)
+			}
 			_, err := os.Stat(path)
 			if kept := err == nil; kept != tc.wantKept {
 				t.Fatalf("evidence.json kept=%v, want %v (stat err: %v)", kept, tc.wantKept, err)

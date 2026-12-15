@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -51,6 +52,13 @@ import (
 // Gate order before any write (task brief's point 10, strictly enforced):
 // stale-binary(1) -> confront(7) -> pre/post-violations(8) -> append-only(9).
 func cmdSyncSelf(args []string) error {
+	return syncSelf(args, os.Stdout, os.Stderr)
+}
+
+// syncSelf is the sync-self command writing to the given streams: the report
+// and messages to stdout, or to stderr under --json, which keeps stdout for
+// the one JSON document.
+func syncSelf(args []string, stdout, stderr io.Writer) error {
 	fs := newFlagSet("sync-self")
 	domain := fs.String("domain", "", "self-hosting domain directory (default: "+defaultDomainRel+"); MUST be a domain with self_hosting=true in manifest.json")
 	today := fs.String("today", "", "date in YYYY-MM-DD format (required in --confirm-hash mode)")
@@ -140,14 +148,17 @@ func cmdSyncSelf(args []string) error {
 	ackOpts := landAckOptions{AckConflict: *ackConflict, DecisionRef: *decisionRef}
 	gateReport, gateErr := runSyncGates(domainDir, before, after, report, ackOpts)
 
-	out := syncOut(*asJSON)
+	out := stdout
+	if *asJSON {
+		out = stderr
+	}
 
 	if *confirmHash == "" {
 		// DRY-RUN (default mode): render the report + gate preview + hash,
 		// write nothing, regardless of any other flag.
 		renderSyncDryRun(out, report, diffHash, gateReport, gateErr)
 		if *asJSON {
-			return printJSON(newSyncSelfResult(false, report, diffHash, gateReport, gateErr, nil))
+			return printJSONTo(stdout, newSyncSelfResult(false, report, diffHash, gateReport, gateErr, nil))
 		}
 		return nil
 	}
@@ -172,17 +183,7 @@ func cmdSyncSelf(args []string) error {
 	if gateReport != nil {
 		baseline = gateReport.baseline
 	}
-	return runSyncSelfWrite(domainDir, gp, before, after, report, diffHash, syncToday, *reason, ackOpts, out, *asJSON, baseline)
-}
-
-// syncOut mirrors landOut: operational sync-self messages go to stderr when
-// --json is set (so stdout carries exactly one JSON document), stdout
-// otherwise.
-func syncOut(asJSON bool) *os.File {
-	if asJSON {
-		return os.Stderr
-	}
-	return os.Stdout
+	return runSyncSelfWrite(domainDir, gp, before, after, report, diffHash, syncToday, *reason, ackOpts, out, stdout, *asJSON, baseline)
 }
 
 // checkSelfspecBinaryFresh is gate 1 (the stale-binary guard): it compares
@@ -584,7 +585,7 @@ func formatSyncViolations(vs []invariants.Violation) string {
 // rollbackLand) so a failure at any step after the write restores the domain
 // to its pre-sync state, rather than inventing a parallel transaction
 // mechanism.
-func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, diffHash, today, reason string, ackOpts landAckOptions, out *os.File, asJSON bool, baseline map[string]struct{}) error {
+func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, diffHash, today, reason string, ackOpts landAckOptions, out, jsonOut io.Writer, asJSON bool, baseline map[string]struct{}) error {
 	claudeMDPath := resolveClaudeMDPath(domainDir, "")
 	snapshot, err := snapshotGraphFiles(domainDir)
 	if err != nil {
@@ -686,7 +687,7 @@ func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, repor
 
 	fmt.Fprintln(out, "sync-self landed: graph synced, docs regenerated, "+landedTail(carried))
 	if asJSON {
-		return printJSON(newSyncSelfResult(true, report, diffHash, nil, nil, violations))
+		return printJSONTo(jsonOut, newSyncSelfResult(true, report, diffHash, nil, nil, violations))
 	}
 	return nil
 }
@@ -806,7 +807,7 @@ func countSyncKinds(report *selfspec.SyncReport) (added, changed int) {
 // FieldDiffs abbreviated to ~150 runes for readability — display-only
 // truncation, never applied to the bytes computeSyncDiffHash hashes), a gate
 // preview section (7-9), and the trailing "diff-hash: <hex>" line.
-func renderSyncDryRun(out *os.File, report *selfspec.SyncReport, diffHash string, gateReport *syncGateReport, gateErr error) {
+func renderSyncDryRun(out io.Writer, report *selfspec.SyncReport, diffHash string, gateReport *syncGateReport, gateErr error) {
 	fmt.Fprintln(out, "hotam sync-self — DRY RUN (default mode; pass --confirm-hash <hex> to write)")
 	fmt.Fprintln(out)
 	if len(report.Entries) == 0 {

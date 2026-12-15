@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,11 @@ import (
 )
 
 func cmdWhatNow(args []string) error {
+	return whatNowCommand(args, os.Stdout)
+}
+
+// whatNowCommand is the what-now command writing to stdout.
+func whatNowCommand(args []string, stdout io.Writer) error {
 	fs := newFlagSet("what-now")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
 	limit := fs.Int("limit", 20, "maximum number of signals to print")
@@ -35,20 +41,20 @@ func cmdWhatNow(args []string) error {
 	}
 	signals := diagnose.DiagnoseSignals(g, today)
 	if *asJSON {
-		return printJSON(limitSignals(signals, *limit))
+		return printJSONTo(stdout, limitSignals(signals, *limit))
 	}
-	fmt.Println(formatSignals(signals, *limit))
+	fmt.Fprintln(stdout, formatSignals(signals, *limit))
 	// The reading band is live and outside the diagnosis: it reads the source
 	// and the mark store, so it stays out of --json (the signal contract) and
 	// out of every generated document.
 	marks, err := mirror.Load(domainDir)
 	if err != nil {
-		fmt.Printf("\n[reading] unavailable: %v\n", err)
+		fmt.Fprintf(stdout, "\n[reading] unavailable: %v\n", err)
 		return nil
 	}
 	if band := readingBand(mirror.Take(g, marks), shownPath(domainDir)); band != "" {
-		fmt.Println()
-		fmt.Println(band)
+		fmt.Fprintln(stdout)
+		fmt.Fprintln(stdout, band)
 	}
 	return nil
 }

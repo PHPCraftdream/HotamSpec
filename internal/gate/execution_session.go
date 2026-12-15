@@ -248,7 +248,7 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 				snapshot.PackageRuns[dir] = RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("package %q has no admitted test functions", dir)}}
 				continue
 			}
-			run := s.runAtomRecording(root, snapshot.PackageFiles[dir], testPattern, coverageFiles[dir], true)
+			run := s.runAtomRecording(root, snapshot.PackageFiles[dir], testPattern, coverageFiles[dir], true, knownInputs{})
 			snapshot.PackageRuns[dir] = markVerdictGaps(run, admitted)
 		}
 	}
