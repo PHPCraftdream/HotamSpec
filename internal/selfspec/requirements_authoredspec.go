@@ -370,6 +370,25 @@ var _ = Requirements.MustRegister("R-self-executing-atoms-own-structural-obligat
 	DeclOrder:      0,
 })
 
+var _ = Requirements.MustRegister("R-atom-shape-strict-own-obligations", ontology.Requirement{
+	ID:             "R-atom-shape-strict-own-obligations",
+	Claim:          "A domain whose manifest declares atom_shape:\"strict\" opts into one more structural obligation for every proven atom and every helper it reaches: at most 5 statements counting nested ones and at most one branching level, no loop, goroutine, defer or select, no write through a pointer receiver, and calls only to atoms, to helpers of the same shape or to the standard library. An atom or helper marked with the Go directive //hotam:composite <reason> is exempt, the directive never enters its phrase, and what-now lists it as shape debt. check_atom_shape_strict enforces this ONLY under its own opt-in, and check_atom_shape_ratchet keeps the opt-in one-way. The obligation is structural; whether the code does what the phrase says stays the mirror reading's job.",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "An analyst trusts a generated requirement only if a reader can see at a glance that the method does what its sentence says. Branching rule methods stay allowed for conformance (R-self-executing-atoms-own-structural-obligations), so shortness is its own opt-in (R-opt-in-trigger-owns-its-own-obligations), with an escape for an atom that is composite on purpose so that no requirement becomes unwritable. Thresholds decided under delegation DG-5 (docs/reviews/2026-12-15-analyst-plan-decisions.md, T-12) and calibrated on the universality corpus: library, counter, clinic, clock, lottery, payments and calendar pass unchanged and run under the flag; shop, pricing and access hide loops and long helpers, which is exactly what the flag makes visible. A value receiver that sets fields on its copy is a functional update and is allowed.",
+	Assumptions:    nil,
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-self-executing-atoms-own-structural-obligations"}, {Kind: "refines", Target: "R-opt-in-trigger-owns-its-own-obligations"}},
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     []string{"check_atom_shape_strict", "check_atom_shape_ratchet"},
+	MTag:           "",
+	Enforceability: "ENFORCEABLE",
+	Summary:        "",
+	CreatedAt:      "2026-12-15",
+	SettledAt:      "2026-12-15",
+	SourceRefs:     []string{"docs/reviews/2026-12-15-analyst-plan-decisions.md", "internal/gate/atom_shape.go", "internal/invariants/atom_shape.go", "cmd/hotam/atom_shape_e2e_test.go"},
+	DeclOrder:      0,
+})
+
 var _ = Requirements.MustRegister("R-normative-document-valid", ontology.Requirement{
 	ID:             "R-normative-document-valid",
 	Claim:          "A domain that declares conformance.document_sections shall have every section, block, text reference, clause and selected example resolve uniquely, with complete translations, before its document is published -- mechanically checked by check_normative_document_valid.",
@@ -410,16 +429,16 @@ var _ = Requirements.MustRegister("R-mirror-mark-shape", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-mirror-mark-goes-stale", ontology.Requirement{
 	ID:             "R-mirror-mark-goes-stale",
-	Claim:          "A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.",
+	Claim:          "A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source, the source of a helper that an atom among its implemented_by calls, or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "A reading of a pair is only true of the pair it read. The fingerprint (internal/mirror.Pair) covers the claim and the source text of every cited symbol, independent of line endings, so a later edit visibly invalidates the reading instead of leaving a stale 'matches'. The engine reports only that the pair changed, never whether it got better or worse.",
+	Why:            "A reading of a pair is only true of the pair it read. The fingerprint (internal/mirror.Pair) covers the claim and the source text of every cited symbol, independent of line endings, so a later edit visibly invalidates the reading instead of leaving a stale 'matches'. The engine reports only that the pair changed, never whether it got better or worse. T-13 (2026-12-15): an atom's logic often sits in a helper (the shop probe's discount rule lived in discountOf), so the pair also shows and fingerprints the package functions and non-atom methods an atom reaches (gate.HelperRefs, a static call walk that never descends into another atom); helpers join the pair, not implemented_by, so no new execution obligation falls on existing domains.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
 	Enforcement:    "ENFORCED",
 	Enforceability: "ENFORCEABLE",
-	ImplementedBy:  []string{"internal/mirror/mirror.go:Pair", "internal/mirror/mirror.go:StateOf"},
-	VerifiedBy:     []string{"internal/mirror/mirror_test.go:TestMarkGoesStaleWhenCodeChanges", "internal/mirror/mirror_test.go:TestPairIgnoresUnrelatedCodeAndLineEndings"},
+	ImplementedBy:  []string{"internal/mirror/mirror.go:Pair", "internal/mirror/mirror.go:StateOf", "internal/gate/atom_helpers.go:HelperRefs"},
+	VerifiedBy:     []string{"internal/mirror/mirror_test.go:TestMarkGoesStaleWhenCodeChanges", "internal/mirror/mirror_test.go:TestPairIgnoresUnrelatedCodeAndLineEndings", "internal/mirror/helpers_test.go:TestPairGoesStaleWhenAHelperChanges", "internal/mirror/helpers_test.go:TestPairShowsHelpersButNotOtherAtoms"},
 	MTag:           "",
 	Summary:        "",
 	CreatedAt:      "2026-12-14",

@@ -248,6 +248,7 @@
     "R-anchor-taxonomy",
     "R-assumption-implements-state",
     "R-assumption-transition-kind-exists",
+    "R-atom-shape-strict-own-obligations",
     "R-atomicity-ratchet-no-growth",
     "R-attention-agent-agnostic-core",
     "R-attention-claude-adapter",
@@ -625,6 +626,37 @@
       "status": "SETTLED",
       "verified_by": [],
       "why": "The centerpiece. Generalizes dev-coin's 'drift is structurally impossible' to 'being lost is structurally impossible'. `hotam what-now` (internal/diagnose) composes the named REFLECTION predicates in priority order and derives the prioritized next action from any graph state, so an agent is never forced to guess."
+    },
+    {
+      "assumptions": [],
+      "claim": "A domain whose manifest declares atom_shape:\"strict\" opts into one more structural obligation for every proven atom and every helper it reaches: at most 5 statements counting nested ones and at most one branching level, no loop, goroutine, defer or select, no write through a pointer receiver, and calls only to atoms, to helpers of the same shape or to the standard library. An atom or helper marked with the Go directive //hotam:composite <reason> is exempt, the directive never enters its phrase, and what-now lists it as shape debt. check_atom_shape_strict enforces this ONLY under its own opt-in, and check_atom_shape_ratchet keeps the opt-in one-way. The obligation is structural; whether the code does what the phrase says stays the mirror reading's job.",
+      "enforced_by": [
+        "check_atom_shape_strict",
+        "check_atom_shape_ratchet"
+      ],
+      "enforcement": "ENFORCED",
+      "evidence": [],
+      "history": [
+        {
+          "at": "2026-12-15",
+          "decided_by": "",
+          "summary": "created via sync-self"
+        }
+      ],
+      "id": "R-atom-shape-strict-own-obligations",
+      "implemented_by": [],
+      "last_reviewed_at": "",
+      "owner": "framework-author",
+      "review_after": "",
+      "source_refs": [
+        "docs/reviews/2026-12-15-analyst-plan-decisions.md",
+        "internal/gate/atom_shape.go",
+        "internal/invariants/atom_shape.go",
+        "cmd/hotam/atom_shape_e2e_test.go"
+      ],
+      "status": "SETTLED",
+      "verified_by": [],
+      "why": "An analyst trusts a generated requirement only if a reader can see at a glance that the method does what its sentence says. Branching rule methods stay allowed for conformance (R-self-executing-atoms-own-structural-obligations), so shortness is its own opt-in (R-opt-in-trigger-owns-its-own-obligations), with an escape for an atom that is composite on purpose so that no requirement becomes unwritable. Thresholds decided under delegation DG-5 (docs/reviews/2026-12-15-analyst-plan-decisions.md, T-12) and calibrated on the universality corpus: library, counter, clinic, clock, lottery, payments and calendar pass unchanged and run under the flag; shop, pricing and access hide loops and long helpers, which is exactly what the flag makes visible. A value receiver that sets fields on its copy is a functional update and is allowed."
     },
     {
       "assumptions": [],
@@ -1313,7 +1345,7 @@
     },
     {
       "assumptions": [],
-      "claim": "A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.",
+      "claim": "A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source, the source of a helper that an atom among its implemented_by calls, or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.",
       "enforced_by": [],
       "enforcement": "ENFORCED",
       "evidence": [],
@@ -1322,12 +1354,18 @@
           "at": "2026-12-14",
           "decided_by": "",
           "summary": "created via sync-self"
+        },
+        {
+          "at": "2026-12-15",
+          "decided_by": "",
+          "summary": "field Claim: A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes. -> A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source, the source of a helper that an atom among its implemented_by calls, or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.; field Why: A reading of a pair is only true of the pair it read. The fingerprint (internal/mirror.Pair) covers the claim and the source text of every cited symbol, independent of line endings, so a later edit visibly invalidates the reading instead of leaving a stale 'matches'. The engine reports only that the pair changed, never whether it got better or worse. -> A reading of a pair is only true of the pair it read. The fingerprint (internal/mirror.Pair) covers the claim and the source text of every cited symbol, independent of line endings, so a later edit visibly invalidates the reading instead of leaving a stale 'matches'. The engine reports only that the pair changed, never whether it got better or worse. T-13 (2026-12-15): an atom's logic often sits in a helper (the shop probe's discount rule lived in discountOf), so the pair also shows and fingerprints the package functions and non-atom methods an atom reaches (gate.HelperRefs, a static call walk that never descends into another atom); helpers join the pair, not implemented_by, so no new execution obligation falls on existing domains.; field ImplementedBy: [\"internal/mirror/mirror.go:Pair\",\"internal/mirror/mirror.go:StateOf\"] -> [\"internal/mirror/mirror.go:Pair\",\"internal/mirror/mirror.go:StateOf\",\"internal/gate/atom_helpers.go:HelperRefs\"]; field VerifiedBy: [\"internal/mirror/mirror_test.go:TestMarkGoesStaleWhenCodeChanges\",\"internal/mirror/mirror_test.go:TestPairIgnoresUnrelatedCodeAndLineEndings\"] -> [\"internal/mirror/mirror_test.go:TestMarkGoesStaleWhenCodeChanges\",\"internal/mirror/mirror_test.go:TestPairIgnoresUnrelatedCodeAndLineEndings\",\"internal/mirror/helpers_test.go:TestPairGoesStaleWhenAHelperChanges\",\"internal/mirror/helpers_test.go:TestPairShowsHelpersButNotOtherAtoms\"]"
         }
       ],
       "id": "R-mirror-mark-goes-stale",
       "implemented_by": [
         "internal/mirror/mirror.go:Pair",
-        "internal/mirror/mirror.go:StateOf"
+        "internal/mirror/mirror.go:StateOf",
+        "internal/gate/atom_helpers.go:HelperRefs"
       ],
       "last_reviewed_at": "",
       "owner": "framework-author",
@@ -1339,9 +1377,11 @@
       "status": "SETTLED",
       "verified_by": [
         "internal/mirror/mirror_test.go:TestMarkGoesStaleWhenCodeChanges",
-        "internal/mirror/mirror_test.go:TestPairIgnoresUnrelatedCodeAndLineEndings"
+        "internal/mirror/mirror_test.go:TestPairIgnoresUnrelatedCodeAndLineEndings",
+        "internal/mirror/helpers_test.go:TestPairGoesStaleWhenAHelperChanges",
+        "internal/mirror/helpers_test.go:TestPairShowsHelpersButNotOtherAtoms"
       ],
-      "why": "A reading of a pair is only true of the pair it read. The fingerprint (internal/mirror.Pair) covers the claim and the source text of every cited symbol, independent of line endings, so a later edit visibly invalidates the reading instead of leaving a stale 'matches'. The engine reports only that the pair changed, never whether it got better or worse."
+      "why": "A reading of a pair is only true of the pair it read. The fingerprint (internal/mirror.Pair) covers the claim and the source text of every cited symbol, independent of line endings, so a later edit visibly invalidates the reading instead of leaving a stale 'matches'. The engine reports only that the pair changed, never whether it got better or worse. T-13 (2026-12-15): an atom's logic often sits in a helper (the shop probe's discount rule lived in discountOf), so the pair also shows and fingerprints the package functions and non-atom methods an atom reaches (gate.HelperRefs, a static call walk that never descends into another atom); helpers join the pair, not implemented_by, so no new execution obligation falls on existing domains."
     },
     {
       "assumptions": [],

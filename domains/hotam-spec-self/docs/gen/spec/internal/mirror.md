@@ -13,7 +13,7 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ## `R-mirror-mark-goes-stale`
 
-**Claim:** A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.
+**Claim:** A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source, the source of a helper that an atom among its implemented_by calls, or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.
 
 **Status:** SETTLED · **Enforcement:** ENFORCED
 
@@ -22,6 +22,14 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ### `internal/mirror/mirror_test.go:TestPairIgnoresUnrelatedCodeAndLineEndings`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+### `internal/mirror/helpers_test.go:TestPairGoesStaleWhenAHelperChanges`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+### `internal/mirror/helpers_test.go:TestPairShowsHelpersButNotOtherAtoms`
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 

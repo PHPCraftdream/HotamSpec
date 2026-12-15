@@ -115,6 +115,10 @@ type Graph struct {
 	// internal/loader/loader.go for why this is a brand-new, wholly
 	// independent trigger per R-opt-in-trigger-owns-its-own-obligations.
 	ScenarioAuthorityQuality bool `json:"-"`
+	// AtomShapeStrict is the manifest's "atom_shape": "strict" opt-in
+	// (loader.resolveAtomShapeStrict), the sole trigger of
+	// check_atom_shape_strict. Lives in manifest.json, never serialized here.
+	AtomShapeStrict bool `json:"-"`
 	// DomainDir is the filesystem path of the domain directory this graph was
 	// loaded from (the resolved --domain path, i.e. the parent dir of
 	// graph.json). Populated by the loader at LoadGraph time; deliberately

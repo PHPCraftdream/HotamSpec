@@ -9,7 +9,9 @@ clean directory: `init-project` → the domain's own `go test` → proposals in
 another path is still clean.
 
 The rule: a new obligation, a tighter check or a new flag is accepted only if this
-corpus stays green **without editing its domains**. A domain that would have to
+corpus stays green **without editing its domains**. Domains whose atoms already have
+the strict shape declare `"atom_shape": "strict"`, so that check is held to the same
+rule; shop, pricing and access hide loops and long helpers and stay without it. A domain that would have to
 change is a regression in universality. A form of requirement that becomes
 writable joins the corpus as a new domain.
 

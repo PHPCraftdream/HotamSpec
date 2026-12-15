@@ -24,6 +24,8 @@ func atomCommentLines(group *ast.CommentGroup, fs *token.FileSet) []atomDocLine 
 	for _, comment := range group.List {
 		text := comment.Text
 		switch {
+		case isDirectiveComment(text):
+			continue // `//hotam:composite reason`, `//nolint:x`: machine directives, never phrase text
 		case strings.HasPrefix(text, "//"):
 			text = strings.TrimPrefix(text, "//")
 			text = strings.TrimPrefix(text, " ")
@@ -441,3 +443,25 @@ func atomPhraseText(language, phrase, notPhrase, value string, hasValue, boolMet
 }
 
 var legacyAtomLanguages = [...]string{""}
+
+// isDirectiveComment mirrors go/ast's rule for directives that CommentGroup.Text
+// drops: `//name:args`, lower-case letters and digits, no space after //.
+func isDirectiveComment(text string) bool {
+	c, ok := strings.CutPrefix(text, "//")
+	if !ok {
+		return false
+	}
+	colon := strings.Index(c, ":")
+	if colon <= 0 || colon+1 >= len(c) {
+		return false
+	}
+	for i := 0; i <= colon+1; i++ {
+		if i == colon {
+			continue
+		}
+		if b := c[i]; !('a' <= b && b <= 'z' || '0' <= b && b <= '9') {
+			return false
+		}
+	}
+	return true
+}

@@ -27,6 +27,18 @@ History predating this file is not backfilled — see `git log` and
   questions of `docs/PLAN-analyst-atoms.md`.
 
 ### Added
+- `"atom_shape": "strict"` (manifest opt-in, one-way via `graph.lock`): every proven atom
+  and every helper it reaches stays short enough to check against its phrase at a glance —
+  at most 5 statements and one branching level, no loops, goroutines, `defer` or `select`,
+  no writes through a pointer receiver, calls only to atoms, same-shape helpers or the
+  standard library (`check_atom_shape_strict`, `check_atom_shape_ratchet`). The Go directive
+  `//hotam:composite <reason>` exempts an atom or helper that is composite on purpose;
+  `hotam what-now` lists it as shape debt and the directive never enters the phrase.
+  Seven of the ten corpus domains run under the flag unchanged.
+- The mirror pair of an atom shows and fingerprints the helpers its code calls (package
+  functions and non-atom methods, never another atom), so a helper edit marks a reading
+  STALE. Helpers join the pair, not `implemented_by`, so no new obligation falls on
+  existing domains.
 - The universality corpus: `cmd/hotam/testdata/corpus/` holds ten consumer domains — five
   foreign specs (library, bilingual counter, shop, pricing, clinic) and the hard forms of
   requirement (time and "now" as a field, a seeded random draw, an external system behind a

@@ -72,6 +72,9 @@ type lockData struct {
 	ClaimAuthorityScenarioObserved       bool   `json:"claim_authority_scenario_observed,omitempty"`
 	PublicSurfaceAuthorityLinkedObserved bool   `json:"public_surface_authority_linked_observed,omitempty"`
 	ScenarioAuthorityQualityObserved     bool   `json:"scenario_authority_quality_observed,omitempty"`
+	// AtomShapeStrictObserved pins atom_shape:"strict" one-way, like the pins
+	// above (check_atom_shape_ratchet).
+	AtomShapeStrictObserved bool `json:"atom_shape_strict_observed,omitempty"`
 }
 
 func LockPath(graphPath string) string {
@@ -116,11 +119,13 @@ func WriteLock(graphPath string, note string) error {
 	prevClaimAuthorityObserved := false
 	prevPublicSurfaceAuthorityObserved := false
 	prevScenarioAuthorityObserved := false
+	prevAtomShapeStrictObserved := false
 	if prevLock, pErr := readLockData(graphPath); pErr == nil {
 		prevFullObserved = prevLock.DisciplineFullObserved
 		prevClaimAuthorityObserved = prevLock.ClaimAuthorityScenarioObserved
 		prevPublicSurfaceAuthorityObserved = prevLock.PublicSurfaceAuthorityLinkedObserved
 		prevScenarioAuthorityObserved = prevLock.ScenarioAuthorityQualityObserved
+		prevAtomShapeStrictObserved = prevLock.AtomShapeStrictObserved
 	}
 	// Observe the live discipline. If it is "full" now, pin it; otherwise
 	// preserve the previous pin (ratchet: once true, always true).
@@ -141,6 +146,7 @@ func WriteLock(graphPath string, note string) error {
 		ClaimAuthorityScenarioObserved:       prevClaimAuthorityObserved || liveClaimAuthorityScenario,
 		PublicSurfaceAuthorityLinkedObserved: prevPublicSurfaceAuthorityObserved || livePublicSurfaceAuthorityLinked,
 		ScenarioAuthorityQualityObserved:     prevScenarioAuthorityObserved || liveScenarioAuthorityQuality,
+		AtomShapeStrictObserved:              prevAtomShapeStrictObserved || resolveAtomShapeStrict(graphPath),
 	}
 	data, err := json.MarshalIndent(lock, "", "  ")
 	if err != nil {
@@ -229,6 +235,17 @@ func ReadScenarioAuthorityPin(graphPath string) (qualityObserved bool, exists bo
 		return false, false
 	}
 	return lock.ScenarioAuthorityQualityObserved, true
+}
+
+// ReadAtomShapePin reports whether atom_shape:"strict" was ever observed for
+// the domain of graphPath (check_atom_shape_ratchet); (false, false) when the
+// lock is absent or unreadable.
+func ReadAtomShapePin(graphPath string) (strictObserved bool, exists bool) {
+	lock, err := readLockData(graphPath)
+	if err != nil {
+		return false, false
+	}
+	return lock.AtomShapeStrictObserved, true
 }
 
 func VerifyLock(graphPath string) (bool, error) {

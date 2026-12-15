@@ -66,21 +66,28 @@ const (
 
 // Part is one fingerprinted piece of a pair, shown to the reader verbatim.
 type Part struct {
-	Label string // "claim" | "implemented_by" | "verified_by"
+	Label string // "claim" | "implemented_by" | "helper" | "verified_by"
 	Ref   string // "file:symbol" for code parts, empty for the claim
 	Text  string
 }
 
 // Pair fingerprints a requirement's claim together with the source text of
-// every implemented_by and verified_by symbol. A type-only entry has no
-// function body to fingerprint; it is shown as such and contributes only its
-// reference, which is the honest limit of the fingerprint.
+// every implemented_by symbol, every helper that code calls (the package
+// functions and non-atom methods it reaches, gate.HelperRefs — logic a reader
+// must see to judge the phrase, and whose edit must make a reading STALE), and
+// every verified_by symbol. A type-only entry has no function body to
+// fingerprint; it is shown as such and contributes only its reference, which
+// is the honest limit of the fingerprint.
 func Pair(specRoot, claim string, implementedBy, verifiedBy []string) (string, []Part, error) {
+	helpers, err := gate.HelperRefs(specRoot, implementedBy)
+	if err != nil {
+		return "", nil, fmt.Errorf("helpers of %v: %w", implementedBy, err)
+	}
 	parts := []Part{{Label: "claim", Text: normalize(claim)}}
 	for _, group := range []struct {
 		label string
 		refs  []string
-	}{{"implemented_by", implementedBy}, {"verified_by", verifiedBy}} {
+	}{{"implemented_by", implementedBy}, {"helper", helpers}, {"verified_by", verifiedBy}} {
 		for _, ref := range group.refs {
 			text, err := symbolSource(specRoot, ref)
 			if err != nil {

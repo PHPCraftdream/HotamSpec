@@ -281,6 +281,7 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 	}
 
 	out = append(out, FreshnessSignals(g, today)...)
+	out = append(out, AtomShapeDebtSignals(g)...)
 
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].Priority != out[j].Priority {

@@ -236,6 +236,15 @@ type DomainManifest struct {
 	// authority:"linked" were already spent before this check existed).
 	ScenarioAuthority string `json:"scenario_authority,omitempty"`
 
+	// AtomShape is the optional "atom_shape" opt-in (AtomShapeStrict,
+	// resolveAtomShapeStrict). The single recognized value is "strict"; any
+	// other value or absence changes nothing. It is the own trigger of
+	// check_atom_shape_strict (a short, flat atom body that calls only atoms,
+	// helpers of the same shape or the standard library, so a reader can check
+	// it against its phrase at a glance), ratcheted by
+	// check_atom_shape_ratchet — R-opt-in-trigger-owns-its-own-obligations.
+	AtomShape string `json:"atom_shape,omitempty"`
+
 	// Profile is the optional named-profile opt-in (ProfileAtoms, task P1-3).
 	// A non-empty recognized name bundles a default set of the independent
 	// behavior flags above (discipline, requirements_authority,

@@ -1,12 +1,33 @@
 {
   "covers": "requirements that are not executable: prose obligations (law, human process), an accepted requirement blocked on a missing harness, rejected history with replacements, owners distinct from the resolver, assumptions (one dies), conflicts and a recorded decision",
   "manifest": {
+    "atom_shape": "strict",
     "purpose": "A patient-appointment system for a clinic: booking, cancelling, privacy and audit obligations.",
-    "goals": ["no double-booked doctor", "patients can book and cancel without phone calls", "privacy and audit obligations are explicit and owned"],
-    "atom_defaults": {"owner": "clinic-admin", "status": "SETTLED", "why": "Confirmed by the owner.", "created_at": "2026-12-14", "settled_at": "2026-12-14"},
+    "goals": [
+      "no double-booked doctor",
+      "patients can book and cancel without phone calls",
+      "privacy and audit obligations are explicit and owned"
+    ],
+    "atom_defaults": {
+      "owner": "clinic-admin",
+      "status": "SETTLED",
+      "why": "Confirmed by the owner.",
+      "created_at": "2026-12-14",
+      "settled_at": "2026-12-14"
+    },
     "require_provenance": true,
-    "conformance": {"rule_cases": true}
+    "conformance": {
+      "rule_cases": true
+    }
   },
-  "proven": ["R-pair-overlap", "R-policy-min-booking-lead-hours", "R-request-booking-accepted"],
-  "present": ["docs/gen/HISTORY.md", "docs/gen/TENSIONS.md", "docs/gen/UNENFORCED.md"]
+  "proven": [
+    "R-pair-overlap",
+    "R-policy-min-booking-lead-hours",
+    "R-request-booking-accepted"
+  ],
+  "present": [
+    "docs/gen/HISTORY.md",
+    "docs/gen/TENSIONS.md",
+    "docs/gen/UNENFORCED.md"
+  ]
 }

@@ -121,6 +121,7 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 		ClaimAuthorityScenario:       resolveClaimAuthorityScenario(path),
 		PublicSurfaceAuthorityLinked: resolvePublicSurfaceAuthorityLinked(path),
 		ScenarioAuthorityQuality:     resolveScenarioAuthorityQuality(path),
+		AtomShapeStrict:              resolveAtomShapeStrict(path),
 		DomainDir:                    filepath.Dir(path),
 		Discipline:                   ResolveDiscipline(path),
 	}
@@ -900,4 +901,28 @@ func validateGraphWithMode(g *ontology.Graph, validateConformance bool) error {
 		return fmt.Errorf("graph validation failed:\n  %s", strings.Join(errs, "\n  "))
 	}
 	return nil
+}
+
+// AtomShapeStrict is the one recognized value of manifest.json's optional
+// "atom_shape" field: the domain asks that every atom keep a shape a reader
+// can check against its phrase at a glance (check_atom_shape_strict). It is
+// its own opt-in, pinned one-way in graph.lock (check_atom_shape_ratchet), so
+// no domain sees a new obligation it did not ask for.
+const AtomShapeStrict = "strict"
+
+// resolveAtomShapeStrict reads the optional "atom_shape" field from the
+// manifest.json next to graph.json; a missing file, malformed JSON or any
+// value other than "strict" resolves to false.
+func resolveAtomShapeStrict(graphPath string) bool {
+	data, err := os.ReadFile(filepath.Join(filepath.Dir(graphPath), "manifest.json"))
+	if err != nil {
+		return false
+	}
+	var m struct {
+		AtomShape string `json:"atom_shape"`
+	}
+	if err := json.Unmarshal(data, &m); err != nil {
+		return false
+	}
+	return m.AtomShape == AtomShapeStrict
 }

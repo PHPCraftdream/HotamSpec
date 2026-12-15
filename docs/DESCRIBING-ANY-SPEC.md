@@ -177,8 +177,34 @@ func prose(r hotamontology.Requirement) {
 }
 ```
 
-`ENFORCEABLE` + `DRAFT` + `BlockedOn: "what is missing"` is the way to say "this
-should become a test, and here is what stops it".
+`ENFORCEABLE` + `BlockedOn: "what is missing"` is the way to say "this should
+become a test, and here is what stops it". Once the business has accepted the
+requirement it may be `SETTLED` even under the atoms profile: it is exempt from
+the carrier demand and listed in UNENFORCED.md with its blocker. Keep it `DRAFT`
+while it is not yet accepted. A blank `BlockedOn` is no excuse.
+
+## Atoms readable at a glance: `atom_shape: "strict"`
+
+A domain can ask that every atom stays short enough to check against its phrase
+at a glance: `"atom_shape": "strict"` in `manifest.json`. Every proven atom, and
+every helper it reaches, then has at most 5 statements (nested ones included)
+and one branching level; no loops, goroutines, `defer` or `select`; no writes
+through a pointer receiver; and calls only to atoms, helpers of the same shape
+or the standard library. A violation names the atom or helper, the line and the
+way out.
+
+When an atom is composite on purpose (a fold over lines is the rule itself),
+mark it with the Go directive, no space after `//`, so it never enters the
+phrase:
+
+```go
+// Copies on the shelf across all its books
+//hotam:composite the sum over books is the rule itself
+func (s Shelf) Copies() int { ... }
+```
+
+It is then exempt, and `hotam what-now` lists it as shape debt. The flag is
+one-way: once `graph.lock` has seen it, dropping it is a violation.
 
 ## Decisions: rejected, replaced, in tension
 
@@ -221,9 +247,11 @@ run `gen-spec` first, it stops and names the `sync-domain` command to run.
 reads them, records a verdict, and the reading goes **STALE** the moment the
 claim or either source changes. The engine never issues a verdict itself.
 
-The pair covers the *symbol* named in `implemented_by`, not the helpers it
-calls. If the behaviour lives in helpers, list them in `implemented_by` too, or
-a change in a helper will not mark the reading stale.
+For an atom, the pair also shows the helpers it calls: the package functions
+and undocumented methods its body reaches, followed through further helpers but
+never into another atom (that atom has its own phrase and its own pair). A
+change in a helper marks the reading stale. The walk is syntactic: a method call
+counts every method of that name declared in the package.
 
 ## Known limits (honest list)
 

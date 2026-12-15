@@ -1,5 +1,16 @@
 {
   "covers": "objects with fields, guards with a false case, a capped fee, an object that combines two others; rule cases",
-  "manifest": {"conformance": {"rule_cases": true}},
-  "proven": ["R-book-available", "R-book-can-be-borrowed", "R-member-may-borrow", "R-loan-fee-cents", "R-desk-grants"]
+  "manifest": {
+    "atom_shape": "strict",
+    "conformance": {
+      "rule_cases": true
+    }
+  },
+  "proven": [
+    "R-book-available",
+    "R-book-can-be-borrowed",
+    "R-member-may-borrow",
+    "R-loan-fee-cents",
+    "R-desk-grants"
+  ]
 }

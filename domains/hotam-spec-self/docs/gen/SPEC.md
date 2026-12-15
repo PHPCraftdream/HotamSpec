@@ -13,4 +13,4 @@ reader: domain-user
 | [internal/mirror](spec/internal/mirror.md) | 1 |
 | [internal/ontology](spec/internal/ontology.md) | 3 |
 | [internal/proposal](spec/internal/proposal.md) | 3 |
-| [root](spec/root.md) | 258 |
+| [root](spec/root.md) | 259 |
