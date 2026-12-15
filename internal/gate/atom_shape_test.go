@@ -226,3 +226,20 @@ func TestCompositeDirectiveStaysOutOfThePhrase(t *testing.T) {
 		t.Fatalf("phrase = %q / %q, want the marker left out", docText, phrases[""])
 	}
 }
+
+// Long has the shape of an atom. While a test records it, it is checked on its
+// own and ViaAtom, which only calls it, is clean; once no requirement names it,
+// it is ViaAtom's helper and its six statements are ViaAtom's problem.
+func TestStrictShapeFollowsADocumentedMethodNoRequirementNames(t *testing.T) {
+	pkg, module := loadStrictShapeFixture(t)
+	start := pkg.Lookup("Order.ViaAtom")
+	pkg.LimitAtomsTo(map[string]bool{"spec/model/order.go:Order.ViaAtom": true, "spec/model/order.go:Order.Long": true})
+	if v := pkg.StrictShape(start, module); len(v.Issues) != 0 {
+		t.Fatalf("a recorded atom is checked on its own, not through its caller: %+v", v.Issues)
+	}
+	pkg.LimitAtomsTo(map[string]bool{"spec/model/order.go:Order.ViaAtom": true})
+	v := pkg.StrictShape(start, module)
+	if len(v.Issues) != 1 || v.Issues[0].Ref != "spec/model/order.go:Order.Long" || !strings.Contains(v.Issues[0].Reason, "has 6 statements") {
+		t.Fatalf("an unrecorded documented method is a helper and joins the shape: %+v", v.Issues)
+	}
+}

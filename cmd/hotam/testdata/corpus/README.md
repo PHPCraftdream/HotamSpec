@@ -5,8 +5,9 @@ Each directory is one consumer domain that `TestExternal_UniversalityCorpus`
 clean directory: `init-project` → the domain's own `go test` → proposals in
 `before/` → `sync-domain` (dry run, then `--confirm-hash`) → proposals in `after/`
 → `gen-spec --spec` → `all-violations` reports 0 → the requirements listed under
-`proven` are PROVEN → a plain `gen-spec` changes nothing → the same project at
-another path is still clean.
+`proven` are PROVEN → `hotam gaps` and `hotam gaps --model` find nothing beyond
+`no-input` → a plain `gen-spec` changes nothing → the same project at another
+path is still clean.
 
 The rule: a new obligation, a tighter check or a new flag is accepted only if this
 corpus stays green **without editing its domains**. Domains whose atoms already have
@@ -14,6 +15,14 @@ the strict shape declare `"atom_shape": "strict"`, so that check is held to the 
 rule; shop, pricing and access hide loops and long helpers and stay without it. A domain that would have to
 change is a regression in universality. A form of requirement that becomes
 writable joins the corpus as a new domain.
+
+`hotam gaps` is advisory and adds no obligation, but the corpus is meant to show
+every case of its rules, so the run asserts it finds nothing. When it first ran
+(T-14, 2026-12-15) it found real gaps — an IBAN with a stray symbol, an amount
+that is not a number, operations out of order or unknown, order states never
+shown — and they were closed by adding examples, no rule changed; the lottery's
+two laws got the `//hotam:invariant` marker. From then on a hint here is either
+noise in `gaps` or a gap in the corpus, and both are defects.
 
 | Domain | What it keeps writable |
 |---|---|

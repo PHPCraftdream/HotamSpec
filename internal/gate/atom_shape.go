@@ -92,7 +92,7 @@ func (p *PackageFuncs) StrictShape(start *PackageFunc, module string) ShapeVerdi
 		}
 		v.Issues = append(v.Issues, p.bodyIssues(pf, module)...)
 		for _, callee := range p.Callees(pf) {
-			if !callee.Atom {
+			if !p.standsAsAtom(callee) {
 				visit(callee)
 			}
 		}

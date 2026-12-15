@@ -14,8 +14,12 @@ func (d Draw) Winner() int { return rand.New(rand.NewPCG(d.Seed, d.Seed)).IntN(d
 
 // The same seed always draws the same winner
 // not: Two draws with the same seed drew different winners
+//
+//hotam:invariant
 func (d Draw) Replayable() bool { return d.Winner() == d.Winner() }
 
 // The winning number always lies between 1 and the number of tickets
 // not: The winning number fell outside the tickets sold
+//
+//hotam:invariant
 func (d Draw) WinnerInRange() bool { return d.Winner() >= 1 && d.Winner() <= d.Tickets }

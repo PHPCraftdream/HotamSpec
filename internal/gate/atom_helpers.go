@@ -31,6 +31,47 @@ type PackageFuncs struct {
 	funcs map[string]*PackageFunc   // "name" (function) or "Type.name" (method)
 	named map[string][]*PackageFunc // method name -> every method with that name
 	types map[string]bool           // declared type names, filled on first use
+	files []*ast.File               // parsed non-test files, in path order
+	// atomRefs, when set, are the refs that stand as atoms (see LimitAtomsTo).
+	atomRefs map[string]bool
+}
+
+// LimitAtomsTo makes only the methods whose refs are in refs stand as atoms
+// for Helpers and StrictShape. Atom-shaped means documented, no parameters and
+// one result, which an ordinary documented method can also be; once the caller
+// knows which methods requirements actually name (implemented_by, or the
+// subjects recorded by tests), an atom-shaped method that none names is a
+// helper like any other: its code joins the atom's pair and shape. Without a
+// limit, every atom-shaped method stands as an atom.
+func (p *PackageFuncs) LimitAtomsTo(refs map[string]bool) { p.atomRefs = refs }
+
+// standsAsAtom reports whether pf is an atom for the helper walk.
+func (p *PackageFuncs) standsAsAtom(pf *PackageFunc) bool {
+	return pf.Atom && (p.atomRefs == nil || p.atomRefs[pf.Ref])
+}
+
+// Files returns the parsed non-test files of the package, in path order.
+func (p *PackageFuncs) Files() []*ast.File { return p.files }
+
+// Funcs returns every indexed function and method, in declaration order.
+func (p *PackageFuncs) Funcs() []*PackageFunc {
+	var out []*PackageFunc
+	for _, file := range p.files {
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Body == nil {
+				continue
+			}
+			symbol := fn.Name.Name
+			if fn.Recv != nil {
+				symbol = receiverBaseTypeName(fn.Recv) + "." + fn.Name.Name
+			}
+			if pf := p.funcs[symbol]; pf != nil && pf.Decl == fn {
+				out = append(out, pf)
+			}
+		}
+	}
+	return out
 }
 
 // LoadPackageFuncs parses every non-test .go file of the package directory
@@ -50,6 +91,7 @@ func LoadPackageFuncs(specRoot, dir string) (*PackageFuncs, error) {
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", path, err)
 		}
+		p.files = append(p.files, file)
 		rel, err := filepath.Rel(specRoot, path)
 		if err != nil {
 			return nil, err
@@ -141,7 +183,7 @@ func (p *PackageFuncs) Helpers(start *PackageFunc) []*PackageFunc {
 		current := queue[0]
 		queue = queue[1:]
 		for _, callee := range p.Callees(current) {
-			if seen[callee] || callee.Atom {
+			if seen[callee] || p.standsAsAtom(callee) {
 				continue
 			}
 			seen[callee] = true
@@ -154,8 +196,10 @@ func (p *PackageFuncs) Helpers(start *PackageFunc) []*PackageFunc {
 
 // HelperRefs returns, for the atom-shaped implemented_by refs of one
 // requirement, the "file:symbol" refs of every helper their code calls (see
-// Helpers), in discovery order, without the refs already given.
-func HelperRefs(specRoot string, implementedBy []string) ([]string, error) {
+// Helpers), in discovery order, without the refs already given. atomRefs, when
+// not nil, limits which methods stand as atoms (see LimitAtomsTo): pass every
+// ref the domain's requirements implement.
+func HelperRefs(specRoot string, implementedBy []string, atomRefs map[string]bool) ([]string, error) {
 	given := map[string]bool{}
 	for _, ref := range implementedBy {
 		given[ref] = true
@@ -178,6 +222,7 @@ func HelperRefs(specRoot string, implementedBy []string) ([]string, error) {
 				return nil, err
 			}
 			pkg = loaded
+			pkg.LimitAtomsTo(atomRefs)
 			packages[dir] = pkg
 		}
 		start := pkg.Lookup(symbol)

@@ -17,6 +17,11 @@ History predating this file is not backfilled — see `git log` and
 ## [Unreleased]
 
 ### Changed
+- A documented method with no parameters stands as an atom only when a requirement names
+  it (the mirror pair) or a test records it (the strict shape). Otherwise it is a helper:
+  its code now joins the mirror pair of the atom that calls it, and its shape is checked
+  with that atom. Before, such a method (the clinic corpus's `EndMin`) was skipped by both.
+  A reading of a pair that calls one goes STALE once, because the pair now shows more code.
 - `discipline: full` (and therefore the `atoms` profile) no longer forces a requirement
   the business has accepted to stay DRAFT just because the means to execute it does not
   exist yet. A SETTLED, ENFORCEABLE, not-yet-ENFORCED requirement with a non-blank
@@ -27,6 +32,23 @@ History predating this file is not backfilled — see `git log` and
   questions of `docs/PLAN-analyst-atoms.md`.
 
 ### Added
+- `hotam gaps` (advisory, outside the invariants, like `confront`): for the atoms you name,
+  the ones you changed (`--changed`, against git HEAD) or all of them, one card per atom —
+  claim, method and phrase, helpers, the examples of a fresh run — and hints at what the
+  examples leave out: a line no example reaches (coverage of the run; a shared helper's line
+  counts once any atom using it reaches it), a yes/no or error atom shown on one side only, a
+  receiver field compared with a constant without examples on both sides of the edge, an
+  enumeration value the atom decides on that no example uses, a case without its input.
+  `--model` maps each type to its fields and the atoms that read them, without running
+  anything, and flags a field no atom reads, a state value nothing leads into and no example
+  starts from, and an operation with no case where it is refused. `--json` for agents. The Go
+  directive `//hotam:invariant` marks a yes/no atom that states a law: no false case is asked
+  for. Every corpus domain must stay free of hints other than `no-input`; the first run found
+  real gaps there, closed with examples.
+- The crystal of an atoms domain gains a checklist under "How to change": both sides of a
+  threshold and the edge, the "no" case of a yes/no, every value of an enumeration, rounding
+  on an exact half, "now" as a field; business values are asked of the analyst, never
+  invented (a forced guess is an UNCERTAIN assumption); `hotam gaps` after each edit.
 - `"atom_shape": "strict"` (manifest opt-in, one-way via `graph.lock`): every proven atom
   and every helper it reaches stays short enough to check against its phrase at a glance —
   at most 5 statements and one branching level, no loops, goroutines, `defer` or `select`,

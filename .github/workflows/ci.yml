@@ -77,7 +77,7 @@ jobs:
           cache: true
 
       - name: go test -race (concurrency-bearing packages)
-        run: go test -race -timeout 30m ./internal/gate/... ./internal/generator/... ./internal/invariants/... ./internal/fsio/...
+        run: go test -race -timeout 30m ./internal/gate/... ./internal/generator/... ./internal/invariants/... ./internal/fsio/... ./internal/gaps/...
 
   # cmd/hotam's own tests, WITHOUT -race, run separately from the race job
   # above and from the rest of internal/* below. Two reasons this package

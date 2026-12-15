@@ -52,6 +52,8 @@ func TestOrderIsFinal(t *testing.T) {
 	hotamspec.Holds(t, Order{State: Delivered}.IsFinal, c("final-delivered", nil))
 	hotamspec.Holds(t, Order{State: Cancelled}.IsFinal, c("final-cancelled", nil))
 	hotamspec.Holds(t, Order{State: Shipped}.IsFinal, hotamspec.Expect(false), c("final-shipped-not", nil))
+	hotamspec.Holds(t, Order{State: Paid}.IsFinal, hotamspec.Expect(false), c("final-paid-not", nil))
+	hotamspec.Holds(t, Order{State: Created}.IsFinal, hotamspec.Expect(false), c("final-created-not", nil))
 }
 
 func TestShopCanPay(t *testing.T) {
@@ -131,6 +133,7 @@ func TestJourneyFinalState(t *testing.T) {
 	hotamspec.Fact(t, j(OpPay, OpShip, OpCancel).FinalState, Shipped, c("seq-cancel-after-ship-refused", nil), in(OpPay, OpShip, OpCancel))
 	hotamspec.Fact(t, j(OpCancel, OpPay).FinalState, Cancelled, c("seq-cancel-then-pay-refused", nil), in(OpCancel, OpPay))
 	hotamspec.Fact(t, j(OpShip, OpPay).FinalState, Paid, c("seq-ship-before-pay-refused", nil), in(OpShip, OpPay))
+	hotamspec.Fact(t, j(OpDeliver).FinalState, Created, c("seq-all-refused-stays-created", nil), in(OpDeliver))
 	s := hotamspec.NewScenario(t, "R-journey-final-state", "Cancelling after shipping is refused")
 	s.Given("a paid and shipped order", "state", Shipped)
 	s.When("the customer asks to cancel")
@@ -140,6 +143,7 @@ func TestJourneyFinalState(t *testing.T) {
 func TestJourneyChargedCents(t *testing.T) {
 	hotamspec.Fact(t, j(OpPay, OpPay).ChargedCents, 1800, c("seq-double-pay-charged-once", nil), in(OpPay, OpPay))
 	hotamspec.Fact(t, j(OpPay, OpCancel, OpPay).ChargedCents, 1800, c("seq-repay-after-cancel-refused", nil), in(OpPay, OpCancel, OpPay))
+	hotamspec.Fact(t, j(OpPay, OpShip, OpDeliver).ChargedCents, 1800, c("seq-delivered-charged-once", nil), in(OpPay, OpShip, OpDeliver))
 }
 
 func TestJourneyRefundedCents(t *testing.T) {
@@ -147,15 +151,22 @@ func TestJourneyRefundedCents(t *testing.T) {
 	hotamspec.Fact(t, j(OpPay, OpCancel, OpCancel).RefundedCents, 1800, c("seq-no-double-refund", nil), in(OpPay, OpCancel, OpCancel))
 	hotamspec.Fact(t, j(OpPay, OpShip, OpCancel).RefundedCents, 0, c("seq-no-refund-after-ship", nil), in(OpPay, OpShip, OpCancel))
 	hotamspec.Fact(t, j(OpCancel, OpPay).RefundedCents, 0, c("seq-no-refund-unpaid", nil), in(OpCancel, OpPay))
+	hotamspec.Fact(t, j(OpPay, OpShip, OpDeliver, OpCancel).RefundedCents, 0, c("seq-no-refund-after-delivery", nil), in(OpPay, OpShip, OpDeliver, OpCancel))
 }
 
 func TestJourneyRefusedOps(t *testing.T) {
 	hotamspec.Fact(t, j(OpPay, OpPay).RefusedOps, 1, c("seq-refused-double-pay", nil), in(OpPay, OpPay))
 	hotamspec.Fact(t, j(OpPay, OpShip, OpDeliver).RefusedOps, 0, c("seq-refused-none", nil), in(OpPay, OpShip, OpDeliver))
+	hotamspec.Fact(t, j(OpPay, OpShip, OpCancel).RefusedOps, 1, c("seq-refused-cancel-after-ship", nil), in(OpPay, OpShip, OpCancel))
+	hotamspec.Fact(t, j(OpPay, OpDeliver).RefusedOps, 1, c("seq-refused-deliver-before-ship", nil), in(OpPay, OpDeliver))
+	hotamspec.Fact(t, j(OpPay, Op("Teleport")).RefusedOps, 0, c("seq-unknown-op-not-counted", nil), in(OpPay, Op("Teleport")))
 }
 
 func TestJourneyUnitsLeft(t *testing.T) {
 	jj := j(OpPay, OpCancel)
 	jj.Start.Probe = "pen"
 	hotamspec.Fact(t, jj.UnitsLeft, 5, c("seq-stock-restored", nil))
+	delivered := j(OpPay, OpShip, OpDeliver)
+	delivered.Start.Probe = "pen"
+	hotamspec.Fact(t, delivered.UnitsLeft, 3, c("seq-stock-taken-by-delivery", nil))
 }

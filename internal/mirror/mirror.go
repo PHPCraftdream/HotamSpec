@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
+	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
 // MarksFile is the append-only mark store, relative to a domain directory.
@@ -77,9 +78,10 @@ type Part struct {
 // must see to judge the phrase, and whose edit must make a reading STALE), and
 // every verified_by symbol. A type-only entry has no function body to
 // fingerprint; it is shown as such and contributes only its reference, which
-// is the honest limit of the fingerprint.
-func Pair(specRoot, claim string, implementedBy, verifiedBy []string) (string, []Part, error) {
-	helpers, err := gate.HelperRefs(specRoot, implementedBy)
+// is the honest limit of the fingerprint. atomRefs are the refs that stand as
+// atoms (AtomRefs of the graph): the helper walk stops there and nowhere else.
+func Pair(specRoot, claim string, implementedBy, verifiedBy []string, atomRefs map[string]bool) (string, []Part, error) {
+	helpers, err := gate.HelperRefs(specRoot, implementedBy, atomRefs)
 	if err != nil {
 		return "", nil, fmt.Errorf("helpers of %v: %w", implementedBy, err)
 	}
@@ -249,4 +251,19 @@ func Append(domainDir string, m Mark) error {
 		return err
 	}
 	return os.WriteFile(path, append(data, '\n'), 0o644)
+}
+
+// AtomRefs is every implemented_by ref of a requirement that is not rejected:
+// the methods that stand as atoms, each with its own phrase and pair.
+func AtomRefs(g *ontology.Graph) map[string]bool {
+	refs := map[string]bool{}
+	for _, r := range g.Requirements {
+		if r.Status == "REJECTED" {
+			continue
+		}
+		for _, ref := range r.ImplementedBy {
+			refs[ref] = true
+		}
+	}
+	return refs
 }

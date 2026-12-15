@@ -33,6 +33,10 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
+### `internal/mirror/helpers_test.go:TestPairFollowsADocumentedMethodNoRequirementNames`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
 ## Without a scenario (no verified_by — honest gap)
 
 Requirements with no `verified_by` entry at all: SETTLED without a code carrier is honest roadmap debt (mirrors TRACEABILITY.md/COVERAGE.md's own partition), never silently claimed narrated.

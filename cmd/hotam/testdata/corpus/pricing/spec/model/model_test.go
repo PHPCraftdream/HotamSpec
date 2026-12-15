@@ -89,6 +89,7 @@ func TestIBANValid(t *testing.T) {
 	hotamspec.Holds(t, IBAN("DE8937040044053201300").Valid, hotamspec.Expect(false), c("iban-short-length"))
 	hotamspec.Holds(t, IBAN("XX89370400440532013000").Valid, hotamspec.Expect(false), c("iban-unknown-country"))
 	hotamspec.Holds(t, IBAN("DE").Valid, hotamspec.Expect(false), c("iban-too-short"))
+	hotamspec.Holds(t, IBAN("DE8937040044053201300#").Valid, hotamspec.Expect(false), c("iban-stray-symbol"))
 }
 
 func TestIBANRejectReason(t *testing.T) {
@@ -150,6 +151,7 @@ func TestTextParsed(t *testing.T) {
 func TestTextParseError(t *testing.T) {
 	hotamspec.Fact(t, Text("garbage").ParseError, ErrBadAmount, c("perr-garbage"))
 	hotamspec.Fact(t, Text("1.234 EUR").ParseError, ErrBadAmount, c("perr-three-decimals"))
+	hotamspec.Fact(t, Text("ten EUR").ParseError, ErrBadAmount, c("perr-amount-not-a-number"))
 	hotamspec.Fact(t, Text("12.50 EUR").ParseError, nil, c("perr-none"))
 }
 

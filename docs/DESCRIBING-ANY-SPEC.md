@@ -206,6 +206,56 @@ func (s Shelf) Copies() int { ... }
 It is then exempt, and `hotam what-now` lists it as shape debt. The flag is
 one-way: once `graph.lock` has seen it, dropping it is a violation.
 
+Only the methods tests record stand as atoms. A documented method with no
+parameters that no test records (an `EndMin` the overlap rule calls) is a
+helper: its shape is checked as part of the atom that calls it.
+
+## What the examples leave out: `hotam gaps`
+
+Write the atom, write its examples, then ask what they have not shown yet:
+
+```
+hotam gaps --changed --domain domains/<name>     # the atoms you just touched
+hotam gaps R-member-may-borrow --domain ...      # one atom, whole card
+hotam gaps --domain ...                          # every atom; cards only where there are hints
+```
+
+Each card puts the claim, the method with its phrase, the helpers it calls and
+the examples of a fresh run on one screen, then the hints:
+
+| hint | what it asks |
+|------|--------------|
+| `uncovered` | a line of the atom, or of a helper, that no example reaches (from the coverage of the run; a helper line counts as reached when any atom using the helper reaches it) |
+| `one-answer` | a yes/no atom whose examples all say yes (or all no), an error atom whose examples all fail (or all succeed) |
+| `boundary` | `recv.Field < 18` and the examples give 16 and 30: none at 17 and 18, the two sides of the edge |
+| `enum-unseen` | the atom decides on an enumeration (its result, or a field of its object, whose constants it reads) and some value appears in no example |
+| `no-input` | a `WithCase` example without `WithInput`: the generated text shows the answer but not what went in |
+| `no-examples` | the verifying tests never call the atom through `Fact` or `Holds` |
+
+A law that holds for every input has no "no" case to show. Mark it, and
+`one-answer` and `boundary` stop asking:
+
+```go
+// The same seed always draws the same winner
+// not: Two draws with the same seed drew different winners
+//
+//hotam:invariant
+func (d Draw) Replayable() bool { return d.Winner() == d.Winner() }
+```
+
+`hotam gaps --model` maps the structure instead, without running anything:
+each type with its fields and the atoms that read them, and three holes —
+`field-unread` (a field no atom reads: a rule is missing, or the field is not
+needed), `state-unreached` (a state value no rule leads into and no example
+starts from), `operation-unguarded` (a method that returns a changed object
+with no case where it is refused).
+
+Hints never block and never decide. A gap is usually a question for the
+analyst — what happens to an IBAN with a stray symbol? is an unknown operation
+a refusal? — and the answer becomes an example. Do not invent the business
+value to silence a hint; a guess you are forced to make is an Assumption with
+status `UNCERTAIN`. `--json` gives the same report to an agent.
+
 ## Decisions: rejected, replaced, in tension
 
 - **Rejected.** An idea you chose not to follow stays in the graph so nobody
@@ -227,7 +277,8 @@ one-way: once `graph.lock` has seen it, dropping it is a violation.
 1. `hotam init-project <dir> --domain <name>`; add `"conformance":
    {"rule_cases": true}` if you will use `WithCase`.
 2. Write the model, then the tests, in `domains/<name>/spec/model/`. Run
-   `go test ./...` there until green — this is the proof.
+   `go test ./...` there until green — this is the proof. Then `hotam gaps`
+   and `hotam gaps --model`: what they ask goes to the analyst.
 3. `hotam sync-domain --domain domains/<name>`: the dry run lists exactly what
    would change and prints a `diff-hash`. Read it. Then repeat with
    `--today YYYY-MM-DD --confirm-hash <hash>` to land.
@@ -248,10 +299,11 @@ reads them, records a verdict, and the reading goes **STALE** the moment the
 claim or either source changes. The engine never issues a verdict itself.
 
 For an atom, the pair also shows the helpers it calls: the package functions
-and undocumented methods its body reaches, followed through further helpers but
-never into another atom (that atom has its own phrase and its own pair). A
-change in a helper marks the reading stale. The walk is syntactic: a method call
-counts every method of that name declared in the package.
+and methods its body reaches, followed through further helpers but never into
+another requirement's atom (that atom has its own phrase and its own pair). A
+documented method that no requirement implements is a helper too. A change in
+a helper marks the reading stale. The walk is syntactic: a method call counts
+every method of that name declared in the package.
 
 ## Known limits (honest list)
 

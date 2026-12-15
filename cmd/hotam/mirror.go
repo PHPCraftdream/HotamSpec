@@ -61,7 +61,7 @@ func cmdMirror(args []string) error {
 }
 
 func mirrorPair(g *ontology.Graph, req ontology.Requirement) (string, []mirror.Part, error) {
-	return mirror.Pair(gate.SpecRootForGraph(g), req.Claim, req.ImplementedBy, req.VerifiedBy)
+	return mirror.Pair(gate.SpecRootForGraph(g), req.Claim, req.ImplementedBy, req.VerifiedBy, mirror.AtomRefs(g))
 }
 
 func findRequirement(g *ontology.Graph, id string) (ontology.Requirement, bool) {

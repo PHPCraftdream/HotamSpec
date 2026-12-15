@@ -68,6 +68,16 @@ func strictShapeVerdicts(root string, g *ontology.Graph, index *gate.AtomSourceI
 	done := map[string]bool{}
 	var out []atomShapeVerdict
 	var firstErr error
+	// The recorded subjects are the atoms; a documented method no test records
+	// is a helper, whose shape belongs to the atom that calls it.
+	subjects := map[string]bool{}
+	atomArtifacts(g, func(_ string, a gate.AtomArtifact) {
+		for _, step := range a.Steps {
+			if source, err := index.Resolve(step.Subject); err == nil {
+				subjects[source.Link()] = true
+			}
+		}
+	})
 	atomArtifacts(g, func(id string, a gate.AtomArtifact) {
 		for _, step := range a.Steps {
 			source, err := index.Resolve(step.Subject)
@@ -84,6 +94,7 @@ func strictShapeVerdicts(root string, g *ontology.Graph, index *gate.AtomSourceI
 					}
 					continue
 				}
+				pkg.LimitAtomsTo(subjects)
 				packages[dir] = pkg
 			}
 			start := pkg.Lookup(source.Symbol)

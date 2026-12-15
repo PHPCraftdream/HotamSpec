@@ -25,7 +25,7 @@ func writeSrc(t *testing.T, body string) string {
 
 func hashOf(t *testing.T, root, claim string) string {
 	t.Helper()
-	h, _, err := Pair(root, claim, []string{"p.go:Add"}, nil)
+	h, _, err := Pair(root, claim, []string{"p.go:Add"}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

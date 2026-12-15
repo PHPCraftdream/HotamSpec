@@ -331,6 +331,15 @@ func renderConsumerHowToChange(g *ontology.Graph, domainName string) string {
 			serviceText(g, "3. `hotam sync-domain --domain %s` prints the diff and hash; present them to the owner.", d),
 			serviceText(g, "4. After approval: `hotam sync-domain --domain %s --today YYYY-MM-DD --confirm-hash <hex>`.", d),
 			serviceText(g, "5. `hotam gen-spec --domain %s --spec`, then `hotam all-violations --domain %s` must print 0.", d, d),
+			"",
+			serviceText(g, "Examples show every case of a rule; the analyst reads them:"),
+			serviceText(g, "- a threshold: an example on each side of the edge and one at the edge itself;"),
+			serviceText(g, "- a yes/no: the case where the answer is no (`hotamspec.Expect(false)`); a law that holds for every input is marked `//hotam:invariant`;"),
+			serviceText(g, "- an enumeration: every value;"),
+			serviceText(g, "- money: the rounding, shown on an exact half;"),
+			serviceText(g, "- time: \"now\" is a field of the object, never the clock."),
+			serviceText(g, "Business values (deadlines, amounts, limits, rounding rules) are never invented: ask the analyst. A guess you are forced to make is an Assumption with status UNCERTAIN, listed under Assumptions at risk."),
+			serviceText(g, "After each edit: `hotam gaps --changed --domain %s` lists what the examples still leave out; `hotam gaps --model --domain %s` shows the holes in the structure.", d, d),
 		)
 	case g.RequirementsAuthorityCode:
 		lines = append(lines,

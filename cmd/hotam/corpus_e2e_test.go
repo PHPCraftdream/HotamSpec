@@ -34,8 +34,9 @@ type corpusCase struct {
 // init-project -> its own go test -> proposals it needs before the first sync ->
 // sync-domain (dry run, then --confirm-hash) -> proposals that need the synced
 // requirements (conflicts, decisions) -> gen-spec --spec -> all-violations 0 ->
-// its proven requirements are PROVEN -> a plain gen-spec changes nothing -> the
-// same project at another path is still clean.
+// its proven requirements are PROVEN -> hotam gaps finds nothing the examples
+// leave out -> a plain gen-spec changes nothing -> the same project at another
+// path is still clean.
 //
 // A new obligation or a tighter check is accepted only if this corpus stays
 // green; a domain that must change to pass is a regression in universality,
@@ -103,6 +104,8 @@ func runCorpusDomain(t *testing.T, name string) {
 			t.Errorf("nothing generated matches %s", pattern)
 		}
 	}
+
+	assertNoLogicGaps(t, h)
 
 	before := treeDigest(t, h.proj)
 	h.genSpec()
@@ -196,4 +199,50 @@ func corpusSpecFiles(t *testing.T, specDir string) map[string]string {
 		t.Fatalf("%s holds no spec files", specDir)
 	}
 	return files
+}
+
+// assertNoLogicGaps runs hotam gaps (cards and model map) over the whole domain:
+// a corpus domain shows every case of its rules, so a hint on it is either
+// noise in gaps or a real gap in the corpus, and both are defects. no-input is about how examples read,
+// not about what they cover, and is not checked here.
+func assertNoLogicGaps(t *testing.T, h *foreignProject) {
+	t.Helper()
+	out := h.hotam(h.proj, "gaps", "--json", "--domain", h.domain)
+	var rep struct {
+		Cards []struct {
+			ID      string
+			Problem string
+			Hints   []struct{ Code, Ref, Text string }
+		}
+	}
+	if err := json.Unmarshal([]byte(out), &rep); err != nil {
+		t.Fatalf("hotam gaps --json: %v\n%s", err, out)
+	}
+	if len(rep.Cards) == 0 {
+		t.Fatalf("hotam gaps read no atom:\n%s", out)
+	}
+	var model struct {
+		Types []struct{ Name string }
+		Hints []struct{ Code, Ref, Text string }
+	}
+	modelOut := h.hotam(h.proj, "gaps", "--model", "--json", "--domain", h.domain)
+	if err := json.Unmarshal([]byte(modelOut), &model); err != nil {
+		t.Fatalf("hotam gaps --model --json: %v\n%s", err, modelOut)
+	}
+	if len(model.Types) == 0 {
+		t.Errorf("hotam gaps --model mapped no type:\n%s", modelOut)
+	}
+	for _, hint := range model.Hints {
+		t.Errorf("hotam gaps --model: %s %s %s", hint.Code, hint.Ref, hint.Text)
+	}
+	for _, c := range rep.Cards {
+		if c.Problem != "" {
+			t.Errorf("hotam gaps: %s: %s", c.ID, c.Problem)
+		}
+		for _, hint := range c.Hints {
+			if hint.Code != "no-input" {
+				t.Errorf("hotam gaps: %s: %s %s %s", c.ID, hint.Code, hint.Ref, hint.Text)
+			}
+		}
+	}
 }

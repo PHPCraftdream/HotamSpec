@@ -34,7 +34,7 @@ func unrelated() int { return 7 }
 
 func TestPairShowsHelpersButNotOtherAtoms(t *testing.T) {
 	root := writeSrc(t, shopSrc)
-	_, parts, err := Pair(root, "discount", []string{"p.go:Order.DiscountCents"}, nil)
+	_, parts, err := Pair(root, "discount", []string{"p.go:Order.DiscountCents"}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,20 +49,49 @@ func TestPairShowsHelpersButNotOtherAtoms(t *testing.T) {
 	}
 }
 
+// A documented zero-argument method has the shape of an atom, but it stands as
+// one only when a requirement names it. Otherwise it is a helper, and its code
+// belongs to the pair of the atom that calls it (the clinic's EndMin).
+func TestPairFollowsADocumentedMethodNoRequirementNames(t *testing.T) {
+	root := writeSrc(t, shopSrc)
+	refs := []string{"p.go:Order.DiscountCents"}
+	helpersWith := func(atoms map[string]bool) string {
+		_, parts, err := Pair(root, "discount", refs, nil, atoms)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var helpers []string
+		for _, p := range parts {
+			if p.Label == "helper" {
+				helpers = append(helpers, p.Ref)
+			}
+		}
+		return strings.Join(helpers, ",")
+	}
+	named := map[string]bool{"p.go:Order.DiscountCents": true, "p.go:Order.SubtotalCents": true}
+	if got := helpersWith(named); got != "p.go:discountOf,p.go:threshold" {
+		t.Errorf("with SubtotalCents named by a requirement it stays out of the pair: %s", got)
+	}
+	alone := map[string]bool{"p.go:Order.DiscountCents": true}
+	if got := helpersWith(alone); got != "p.go:discountOf,p.go:Order.SubtotalCents,p.go:threshold" {
+		t.Errorf("with SubtotalCents named by no requirement its code joins the pair: %s", got)
+	}
+}
+
 func TestPairGoesStaleWhenAHelperChanges(t *testing.T) {
 	refs := []string{"p.go:Order.DiscountCents"}
-	base, _, err := Pair(writeSrc(t, shopSrc), "discount", refs, nil)
+	base, _, err := Pair(writeSrc(t, shopSrc), "discount", refs, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	edited, _, err := Pair(writeSrc(t, strings.Replace(shopSrc, "subtotal / 10", "subtotal / 5", 1)), "discount", refs, nil)
+	edited, _, err := Pair(writeSrc(t, strings.Replace(shopSrc, "subtotal / 10", "subtotal / 5", 1)), "discount", refs, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if edited == base {
 		t.Fatal("editing a helper the atom calls must change the pair hash")
 	}
-	unchanged, _, err := Pair(writeSrc(t, strings.Replace(shopSrc, "return 7", "return 8", 1)), "discount", refs, nil)
+	unchanged, _, err := Pair(writeSrc(t, strings.Replace(shopSrc, "return 7", "return 8", 1)), "discount", refs, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -108,6 +108,8 @@ func runCLI(argv []string) (code int) {
 		err = cmdFindings(args)
 	case "mirror":
 		err = cmdMirror(args)
+	case "gaps":
+		err = cmdGaps(args)
 	case "vendor-recorder":
 		err = cmdVendorRecorder(args)
 	case "vendor-ontology":
@@ -219,6 +221,11 @@ Commands:
         matches its code and test. The engine never issues the verdict: it
         shows the pair, stores the reading (docs/reviews/mirror-marks.json)
         and reports STALE when the pair changed after it was read.
+  gaps [<requirement-id>...] [--changed] [--json] [--domain <path>]
+        Atom domains: one card per atom (claim, method, helpers, recorded
+        examples) with advisory hints about what the examples leave out: an
+        unreached line, a yes/no shown on one side, a threshold without both
+        sides of the edge, an unused enum value, a case without its input.
   vendor-recorder [--domain <path>]
         Copy the engine's canonical hotamspec scenario-recorder source
         (internal/recorder/canon/hotamspec.go) into
@@ -383,6 +390,8 @@ var boolFlagNames = map[string]bool{
 	"land":               true,
 	"require-provenance": true,
 	"spec":               true,
+	"changed":            true,
+	"model":              true,
 	"h":                  true,
 	"help":               true,
 }

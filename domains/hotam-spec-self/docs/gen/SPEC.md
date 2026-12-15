@@ -6,6 +6,7 @@ reader: domain-user
 | Package | Requirements |
 |---|---:|
 | [cmd/hotam](spec/cmd/hotam.md) | 1 |
+| [internal/gaps](spec/internal/gaps.md) | 1 |
 | [internal/generator](spec/internal/generator.md) | 2 |
 | [internal/graphfacts](spec/internal/graphfacts.md) | 1 |
 | [internal/invariants](spec/internal/invariants.md) | 6 |
