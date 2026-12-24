@@ -14,11 +14,20 @@ import (
 // of an aspiration's decay; the live diagnosis does not.
 func TestProjectionsIgnoreTheCalendar(t *testing.T) {
 	t.Parallel()
+	// Separately: an aged aspiration would outrank the overdue review and hide it.
+	t.Run("overdue review", func(t *testing.T) { checkCalendarIndependence(t, false) })
+	t.Run("aged aspiration", func(t *testing.T) { checkCalendarIndependence(t, true) })
+}
+
+func checkCalendarIndependence(t *testing.T, aspiration bool) {
+	t.Helper()
 	const before, after = "2026-03-02", "2026-09-02"
 	g := consumerTestGraph(1, "")
 	g.Requirements[0].LastReviewedAt = "2026-03-01"
 	g.Requirements[0].ReviewAfter = "2026-06-01"
-	g.Assumptions = []ontology.Assumption{{ID: "A-aim", Status: ontology.AssumptionIMPLEMENTS, CreatedAt: "2026-03-01"}}
+	if aspiration {
+		g.Assumptions = []ontology.Assumption{{ID: "A-aim", Status: ontology.AssumptionIMPLEMENTS, CreatedAt: "2026-03-01"}}
+	}
 	root := t.TempDir()
 	ov := &ViolationsOverride{For: g, Violations: []invariants.Violation{}}
 
@@ -55,7 +64,7 @@ func TestProjectionsIgnoreTheCalendar(t *testing.T) {
 		overdue = overdue || s.Check == "freshness_overdue"
 		decayed = decayed || s.Check == "reflect_implements_decay"
 	}
-	if !overdue || !decayed {
+	if !overdue || decayed != aspiration {
 		t.Fatalf("live diagnosis as of %s: overdue=%v decayed=%v: %+v", after, overdue, decayed, late)
 	}
 }
