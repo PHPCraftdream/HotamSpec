@@ -8672,7 +8672,8 @@
       "enforced_by": [
         "TestNoHandEditGraph_RealDomainLocksPinCurrentGraph",
         "check_graph_lock_pins_graph_json",
-        "check_self_requirements_match_registry"
+        "check_self_requirements_match_registry",
+        "check_domain_requirements_match_registry"
       ],
       "enforcement": "ENFORCED",
       "evidence": [
@@ -8728,6 +8729,11 @@
           "at": "2026-07-24",
           "decided_by": "",
           "summary": "semantic conflict acknowledged — human decision recorded: RAC-B4 dogfood landing per @fm design consult + task #346 plan, approved by user in prior session turn"
+        },
+        {
+          "at": "2026-12-24",
+          "decided_by": "",
+          "summary": "field EnforcedBy: [\"TestNoHandEditGraph_RealDomainLocksPinCurrentGraph\",\"check_graph_lock_pins_graph_json\",\"check_self_requirements_match_registry\"] -> [\"TestNoHandEditGraph_RealDomainLocksPinCurrentGraph\",\"check_graph_lock_pins_graph_json\",\"check_self_requirements_match_registry\",\"check_domain_requirements_match_registry\"]"
         }
       ],
       "id": "R-no-hand-edit-graph",
