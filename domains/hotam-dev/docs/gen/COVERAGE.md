@@ -2,7 +2,7 @@
 
 # COVERAGE.md — authored-spec discipline coverage (Hotam-Spec)
 
-Generated from this domain's `graph.json` plus its authored `spec/` tree (PLAN-authored-spec-discipline.md §4/§7): which SETTLED requirements have a real carrier (authored `implemented_by`+`verified_by`, re-resolved here the same way TRACEABILITY.md does; or engine `enforced_by`) versus honest roadmap debt versus permanent discipline, and which LAYER (models -> fields -> methods -> tests, §4/§8 step 3-6) this domain's authored spec/ tree currently sits at, read from the same `go/ast` scan MODELS.md performs.
+Generated from this domain's `graph.json` plus its authored `spec/` tree: which SETTLED requirements have a real carrier (authored `implemented_by`+`verified_by`, re-resolved here the same way TRACEABILITY.md does; or engine `enforced_by`) versus honest roadmap debt versus permanent discipline, and which LAYER (models -> fields -> methods -> tests, §4/§8 step 3-6) this domain's authored spec/ tree currently sits at, read from the same `go/ast` scan MODELS.md performs.
 Not an enforcement gate itself — `internal/invariants/authored_links.go` is the actual mechanical floor; this doc only reports its verdict for orientation (R-authored-spec-projections-are-derived).
 Every scenario signal below (the Layer table's scenarios column, the scenario ratchet) is the CHEAP, AST-only `hotamspec.NewScenario(...)` detection — never a real executed verdict — so this document stays byte-identical regardless of mode.
 The REAL, executed narrative lives in `docs/gen/SPEC.md` (`hotam gen-spec --spec` only); its freshness is separately enforced by `check_spec_md_current`.
@@ -13,13 +13,13 @@ The REAL, executed narrative lives in `docs/gen/SPEC.md` (`hotam gen-spec --spec
 
 ## Layer — where this domain's authored spec/ tree currently sits
 
-Per PLAN-authored-spec-discipline.md §4 (refined by R-authored-spec-layer-progression, §8 step 3-6), extended by PLAN-scenario-generated-spec.md §1 with a fifth rung: a domain is founded general-before-specific — ALL models before any one model's fields, ALL fields before any one model's methods, ALL methods before tests, ALL tests before scenario narratives. The first five columns are read from the same `go/ast` scan MODELS.md performs (`ScanModelLayerCounts`); the `scenarios` column is the CHEAP AST-only count of verified_by tests whose body calls `hotamspec.NewScenario(...)` (gate.ResolveSpecTest's HasScenario, no test execution) — see the ratchet counter below for the honest remaining tail.
+Per R-authored-spec-layer-progression, extended with a fifth rung: a domain is founded general-before-specific — ALL models before any one model's fields, ALL fields before any one model's methods, ALL methods before tests, ALL tests before scenario narratives. The first five columns are read from the same `go/ast` scan MODELS.md performs (`ScanModelLayerCounts`); the `scenarios` column is the CHEAP AST-only count of verified_by tests whose body calls `hotamspec.NewScenario(...)` (gate.ResolveSpecTest's HasScenario, no test execution) — see the ratchet counter below for the honest remaining tail.
 
-**Layer 0 — no authored spec/ yet.** No authored model file was found (ordinary domain: nothing under `spec/`; self-hosting domain: no requirement names an engine file via `implemented_by`/`verified_by` yet). PLAN-authored-spec-discipline.md §8 step 3 has not started.
+**Layer 0 — no authored spec/ yet.** No authored model file was found (ordinary domain: nothing under `spec/`; self-hosting domain: no requirement names an engine file via `implemented_by`/`verified_by` yet). Layer 1 (authoring the models) has not started.
 
 ## Scenario ratchet — SETTLED requirements still without a narrative
 
-PLAN-scenario-generated-spec.md §2 D4/§5: the honest remaining tail of SETTLED requirements that carry at least one `verified_by` entry but no test body yet calls `hotamspec.NewScenario(...)` — a RATCHET, not a promise: this count is reported so it is visible and trending down, never silently hidden. A requirement with NO `verified_by` at all is roadmap debt already reported above (and in TRACEABILITY.md's prose/roadmap-debt section), not counted again here — this ratchet only tracks requirements that DO have a test but that test does not yet narrate.
+The honest remaining tail of SETTLED requirements that carry at least one `verified_by` entry but no test body yet calls `hotamspec.NewScenario(...)` — a RATCHET, not a promise: this count is reported so it is visible and trending down, never silently hidden. A requirement with NO `verified_by` at all is roadmap debt already reported above (and in TRACEABILITY.md's prose/roadmap-debt section), not counted again here — this ratchet only tracks requirements that DO have a test but that test does not yet narrate.
 
 **0/0 SETTLED requirement(s) with `verified_by` carry a scenario narrative; 0 remain in the ratchet tail.**
 
@@ -29,7 +29,7 @@ _No SETTLED requirement in this domain carries `verified_by` yet — the ratchet
 
 SETTLED requirements with a real authored `spec/` symbol AND a real, non-vacuous, non-skipped test — the authored path of the disjunctive ENFORCED gate (R-enforced-requires-enforcer-or-authored-link).
 
-_None yet — no SETTLED requirement in this domain carries a fully-resolving `implemented_by`+`verified_by` pair (PLAN-authored-spec-discipline.md §3 has not been completed for any requirement)._
+_None yet — no SETTLED requirement in this domain carries a fully-resolving `implemented_by`+`verified_by` pair (no requirement has completed that step)._
 
 ## Engine-carrier (enforced_by, no authored link)
 
@@ -39,7 +39,7 @@ _None in this domain._
 
 ## Roadmap debt (SETTLED, ENFORCEABLE, no carrier yet)
 
-Honest debt, not a silent gap (PLAN-authored-spec-discipline.md §5): a requirement may be SETTLED without code, but neither an authored link nor an engine enforcer proves it yet. A stale/orphaned `implemented_by` or `verified_by` entry (symbol renamed or deleted after the link was made) also lands here, not in the authored-carrier table above.
+Honest debt, not a silent gap: a requirement may be SETTLED without code, but neither an authored link nor an engine enforcer proves it yet. A stale/orphaned `implemented_by` or `verified_by` entry (symbol renamed or deleted after the link was made) also lands here, not in the authored-carrier table above.
 
 | id | enforcement | owner | implemented_by | verified_by | claim |
 |---|---|---|---|---|---|

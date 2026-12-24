@@ -2,7 +2,7 @@
 
 # TRACEABILITY.md — requirement -> implemented_by -> verified_by (Hotam-Spec)
 
-Generated from `implemented_by`/`verified_by` on each requirement in this domain's `graph.json` (PLAN-authored-spec-discipline.md §4/§7). Each authored link is RE-RESOLVED here (same resolver the mechanical gate uses — internal/gate/spec_resolver.go) purely for display: `resolves` means the named file:symbol / file:test was found by parsing that file; `ORPHANED` means it was not (stale reference, typo, or renamed/deleted symbol) — the mechanical gate (internal/invariants/authored_links.go) is the actual enforcement point, this doc only reports its verdict for navigation. The `scenario` column (PLAN-scenario-generated-spec.md §3 W1.4) is a CHEAP, AST-only signal (no test execution) that a verified_by test's body calls `hotamspec.NewScenario(...)` — this is the only scenario signal this document ever renders, so it stays byte-identical on every `gen-spec` run. The REAL, executed narrative — Given/When/Then/Value steps from an actually-passing `go test` run — lives in `docs/gen/SPEC.md`, generated only by `hotam gen-spec --spec` (real, but expensive: a full compile+run per verified_by entry); that file's own freshness is separately enforced by `check_spec_md_current`, so this document does not need to (and must not) overlay its outcome here.
+Generated from `implemented_by`/`verified_by` on each requirement in this domain's `graph.json`. Each authored link is RE-RESOLVED here (same resolver the mechanical gate uses — internal/gate/spec_resolver.go) purely for display: `resolves` means the named file:symbol / file:test was found by parsing that file; `ORPHANED` means it was not (stale reference, typo, or renamed/deleted symbol) — the mechanical gate (internal/invariants/authored_links.go) is the actual enforcement point, this doc only reports its verdict for navigation. The `scenario` column is a CHEAP, AST-only signal (no test execution) that a verified_by test's body calls `hotamspec.NewScenario(...)` — this is the only scenario signal this document ever renders, so it stays byte-identical on every `gen-spec` run. The REAL, executed narrative — Given/When/Then/Value steps from an actually-passing `go test` run — lives in `docs/gen/SPEC.md`, generated only by `hotam gen-spec --spec` (real, but expensive: a full compile+run per verified_by entry); that file's own freshness is separately enforced by `check_spec_md_current`, so this document does not need to (and must not) overlay its outcome here.
 
 **0 requirement(s) carry authored links; 0 are engine-enforced (enforced_by, no authored carrier); 9 are prose/roadmap-debt (no code carrier yet).**
 
@@ -10,7 +10,7 @@ Generated from `implemented_by`/`verified_by` on each requirement in this domain
 
 ## Authored-linked requirements
 
-_No requirement in this domain carries an `implemented_by` or `verified_by` entry yet — the authored-spec layer (PLAN-authored-spec-discipline.md §3) has not been started for this domain._
+_No requirement in this domain carries an `implemented_by` or `verified_by` entry yet — the authored-spec layer has not been started for this domain._
 
 ## Engine-enforced (enforced_by, no authored carrier)
 
@@ -20,7 +20,7 @@ _None in this domain._
 
 ## Prose / roadmap-debt (no code carrier yet)
 
-Requirements with no `implemented_by`/`verified_by` AND no `enforced_by` — honest discipline/roadmap-debt per PLAN-authored-spec-discipline.md §5: a requirement may be SETTLED without code, but is not yet traceable to a real carrier.
+Requirements with no `implemented_by`/`verified_by` AND no `enforced_by` — honest discipline/roadmap-debt: a requirement may be SETTLED without code, but is not yet traceable to a real carrier.
 
 | id | status | enforcement | claim |
 |---|---|---|---|

@@ -13,26 +13,26 @@ growing while closeable debt (ENFORCEABLE, PROSE/STRUCTURAL of SETTLED) shrinks.
 INHERENTLY_PROSE requirements are NOT counted as debt — they are honestly-labeled
 judgment calls no check_* could ever verify.
 
-**Burn-down: SETTLED-ENFORCED 0 / SETTLED 9; closeable-now 6; feature-blocked 0; inherent discipline 3; DRAFT 0; OPEN 0; REJECTED 0.**
+**Burn-down: SETTLED-ENFORCED 0 / SETTLED 9; closeable-now 0; feature-blocked 6; inherent discipline 3; DRAFT 0; OPEN 0; REJECTED 0.**
 
 ---
 
 ## Closeable debt — closeable now (real, actionable)
 
-| id | enforcement | owner | claim |
-|---|---|---|---|
-| `R-t1-gate-is-default` | STRUCTURAL | `pipeline-operator` | The T1 targeted-enforcer gate shall run by default on every individual proposal apply, deferring the full T2 suite (go test ./...) to wave/commit boundaries. |
-| `R-wave-lands-atomically` | STRUCTURAL | `pipeline-operator` | A wave shall land as a whole with a green T2 (go test ./...) run at its boundary before the next wave starts. |
-| `R-spawn-logged` | STRUCTURAL | `pipeline-operator` | Every sub-agent spawn shall be appended to the runtime spawn-log (.runtime/spawn-log.jsonl). |
-| `R-land-leaves-trace` | PROSE | `pipeline-operator` | Every applied proposal shall leave a trace entry in the runtime land-log (.runtime/land-log.jsonl). |
-| `R-wave-strictly-sequential` | STRUCTURAL | `pipeline-operator` | Waves touching overlapping files or scopes shall run strictly sequentially, never concurrently. |
-| `R-host-spawn-leaves-trace` | STRUCTURAL | `pipeline-operator` | Every host-level agent spawn shall leave a row in the runtime spawn-log (.runtime/spawn-log.jsonl), via the spawn_agent tool's log-only path or an equivalent host hook. |
+_None — every ENFORCEABLE SETTLED requirement is either ENFORCED or feature-blocked._
 
 ## Closeable debt — feature-blocked (honest roadmap, not neglected)
 
 These ENFORCEABLE requirements stay PROSE because the feature they describe does not exist yet — a real enforcement test is impossible until the blocking feature is built. The per-item `blocked_on` column names the specific Planned tool or absent package.
 
-_None — no closeable-debt requirement is feature-blocked._
+| id | enforcement | owner | blocked_on | claim |
+|---|---|---|---|---|
+| `R-t1-gate-is-default` | STRUCTURAL | `pipeline-operator` | targeted T1 gate inside land/apply-proposal: hotam gate is a standalone advisory command | The T1 targeted-enforcer gate shall run by default on every individual proposal apply, deferring the full T2 suite (go test ./...) to wave/commit boundaries. |
+| `R-wave-lands-atomically` | STRUCTURAL | `pipeline-operator` | record of the full-suite run at a wave boundary (gate_status, Planned): the engine cannot see whether it ran | A wave shall land as a whole with a green T2 (go test ./...) run at its boundary before the next wave starts. |
+| `R-spawn-logged` | STRUCTURAL | `pipeline-operator` | spawn-log writer (spawn_agent tool, Planned): nothing appends to .runtime/spawn-log.jsonl | Every sub-agent spawn shall be appended to the runtime spawn-log (.runtime/spawn-log.jsonl). |
+| `R-land-leaves-trace` | PROSE | `pipeline-operator` | land-log writer and its reader gate_status (Planned): hotam land writes no .runtime/land-log.jsonl | Every applied proposal shall leave a trace entry in the runtime land-log (.runtime/land-log.jsonl). |
+| `R-wave-strictly-sequential` | STRUCTURAL | `pipeline-operator` | model of waves and their file scopes: the engine has no record of concurrent waves to check | Waves touching overlapping files or scopes shall run strictly sequentially, never concurrently. |
+| `R-host-spawn-leaves-trace` | STRUCTURAL | `pipeline-operator` | spawn-log writer (spawn_agent log-only path or a host hook): nothing appends to .runtime/spawn-log.jsonl | Every host-level agent spawn shall leave a row in the runtime spawn-log (.runtime/spawn-log.jsonl), via the spawn_agent tool's log-only path or an equivalent host hook. |
 
 ## Inherent discipline (INHERENTLY_PROSE — not debt, permanent by design)
 
