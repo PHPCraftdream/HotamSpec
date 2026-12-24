@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // defaultInitProjectDomain is the domain name `hotam init-project` scaffolds
@@ -96,6 +97,11 @@ func cmdInitProject(args []string) error {
 	if today == "" {
 		today = time.Now().Format("2006-01-02")
 	}
+	release, err := writelock.Acquire(dir)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	written, err := initProject(dir, domainNameResolved, today, *requireProvenance, *discipline == "full", *owner)
 	if err != nil {

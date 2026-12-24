@@ -8,6 +8,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // cmdInit implements `hotam init <dir> [--name <domain-name>] [--profile
@@ -118,6 +119,11 @@ func cmdInit(args []string) error {
 	if today == "" {
 		today = time.Now().Format("2006-01-02")
 	}
+	release, err := writelock.Acquire(domainDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	written, err := initDomain(domainDir, domainName, today)
 	if err != nil {

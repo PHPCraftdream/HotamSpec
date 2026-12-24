@@ -226,7 +226,7 @@ func TestCmdLand_GenSpecFailure_RollsBackGraphJSON(t *testing.T) {
 	}
 
 	// graph.json must be byte-identical to the pre-land baseline — the core
-	// rollback guarantee. FAILS if rollbackLand does not restore the file.
+	// rollback guarantee. FAILS if the rollback does not restore the file.
 	after, err := os.ReadFile(gp)
 	if err != nil {
 		t.Fatalf("read post-land graph: %v", err)
@@ -260,15 +260,9 @@ func TestCmdLand_GenSpecFailure_RollsBackGraphJSON(t *testing.T) {
 	}
 }
 
-// TestRollbackLand_RestoresFilesAndRegeneratesDocs unit-tests the shared
-// rollback helper directly. It exercises the path where the rollback's own
-// genSpec re-render SUCCEEDS (complementing TestCmdLand_GenSpecFailure above,
-// where the broken --claude-md makes the re-render fail too) and mirrors the
-// step-(c) all-violations rollback trigger: apply succeeded, docs were already
-// regenerated from the new graph, then rollback fires and must restore both.
-//
-// This would FAIL if rollbackLand skipped the genSpec re-run: the docs would
-// still reflect the new graph (the direct genSpec below) instead of baseline.
+// TestRollbackLand_RestoresFilesAndRegeneratesDocs mirrors the rollback after
+// the all-violations step: apply succeeded, docs were already regenerated from
+// the new graph, and the snapshot must put both back.
 func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lands against a full domain with gen-spec regeneration; skipped in -short")
@@ -293,12 +287,11 @@ func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 		t.Fatalf("read baseline REQUIREMENTS.md: %v", err)
 	}
 
-	// Snapshot exactly what cmdLand would capture before step (a): graph.json
-	// present, graph.lock absent.
-	snap := &graphSnapshot{
-		graphBytes:   baselineGraph,
-		graphPresent: true,
-		lockPresent:  false,
+	// Snapshot what cmdLand captures before step (a): graph.json and the
+	// docs present, graph.lock absent.
+	snap, err := snapshotDomain(domainDir, "")
+	if err != nil {
+		t.Fatalf("snapshot: %v", err)
 	}
 
 	// Simulate step (a): apply directly (writes a NEW graph.json + graph.lock).
@@ -321,8 +314,8 @@ func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 	}
 
 	// Simulate step (b) having run too: regenerate docs from the NEW graph so
-	// the on-disk docs already mention the new node. This makes the genSpec
-	// re-run inside rollbackLand non-vacuous.
+	// the on-disk docs already mention the new node. This makes the docs
+	// restore non-vacuous.
 	if _, _, err := genSpec(domainDir, "", "2026-07-12", "", false); err != nil {
 		t.Fatalf("post-apply genSpec: %v", err)
 	}
@@ -331,9 +324,8 @@ func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 		t.Fatalf("precondition: post-apply docs should mention the new node before rollback")
 	}
 
-	// Roll back to the snapshot (clean --claude-md → re-genSpec succeeds).
-	if err := rollbackLand(domainDir, snap, "", "2026-07-13"); err != nil {
-		t.Fatalf("rollbackLand: %v", err)
+	if err := snap.restore(); err != nil {
+		t.Fatalf("restore: %v", err)
 	}
 
 	// graph.json restored to baseline bytes.
@@ -342,7 +334,7 @@ func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 		t.Fatalf("read post-rollback graph: %v", err)
 	}
 	if string(after) != string(baselineGraph) {
-		t.Fatal("rollbackLand did not restore graph.json to pre-land bytes")
+		t.Fatal("rollback did not restore graph.json to pre-land bytes")
 	}
 	if strings.Contains(string(after), "R-rollback-helper-target") {
 		t.Error("graph.json still contains the rolled-back node")
@@ -353,14 +345,13 @@ func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 		t.Errorf("graph.lock should be absent after rollback, stat=%v", err)
 	}
 
-	// docs regenerated from the restored graph → match baseline. FAILS if
-	// rollbackLand skipped the genSpec re-run (docs would still be "new").
+	// docs match baseline. FAILS if the snapshot left the regenerated docs.
 	regenReqs, err := os.ReadFile(filepath.Join(genDir, "REQUIREMENTS.md"))
 	if err != nil {
 		t.Fatalf("read post-rollback REQUIREMENTS.md: %v", err)
 	}
 	if string(regenReqs) != string(baselineReqs) {
-		t.Fatal("docs were not re-rendered to baseline by rollbackLand — genSpec re-run missing")
+		t.Fatal("docs were not restored to baseline")
 	}
 }
 
@@ -1224,7 +1215,7 @@ func TestCmdLand_FreshDisciplineFullProject_DoesNotRollBack(t *testing.T) {
 // TestCmdLandBatch_FreshDisciplineFullProject_DoesNotRollBack is the batch
 // counterpart of TestCmdLand_FreshDisciplineFullProject_DoesNotRollBack: the
 // --batch path must re-render SPEC.md exactly like the single-file path does
-// (specRenderNeeded gating + rollbackSyncSelf rollback), so the very first
+// (specRenderNeeded gating + the snapshot rollback), so the very first
 // batch land on a fresh init-project scaffold (discipline "full" by default,
 // SPEC.md born with an empty-graph notice) succeeds instead of rolling back
 // on a check_spec_md_current violation.

@@ -11,6 +11,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/mirror"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 func printMirrorUsage() {
@@ -176,6 +177,11 @@ func cmdMirrorRecord(args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
+	release, err := writelock.Acquire(domainDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 	g, err := loadDomainGraph(domainDir)
 	if err != nil {
 		return err

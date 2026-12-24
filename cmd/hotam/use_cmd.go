@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // cmdUse implements `hotam use <domain-name>` — the tiny command that sets the
@@ -34,6 +35,11 @@ func cmdUse(args []string) error {
 	if err != nil {
 		return err
 	}
+	release, err := writelock.Acquire(root)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	domainDir := filepath.Join(root, "domains", domainName)
 	if _, err := os.Stat(graphPathForDomain(domainDir)); err != nil {

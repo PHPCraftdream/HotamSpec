@@ -9,6 +9,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/mirror"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // acceptance is one person's answer to rules shown to them: who, in their
@@ -45,6 +46,11 @@ func cmdMirrorAccept(args []string) error {
 	if err != nil {
 		return err
 	}
+	release, err := writelock.Acquire(domainDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 	g, err := loadDomainGraph(domainDir)
 	if err != nil {
 		return err
