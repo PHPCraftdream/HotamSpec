@@ -132,15 +132,12 @@ func convergeCrystalReaders(g *ontology.Graph, domainName, domainDir, repoRoot, 
 				if err != nil {
 					return nil, err
 				}
-				text := generator.RenderClaudeMDFromTemplateWithViolations(&view, domainName, repoRoot, viewCharCount, viewGraphs, today, consumer, override, crystalPath) + preserveDurableNotesTail(crystalPath)
-				b := []byte(text)
-				groupPaths := []string{crystalPath}
-				groupContents := [][]byte{b}
+				text := generator.RenderClaudeMDFromTemplateWithViolations(&view, domainName, repoRoot, viewCharCount, viewGraphs, today, consumer, override, crystalPath)
+				targets := []string{crystalPath}
 				if !localizedConfigured || language == defaultLanguage {
-					dir := filepath.Dir(claudeMDPath)
-					groupPaths = append(groupPaths, filepath.Join(dir, "AGENTS.md"), filepath.Join(dir, "GEMINI.md"))
-					groupContents = append(groupContents, b, b)
+					targets = crystalGroup(claudeMDPath)
 				}
+				groupPaths, groupContents := crystalOutputs(targets, text)
 				for i := range groupPaths {
 					add(groupPaths[i], groupContents[i])
 				}

@@ -172,9 +172,8 @@ var _ = Stakeholders.MustRegister("%[2]s", hotamontology.Stakeholder{ID: "%[2]s"
 // written-paths convention). It refuses to overwrite an existing project:
 //   - <dir>/.hotam-spec-project already exists → a project was already
 //     bootstrapped here (re-running init-project would clobber its crystal).
-//   - <dir>/CLAUDE.md already exists → the project root already holds a crystal
-//     (either a prior init-project or a hand-maintained one), which gen-spec
-//     would silently overwrite.
+//   - <dir>/CLAUDE.md, AGENTS.md or GEMINI.md is hand-written.
+//   - the base domain has a manifest.json that would be replaced.
 //
 // Both checks mirror initDomain's own "refusing to init: %s already exists"
 // discipline for graph.json — same spirit (never silently destroy existing
@@ -189,10 +188,17 @@ func initProject(dir, domainName, today string, requireProvenance bool, discipli
 		return nil, fmt.Errorf("stat %s: %w", markerPath, err)
 	}
 	claudeMDPath := filepath.Join(dir, "CLAUDE.md")
-	if _, err := os.Stat(claudeMDPath); err == nil {
-		return nil, fmt.Errorf("refusing to init-project: %s already exists (project root already holds a crystal)", claudeMDPath)
-	} else if !os.IsNotExist(err) {
-		return nil, fmt.Errorf("stat %s: %w", claudeMDPath, err)
+	if err := refuseAuthoredFiles("init-project", crystalGroup(claudeMDPath)); err != nil {
+		return nil, err
+	}
+	// The manifest written below would replace an existing one.
+	if disciplineFull || requireProvenance {
+		existing := filepath.Join(dir, "domains", domainName, "manifest.json")
+		if _, err := os.Stat(existing); err == nil {
+			return nil, fmt.Errorf("refusing to init-project: %s already exists; nothing was written. Remove or rename it first", existing)
+		} else if !os.IsNotExist(err) {
+			return nil, fmt.Errorf("stat %s: %w", existing, err)
+		}
 	}
 
 	// (2) Scaffold the base domain at <dir>/domains/<name> via the EXISTING

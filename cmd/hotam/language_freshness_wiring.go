@@ -391,11 +391,12 @@ func obsoleteProjectLanguageOutputs(frameworkDir string, expected map[string]str
 				}
 			}
 		}
-		if _, err := os.Stat(path); err != nil {
-			if os.IsNotExist(err) {
-				continue
-			}
+		exists, owned, err := inspectGeneratedOutput(path, generator.IsEngineGenerated)
+		if err != nil {
 			violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: fmt.Sprintf("inspect owned project language output: %v", err)})
+			continue
+		}
+		if !exists || !owned {
 			continue
 		}
 		violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: "obsolete owned project language output remains; run `hotam gen-spec`"})

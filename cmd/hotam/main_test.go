@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
+	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
@@ -733,7 +734,7 @@ func TestGenSpec_CrystalCharCountIsRenderedFixpoint(t *testing.T) {
 	// Pre-fix, genSpec read THIS file's rune count and embedded it into
 	// LIVE-STATE; this test fails against that bug because the bogus count
 	// cannot equal the rendered crystal's real rune count.
-	bogus := "BOGUS pre-existing crystal content — must be ignored, not measured.\n"
+	bogus := "BOGUS pre-existing crystal content — must be ignored, not measured.\n" + generator.DurableNotesMarkerLine + "\n"
 	claudeMDPath := filepath.Join(t.TempDir(), "CLAUDE.md")
 	if err := os.WriteFile(claudeMDPath, []byte(bogus), 0o644); err != nil {
 		t.Fatalf("write bogus claude md: %v", err)

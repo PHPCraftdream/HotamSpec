@@ -119,6 +119,16 @@ func cmdInit(args []string) error {
 		today = time.Now().Format("2006-01-02")
 	}
 
+	// An existing manifest is kept, so flags that would rewrite it are refused.
+	if *profile != "" || *requireProvenance || *parentFlag != "" {
+		manifestPath := filepath.Join(domainDir, "manifest.json")
+		if _, err := os.Stat(manifestPath); err == nil {
+			return fmt.Errorf("refusing to init: %s already exists, so --profile/--require-provenance/--parent cannot be applied; nothing was written. Edit it by hand or drop these flags", manifestPath)
+		} else if !os.IsNotExist(err) {
+			return fmt.Errorf("stat %s: %w", manifestPath, err)
+		}
+	}
+
 	written, err := initDomain(domainDir, domainName, today)
 	if err != nil {
 		return err
@@ -224,10 +234,13 @@ func initDomain(domainDir, domainName, today string) ([]string, error) {
 	written := []string{graphPath, loader.LockPath(graphPath)}
 
 	manifestPath := filepath.Join(domainDir, "manifest.json")
-	if err := writeFileMkdir(manifestPath, []byte("{\"self_hosting\": false, \"gen_profile\": \"consumer\", \"parent\": null}\n")); err != nil {
+	created, err := writeNewFile(manifestPath, []byte("{\"self_hosting\": false, \"gen_profile\": \"consumer\", \"parent\": null}\n"))
+	if err != nil {
 		return nil, err
 	}
-	written = append(written, manifestPath)
+	if created {
+		written = append(written, manifestPath)
+	}
 
 	genDir := filepath.Join(domainDir, "docs", "gen")
 	if err := os.MkdirAll(genDir, 0o755); err != nil {
@@ -236,12 +249,26 @@ func initDomain(domainDir, domainName, today string) ([]string, error) {
 
 	readmePath := filepath.Join(domainDir, "README.md")
 	readme := fmt.Sprintf(readmeTemplate, domainName)
-	if err := writeFileMkdir(readmePath, []byte(readme)); err != nil {
+	created, err = writeNewFile(readmePath, []byte(readme))
+	if err != nil {
 		return nil, err
 	}
-	written = append(written, readmePath)
+	if created {
+		written = append(written, readmePath)
+	}
 
 	return written, nil
+}
+
+// writeNewFile writes content only if path does not exist yet.
+func writeNewFile(path string, content []byte) (created bool, err error) {
+	if _, err := os.Stat(path); err == nil {
+		fmt.Fprintf(os.Stderr, "note: %s already exists; left unchanged\n", path)
+		return false, nil
+	} else if !os.IsNotExist(err) {
+		return false, fmt.Errorf("stat %s: %w", path, err)
+	}
+	return true, writeFileMkdir(path, content)
 }
 
 // addDaysLocal returns the YYYY-MM-DD date `days` days after date. On parse

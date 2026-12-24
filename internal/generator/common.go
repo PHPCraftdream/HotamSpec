@@ -201,6 +201,17 @@ func IsGeneratedLocalizedDocument(language, content string) bool {
 	return false
 }
 
+// IsEngineGenerated is the one sign that the engine wrote a file: a crystal's
+// durable-notes marker line, or a generated first line. CRLF is accepted.
+func IsEngineGenerated(content string) bool {
+	for _, line := range strings.Split(content, "\n") {
+		if strings.TrimSuffix(line, "\r") == DurableNotesMarkerLine {
+			return true
+		}
+	}
+	return IsGeneratedLocalizedDocument("en", content)
+}
+
 func Cell(text string) string {
 	t := strings.ReplaceAll(text, "\n", " ")
 	t = strings.ReplaceAll(t, "|", "\\|")
