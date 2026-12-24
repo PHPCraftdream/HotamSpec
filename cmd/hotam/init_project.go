@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
@@ -172,15 +174,59 @@ var Stakeholders = hotamontology.New[hotamontology.Stakeholder]()
 var _ = Stakeholders.MustRegister("%[2]s", hotamontology.Stakeholder{ID: "%[2]s", Name: "%[2]s", Domain: "%[3]s"})
 `
 
+// refuseExistingScaffold fails, before any write, if a file init-project would overwrite exists.
+func refuseExistingScaffold(dir, domainName string, requireProvenance, disciplineFull bool) error {
+	var existing []string
+	for _, path := range scaffoldTargets(filepath.Join(dir, "domains", domainName), requireProvenance, disciplineFull) {
+		if _, err := os.Lstat(path); err == nil {
+			existing = append(existing, path)
+		} else if !os.IsNotExist(err) {
+			return fmt.Errorf("stat %s: %w", path, err)
+		}
+	}
+	// SPEC.md is rendered too, but a generated one is safe to replace.
+	if spec := filepath.Join(dir, "domains", domainName, "docs", "gen", "SPEC.md"); disciplineFull && isAuthoredFile(spec) {
+		existing = append(existing, spec)
+	}
+	if len(existing) > 0 {
+		return fmt.Errorf("refusing to init-project: these files already exist and would be overwritten; nothing was written. Remove or rename them:\n  %s", strings.Join(existing, "\n  "))
+	}
+	return nil
+}
+
+// scaffoldTargets lists the domain files init-project writes over. README.md is
+// kept when present, and so is manifest.json unless a flag makes us rewrite it.
+func scaffoldTargets(domainDir string, requireProvenance, disciplineFull bool) []string {
+	graphPath := graphPathForDomain(domainDir)
+	targets := []string{graphPath, loader.LockPath(graphPath)}
+	if disciplineFull || requireProvenance {
+		targets = append(targets, filepath.Join(domainDir, "manifest.json"))
+	}
+	if disciplineFull {
+		for _, relative := range []string{
+			"go.mod",
+			"requirements.go",
+			"stakeholders.go",
+			"hotamspec/hotamspec.go",
+			"hotamontology/requirement.go",
+			"hotamontology/registry.go",
+			"hotamontology/stakeholder.go",
+			"registrydump/main.go",
+		} {
+			targets = append(targets, filepath.Join(domainDir, "spec", filepath.FromSlash(relative)))
+		}
+	}
+	return targets
+}
+
 // initProject performs the full project bootstrap and returns every path it
 // wrote, in write order, so cmdInitProject and the init-project tests can both
 // assert on exactly what landed on disk (mirroring initDomain's return-list-of-
 // written-paths convention). It refuses to overwrite an existing project:
 //   - <dir>/.hotam-spec-project already exists → a project was already
 //     bootstrapped here (re-running init-project would clobber its crystal).
-//   - <dir>/CLAUDE.md already exists → the project root already holds a crystal
-//     (either a prior init-project or a hand-maintained one), which gen-spec
-//     would silently overwrite.
+//   - <dir>/CLAUDE.md, AGENTS.md or GEMINI.md is hand-written.
+//   - a scaffold file it would overwrite already exists.
 //
 // Both checks mirror initDomain's own "refusing to init: %s already exists"
 // discipline for graph.json — same spirit (never silently destroy existing
@@ -195,10 +241,11 @@ func initProject(dir, domainName, today string, requireProvenance bool, discipli
 		return nil, fmt.Errorf("stat %s: %w", markerPath, err)
 	}
 	claudeMDPath := filepath.Join(dir, "CLAUDE.md")
-	if _, err := os.Stat(claudeMDPath); err == nil {
-		return nil, fmt.Errorf("refusing to init-project: %s already exists (project root already holds a crystal)", claudeMDPath)
-	} else if !os.IsNotExist(err) {
-		return nil, fmt.Errorf("stat %s: %w", claudeMDPath, err)
+	if err := refuseAuthoredFiles("init-project", crystalGroup(claudeMDPath)); err != nil {
+		return nil, err
+	}
+	if err := refuseExistingScaffold(dir, domainName, requireProvenance, disciplineFull); err != nil {
+		return nil, err
 	}
 
 	// (2) Scaffold the base domain at <dir>/domains/<name> via the EXISTING

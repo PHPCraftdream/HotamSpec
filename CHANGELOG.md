@@ -30,6 +30,15 @@ History predating this file is not backfilled — see `git log` and
 - A failed `land`, `sync-self`, `sync-domain` or `gen-spec` puts back the exact previous bytes,
   documents included, without rendering them again; a failed `graph.lock` write puts `graph.json`
   back.
+- The engine no longer destroys hand-written text. `AGENTS.md` and `GEMINI.md` keep their own
+  notes under the marker line (they used to receive `CLAUDE.md`'s). A `CLAUDE.md`, `AGENTS.md` or
+  `GEMINI.md` without the generation marker is never overwritten: `gen-spec` and `init-project`
+  refuse before writing, `land` and the sync commands leave it and print a note. A hand-written
+  `CLAUDE.md` no longer counts as adopting the crystal convention. `init` keeps an existing
+  `README.md` and `manifest.json` (and refuses flags that would rewrite the latter). Cleanup of
+  `framework/` removes only files carrying the generated header. A hand-written
+  `framework/GLOSSARY.md` or `framework/tools/*.md` is treated like a hand-written crystal, and
+  `init-project` refuses to overwrite existing scaffold files, listing them.
 - A requirement is proven only by its test's own passing run: a renamed or skipped test, a timeout,
   or a subtest passing without its parent now reads as unverified (`req show`, `brief`, `evidence`),
   and a package that exits non-zero with no failing test (`TestMain`) is a violation.

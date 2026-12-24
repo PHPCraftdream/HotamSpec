@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
@@ -457,11 +458,26 @@ func TestResolveClaudeMDPath(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := filepath.Join(root, "CLAUDE.md")
-		if err := os.WriteFile(want, []byte("existing crystal"), 0o644); err != nil {
+		if err := os.WriteFile(want, []byte("existing crystal\n"+generator.DurableNotesMarkerLine+"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		if got := resolveClaudeMDPath(domainDir, ""); got != want {
 			t.Errorf("CLAUDE.md present: got %q, want %q", got, want)
+		}
+	})
+
+	t.Run("hand_written_claude_md_is_not_consent", func(t *testing.T) {
+		t.Parallel()
+		root := t.TempDir()
+		domainDir := filepath.Join(root, "domains", "d")
+		if err := os.MkdirAll(domainDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, "CLAUDE.md"), []byte("# my own notes\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := resolveClaudeMDPath(domainDir, ""); got != "" {
+			t.Errorf("hand-written CLAUDE.md: got %q, want \"\"", got)
 		}
 	})
 
@@ -562,7 +578,7 @@ func TestCmdLand_AutoCrystal_WhenProjectRootHasClaudeMD(t *testing.T) {
 
 	// Pre-create a STALE root crystal so (a) resolveClaudeMDPath detects the
 	// project-root convention and (b) we can prove land OVERWRITES it.
-	stale := []byte("STALE-CRYSTAL-BASELINE\n")
+	stale := []byte("STALE-CRYSTAL-BASELINE\n" + generator.DurableNotesMarkerLine + "\n")
 	for _, name := range []string{"CLAUDE.md", "AGENTS.md", "GEMINI.md"} {
 		if err := os.WriteFile(filepath.Join(projectRoot, name), stale, 0o644); err != nil {
 			t.Fatalf("write stale %s: %v", name, err)
@@ -686,7 +702,10 @@ func TestCmdLand_ExplicitClaudeMD_OverridesAutoDetect(t *testing.T) {
 	t.Parallel()
 	projectRoot, domainDir := copyNonSelfHostingDomainUnderRoot(t)
 
-	// Pre-create CLAUDE.md at projectRoot so auto-detect is armed.
+	// Marker + pre-existing CLAUDE.md arm auto-detect.
+	if err := os.WriteFile(filepath.Join(projectRoot, paths.MarkerFilename), []byte("{}"), 0o644); err != nil {
+		t.Fatalf("write marker: %v", err)
+	}
 	stale := []byte("STALE-AUTO-DETECT-TARGET\n")
 	if err := os.WriteFile(filepath.Join(projectRoot, "CLAUDE.md"), stale, 0o644); err != nil {
 		t.Fatalf("write stale CLAUDE.md: %v", err)
@@ -763,7 +782,7 @@ func TestCmdLand_AutoCrystal_IdempotentAcrossGenspec(t *testing.T) {
 	t.Parallel()
 	projectRoot, domainDir := copyNonSelfHostingDomainUnderRoot(t)
 	// Seed a crystal so resolveClaudeMDPath arms the auto-write.
-	if err := os.WriteFile(filepath.Join(projectRoot, "CLAUDE.md"), []byte("seed"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(projectRoot, "CLAUDE.md"), []byte("seed\n"+generator.DurableNotesMarkerLine+"\n"), 0o644); err != nil {
 		t.Fatalf("write seed CLAUDE.md: %v", err)
 	}
 
@@ -874,7 +893,7 @@ func TestCmdLand_NoAutoCrystal_WhenLandingDomainIsNotActive(t *testing.T) {
 
 	// Root crystal convention: a real CLAUDE.md, plus a marker recording
 	// hotam-spec-self (not "second") as the active domain.
-	baseline := []byte("BASELINE-ACTIVE-DOMAIN-IS-HOTAM-SPEC-SELF\n")
+	baseline := []byte("BASELINE-ACTIVE-DOMAIN-IS-HOTAM-SPEC-SELF\n" + generator.DurableNotesMarkerLine + "\n")
 	if err := os.WriteFile(filepath.Join(projectRoot, "CLAUDE.md"), baseline, 0o644); err != nil {
 		t.Fatalf("write baseline CLAUDE.md: %v", err)
 	}
@@ -965,7 +984,7 @@ func TestCmdLand_AutoCrystal_WhenLandingDomainIsActive(t *testing.T) {
 	projectRoot, activeDomainDir := copyNonSelfHostingDomainUnderRoot(t)
 	addSecondDomain(t, projectRoot, "second")
 
-	stale := []byte("STALE-CRYSTAL-BASELINE\n")
+	stale := []byte("STALE-CRYSTAL-BASELINE\n" + generator.DurableNotesMarkerLine + "\n")
 	if err := os.WriteFile(filepath.Join(projectRoot, "CLAUDE.md"), stale, 0o644); err != nil {
 		t.Fatalf("write stale CLAUDE.md: %v", err)
 	}
@@ -1018,7 +1037,7 @@ func TestCmdLand_AutoCrystal_SingleDomainNoMarker(t *testing.T) {
 	t.Parallel()
 	projectRoot, domainDir := copyNonSelfHostingDomainUnderRoot(t)
 
-	stale := []byte("STALE-SINGLE-DOMAIN-BASELINE\n")
+	stale := []byte("STALE-SINGLE-DOMAIN-BASELINE\n" + generator.DurableNotesMarkerLine + "\n")
 	if err := os.WriteFile(filepath.Join(projectRoot, "CLAUDE.md"), stale, 0o644); err != nil {
 		t.Fatalf("write stale CLAUDE.md: %v", err)
 	}
@@ -1111,7 +1130,7 @@ func TestCmdLand_AutoCrystal_RepoRootIsDomainDir(t *testing.T) {
 	// through to tier-3 (return domainDir itself, i.e. repoRoot == domainDir)
 	// now that tier-2 is guaranteed to fail by the isolation above.
 
-	stale := []byte("STALE-BARE-ROOT-BASELINE\n")
+	stale := []byte("STALE-BARE-ROOT-BASELINE\n" + generator.DurableNotesMarkerLine + "\n")
 	if err := os.WriteFile(filepath.Join(root, "CLAUDE.md"), stale, 0o644); err != nil {
 		t.Fatalf("write stale CLAUDE.md: %v", err)
 	}
@@ -1283,7 +1302,7 @@ func TestCmdLand_AutoCrystal_PinnedPastTodaySucceeds(t *testing.T) {
 	t.Parallel()
 	projectRoot, domainDir := copyNonSelfHostingDomainUnderRoot(t)
 
-	stale := []byte("STALE-PINNED-PAST-BASELINE\n")
+	stale := []byte("STALE-PINNED-PAST-BASELINE\n" + generator.DurableNotesMarkerLine + "\n")
 	for _, name := range []string{"CLAUDE.md", "AGENTS.md", "GEMINI.md"} {
 		if err := os.WriteFile(filepath.Join(projectRoot, name), stale, 0o644); err != nil {
 			t.Fatalf("write stale %s: %v", name, err)

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
@@ -214,7 +215,7 @@ func landProposalFile(proposalFile, domainDir, claudeMDPath, today string, ackOp
 // resolveClaudeMDPath returns the effective crystal path a land/gen-spec
 // operation should regenerate. An explicit non-empty path always wins
 // (operator override). Otherwise two defaults apply, both GATED on the project
-// root already carrying a crystal convention (a root CLAUDE.md or a
+// root already carrying a crystal convention (a generated root CLAUDE.md or a
 // .hotam-spec-project marker) — the same conservative boundary the root
 // crystal always respected, so a bare test fixture or an un-adopted project
 // stays crystal-free:
@@ -264,13 +265,14 @@ func resolveClaudeMDPath(domainDir, explicit string) string {
 }
 
 // crystalConventionExists reports whether repoRoot already carries a root-
-// crystal convention: either a CLAUDE.md or a .hotam-spec-project marker. This
+// crystal convention: an engine-generated CLAUDE.md or a .hotam-spec-project
+// marker (a hand-written CLAUDE.md is not consent). This
 // is the shared gate for BOTH the root-crystal and the local-crystal defaults
 // in resolveClaudeMDPath — a project that has adopted the crystal convention
 // gets crystals (root for the active domain, local for consumer domains),
 // while a bare test fixture or an un-adopted project stays crystal-free.
 func crystalConventionExists(repoRoot string) bool {
-	if _, err := os.Stat(filepath.Join(repoRoot, "CLAUDE.md")); err == nil {
+	if content, err := os.ReadFile(filepath.Join(repoRoot, "CLAUDE.md")); err == nil && generator.IsEngineGenerated(string(content)) {
 		return true
 	}
 	if _, err := os.Stat(filepath.Join(repoRoot, paths.MarkerFilename)); err == nil {
