@@ -11,6 +11,8 @@ package main
 //     declaration of that name in its own package, `pkg.Name` the declaration
 //     in that imported package of the module, and `x.Name` any method called
 //     Name in the module (the receiver's type is not known without types);
+//   - a method the standard library calls through an interface (implicit) has
+//     no call to follow, so reaching it reaches its receiver type;
 //   - a node that names "./cmd/hotam" (a test that builds and runs the hotam
 //     binary) refers to that binary's main;
 //   - an init function or a `var _ = ...` registration that is reached also
@@ -52,8 +54,35 @@ type symKey struct {
 // anyMethod is the key a call `x.Name` refers to: every method called Name.
 func anyMethod(name string) symKey { return symKey{pkg: "*", name: name, method: true} }
 
+// implicit are the method names the standard library calls without the
+// module spelling the call: fmt, errors, encoding, sort, heap, io, fs, flag,
+// database/sql, net/http.
+var implicit = map[string]bool{
+	"String": true, "GoString": true, "Format": true, "Error": true, "Unwrap": true, "Is": true, "As": true,
+	"MarshalJSON": true, "UnmarshalJSON": true, "MarshalText": true, "UnmarshalText": true,
+	"MarshalBinary": true, "UnmarshalBinary": true, "MarshalXML": true, "UnmarshalXML": true,
+	"MarshalXMLAttr": true, "UnmarshalXMLAttr": true, "GobEncode": true, "GobDecode": true, "IsZero": true,
+	"Len": true, "Less": true, "Swap": true, "Push": true, "Pop": true,
+	"Read": true, "Write": true, "Close": true, "Seek": true, "ReadFrom": true, "WriteTo": true,
+	"Open": true, "Stat": true, "ReadDir": true, "ReadFile": true,
+	"Set": true, "IsBoolFlag": true, "Scan": true, "Value": true, "ServeHTTP": true,
+}
+
+// keys are what reaching this declaration reaches.
+func (n *node) keys() []symKey {
+	out := []symKey{n.key}
+	if n.key.method {
+		out = append(out, anyMethod(n.key.name))
+		if implicit[n.key.name] && n.recv != "" {
+			out = append(out, symKey{pkg: n.key.pkg, name: n.recv})
+		}
+	}
+	return out
+}
+
 type node struct {
 	key      symKey
+	recv     string // receiver type of a method
 	file     string
 	from, to int
 	testFile bool
@@ -154,6 +183,9 @@ func parseNodes(f goFile, pkgNames map[string]string) []*node {
 			}
 			key := symKey{pkg: f.pkg, name: d.Name.Name, method: d.Recv != nil}
 			n := add(key, from, line(d.End()), d, d.Doc, false)
+			if d.Recv != nil && len(d.Recv.List) > 0 {
+				n.recv = typeName(d.Recv.List[0].Type)
+			}
 			if d.Recv == nil {
 				n.initSide = d.Name.Name == "init"
 				n.entry = f.testFile && isEntry(d.Name.Name)
@@ -162,6 +194,7 @@ func parseNodes(f goFile, pkgNames map[string]string) []*node {
 			if d.Tok == token.IMPORT {
 				continue
 			}
+			var constType ast.Expr // carried down an iota block
 			for _, spec := range d.Specs {
 				from, to, doc := line(spec.Pos()), line(spec.End()), docOf(spec)
 				if !d.Lparen.IsValid() {
@@ -176,8 +209,14 @@ func parseNodes(f goFile, pkgNames map[string]string) []*node {
 				case *ast.TypeSpec:
 					add(symKey{pkg: f.pkg, name: s.Name.Name}, from, to, s, doc, false)
 				case *ast.ValueSpec:
+					if s.Type != nil || len(s.Values) > 0 {
+						constType = s.Type
+					}
 					for _, name := range s.Names {
 						n := add(symKey{pkg: f.pkg, name: name.Name}, from, to, s, doc, d.Tok == token.VAR)
+						if d.Tok == token.CONST && s.Type == nil && len(s.Values) == 0 && typeName(constType) != "" {
+							n.refs = append(n.refs, symKey{pkg: f.pkg, name: typeName(constType)})
+						}
 						n.initSide = name.Name == "_"
 					}
 				}
@@ -185,6 +224,21 @@ func parseNodes(f goFile, pkgNames map[string]string) []*node {
 		}
 	}
 	return out
+}
+
+// typeName is the local name of a receiver or constant type: T, *T, T[K].
+func typeName(e ast.Expr) string {
+	switch t := e.(type) {
+	case *ast.Ident:
+		return t.Name
+	case *ast.StarExpr:
+		return typeName(t.X)
+	case *ast.IndexExpr:
+		return typeName(t.X)
+	case *ast.IndexListExpr:
+		return typeName(t.X)
+	}
+	return ""
 }
 
 func docOf(spec ast.Spec) *ast.CommentGroup {
@@ -392,10 +446,7 @@ func selectTests(idx *moduleIndex, changes []fileChange, isGoSource func(file st
 			return
 		}
 		n.reached = true
-		queue = append(queue, n.key)
-		if n.key.method {
-			queue = append(queue, anyMethod(n.key.name))
-		}
+		queue = append(queue, n.keys()...)
 		if n.initSide {
 			for _, r := range n.refs {
 				for _, target := range idx.byKey[r] {
@@ -421,10 +472,7 @@ func selectTests(idx *moduleIndex, changes []fileChange, isGoSource func(file st
 			pkg := pkgOf(change.file)
 			old := parseNodes(goFile{pkg: pkg, file: change.file, testFile: strings.HasSuffix(change.file, "_test.go"), text: change.baseText}, pkgNames)
 			seedLines(change.whole, change.base, old, func(n *node) {
-				queue = append(queue, n.key)
-				if n.key.method {
-					queue = append(queue, anyMethod(n.key.name))
-				}
+				queue = append(queue, n.keys()...)
 				for _, same := range idx.byKey[n.key] {
 					reach(same)
 				}
@@ -474,6 +522,56 @@ func namesFile(n *node, file string) bool {
 	}
 	for _, literal := range n.literals {
 		if namesData(literal, file, n.key.pkg) {
+			return true
+		}
+	}
+	return false
+}
+
+// establishedPackages are the packages with a test that reaches a declaration
+// naming the data file by path or embedding it. A bare base name is too weak
+// to count: many tests spell "graph.json" for a file of their own.
+func establishedPackages(idx *moduleIndex, file string) map[string]bool {
+	out := map[string]bool{}
+	seen := map[*node]bool{}
+	var queue []*node
+	visit := func(n *node) {
+		if !seen[n] {
+			seen[n] = true
+			queue = append(queue, n)
+		}
+	}
+	for _, n := range idx.nodes {
+		if pathNamesFile(n, file) {
+			visit(n)
+		}
+	}
+	for len(queue) > 0 {
+		n := queue[0]
+		queue = queue[1:]
+		if n.entry {
+			out[n.key.pkg] = true
+		}
+		for _, k := range n.keys() {
+			for _, up := range idx.referrers[k] {
+				visit(up)
+			}
+		}
+	}
+	return out
+}
+
+func pathNamesFile(n *node, file string) bool {
+	for _, pattern := range n.embeds {
+		if embedMatches(pattern, file) {
+			return true
+		}
+	}
+	if !n.testFile {
+		return false
+	}
+	for _, literal := range n.literals {
+		if strings.Contains(literal, "/") && namesData(literal, file, n.key.pkg) {
 			return true
 		}
 	}

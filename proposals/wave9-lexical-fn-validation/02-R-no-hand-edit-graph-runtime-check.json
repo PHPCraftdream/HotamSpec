@@ -11,7 +11,7 @@
     "check_graph_lock_pins_graph_json"
   ],
   "evidence": [
-    "cd D:/ai_dev/prat/HotamSpec && go test ./internal/invariants/... -run TestRegistryComplete -v : PASS (F6 remediation, 2026-07-17); check_graph_lock_pins_graph_json registered in internal/invariants/domain_structure.go, verified by mutation test: hand-edit a consumer domain's graph.json field with graph.lock untouched -> `hotam all-violations --domain <consumer-domain>` reports check_graph_lock_pins_graph_json violation -> revert -> 0 violations again."
+    "go test ./internal/invariants/... -run TestRegistryComplete -v : PASS (F6 remediation, 2026-07-17); check_graph_lock_pins_graph_json registered in internal/invariants/domain_structure.go, verified by mutation test: hand-edit a consumer domain's graph.json field with graph.lock untouched -> `hotam all-violations --domain <consumer-domain>` reports check_graph_lock_pins_graph_json violation -> revert -> 0 violations again."
   ],
   "source_refs": [
     "internal/proposal/apply.go",

@@ -1,0 +1,8 @@
+{
+  "kind": "Requirement",
+  "id": "R-wave-lands-atomically",
+  "claim": "A wave shall land as a whole with a green T2 (go test ./...) run at its boundary before the next wave starts.",
+  "owner": "pipeline-operator",
+  "status": "SETTLED",
+  "blocked_on": "record of the full-suite run at a wave boundary (gate_status, Planned): the engine cannot see whether it ran"
+}

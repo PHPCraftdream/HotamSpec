@@ -7,7 +7,7 @@ package ontology
 // P-G0..P-G4 gates) has ONE typed carrier on the graph recording per-stage
 // passage, instead of that fact being reconstructed from prose scattered
 // across History entries, ticket bodies, and commit messages (the drift this
-// type closes — see PLAN-hotamspec-adoption.md's gate-signoff review).
+// type closes — see the hotamspec adoption plan's gate-signoff review).
 //
 // Stage is a plain string, NOT a hardcoded enum of engine constants. The
 // engine must not know the specific stage names or their order — that is

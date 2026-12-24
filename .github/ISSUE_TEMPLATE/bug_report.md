@@ -19,5 +19,4 @@ about: Report a bug in the framework
 ## Environment
 
 - OS:
-- Python version:
-- uv version:
+- Go version (`go version`):

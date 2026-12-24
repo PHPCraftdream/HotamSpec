@@ -45,6 +45,15 @@ History predating this file is not backfilled — see `git log` and
 - A release is published only after every CI job passed on the tagged commit; the third-party
   release action is pinned to a commit.
 - The TENSIONS.md diagram heading reads "Hotam-Spec map".
+- A Windows clone with `core.autocrlf=true` no longer looks hand-edited. Committed files are compared
+  as text (CRLF reads as LF; a lone CR and any other edit still count), so `graph.lock` holds, writes
+  are not refused, and vendored code, `SPEC.md`, crystals and `docs/gen` stay current. Existing locks
+  stay valid. A declared source `sha256` matches the file's own bytes, its LF form or its CRLF form.
+  `init` and `init-project` create `.gitattributes` with LF rules; an existing one is left alone and
+  the missing lines are printed.
+- `scripts/affected` selects more: methods the standard library calls implicitly (`MarshalJSON`,
+  `String`, `Error`, ...) reach their type, renames count under both names, and a document-only change
+  runs the tests that read it, or the whole reader package when none names it.
 - The mirror pair covers the consts, tables, types and functions of the domain module that an atom
   reaches, not only its helpers: changing a rate no longer leaves a reading or an acceptance current.
   The fingerprint is now version 2, so **every reading and acceptance recorded before reads STALE /
@@ -71,6 +80,13 @@ History predating this file is not backfilled — see `git log` and
 - `hotam gaps` reads rules that are not synced yet.
 - Atoms on generic types resolve. `atom_shape: "strict"` checks closure bodies and generic calls, and
   no longer refuses local closures and conversions to types declared apart from functions.
+- The consumer quickstart runs as written: its `quickstart:` blocks are executed by CI. It,
+  `README.md` and `CONTRIBUTING.md` no longer give steps the engine refuses, and the README states
+  what `@latest` resolves to without a release tag. The next steps printed by `init-project` agree
+  with the `CLAUDE.md` it writes (methods and `hotamspec.Fact` tests, not requirement literals).
+- References to design plans that are not in the repository are gone from code, messages and
+  generated pages. The vendored recorder changed in comments only: run `hotam upgrade` when
+  `check_recorder_current` reports it.
 - The CLI no longer does something other than what was typed. Extra positional arguments are
   refused before any work (`land a.json b.json` applied only the first; `all-violations domains/foo`
   checked another domain: pass `--domain <path>`); `confront` takes its text as one quoted argument.

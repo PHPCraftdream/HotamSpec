@@ -1,0 +1,8 @@
+{
+  "kind": "Requirement",
+  "id": "R-t1-gate-is-default",
+  "claim": "The T1 targeted-enforcer gate shall run by default on every individual proposal apply, deferring the full T2 suite (go test ./...) to wave/commit boundaries.",
+  "owner": "pipeline-operator",
+  "status": "SETTLED",
+  "blocked_on": "targeted T1 gate inside land/apply-proposal: hotam gate is a standalone advisory command"
+}

@@ -144,7 +144,7 @@ func TestBuildTraceability_ScenarioColumn_ByteIdenticalAcrossRuns(t *testing.T) 
 }
 
 // TestBuildCoverage_ScenarioRatchet_ASTOnlyByDefault proves COVERAGE.md's
-// ratchet counter (PLAN-scenario-generated-spec.md §2 D4/§5, W1.4) computes
+// ratchet counter computes
 // from the same cheap AST signal by default: R-spec-narrated counts as
 // "with scenario" (narrated), R-scenario-plain counts as still in the
 // ratchet tail (verified_by exists, but its test does not call
@@ -206,8 +206,8 @@ func TestBuildCoverage_ModeIndependent_VerifiedByGoTestExecutionDoesNotChangeOut
 }
 
 // TestBuildCoverage_LayerTable_ReportsScenarioCount proves the Layer table's
-// new "scenarios" column (the fifth rung, PLAN-scenario-generated-spec.md
-// §1) reports the same count the ratchet section's "withScenario" number
+// new "scenarios" column (the fifth rung,
+// the scenario-spec design) reports the same count the ratchet section's "withScenario" number
 // does, for a domain whose authored spec/ tree is non-empty (this fixture's
 // model/impl.go), so both surfaces of the same underlying count agree.
 func TestBuildCoverage_LayerTable_ReportsScenarioCount(t *testing.T) {

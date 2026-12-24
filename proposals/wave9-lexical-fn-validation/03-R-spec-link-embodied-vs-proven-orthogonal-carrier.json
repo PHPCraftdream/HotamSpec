@@ -13,7 +13,7 @@
     "internal/proposal/proposal_test.go:TestApply_Requirement_ImplementedByAndVerifiedByAreOrthogonal"
   ],
   "evidence": [
-    "cd D:/ai_dev/prat/HotamSpec && go test ./internal/proposal/... -run TestApply_Requirement_ImplementedByAndVerifiedByAreOrthogonal -v : PASS (F5 remediation, 2026-07-17); MUTATION PROOF: swapping the resolveImplementedBy/resolveVerifiedBy call arguments in mutate.go's ProposedRequirement.mutate (p.ImplementedBy<->p.VerifiedBy cross-wired) makes this same test FAIL with 3 explicit orthogonality-violation messages; reverted, test green again -- proves the test has teeth against exactly the failure mode the claim's own text warns against ('never merged into a single field or treated as aliases of one another')"
+    "go test ./internal/proposal/... -run TestApply_Requirement_ImplementedByAndVerifiedByAreOrthogonal -v : PASS (F5 remediation, 2026-07-17); MUTATION PROOF: swapping the resolveImplementedBy/resolveVerifiedBy call arguments in mutate.go's ProposedRequirement.mutate (p.ImplementedBy<->p.VerifiedBy cross-wired) makes this same test FAIL with 3 explicit orthogonality-violation messages; reverted, test green again -- proves the test has teeth against exactly the failure mode the claim's own text warns against ('never merged into a single field or treated as aliases of one another')"
   ],
   "source_refs": [
     "internal/proposal/mutate.go",

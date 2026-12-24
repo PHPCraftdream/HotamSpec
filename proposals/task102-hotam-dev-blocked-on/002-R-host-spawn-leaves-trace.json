@@ -1,0 +1,8 @@
+{
+  "kind": "Requirement",
+  "id": "R-host-spawn-leaves-trace",
+  "claim": "Every host-level agent spawn shall leave a row in the runtime spawn-log (.runtime/spawn-log.jsonl), via the spawn_agent tool's log-only path or an equivalent host hook.",
+  "owner": "pipeline-operator",
+  "status": "SETTLED",
+  "blocked_on": "spawn-log writer (spawn_agent log-only path or a host hook): nothing appends to .runtime/spawn-log.jsonl"
+}

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
 )
@@ -104,7 +105,7 @@ func VerifySources(g *ontology.Graph) []Check {
 			}
 		}
 		if haveBytes {
-			check.ActualSHA256 = digest(data)
+			check.ActualSHA256, _ = fsio.MatchSHA256(data, spec.SHA256)
 		} else if readErr != nil {
 			switch {
 			case os.IsNotExist(readErr):
@@ -224,7 +225,7 @@ func VerifyLinks(g *ontology.Graph) []Check {
 			// cannot be resolved against bytes that are not available.
 			continue
 		}
-		check.ActualSHA256 = digest(entry.data)
+		check.ActualSHA256, _ = fsio.MatchSHA256(entry.data, entry.spec.SHA256)
 		if strings.TrimSpace(item.link.Anchor) == "" {
 			check.Status = StatusInvalid
 			check.Message = fmt.Sprintf("%s %q source link has no anchor", item.kind, item.owner)
@@ -560,11 +561,6 @@ func validSHA256(value string) bool {
 	}
 	_, err := hex.DecodeString(value)
 	return err == nil
-}
-
-func digest(data []byte) string {
-	sum := sha256.Sum256(data)
-	return hex.EncodeToString(sum[:])
 }
 
 func specificationSourceLess(a, b ontology.SpecificationSource) bool {

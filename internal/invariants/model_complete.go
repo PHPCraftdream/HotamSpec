@@ -1,5 +1,5 @@
 // model_complete.go holds check_model_complete
-// (PLAN-scenario-generated-spec.md §2 D5, task W2.4): the MODEL-LEVEL
+// (task W2.4): the MODEL-LEVEL
 // completeness gate for the scenario-generated-spec discipline. D5 frames
 // authored-spec layering (general -> specific: models -> fields -> methods ->
 // scenario tests) NOT as a commit-ordering rule (the gate cannot see git
@@ -180,7 +180,7 @@ func checkModelComplete(g *ontology.Graph) []Violation {
 			Check: "check_model_complete",
 			ID:    objName,
 			Message: fmt.Sprintf(
-				"model %s is incomplete (PLAN-scenario-generated-spec.md §2 D5): %d of its cited "+
+				"model %s is incomplete: %d of its cited "+
 					"exported implemented_by method(s) have no scenario-narrated verified_by test behind them -- "+
 					"%s; bring each uncovered method under a hotamspec scenario (add a scenario-narrated "+
 					"verified_by test to a citing requirement, or drop the implemented_by citation if the "+
@@ -322,7 +322,7 @@ var _ = All.MustRegister("check_model_complete", Invariant{
 		"naming the object, every uncovered method, and the requirement IDs citing each. IF g.Discipline is NOT " +
 		"loader.DisciplineFull, this check is a pure HONEST NO-OP: zero violations regardless of model state. A model " +
 		"with no cited exported method is also a NO-OP for that model (no discipline-binding citation to be incomplete).",
-	Why: "PLAN-scenario-generated-spec.md §2 D5 (task W2.4): authored-spec layering (general -> specific: models -> " +
+	Why: "The scenario-spec design (task W2.4): authored-spec layering (general -> specific: models -> " +
 		"fields -> methods -> scenario tests) is enforced as a final-STATE COMPLETENESS property, not a commit-ordering " +
 		"rule (the gate cannot see git history). check_settled_requires_scenario (W2.1) already demands a scenario per " +
 		"SETTLED requirement at the REQUIREMENT granularity, and check_scenario_executes_impl (W2.2) already proves each " +

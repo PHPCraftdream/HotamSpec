@@ -1,13 +1,13 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	ontologyvendor "github.com/PHPCraftdream/HotamSpec/internal/ontology/vendor"
 	recordervendor "github.com/PHPCraftdream/HotamSpec/internal/recorder/vendor"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
@@ -153,7 +153,7 @@ func runUpgradeSteps(domainDir, claudeMDPath, today string) (lines []string, err
 	case !hasSpecModule || !fileExists(rdTarget):
 		lines = append(lines, "skipped: spec/registrydump/main.go (not present — nothing generated to refresh)")
 	default:
-		rd, err := os.ReadFile(rdTarget)
+		rd, err := fsio.ReadText(rdTarget)
 		if err != nil {
 			return lines, fmt.Errorf("upgrade: read %s: %w", rdTarget, err)
 		}
@@ -244,7 +244,7 @@ func changedSince(before map[string][]byte, written []string) int {
 		}
 		now, err := os.ReadFile(abs)
 		old, had := before[abs]
-		if err != nil || !had || !bytes.Equal(old, now) {
+		if err != nil || !had || !fsio.TextEqual(old, now) {
 			n++
 		}
 	}
@@ -275,7 +275,7 @@ func fileExists(path string) bool {
 
 func fileEquals(path string, want []byte) bool {
 	got, err := os.ReadFile(path)
-	return err == nil && bytes.Equal(got, want)
+	return err == nil && fsio.TextEqual(got, want)
 }
 
 // writeFileIfChanged writes want to path only when the on-disk bytes differ,

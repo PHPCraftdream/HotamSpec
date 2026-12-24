@@ -71,8 +71,8 @@ func writeVendorExclusionFixture(t *testing.T) (domainDir string) {
 // "3 files / 6 objects / 11 fields / 16 methods" to "4 / 14 / 32 / 24"
 // purely because the recorder's own types (Scenario, Artifact, Step,
 // StepKind, Fact, ...) got counted as domain object-model surface. The
-// recorder is engine machinery vendored for a Go-module-boundary reason
-// (PLAN-scenario-generated-spec.md §2 D1), never a domain model -- this
+// recorder is engine machinery vendored for a Go-module-boundary reason,
+// never a domain model -- this
 // test proves BuildModels/ScanModelLayerCounts now see ONLY the real
 // domain model (Widget: 1 object, 2 fields, 1 method) and the vendored
 // recorder file is excluded entirely (not even listed as an empty file).

@@ -9,8 +9,8 @@ import (
 )
 
 func TestRewriteRepoAbsPaths_WindowsStyle(t *testing.T) {
-	root := `D:\dev\proj`
-	in := "stale: D:\\dev\\proj\\CLAUDE.md differs from render"
+	root := `D:\work\proj`
+	in := "stale: D:\\work\\proj\\CLAUDE.md differs from render"
 	want := "stale: CLAUDE.md differs from render"
 	if got := rewriteRepoAbsPaths(root, in); got != want {
 		t.Fatalf("got %q, want %q", got, want)
@@ -28,25 +28,25 @@ func TestRewriteRepoAbsPaths_POSIXStyle(t *testing.T) {
 
 func TestRewriteRepoAbsPaths_SeparatorMismatchHandled(t *testing.T) {
 	// Root given with forward slashes, text with backslashes (and vice versa).
-	if got := rewriteRepoAbsPaths(`D:/dev/proj`, `see D:\dev\proj\a\b.md`); got != "see a/b.md" {
+	if got := rewriteRepoAbsPaths(`D:/work/proj`, `see D:\work\proj\a\b.md`); got != "see a/b.md" {
 		t.Fatalf("forward-slash root vs backslash text: got %q", got)
 	}
-	if got := rewriteRepoAbsPaths(`D:\dev\proj`, "see D:/dev/proj/a/b.md"); got != "see a/b.md" {
+	if got := rewriteRepoAbsPaths(`D:\work\proj`, "see D:/work/proj/a/b.md"); got != "see a/b.md" {
 		t.Fatalf("backslash root vs forward-slash text: got %q", got)
 	}
 }
 
 func TestRewriteRepoAbsPaths_BoundaryNotMangled(t *testing.T) {
-	root := `D:\dev\proj`
-	in := `D:\dev\proj2\keep.md and D:\dev\proj\drop.md`
-	want := `D:\dev\proj2\keep.md and drop.md`
+	root := `D:\work\proj`
+	in := `D:\work\proj2\keep.md and D:\work\proj\drop.md`
+	want := `D:\work\proj2\keep.md and drop.md`
 	if got := rewriteRepoAbsPaths(root, in); got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
 
 func TestRewriteRepoAbsPaths_OutsideRootLeftAlone(t *testing.T) {
-	root := `D:\dev\proj`
+	root := `D:\work\proj`
 	in := "other E:\\elsewhere\\x.md and D:\\other\\y.md stay"
 	if got := rewriteRepoAbsPaths(root, in); got != in {
 		t.Fatalf("got %q, want unchanged %q", got, in)
@@ -54,10 +54,10 @@ func TestRewriteRepoAbsPaths_OutsideRootLeftAlone(t *testing.T) {
 }
 
 func TestRewriteRepoAbsPaths_EmptyRootOrText(t *testing.T) {
-	if got := rewriteRepoAbsPaths("", `D:\dev\proj\x.md`); got != `D:\dev\proj\x.md` {
+	if got := rewriteRepoAbsPaths("", `D:\work\proj\x.md`); got != `D:\work\proj\x.md` {
 		t.Fatalf("empty root: got %q", got)
 	}
-	if got := rewriteRepoAbsPaths(`D:\dev\proj`, ""); got != "" {
+	if got := rewriteRepoAbsPaths(`D:\work\proj`, ""); got != "" {
 		t.Fatalf("empty text: got %q", got)
 	}
 }
@@ -84,8 +84,8 @@ func fixtureWithoutAgingAspiration(t *testing.T) *ontology.Graph {
 // relpath.go's rewrite was wired into the render sites.
 func TestRenderBusinessContentWithViolations_RelativizesAbsPaths(t *testing.T) {
 	g := fixtureWithoutAgingAspiration(t)
-	repoRoot := `D:\dev\fakeproj`
-	abs := `D:\dev\fakeproj\domains\alpha\docs\gen\SPEC.md`
+	repoRoot := `D:\work\fakeproj`
+	abs := `D:\work\fakeproj\domains\alpha\docs\gen\SPEC.md`
 	violations := &ViolationsOverride{
 		For: g,
 		Violations: []invariants.Violation{{
@@ -96,7 +96,7 @@ func TestRenderBusinessContentWithViolations_RelativizesAbsPaths(t *testing.T) {
 	}
 	out := renderBusinessContentWithViolations(g, "hotam-spec-self", repoRoot, 1000,
 		map[string]*ontology.Graph{"hotam-spec-self": g}, "2026-01-10", false, violations, "")
-	if strings.Contains(out, `D:\dev\fakeproj`) || strings.Contains(out, "D:/dev/fakeproj") {
+	if strings.Contains(out, `D:\work\fakeproj`) || strings.Contains(out, "D:/work/fakeproj") {
 		t.Fatalf("rendered crystal leaks absolute repo path:\n%s", out)
 	}
 	if !strings.Contains(out, "domains/alpha/docs/gen/SPEC.md") {
@@ -110,11 +110,11 @@ func TestRenderBusinessContentWithViolations_RelativizesAbsPaths(t *testing.T) {
 // dropped so nothing depends on `today`.)
 func TestBuildLiveStateWithViolationsRoot_RelativizesAbsPaths(t *testing.T) {
 	g := fixtureWithoutAgingAspiration(t)
-	repoRoot := `D:\dev\fakeproj`
-	abs := `D:\dev\fakeproj\CLAUDE.md`
+	repoRoot := `D:\work\fakeproj`
+	abs := `D:\work\fakeproj\CLAUDE.md`
 	out := BuildLiveStateWithViolationsRoot(g, "hotam-spec-self", 1000, "2026-01-10",
 		[]invariants.Violation{{Check: "check_domain_claude_md_current", ID: "CLAUDE", Message: abs + " stale"}}, repoRoot)
-	if strings.Contains(out, `D:\dev\fakeproj`) {
+	if strings.Contains(out, `D:\work\fakeproj`) {
 		t.Fatalf("live-state leaks absolute repo path:\n%s", out)
 	}
 	if !strings.Contains(out, "CLAUDE.md stale") {

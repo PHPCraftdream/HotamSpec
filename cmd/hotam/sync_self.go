@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
@@ -230,7 +231,7 @@ func checkSelfspecBinaryFresh(domainDir string) error {
 			stale = append(stale, name+" (disk read failed: "+err.Error()+")")
 			continue
 		}
-		if string(embedded) != string(disk) {
+		if !fsio.TextEqual(embedded, disk) {
 			stale = append(stale, name)
 		}
 	}
@@ -312,8 +313,7 @@ func sha256HexFile(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	sum := sha256.Sum256(data)
-	return hex.EncodeToString(sum[:]), nil
+	return fsio.TextSHA256(data), nil
 }
 
 // syncGateReport carries the outcome of gates 7 (confront), 8 (pre/post

@@ -21,8 +21,8 @@ import (
 // This is a SEPARATE step from `hotam gen-spec`, not folded into it --
 // modeled directly on `hotam vendor-recorder` (cmd/hotam/vendor_recorder.go)
 // for the identical reason: vendoring only makes sense for a domain that
-// already has an authored spec/ Go module (PLAN-authored-spec-discipline.md
-// §3), and it must never attempt to write a Go source file into a directory
+// already has an authored spec/ Go module,
+// and it must never attempt to write a Go source file into a directory
 // that is not (yet, or ever going to be) a Go module. `hotam vendor-ontology`
 // requires the caller to have already created spec/ (with its own go.mod)
 // before it will write anything -- see the explicit go.mod existence check
@@ -80,7 +80,7 @@ func vendorOntology(domainDir string) ([]string, error) {
 	specGoMod := filepath.Join(specDir, "go.mod")
 	if _, err := os.Stat(specGoMod); err != nil {
 		if os.IsNotExist(err) {
-			return nil, fmt.Errorf("vendor-ontology: %s does not exist -- the domain's spec/ tree must already be its own Go module (its own go.mod) before the ontology mirror can be vendored into it; see PLAN-authored-spec-discipline.md §3", specGoMod)
+			return nil, fmt.Errorf("vendor-ontology: %s does not exist -- the domain's spec/ tree must already be its own Go module (its own go.mod) before the ontology mirror can be vendored into it", specGoMod)
 		}
 		return nil, fmt.Errorf("vendor-ontology: stat %s: %w", specGoMod, err)
 	}

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	recordervendor "github.com/PHPCraftdream/HotamSpec/internal/recorder/vendor"
@@ -20,7 +21,8 @@ import (
 const vendoredRecorderRelPath = "spec/hotamspec/hotamspec.go"
 
 // checkRecorderCurrent is the mechanical actuality gate for the vendored
-// hotamspec scenario-recorder (PLAN-scenario-generated-spec.md §2 D1, task
+// hotamspec scenario-recorder
+// (task
 // W1.1): IF a domain has ever vendored the recorder (a file sits at
 // spec/hotamspec/hotamspec.go), its content -- after stripping the
 // do-not-edit banner `hotam vendor-recorder` always stamps on top -- MUST
@@ -42,7 +44,7 @@ const vendoredRecorderRelPath = "spec/hotamspec/hotamspec.go"
 //
 // This is an HONEST NO-OP for a domain that has never vendored the recorder
 // at all (no file at spec/hotamspec/hotamspec.go): the scenario layer is
-// opt-in per PLAN-scenario-generated-spec.md's own wave structure (W1.1 adds
+// opt-in per the scenario-spec design's own wave structure (W1.1 adds
 // the mechanism; W2.1's later `discipline: full` gate is what will make
 // scenario coverage MANDATORY for a domain that has flipped that switch) --
 // a domain that has not yet adopted scenarios is not lying about anything by
@@ -66,7 +68,7 @@ func checkRecorderCurrent(g *ontology.Graph) []Violation {
 		return nil
 	}
 	vendoredPath := filepath.Join(g.DomainDir, filepath.FromSlash(vendoredRecorderRelPath))
-	data, err := os.ReadFile(vendoredPath)
+	data, err := fsio.ReadText(vendoredPath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			// Recorder never vendored into this domain -- opt-in, not a
@@ -94,7 +96,7 @@ func checkRecorderCurrent(g *ontology.Graph) []Violation {
 	}
 
 	gotHash := sha256Hex(body)
-	wantHash := sha256Hex(recordervendor.BodyForHash())
+	wantHash := fsio.TextSHA256([]byte(recordervendor.BodyForHash()))
 	if gotHash != wantHash {
 		return []Violation{{
 			Check: "check_recorder_current",
@@ -126,7 +128,7 @@ var _ = All.MustRegister("check_recorder_current", Invariant{
 		"do-not-edit banner (internal/recorder/vendor's Banner), and the body following that banner MUST sha256-match " +
 		"internal/recorder/canon/hotamspec.go's own current content (recordervendor.BodyForHash(), itself a " +
 		"go:embed of that exact file). A domain with NO file at that path is an honest no-op -- vendoring the recorder is " +
-		"opt-in per the domain's own adoption of the scenario layer (PLAN-scenario-generated-spec.md), not mandatory for " +
+		"opt-in per the domain's own adoption of the scenario layer, not mandatory for " +
 		"every domain unconditionally.",
 	Why: "the vendored recorder is Go code a consumer domain's spec/ module COMPILES AND RUNS as part of every verified_by " +
 		"test that uses it -- unlike a generated Markdown doc (drift there is merely stale prose), a stale or hand-edited " +

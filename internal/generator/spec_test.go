@@ -230,7 +230,7 @@ func TestBuildSpec_EmptyGraph(t *testing.T) {
 }
 
 // TestBuildSpec_ByteIdenticalAcrossRuns is W1.3's own mandated determinism
-// guard (PLAN-scenario-generated-spec.md §3 W1.3: "Детерминизм/byte-
+// guard (the scenario-spec design: "Детерминизм/byte-
 // identical: два прогона BuildSpec -> идентичный SPEC.md"): running BuildSpec
 // twice against the SAME unchanged fixture module -- each run independently
 // re-executing every verified_by test via a fresh `go test` subprocess, per

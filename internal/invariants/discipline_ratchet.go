@@ -8,8 +8,8 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
-// checkDisciplineRatchet is the discipline:"full" ONE-WAY ratchet gate (PLAN-
-// scenario-generated-spec.md §2 D4, task W7.2, @fx finding F2). D4 specifies
+// checkDisciplineRatchet is the discipline:"full" ONE-WAY ratchet gate (
+// the scenario-spec design, task W7.2, @fx finding F2). D4 specifies
 // that flipping a domain's manifest.json from discipline:"" to discipline:"full"
 // is a ONE-WAY door -- once a domain has migrated its SETTLED requirements to
 // carry real coverage and declared discipline:"full", silently flipping it
@@ -90,7 +90,7 @@ func checkDisciplineRatchet(g *ontology.Graph) []Violation {
 		Message: fmt.Sprintf(
 			"discipline regression detected for %s: graph.lock pins discipline:\"full\" as previously observed, "+
 				"but the current manifest.json no longer resolves discipline:\"full\" (current value: %q) -- "+
-				"PLAN-scenario-generated-spec.md §2 D4 makes the discipline:\"full\" flip a ONE-WAY door; "+
+				"The scenario-spec design makes the discipline:\"full\" flip a ONE-WAY door; "+
 				"restore \"discipline\": \"full\" in manifest.json, or if the downgrade is intentional, delete the \"discipline_full_observed\" line "+
 				"from graph.lock by hand in a reviewed commit (no command resets the pin)",
 			g.DomainDir, g.Discipline),
@@ -101,7 +101,7 @@ var _ = All.MustRegister("check_discipline_ratchet", Invariant{
 	Name:  "check_discipline_ratchet",
 	Canon: methodology.Domain,
 	Claim: "once a domain's manifest.json has been observed with discipline:\"full\", a later manifest that no longer " +
-		"resolves discipline:\"full\" is a regression violation (PLAN-scenario-generated-spec.md §2 D4: the discipline:\"full\" " +
+		"resolves discipline:\"full\" is a regression violation (the scenario-spec design: the discipline:\"full\" " +
 		"flip is a one-way door) -- the ratchet pin lives in graph.lock (DisciplineFullObserved, written by loader.WriteLock).",
 	Rule: "RULE: for the domain graph actually being checked (g.DomainDir), read graph.lock's DisciplineFullObserved pin " +
 		"(loader.ReadDisciplinePin). IF the lock does not exist (no graph.lock on disk -- a domain that has never gone " +
@@ -113,7 +113,7 @@ var _ = All.MustRegister("check_discipline_ratchet", Invariant{
 		"but live discipline is no longer \"full\" -- the resolver removed or downgraded the manifest key), this check " +
 		"fires ONE violation naming the domain and the regression. Domain-level (fires once per all-violations run), " +
 		"matching check_graph_lock_pins_graph_json's shape.",
-	Why: "PLAN-scenario-generated-spec.md §2 D4 (@fh/@fx finding F2, task W7.2): before this check, the one-way-door " +
+	Why: "The scenario-spec design (@fh/@fx finding F2, task W7.2): before this check, the one-way-door " +
 		"property of discipline:\"full\" was purely a DOCUMENTED convention -- loader.ResolveDiscipline's own doc comment " +
 		"explicitly stated 'This engine version does NOT yet mechanically enforce the one-way property for manifest.json " +
 		"(manifest.json, unlike graph.json, has no graph.lock-style content pin today)'. A resolver could silently delete " +
@@ -126,7 +126,7 @@ var _ = All.MustRegister("check_discipline_ratchet", Invariant{
 		"persistent history, no audit trail of WHEN discipline was first observed -- just a single boolean pin, matching " +
 		"the established one-hash-one-lock convention); a fuller mechanism would track the full manifest content the way " +
 		"a future schema migration might, but the one-bit ratchet is the minimum that closes F2's silent-regression gap. " +
-		"References: PLAN-scenario-generated-spec.md §2 D4, loader.WriteLock/ReadDisciplinePin (the pin mechanism), " +
+		"References: the scenario-spec design, loader.WriteLock/ReadDisciplinePin (the pin mechanism), " +
 		"check_graph_lock_pins_graph_json (the established lock-check precedent).",
 	Check: checkDisciplineRatchet,
 })

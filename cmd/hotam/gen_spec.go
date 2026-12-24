@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
@@ -531,7 +532,7 @@ func genSpecStaged(domainDir, claudeMDPath, today, profile string, includeSpec b
 			if err != nil {
 				return nil, nil, err
 			}
-			existing, err := os.ReadFile(path)
+			existing, err := fsio.ReadText(path)
 			if err != nil {
 				continue
 			}
@@ -755,7 +756,7 @@ func genSpecStaged(domainDir, claudeMDPath, today, profile string, includeSpec b
 				if !layout.IsSpecPath(genDir, path) {
 					continue
 				}
-				content, err := os.ReadFile(path)
+				content, err := fsio.ReadText(path)
 				if err != nil {
 					if os.IsNotExist(err) {
 						continue

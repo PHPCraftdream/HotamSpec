@@ -58,8 +58,8 @@ type SpecTestResult struct {
 	HasSkip bool
 	// HasScenario is true when the test body contains a call to the
 	// PACKAGE-QUALIFIED constructor `hotamspec.NewScenario(...)` anywhere in
-	// the body (top level or nested) -- PLAN-scenario-generated-spec.md §3
-	// W1.4's cheap, AST-only signal that this verified_by test narrates a
+	// the body (top level or nested) --
+	// the scenario-spec design's cheap, AST-only signal that this verified_by test narrates a
 	// hotamspec scenario, WITHOUT actually running `go test` to find out
 	// (that real, expensive proof -- a passing recorded artifact -- is
 	// W1.3's BuildSpec/RunVerifiedByTestRecording path, gated behind
@@ -88,7 +88,7 @@ type SpecTestResult struct {
 // the mechanical check would report 0 violations for a reference that lies
 // about "this is embodied in MY spec/".
 //
-// The rule (PLAN-authored-spec-discipline.md §6, hardened per adversarial
+// The rule (the authored-spec design, hardened per adversarial
 // review Probe D):
 //
 //   - non-self-hosting domain: file, once cleaned, MUST be a relative path
@@ -103,8 +103,7 @@ type SpecTestResult struct {
 //     root found by SpecRoot/engineRoot) -- "..".-escapes out of the engine
 //     repo are rejected the same way, but there is no required "spec/"
 //     prefix since self-hosting entries name real engine paths like
-//     "internal/ontology/lifecycle.go" (PLAN-authored-spec-discipline.md
-//     §9).
+//     "internal/ontology/lifecycle.go".
 //
 // This is deliberately a pure path-shape check (no filesystem I/O) so it can
 // run before ResolveSpecSymbol/ResolveSpecTest even attempts to parse --
@@ -434,7 +433,7 @@ func isRealTestSignature(fn *ast.FuncDecl) bool {
 // switch/range/t.Run branches): a call to t.Error/t.Errorf/t.Fatal/
 // t.Fatalf/t.FailNow/t.Fail, or a call whose selector name matches a common
 // assertion-library pattern (require.*/assert.*), OR a call to a
-// hotamspec.Scenario's Then method (PLAN-scenario-generated-spec.md §2 D1,
+// hotamspec.Scenario's Then method (the scenario-spec design,
 // task W1.1 -- see isTeethCall's own doc comment for why `.Then(...)`
 // specifically). This is the anti-vacuousness detector: the mechanical
 // successor to the old honest no-op checkEnforcedByTestHasTeeth, now applied
@@ -472,8 +471,8 @@ func testBodyHasTeeth(body *ast.BlockStmt, hotamspecImported bool) bool {
 // t.Fatal*, t.Fail*, a call on an identifier/package conventionally used by
 // Go assertion libraries (require.*, assert.*) -- e.g. require.NoError,
 // assert.Equal -- or a call to a method literally named "Then" (the
-// hotamspec scenario-recorder's assertion step, PLAN-scenario-generated-
-// spec.md §2 D1, task W1.1: internal/recorder/canon/hotamspec.go's
+// hotamspec scenario-recorder's assertion step,
+// the scenario-spec design, task W1.1: internal/recorder/canon/hotamspec.go's
 // Scenario.Then asserts through the underlying *testing.T's Errorf exactly
 // like a hand-written `if !cond { t.Errorf(...) }`, so a verified_by test
 // written against the hotamspec API has REAL teeth even though the AST here
@@ -723,8 +722,8 @@ func isConstantTrueCond(cond ast.Expr) bool {
 // Returns ok=false if entry does not contain exactly the expected shape
 // (non-empty file, non-empty symbol, separated by the LAST colon -- Windows
 // drive-letter colons are not expected here since entries are always
-// domain-relative forward-slash paths per PLAN-authored-spec-discipline.md
-// §4, but using the last colon keeps this robust regardless).
+// domain-relative forward-slash paths per
+// the authored-spec design, but using the last colon keeps this robust regardless).
 func ParseFileColonSymbol(entry string) (file, symbol string, ok bool) {
 	idx := strings.LastIndex(entry, ":")
 	if idx <= 0 || idx == len(entry)-1 {
@@ -737,7 +736,7 @@ func ParseFileColonSymbol(entry string) (file, symbol string, ok bool) {
 // joined onto, for a domain directory.
 //
 // For an ordinary (non-self-hosting) domain, entries are documented
-// (PLAN-authored-spec-discipline.md §4) as domain-relative paths already
+// as domain-relative paths already
 // prefixed with "spec/" (e.g. "spec/model/risk.go:NewRisk"), so this helper
 // returns domainDir itself -- callers join the full entry path (which
 // already starts with "spec/") onto domainDir, not onto domainDir/spec.
@@ -745,7 +744,7 @@ func ParseFileColonSymbol(entry string) (file, symbol string, ok bool) {
 // For a SELF-HOSTING domain (manifest.json's self_hosting: true, e.g.
 // domains/hotam-spec-self) the domain's "code" is not an authored spec/ tree
 // under domainDir at all -- it IS the engine itself (internal/, cmd/ at the
-// repository root). PLAN-authored-spec-discipline.md §9 documents the
+// repository root). The authored-spec design documents the
 // recursion: an engine-facing requirement's implemented_by/verified_by name
 // paths like "internal/ontology/lifecycle.go:Lifecycle", relative to the
 // engine repository root, not to domainDir. So when selfHosting is true this

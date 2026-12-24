@@ -16,7 +16,7 @@ import (
 // verified_by test via `go test`, as opposed to SpecTestResult (gate's
 // AST-only resolver) which only proves the test FUNCTION EXISTS and has the
 // right shape. TestRunResult is the missing "does it actually pass" half
-// PLAN-authored-spec-discipline.md §6 names ("verified_by тест существует и
+// the authored-spec design names ("verified_by тест существует и
 // РЕАЛЬНО ЗАПУСКАЕТСЯ") and @fh finding F1 (Probe C) proved was never
 // checked: gutting a requirement's real implementation (e.g. Forecast.
 // RequireComplete returning nil unconditionally) makes `go test` red while
@@ -278,8 +278,8 @@ func testExecTimeout() time.Duration {
 
 // RecordedArtifact is one hotamspec.Artifact read back, in memory, from a
 // record-mode `go test` run -- the engine-side mirror of
-// internal/recorder/canon's Artifact JSON shape (PLAN-scenario-generated-
-// spec.md §2 D1/§3 W1.2). Kept as this package's own struct (not importing
+// internal/recorder/canon's Artifact JSON shape.
+// Kept as this package's own struct (not importing
 // the canon package directly) so gate never depends on recorder/canon --
 // the two packages are deliberately independent: canon is VENDORED (copied)
 // into a consumer domain's own spec/ module and compiled there, while gate
@@ -358,7 +358,7 @@ func relativePackagePattern(moduleRoot, file string) (string, error) {
 // just the package-private walkUpToGoMod used by engineRoot) because
 // RunVerifiedByTest needs it for BOTH the self-hosting case (same answer as
 // engineRoot) and the ordinary-domain case (a domain's own spec/ tree,
-// which per PLAN-authored-spec-discipline.md carries its OWN go.mod, module
+// which per the authored-spec design carries its OWN go.mod, module
 // "prat-spec" in the plan's worked example -- a module distinct from and
 // unaware of the engine's own go.mod that a naive walk-up from deep inside
 // domains/<name>/spec/ would otherwise never find without stopping at the

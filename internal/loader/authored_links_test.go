@@ -11,7 +11,7 @@ import (
 // DisallowUnknownFields, so BEFORE ontology.Requirement carried
 // ImplementedBy/VerifiedBy a graph.json with these keys was rejected with an
 // opaque "unknown field" error. This is the serialization half of the
-// authored-spec discipline (PLAN-authored-spec-discipline.md §4/§12) — the
+// authored-spec discipline — the
 // resolver/enforcement half is a separate change.
 func TestLoadGraph_ImplementedByAndVerifiedByKeysAccepted(t *testing.T) {
 	t.Parallel()

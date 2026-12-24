@@ -12,7 +12,7 @@ import (
 )
 
 // TestExternal_InitProjectBornObligated is the end-to-end proof for the W6.2
-// "no migration window" promise (PLAN-scenario-generated-spec.md §2 D6):
+// "no migration window" promise:
 // `hotam init-project <dir>` must scaffold a base domain that is IMMEDIATELY,
 // with zero manual follow-up:
 //

@@ -878,7 +878,7 @@ func runeTruncateEllipsis(s string, keep int) string {
 // sentinels): the active domain's place in the sub-project hierarchy, read
 // from the manifest.json "parent" field resolved by loader.ResolveParent at
 // LoadGraph time and surfaced on the loaded graph as g.ParentDeclared /
-// g.Parent (PLAN-scenario-generated-spec.md §2 D6, task W6.1).
+// g.Parent (task W6.1).
 //
 // This is a single-domain block (it renders the ACTIVE domain's parent, not a
 // map over all domains) like LIVE-STATE / CONSTITUTION, NOT like DOMAIN-MAP

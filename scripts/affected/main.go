@@ -11,7 +11,9 @@
 // go.sum, the Makefile or CI selects everything.
 //
 // Tests: inside each selected package, only the tests that can reach a changed
-// declaration or name a changed data file (reach.go says how). The packages
+// declaration or name a changed data file (reach.go says how). A package that
+// reads a changed data or document file with no test naming its path runs
+// whole. The packages
 // that check the whole tree (treeReaders) always run whole, and so does a
 // package whose TestMain is reached. -whole skips this step and runs every
 // test of the selected packages.
@@ -69,16 +71,18 @@ func main() {
 	}
 	selected, reason := selectPackages(pkgs, root, changed)
 	fmt.Printf("affected: %d changed file(s) since %s -> %d of %d package(s)%s\n", len(changed), *base, len(selected), len(pkgs), reason)
-	if len(selected) == 0 {
-		fmt.Println("nothing to run (no Go-relevant change); the full `make test` still runs at sprint end")
-		return
-	}
+	// A document outside every package can still be named by a test, so the
+	// narrowing runs even when no package was selected.
 	plan := testPlan{whole: selected}
 	if !*whole && !buildDefinitionChanged(changed) {
 		plan, err = narrow(pkgs, root, *base, changed, selected)
 		if err != nil {
 			fatal(err)
 		}
+	}
+	if len(plan.whole) == 0 && len(plan.narrowed) == 0 {
+		fmt.Println("nothing to run (no Go-relevant change); the full `make test` still runs at sprint end")
+		return
 	}
 	plan.print(os.Stdout)
 	if *printOnly {
@@ -128,8 +132,8 @@ func listPackages() ([]pkg, string, error) {
 func changedFiles(base string) ([]string, error) {
 	seen := map[string]bool{}
 	for _, args := range [][]string{
-		{"diff", "--name-only", base + "...HEAD"},
-		{"diff", "--name-only", "HEAD"},
+		{"diff", "--name-only", "--no-renames", base + "...HEAD"},
+		{"diff", "--name-only", "--no-renames", "HEAD"},
 		{"ls-files", "--others", "--exclude-standard"},
 	} {
 		out, err := exec.Command("git", args...).Output()
@@ -182,19 +186,12 @@ func selectPackages(pkgs []pkg, root string, files []string) ([]string, string) 
 			if dir := owningPackage(byRel, path.Dir(f)); dir != "" {
 				changedPkgs[dir] = true
 			}
-		case strings.HasPrefix(f, "domains/") || strings.HasPrefix(f, "proposals/") ||
-			f == "CLAUDE.md" || f == "AGENTS.md" || f == "GEMINI.md" || strings.HasPrefix(f, "docs/"):
-			for _, d := range readsRealDomains {
-				if _, ok := byRel[d]; ok {
-					readers[d] = true
-				}
-			}
-			reason = " (domain/doc files changed: packages that read the real domains included)"
 		default:
-			// A package's own data (testdata, fixtures beside its code) is read
-			// by that package's tests.
-			if dir := owningPackage(byRel, path.Dir(f)); dir != "" && dir != "." {
-				readers[dir] = true
+			if isRealDomainFile(f) {
+				reason = " (domain/doc files changed: packages that read the real domains included)"
+			}
+			for _, d := range dataReaders(byRel, f) {
+				readers[d] = true
 			}
 		}
 	}
@@ -238,6 +235,33 @@ func selectPackages(pkgs []pkg, root string, files []string) ([]string, string) 
 		selected = append(selected, p)
 	}
 	return patterns(selected), reason
+}
+
+func isRealDomainFile(f string) bool {
+	for _, prefix := range []string{"domains/", "proposals/", "docs/", "framework/"} {
+		if strings.HasPrefix(f, prefix) {
+			return true
+		}
+	}
+	return f == "CLAUDE.md" || f == "AGENTS.md" || f == "GEMINI.md"
+}
+
+// dataReaders are the packages whose tests read a non-Go file: the readers of
+// the real domains and documents, or the package the file lies in.
+func dataReaders(byRel map[string]pkg, f string) []string {
+	if isRealDomainFile(f) {
+		var out []string
+		for _, d := range readsRealDomains {
+			if _, ok := byRel[d]; ok {
+				out = append(out, d)
+			}
+		}
+		return out
+	}
+	if dir := owningPackage(byRel, path.Dir(f)); dir != "" && dir != "." {
+		return []string{dir}
+	}
+	return nil
 }
 
 // A build or CI definition can change how every test builds and runs, so it

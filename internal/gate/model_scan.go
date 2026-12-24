@@ -1,7 +1,7 @@
 // model_scan.go holds the shared AST model scan BOTH internal/generator's
 // MODELS.md/COVERAGE.md rendering (BuildModels/ScanModelLayerCounts) AND
 // internal/invariants' model-level discipline gate (check_model_complete,
-// PLAN-scenario-generated-spec.md §2 D5 / §3 W2.4) call, so the two layers
+// the scenario-spec design) call, so the two layers
 // never disagree about which authored Go declarations count as "this
 // domain's own object model".
 //
@@ -239,7 +239,7 @@ type ModelFile struct {
 // named by implemented_by/verified_by entries -- and returns the parsed
 // ModelFile inventory directly. Returns an empty (nil) slice, not an error,
 // when spec/ does not exist yet or no authored links name engine files yet
-// (a domain that has not reached founding step 3, PLAN §8) -- a calm,
+// (a domain that has not reached founding step 3, the authored-spec design) -- a calm,
 // expected state, not a scan failure.
 //
 // Single shared entry point for both generators (rendering) and the
@@ -583,7 +583,7 @@ func scanSelfHostingModelFiles(g *ontology.Graph) ([]ModelFile, error) {
 // and skipping any file stamped with a known generated/vendored do-not-edit
 // banner (IsGeneratedOrVendoredFile), since such a file is engine machinery
 // copied or templated into the domain's spec/ tree for a Go module boundary
-// reason (PLAN-scenario-generated-spec.md §2 D1's vendoring contract), never
+// reason (the scenario-spec design's vendoring contract), never
 // a domain-authored model -- see IsGeneratedOrVendoredFile's doc comment for
 // why this is the single, shared choke point BOTH scanDomainModelFiles and
 // scanSelfHostingModelFiles funnel through, so every caller of

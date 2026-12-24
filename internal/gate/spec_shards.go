@@ -1,13 +1,13 @@
 // spec_build.go holds the data-collection AND rendering machinery behind
 // docs/gen/SPEC.md: the generated NORMATIVE TEXT projection
-// PLAN-scenario-generated-spec.md §2 D2/§3 W1.3 names — the successor stage
+// the scenario-spec design names — the successor stage
 // to the authored-spec discipline's own projections (traceability.go/
 // models.go/coverage.go, internal/generator): a requirement's claim (still
 // the short AUTHORED intent from graph.json, D2 — never invented here)
 // followed by the GENERATED prose narrative of its verified_by scenario(s),
 // rendered from the ACTUAL Given/When/Then/Value steps a real, passing
 // `go test` run just recorded via internal/recorder/canon's hotamspec API
-// (PLAN-scenario-generated-spec.md §1's "text incarnates the actually-run
+// (the scenario-spec design's "text incarnates the actually-run
 // test", never a second, independently-writable source of truth).
 //
 // LAYERING: collection and rendering live here so internal/invariants can

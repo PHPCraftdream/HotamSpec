@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
@@ -86,7 +87,7 @@ func checkAgentContextMDCurrentReal(g *ontology.Graph, priorViolations []invaria
 		return nil
 	}
 	agentContextPath := filepath.Join(g.DomainDir, "docs", "gen", "AGENT-CONTEXT.md")
-	committed, err := os.ReadFile(agentContextPath)
+	committed, err := fsio.ReadText(agentContextPath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil

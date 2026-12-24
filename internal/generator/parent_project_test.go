@@ -8,7 +8,7 @@ import (
 )
 
 // TestRenderParentProjectBlock_RootNull proves the GREEN root case of the
-// tri-state (PLAN-scenario-generated-spec.md §2 D6): g.ParentDeclared == true
+// tri-state: g.ParentDeclared == true
 // and g.Parent == "" (manifest.json "parent": null) renders the explicit
 // root-domain declaration, not a child line and not the not-declared
 // placeholder.

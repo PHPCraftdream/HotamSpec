@@ -1,7 +1,7 @@
 // coverage.go parses Go's own text coverage-profile format (the
 // "-coverprofile" output RunVerifiedByTestRecording already collects, see
 // test_exec.go's RecordingResult.CoverProfile doc comment) and answers the
-// one question PLAN-scenario-generated-spec.md §2 D3 / task W2.2's
+// one question the scenario-spec design / task W2.2's
 // check_scenario_executes_impl needs: did a verified_by test's run actually
 // EXECUTE (count > 0) at least one statement block whose source lines fall
 // inside a given implemented_by symbol's own declaration range?

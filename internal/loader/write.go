@@ -1,14 +1,13 @@
 package loader
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
@@ -49,7 +48,7 @@ func WriteGraphWithNote(path string, g *ontology.Graph, note string) error {
 			return err
 		}
 		present = err == nil
-		if g.SourceSHA256 != "" && g.SourcePath == filepath.Clean(path) && (!present || sha256Hex(previous) != g.SourceSHA256) {
+		if g.SourceSHA256 != "" && g.SourcePath == filepath.Clean(path) && (!present || fsio.TextSHA256(previous) != g.SourceSHA256) {
 			return fmt.Errorf("%w: another writer or an editor changed it; nothing was written, run the command again", ErrGraphChanged)
 		}
 		if !present {
@@ -72,7 +71,7 @@ func WriteGraphWithNote(path string, g *ontology.Graph, note string) error {
 		}
 		return fmt.Errorf("write graph: lock: %w (graph.json was put back, nothing was written)", lockErr)
 	}
-	g.SourcePath, g.SourceSHA256 = filepath.Clean(path), sha256Hex(data)
+	g.SourcePath, g.SourceSHA256 = filepath.Clean(path), fsio.TextSHA256(data)
 	return nil
 }
 
@@ -93,7 +92,7 @@ func MissingLockAdvice(graphPath string, graph []byte) string {
 	return fmt.Sprintf("the pin of graph.json and the one-way doors recorded in it are gone. "+
 		"Restore it from version control (git restore %s; if the deletion was committed, git checkout <commit> -- %s). "+
 		"Only if this graph never had one: review graph.json, then create %s containing {\"sha256\": \"%s\"}",
-		lockPath, lockPath, lockPath, sha256Hex(graph))
+		lockPath, lockPath, lockPath, fsio.TextSHA256(graph))
 }
 
 // checkLockPins refuses a graph.json that differs from the one graph.lock
@@ -106,21 +105,18 @@ func checkLockPins(graphPath string, graph []byte) error {
 		}
 		return fmt.Errorf("%w: %s; nothing was written", ErrGraphLockMissing, MissingLockAdvice(graphPath, graph))
 	}
-	if err == nil && lock.SHA256 == sha256Hex(graph) {
-		return nil
+	if err == nil {
+		if _, ok := fsio.MatchSHA256(graph, lock.SHA256); ok {
+			return nil
+		}
 	}
-	detail := "it was changed outside hotam (a hand edit, a merge or a line-ending conversion)"
+	detail := "it was changed outside hotam (a hand edit or a merge)"
 	if err != nil {
 		detail = "graph.lock cannot be read: " + err.Error()
 	}
 	return fmt.Errorf("%w: %s, and writing now would legitimize that; nothing was written. "+
 		"Restore both files from version control (git restore %s %s), then make the change through a proposal, sync-self or sync-domain",
 		ErrGraphLockMismatch, detail, graphPath, LockPath(graphPath))
-}
-
-func sha256Hex(data []byte) string {
-	sum := sha256.Sum256(data)
-	return hex.EncodeToString(sum[:])
 }
 
 // WriteFileAtomic replaces path with data through a uniquely named temp file.
