@@ -139,11 +139,11 @@ The claim is **derived, never hand-written**. The root `CLAUDE.md` now contains:
 - R-human-birth-year — Birth year — 1987. [E] ← TestBirthYear
 ```
 
-and the page of the model package shows the claim:
+and the page of the model package shows the rule with its recorded result:
 
 <!-- quickstart:contains domains/main/docs/gen/spec/model.md -->
 ```
-**Claim:** Birth year — 1987.
+### Birth year — 1987.
 ```
 
 ### 7. Change the value and watch the text follow
