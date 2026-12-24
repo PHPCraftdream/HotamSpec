@@ -21,7 +21,7 @@ import (
 // one that also carries an active-domain preference going forward.
 func cmdUse(args []string) error {
 	fs := newFlagSet("use")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
 	}
 
