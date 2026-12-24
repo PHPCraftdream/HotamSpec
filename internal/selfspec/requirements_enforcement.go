@@ -55,7 +55,7 @@ var _ = Requirements.MustRegister("R-audit-atomicity-tool", ontology.Requirement
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      99,
-	BlockedOn:      "blocked on the audit_atomicity tool (Planned in internal/methodology/tools_data.go)",
+	BlockedOn:      "blocked on the audit_atomicity tool (Planned in internal/methodology/planned_tools.go)",
 })
 
 var _ = Requirements.MustRegister("R-bijection-r-to-enforcer", ontology.Requirement{

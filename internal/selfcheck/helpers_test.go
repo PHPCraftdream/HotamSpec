@@ -144,28 +144,36 @@ func typeDeclNames(file *ast.File) []string {
 	return names
 }
 
-// switchCaseStrings returns every string literal used as a case value in any
-// switch/case clause in the file (e.g. the `case "gen-spec":` arms of main.go's
-// command dispatch).
-func switchCaseStrings(file *ast.File) []string {
-	var cases []string
+// commandTableNames returns the names listed in the `commands = []command{...}`
+// table: the first element of each entry.
+func commandTableNames(file *ast.File) []string {
+	var names []string
 	ast.Inspect(file, func(n ast.Node) bool {
-		cc, ok := n.(*ast.CaseClause)
+		assign, ok := n.(*ast.AssignStmt)
+		if !ok || len(assign.Lhs) != 1 {
+			return true
+		}
+		if id, ok := assign.Lhs[0].(*ast.Ident); !ok || id.Name != "commands" {
+			return true
+		}
+		table, ok := assign.Rhs[0].(*ast.CompositeLit)
 		if !ok {
 			return true
 		}
-		for _, expr := range cc.List {
-			lit, ok := expr.(*ast.BasicLit)
-			if !ok || lit.Kind != token.STRING {
+		for _, elt := range table.Elts {
+			entry, ok := elt.(*ast.CompositeLit)
+			if !ok || len(entry.Elts) == 0 {
 				continue
 			}
-			if uq, err := strconv.Unquote(lit.Value); err == nil {
-				cases = append(cases, uq)
+			if lit, ok := entry.Elts[0].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+				if name, err := strconv.Unquote(lit.Value); err == nil {
+					names = append(names, name)
+				}
 			}
 		}
-		return true
+		return false
 	})
-	return cases
+	return names
 }
 
 // graphNodeTypes is the set of ontology node types whose composite literals in
