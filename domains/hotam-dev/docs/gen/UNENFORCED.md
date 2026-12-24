@@ -30,7 +30,7 @@ judgment calls no check_* could ever verify.
 
 ## Closeable debt — feature-blocked (honest roadmap, not neglected)
 
-These ENFORCEABLE requirements stay PROSE because the feature they describe does not exist yet — a real enforcement test is impossible until the blocking feature is built (the build itself is frozen by R-speculative-aspects-frozen). The per-item `blocked_on` column names the specific Planned tool or absent package. See docs/reviews/2026-07-13-c1-roadmap-debt-triage.md for the full cluster analysis.
+These ENFORCEABLE requirements stay PROSE because the feature they describe does not exist yet — a real enforcement test is impossible until the blocking feature is built. The per-item `blocked_on` column names the specific Planned tool or absent package.
 
 _None — no closeable-debt requirement is feature-blocked._
 
