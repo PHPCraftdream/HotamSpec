@@ -167,7 +167,10 @@ func syncDomain(args []string, stdout, stderr io.Writer) error {
 		registryClaims[r.ID] = r.Claim
 	}
 	specRoot := gate.SpecRootForGraph(before)
-	derivedIDs := selfspec.DeriveClaimsFromScenarios(reg, specRoot, before.SelfHosting, before.Discipline)
+	derivedIDs, err := selfspec.DeriveClaimsFromScenarios(reg, specRoot, before.SelfHosting, before.Discipline)
+	if err != nil {
+		return fmt.Errorf("sync-domain: derive claims: %w", err)
+	}
 	var claimNotes []string
 	if before.Discipline == loader.DisciplineFull {
 		sort.Strings(derivedIDs)

@@ -83,18 +83,18 @@ func TestCheckPublicSurfaceAuthorityRatchet_FiresOnRegression(t *testing.T) {
 	// Step 2: resolver silently rolls public_surface_authority back to some
 	// other value -- a regression attempt.
 	if err := os.WriteFile(filepath.Join(domainDir, "manifest.json"),
-		[]byte(`{"discipline": "full", "public_surface_authority": "authored"}`+"\n"), 0o644); err != nil {
+		[]byte(`{"discipline": "full", "public_surface_authority": ""}`+"\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile regression: %v", err)
 	}
 
 	g := publicSurfaceAuthorityRatchetGraph(t, domainDir)
 	if g.PublicSurfaceAuthorityLinked {
-		t.Fatalf("test setup: expected PublicSurfaceAuthorityLinked=false after rollback to \"authored\", got true")
+		t.Fatalf("test setup: expected PublicSurfaceAuthorityLinked=false after rollback to \"\", got true")
 	}
 
 	vs := runCheck(t, "check_public_surface_authority_ratchet", g)
 	if len(vs) == 0 {
-		t.Fatalf("expected check_public_surface_authority_ratchet to fire for a public_surface_authority regression (was linked, now authored), got 0 violations")
+		t.Fatalf("expected check_public_surface_authority_ratchet to fire for a public_surface_authority regression (was linked, now empty), got 0 violations")
 	}
 	if vs[0].Check != "check_public_surface_authority_ratchet" {
 		t.Errorf("violation Check = %q, want check_public_surface_authority_ratchet", vs[0].Check)

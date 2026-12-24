@@ -21,6 +21,9 @@ func validateDomainManifest(m *DomainManifest) error {
 	if m == nil {
 		return fmt.Errorf("nil manifest")
 	}
+	if err := validateManifestValues(m); err != nil {
+		return err
+	}
 	if err := validateLanguages(m.Languages, m.DefaultLanguage); err != nil {
 		return err
 	}

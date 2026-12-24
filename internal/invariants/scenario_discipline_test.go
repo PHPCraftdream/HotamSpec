@@ -133,20 +133,12 @@ func TestCheckSettledRequiresScenario_NoOpWithoutDisciplineFull(t *testing.T) {
 	}
 }
 
-// TestCheckSettledRequiresScenario_NoOpForUnrecognizedDisciplineValue proves
-// a typo'd/future discipline value is treated identically to absent --
-// loader.ResolveDiscipline's own documented "unrecognized == absent" rule --
-// so a malformed opt-in can never silently masquerade as a real one.
-func TestCheckSettledRequiresScenario_NoOpForUnrecognizedDisciplineValue(t *testing.T) {
+// A typo'd discipline value is a load error, not a silent soft domain.
+func TestCheckSettledRequiresScenario_UnrecognizedDisciplineValueFailsLoad(t *testing.T) {
 	t.Parallel()
 	domainDir := writeScenarioDisciplineFixture(t, authoredRiskTestGoodSrc, "FULL") // wrong case
-	bare := settledReq("R-1", "sa")
-	g := graphForDiscipline(t, domainDir, []ontology.Requirement{bare})
-	if g.Discipline != "" {
-		t.Fatalf("test setup: expected empty Discipline for unrecognized value, got %q", g.Discipline)
-	}
-	if vs := runCheck(t, "check_settled_requires_scenario", g); len(vs) != 0 {
-		t.Fatalf("expected no violations for an unrecognized discipline value, got %v", vs)
+	if _, err := loader.LoadManifest(filepath.Join(domainDir, "manifest.json")); err == nil {
+		t.Fatal("want an unknown-discipline error, got nil")
 	}
 }
 

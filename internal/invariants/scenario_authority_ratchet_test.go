@@ -83,18 +83,18 @@ func TestCheckScenarioAuthorityRatchet_FiresOnRegression(t *testing.T) {
 	// Step 2: resolver silently rolls scenario_authority back to some other
 	// value -- a regression attempt.
 	if err := os.WriteFile(filepath.Join(domainDir, "manifest.json"),
-		[]byte(`{"discipline": "full", "scenario_authority": "informal"}`+"\n"), 0o644); err != nil {
+		[]byte(`{"discipline": "full", "scenario_authority": ""}`+"\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile regression: %v", err)
 	}
 
 	g := scenarioAuthorityRatchetGraph(t, domainDir)
 	if g.ScenarioAuthorityQuality {
-		t.Fatalf("test setup: expected ScenarioAuthorityQuality=false after rollback to \"informal\", got true")
+		t.Fatalf("test setup: expected ScenarioAuthorityQuality=false after rollback to \"\", got true")
 	}
 
 	vs := runCheck(t, "check_scenario_authority_ratchet", g)
 	if len(vs) == 0 {
-		t.Fatalf("expected check_scenario_authority_ratchet to fire for a scenario_authority regression (was quality, now informal), got 0 violations")
+		t.Fatalf("expected check_scenario_authority_ratchet to fire for a scenario_authority regression (was quality, now empty), got 0 violations")
 	}
 	if vs[0].Check != "check_scenario_authority_ratchet" {
 		t.Errorf("violation Check = %q, want check_scenario_authority_ratchet", vs[0].Check)

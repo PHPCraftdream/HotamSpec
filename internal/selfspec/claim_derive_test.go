@@ -1,6 +1,8 @@
 package selfspec
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
@@ -202,7 +204,10 @@ func TestDeriveClaimsFromScenarios_SingleVerifiedByEntry(t *testing.T) {
 	r := claimDeriveFixtureReq("R-claim-derive-single", []string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"}, ontology.EnforceabilityENFORCEABLE)
 	reg.MustRegister(r.ID, r)
 
-	changed := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	changed, err := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(changed) != 1 || changed[0] != r.ID {
 		t.Fatalf("expected exactly %s to be reported changed, got %v", r.ID, changed)
 	}
@@ -280,7 +285,10 @@ func TestDeriveClaimsFromScenarios_RepeatedSubscenarioTitleDedupedWithinEntry(t 
 	r := claimDeriveFixtureReq("R-claim-derive-repeat", []string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"}, ontology.EnforceabilityENFORCEABLE)
 	reg.MustRegister(r.ID, r)
 
-	changed := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	changed, err := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(changed) != 1 || changed[0] != r.ID {
 		t.Fatalf("expected exactly %s to be reported changed, got %v", r.ID, changed)
 	}
@@ -305,7 +313,10 @@ func TestDeriveClaimsFromScenarios_NonFullDisciplineIsNoOp(t *testing.T) {
 	reg.MustRegister(r.ID, r)
 
 	for _, discipline := range []string{"", "FULL", "soft"} {
-		changed := DeriveClaimsFromScenarios(reg, root, false, discipline)
+		changed, err := DeriveClaimsFromScenarios(reg, root, false, discipline)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if len(changed) != 0 {
 			t.Fatalf("discipline=%q: expected no changes, got %v", discipline, changed)
 		}
@@ -329,7 +340,10 @@ func TestDeriveClaimsFromScenarios_InherentlyProseExemptionIsUntouched(t *testin
 	originalClaim := r.Claim
 	reg.MustRegister(r.ID, r)
 
-	changed := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	changed, err := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(changed) != 0 {
 		t.Fatalf("expected no changes for an INHERENTLY_PROSE requirement, got %v", changed)
 	}
@@ -347,7 +361,10 @@ func TestDeriveClaimsFromScenarios_NoVerifiedByIsUntouched(t *testing.T) {
 	originalClaim := r.Claim
 	reg.MustRegister(r.ID, r)
 
-	changed := DeriveClaimsFromScenarios(reg, t.TempDir(), false, loader.DisciplineFull)
+	changed, err := DeriveClaimsFromScenarios(reg, t.TempDir(), false, loader.DisciplineFull)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(changed) != 0 {
 		t.Fatalf("expected no changes for a requirement with no verified_by entries, got %v", changed)
 	}
@@ -399,11 +416,17 @@ func TestDeriveClaimsFromScenarios_UnchangedIDsNotReported(t *testing.T) {
 	r := claimDeriveFixtureReq("R-claim-derive-single", []string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"}, ontology.EnforceabilityENFORCEABLE)
 	reg.MustRegister(r.ID, r)
 
-	first := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	first, err := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(first) != 1 {
 		t.Fatalf("first pass: expected 1 change, got %v", first)
 	}
-	second := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	second, err := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(second) != 0 {
 		t.Fatalf("second pass (idempotent): expected 0 changes, got %v", second)
 	}
@@ -430,5 +453,18 @@ func TestRequirementInClaimDerivationScope_Table(t *testing.T) {
 				t.Fatalf("RequirementInClaimDerivationScope(%+v) = %v, want %v", r, got, tc.want)
 			}
 		})
+	}
+}
+
+// A manifest that cannot be loaded is not "no self-executing atoms".
+func TestDeriveClaimsFromScenarios_UnusableManifestIsError(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "manifest.json"), []byte(`{"discipline": "ful"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	reg := registry.New[ontology.Requirement]()
+	if _, err := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull); err == nil {
+		t.Fatal("want an error for an unusable manifest, got nil")
 	}
 }

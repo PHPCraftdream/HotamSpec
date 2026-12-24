@@ -16,6 +16,12 @@ History predating this file is not backfilled — see `git log` and
 
 ## [Unreleased]
 
+### Changed
+- An unknown value of `discipline`, `claim_authority`, `public_surface_authority`,
+  `scenario_authority`, `atom_shape`, `requirements_authority` or `gen_profile` in `manifest.json`
+  is now an error, as for `profile`; it used to switch the option off silently. An unknown manifest
+  key is reported as a warning on stderr.
+
 ### Fixed
 - Every process `hotam` starts is bounded: a hanging `TestMain` or a child left holding the output no
   longer hangs the command. Waiting for an execution slot no longer spends the test's time limit, and
