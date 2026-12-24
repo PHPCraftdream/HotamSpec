@@ -187,11 +187,9 @@ func TestCmdLand_GenSpecFailure_RollsBackGraphJSON(t *testing.T) {
 		t.Fatalf("read baseline REQUIREMENTS.md: %v", err)
 	}
 
-	// copySelfDomain copies graph.json + manifest but NOT graph.lock, so the
-	// pre-land lock is absent — rollback must REMOVE the lock apply created,
-	// not leave a stray one behind.
-	if _, err := os.Stat(lp); !os.IsNotExist(err) {
-		t.Fatalf("precondition: graph.lock should be absent before land, stat=%v", err)
+	baselineLock, err := os.ReadFile(lp)
+	if err != nil {
+		t.Fatalf("read baseline graph.lock: %v", err)
 	}
 
 	// A valid proposal that would land cleanly on the happy path. Keep the
@@ -239,9 +237,8 @@ func TestCmdLand_GenSpecFailure_RollsBackGraphJSON(t *testing.T) {
 		t.Error("graph.json contains the rolled-back proposal's node — restore failed")
 	}
 
-	// graph.lock must be absent again (pre-land state was absent).
-	if _, err := os.Stat(lp); !os.IsNotExist(err) {
-		t.Errorf("graph.lock should be absent after rollback (pre-land state), stat=%v", err)
+	if afterLock, err := os.ReadFile(lp); err != nil || string(afterLock) != string(baselineLock) {
+		t.Errorf("graph.lock was not restored to pre-land bytes (err=%v)", err)
 	}
 
 	// Re-running gen-spec standalone (clean --claude-md) must regenerate docs
@@ -288,8 +285,11 @@ func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 		t.Fatalf("read baseline REQUIREMENTS.md: %v", err)
 	}
 
-	// Snapshot what cmdLand captures before step (a): graph.json and the
-	// docs present, graph.lock absent.
+	baselineLock, err := os.ReadFile(lp)
+	if err != nil {
+		t.Fatalf("read baseline graph.lock: %v", err)
+	}
+	// Snapshot what cmdLand captures before step (a).
 	snap, err := snapshotDomain(domainDir, "")
 	if err != nil {
 		t.Fatalf("snapshot: %v", err)
@@ -341,9 +341,8 @@ func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 		t.Error("graph.json still contains the rolled-back node")
 	}
 
-	// graph.lock removed (pre-land state was absent).
-	if _, err := os.Stat(lp); !os.IsNotExist(err) {
-		t.Errorf("graph.lock should be absent after rollback, stat=%v", err)
+	if afterLock, err := os.ReadFile(lp); err != nil || string(afterLock) != string(baselineLock) {
+		t.Errorf("graph.lock was not restored (err=%v)", err)
 	}
 
 	// docs match baseline. FAILS if the snapshot left the regenerated docs.
@@ -845,6 +844,7 @@ func addSecondDomain(t *testing.T, projectRoot, domainName string) string {
 		t.Fatalf("mkdir second domain: %v", err)
 	}
 	copyFile(t, selfDomainGraph, filepath.Join(domainDir, "graph.json"))
+	lockFixture(t, filepath.Join(domainDir, "graph.json"))
 	copySelfDomainManifestSansLocalOptIns(t, filepath.Join(domainDir, "manifest.json"))
 	// task #350/RAC-B3: applyToGraph now refuses ProposedRequirement/
 	// ProposedRejection when the target graph's manifest says

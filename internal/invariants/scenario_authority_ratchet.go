@@ -101,8 +101,8 @@ func checkScenarioAuthorityRatchet(g *ontology.Graph) []Violation {
 				"ONE-WAY door, symmetric with discipline:\"full\"'s own F2 ratchet (check_discipline_ratchet), "+
 				"claim_authority:\"scenario\"'s own ratchet (check_claim_authority_ratchet), and "+
 				"public_surface_authority:\"linked\"'s own ratchet (check_public_surface_authority_ratchet); restore "+
-				"\"scenario_authority\": \"quality\" in manifest.json, or if the downgrade is intentional, land it "+
-				"explicitly via `hotam apply-proposal` (which rewrites graph.lock and resets the pin)",
+				"\"scenario_authority\": \"quality\" in manifest.json, or if the downgrade is intentional, delete the \"scenario_authority_quality_observed\" line "+
+				"from graph.lock by hand in a reviewed commit (no command resets the pin)",
 			g.DomainDir),
 	}}
 }

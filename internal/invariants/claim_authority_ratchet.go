@@ -85,8 +85,8 @@ func checkClaimAuthorityRatchet(g *ontology.Graph) []Violation {
 				"observed, but the current manifest.json no longer resolves claim_authority:\"scenario\" -- task #388 "+
 				"(W0.1) makes the claim_authority:\"scenario\" flip a ONE-WAY door, symmetric with discipline:\"full\"'s "+
 				"own F2 ratchet (check_discipline_ratchet); restore \"claim_authority\": \"scenario\" in manifest.json, "+
-				"or if the downgrade is intentional, land it explicitly via `hotam apply-proposal` (which rewrites "+
-				"graph.lock and resets the pin)",
+				"or if the downgrade is intentional, delete the \"claim_authority_scenario_observed\" line "+
+				"from graph.lock by hand in a reviewed commit (no command resets the pin)",
 			g.DomainDir),
 	}}
 }

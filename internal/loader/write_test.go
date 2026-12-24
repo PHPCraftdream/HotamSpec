@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -115,5 +116,43 @@ func TestWriteGraph_LockFailurePutsTheGraphBack(t *testing.T) {
 	}
 	if !bytes.Equal(before, readBytes(t, path)) {
 		t.Fatal("graph.json was not put back")
+	}
+}
+
+// A deleted graph.lock must not turn a graph with nodes into an unpinned one;
+// a graph without nodes takes its first write without a lock.
+func TestWriteGraph_MissingLock(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "graph.json")
+	if err := os.WriteFile(path, []byte(`{"schema_version":3}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	g := &ontology.Graph{Stakeholders: []ontology.Stakeholder{{ID: "a", Name: "a", Domain: "d"}}}
+	if err := WriteGraph(path, g); err != nil {
+		t.Fatalf("first write of a graph without nodes: %v", err)
+	}
+	if err := os.Remove(LockPath(path)); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Stakeholders[0].Name = "b"
+	err = WriteGraph(path, g)
+	if !errors.Is(err, ErrGraphLockMissing) || !strings.Contains(err.Error(), "git restore") {
+		t.Fatalf("want ErrGraphLockMissing with advice, got %v", err)
+	}
+	if after, _ := os.ReadFile(path); string(after) != string(before) {
+		t.Fatal("a refused write changed graph.json")
+	}
+	// The advice's last resort works.
+	pin := err.Error()[strings.Index(err.Error(), `{"sha256"`):]
+	pin = pin[:strings.Index(pin, "}")+1]
+	if err := os.WriteFile(LockPath(path), []byte(pin), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteGraph(path, g); err != nil {
+		t.Fatalf("after recreating the lock: %v", err)
 	}
 }

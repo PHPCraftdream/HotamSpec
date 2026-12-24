@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
@@ -141,7 +140,4 @@ func TestWritingCommandsRefuseWhileAnotherWriterHoldsTheLock(t *testing.T) {
 		t.Fatalf("apply-proposal: want ErrBusy, got %v", err)
 	}
 	assertSameTree(t, before, treeBytes(t, domainDir))
-	if _, err := os.Stat(loader.LockPath(graphPathForDomain(domainDir))); !os.IsNotExist(err) {
-		t.Errorf("graph.lock appeared: %v", err)
-	}
 }
