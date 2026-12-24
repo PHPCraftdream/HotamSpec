@@ -5,9 +5,13 @@ import (
 	"fmt"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gaps"
+	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
+	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
 )
 
 func printGapsUsage() {
@@ -22,6 +26,7 @@ phrase, the helpers it calls, the examples a fresh run recorded, and hints:
   enum-unseen  a value of an enumeration the atom reads that no example uses
   no-input     a rule case that does not show what went in (hotamspec.WithInput)
   no-examples  an atom its verifying tests never call through hotamspec
+  example-as-law  a claim that reads as a law but was seen only on example objects
 
 Hints are advisory: they never block and never decide. A missing business value
 (a limit, a deadline, a rounding rule) is a question for the analyst, not a
@@ -105,10 +110,12 @@ func cmdGaps(args []string) error {
 		}
 		opts.Changed = func(abs string) bool { return files[filepath.Clean(abs)] }
 	}
+	g, unsynced := withUnsyncedAtoms(g)
 	rep, err := gaps.Collect(g, opts)
 	if err != nil {
 		return err
 	}
+	rep.Notes = append(rep.Notes, unsynced...)
 	if *asJSON {
 		data, err := json.MarshalIndent(rep, "", "  ")
 		if err != nil {
@@ -119,6 +126,42 @@ func cmdGaps(args []string) error {
 	}
 	fmt.Print(renderGaps(rep, len(ids) > 0 || *changed))
 	return nil
+}
+
+// withUnsyncedAtoms adds the requirements the code declares and graph.json
+// does not hold yet, so a new rule is read before it is synced.
+func withUnsyncedAtoms(g *ontology.Graph) (*ontology.Graph, []gaps.Note) {
+	if !g.SelfExecutingAtoms || g.SelfHosting {
+		return g, nil
+	}
+	view, _, err := invariants.InvocationExecutionSnapshot(g)
+	defer func() { _ = invariants.CloseInvocation(view) }()
+	var projected *ontology.Graph
+	var report *selfspec.SyncReport
+	if err == nil {
+		projected, report, err = projectDomainSync(view)
+	}
+	if err != nil {
+		reason, _, _ := strings.Cut(err.Error(), "\n")
+		return g, []gaps.Note{{Text: "rules not synced yet could not be read, so only graph.json's are shown: " + reason}}
+	}
+	var added []string
+	for _, entry := range report.Entries {
+		if entry.Kind == selfspec.SyncKindAdded {
+			added = append(added, entry.ID)
+		}
+	}
+	if len(added) == 0 {
+		return g, nil
+	}
+	out := *g
+	out.Requirements = slices.Clone(g.Requirements)
+	for _, r := range projected.Requirements {
+		if slices.Contains(added, r.ID) {
+			out.Requirements = append(out.Requirements, r)
+		}
+	}
+	return &out, []gaps.Note{{Text: fmt.Sprintf("%s: not in graph.json yet (run `hotam sync-domain`)", strings.Join(added, ", "))}}
 }
 
 // changedFiles lists the files git reports as changed against HEAD, untracked

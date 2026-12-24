@@ -39,6 +39,7 @@ func TestEq_ComparesValuesNotPrintedText(t *testing.T) {
 		{"split strings", []string{"a b"}, []string{"a", "b"}, false},
 		{"unexported fields printing alike", eqPair{"a b", "c"}, eqPair{"a", "b c"}, false},
 		{"map value printing alike", map[string][]string{"k": {""}}, map[string][]string{"k": {}}, false},
+		{"error types with one text in a field", []error{errors.New("code 1")}, []error{&displayError{1}}, false},
 		{"int vs string in any", []any{1}, []any{"1"}, false},
 		{"nil and empty slice", []string(nil), []string{}, true},
 		{"nil and empty map", map[string]int(nil), map[string]int{}, true},

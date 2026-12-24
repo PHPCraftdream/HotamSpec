@@ -17,6 +17,14 @@ History predating this file is not backfilled — see `git log` and
 ## [Unreleased]
 
 ### Fixed
+- `Eq`, `Fact` and `Observe` compare values, not their printed text: `[]string{""}` no longer equals
+  `[]string{}`. A nil slice or map still equals an empty one. Run `hotam upgrade` to re-vendor the recorder.
+- A rule case (`WithCase`) that got a wrapped error fails in `go test`, as the audit already refused it.
+- A bare `Fact`/`Holds` of a method that reads its object is flagged (`hotam gaps`: `example-as-law`;
+  a violation under `atom_shape: "strict"`): use rule cases, a `Given` narrative or `//hotam:invariant`.
+- `hotam gaps` reads rules that are not synced yet.
+- Atoms on generic types resolve. `atom_shape: "strict"` checks closure bodies and generic calls, and
+  no longer refuses local closures and conversions to types declared apart from functions.
 - A requirement is proven only by its test's own passing run: a renamed or skipped test, a timeout,
   or a subtest passing without its parent now reads as unverified (`req show`, `brief`, `evidence`),
   and a package that exits non-zero with no failing test (`TestMain`) is a violation.
