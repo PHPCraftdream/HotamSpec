@@ -210,7 +210,7 @@ func writePublicSurfaceFixture(t *testing.T, modelSrc, testSrc, discipline, publ
 // publicSurfaceGraph builds a graph with Discipline AND
 // PublicSurfaceAuthorityLinked resolved from the fixture's own
 // manifest.json via the real loader.LoadGraph path (the resolver
-// resolvePublicSurfaceAuthorityLinked is unexported to internal/loader, so
+// LoadGraph is unexported to internal/loader, so
 // this -- unlike graphForDiscipline's hand-built literal -- goes through the
 // full loader to populate both fields correctly), with the given
 // requirements spliced in afterward.

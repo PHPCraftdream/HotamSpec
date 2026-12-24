@@ -10,7 +10,7 @@ import (
 // resolver: missing manifest, present-but-no-field, explicit consumer/full,
 // malformed JSON, and an unrecognized value — all must degrade gracefully to
 // "full" except the two explicit recognized values. Mirrors the
-// resolveSelfHosting tolerance precedent (missing file / malformed JSON →
+// LoadGraph tolerance precedent (missing file / malformed JSON →
 // default).
 func TestResolveGenProfile(t *testing.T) {
 	t.Parallel()

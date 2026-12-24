@@ -35,7 +35,7 @@ var _ = Requirements.MustRegister("R-open-tickets-visible", ontology.Requirement
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      250,
-	BlockedOn:      "blocked on the ticket_* tool family + the what-now open_tickets signal producer, Planned in internal/methodology/tools_data.go",
+	BlockedOn:      "blocked on the ticket_* tool family + the what-now open_tickets signal producer, Planned in internal/methodology/planned_tools.go",
 })
 
 var _ = Requirements.MustRegister("R-spawn-log-carries-isolation", ontology.Requirement{
@@ -152,7 +152,7 @@ var _ = Requirements.MustRegister("R-ticket-carries-history", ontology.Requireme
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      248,
-	BlockedOn:      "blocked on the ticket_* tool family (the History appender is part of the engine), Planned in internal/methodology/tools_data.go",
+	BlockedOn:      "blocked on the ticket_* tool family (the History appender is part of the engine), Planned in internal/methodology/planned_tools.go",
 })
 
 var _ = Requirements.MustRegister("R-ticket-engine-on-disk", ontology.Requirement{
@@ -172,7 +172,7 @@ var _ = Requirements.MustRegister("R-ticket-engine-on-disk", ontology.Requiremen
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      247,
-	BlockedOn:      "blocked on the ticket_* tool family (create/edit/move/comment/list/show), Planned in internal/methodology/tools_data.go",
+	BlockedOn:      "blocked on the ticket_* tool family (create/edit/move/comment/list/show), Planned in internal/methodology/planned_tools.go",
 })
 
 var _ = Requirements.MustRegister("R-ticket-mutation-via-tools-only", ontology.Requirement{

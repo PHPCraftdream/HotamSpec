@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
-	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
@@ -146,23 +145,6 @@ func strictShapeVerdicts(root string, g *ontology.Graph, index *gate.AtomSourceI
 	return out, firstErr
 }
 
-// checkAtomShapeRatchet is the one-way door for atom_shape:"strict", the same
-// graph.lock pin mechanism as check_scenario_authority_ratchet: once WriteLock
-// has observed the flag, a manifest that drops it is a regression.
-func checkAtomShapeRatchet(g *ontology.Graph) []Violation {
-	if g.DomainDir == "" {
-		return nil
-	}
-	observed, exists := loader.ReadAtomShapePin(graphPathForDomainDir(g.DomainDir))
-	if !exists || !observed || g.AtomShapeStrict {
-		return nil
-	}
-	return []Violation{{Check: "check_atom_shape_ratchet", ID: g.DomainDir, Message: fmt.Sprintf(
-		"atom_shape regression for %s: graph.lock pins atom_shape:\"strict\" as observed, but manifest.json no longer "+
-			"declares it; restore \"atom_shape\": \"strict\", or if dropping it is intended, delete the "+
-			"\"atom_shape_strict_observed\" line from graph.lock by hand in a reviewed commit (no command resets the pin)", g.DomainDir)}}
-}
-
 var _ = All.MustRegister("check_atom_shape_strict", Invariant{
 	Name:  "check_atom_shape_strict",
 	Canon: methodology.Domain,
@@ -192,5 +174,5 @@ var _ = All.MustRegister("check_atom_shape_ratchet", Invariant{
 		"violation for the domain.",
 	Why: "The same one-way door as check_scenario_authority_ratchet: a promise a domain made public in its manifest " +
 		"cannot be withdrawn silently, or check_atom_shape_strict would fall back to a no-op with no signal.",
-	Check: checkAtomShapeRatchet,
+	Check: atomShapeRatchet.check,
 })

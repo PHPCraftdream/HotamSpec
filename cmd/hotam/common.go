@@ -4,9 +4,11 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
@@ -122,6 +124,25 @@ const defaultDomainName = "hotam-spec-self"
 // surprised by which domain a bare command silently targeted ("honesty over
 // magic"), while the unsurprising tier-1 and tier-4 cases stay noise-free.
 func resolveDomain(domainFlag string) (string, error) {
+	dir, err := resolveDomainPath(domainFlag)
+	if err == nil {
+		warnUnknownManifestKeys(os.Stderr, dir)
+	}
+	return dir, err
+}
+
+var warnedManifests sync.Map
+
+// warnUnknownManifestKeys names, once per domain, the manifest keys nothing reads.
+func warnUnknownManifestKeys(w io.Writer, domainDir string) {
+	keys := loader.UnknownManifestKeys(domainDir)
+	if _, warned := warnedManifests.LoadOrStore(domainDir, true); len(keys) == 0 || warned {
+		return
+	}
+	fmt.Fprintf(w, "warning: %s: unknown manifest key(s) ignored: %s\n", filepath.Join(domainDir, "manifest.json"), strings.Join(keys, ", "))
+}
+
+func resolveDomainPath(domainFlag string) (string, error) {
 	if domainFlag != "" {
 		abs, err := filepath.Abs(domainFlag)
 		if err != nil {

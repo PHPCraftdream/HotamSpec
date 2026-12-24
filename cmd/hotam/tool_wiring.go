@@ -7,8 +7,8 @@ import "github.com/PHPCraftdream/HotamSpec/internal/methodology"
 // free of any dependency on cmd/hotam (it is package main; methodology is an
 // importable library package other tools, e.g. the generator, also depend
 // on) — so tools_data.go declares every Implemented Tool with Run: nil, and this
-// file patches those entries in place via registry.Update once cmd/hotam
-// itself (which already links in every cmd* function below) is loaded.
+// file patches those entries in place via registry.Update; main.go's init
+// does it for every entry of its command table.
 //
 // Architecture note (see ticket P1-6 / TaskList #19): this is option (a)
 // from the ticket brief. The alternative — giving internal/methodology a
@@ -30,35 +30,6 @@ import "github.com/PHPCraftdream/HotamSpec/internal/methodology"
 // package's init(), because cmd/hotam imports internal/methodology
 // (dependency inits run first). So every name Update() touches below is
 // already registered by the time this runs.
-func init() {
-	wireToolRun("gen_spec", cmdGenSpec)
-	wireToolRun("evidence", cmdEvidence)
-	wireToolRun("findings", cmdFindings)
-	wireToolRun("what_now", cmdWhatNow)
-	wireToolRun("apply_proposal", cmdApplyProposal)
-	wireToolRun("gate", cmdGate)
-	wireToolRun("all_violations", cmdAllViolations)
-	wireToolRun("req", cmdReq)
-	wireToolRun("brief", cmdBrief)
-	wireToolRun("due", cmdDue)
-	wireToolRun("status", cmdStatus)
-	wireToolRun("inspect", cmdInspect)
-	wireToolRun("confront", cmdConfront)
-	wireToolRun("land", cmdLand)
-	wireToolRun("init", cmdInit)
-	wireToolRun("init_project", cmdInitProject)
-	wireToolRun("use", cmdUse)
-	wireToolRun("propose", cmdPropose)
-	wireToolRun("sync_self", cmdSyncSelf)
-	wireToolRun("version", cmdVersion)
-	wireToolRun("vendor_ontology", cmdVendorOntology)
-	wireToolRun("scaffold_registrydump", cmdScaffoldRegistrydump)
-	wireToolRun("sync_domain", cmdSyncDomain)
-	wireToolRun("mirror", cmdMirror)
-	wireToolRun("gaps", cmdGaps)
-	wireToolRun("upgrade", cmdUpgrade)
-	wireToolRun("vendor_recorder", cmdVendorRecorder)
-}
 
 // wireToolRun patches the Run field of the already-registered Tool named
 // name, leaving every other field (Command, Canon, Purpose, Status) exactly

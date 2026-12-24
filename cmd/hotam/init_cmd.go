@@ -44,7 +44,7 @@ import (
 //     stays observable/separate, matching QUICKSTART-CONSUMER.md's own
 //     step-by-step structure).
 //   - <dir>/manifest.json — {"self_hosting": false, "gen_profile":
-//     "consumer", "parent": null}, so internal/loader.resolveSelfHosting reads
+//     "consumer", "parent": null}, so internal/loader.LoadGraph reads
 //     a real, explicit value instead of silently defaulting via a missing
 //     file, and ResolveGenProfile resolves to the consumer profile —
 //     matching init-project's own default so both onboarding paths are

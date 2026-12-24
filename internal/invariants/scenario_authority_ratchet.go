@@ -1,111 +1,8 @@
 package invariants
 
 import (
-	"fmt"
-
-	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
-	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
-
-// checkScenarioAuthorityRatchet is the scenario_authority:"quality" ONE-WAY
-// ratchet gate (task #397/W1.5), symmetric with
-// checkPublicSurfaceAuthorityRatchet (public_surface_authority_ratchet.go)'s
-// own ratchet (itself symmetric with checkClaimAuthorityRatchet's ratchet and
-// checkDisciplineRatchet's F2 ratchet, discipline_ratchet.go): once a domain
-// has opted into scenario_authority:"quality" (loader.ScenarioAuthorityQuality)
-// -- the trigger that turns on check_scenario_quality's real per-requirement
-// scenario-quality gate (scenario_quality.go) -- flipping it back to absent
-// (or any other value) would be a silent DOWNGRADE of a promise already made
-// public in the domain's own manifest, exactly the class of regression
-// checkDisciplineRatchet/checkClaimAuthorityRatchet/
-// checkPublicSurfaceAuthorityRatchet already exist to catch for their own
-// triggers.
-//
-// This check closes that gap via the SAME graph.lock pin mechanism
-// checkPublicSurfaceAuthorityRatchet already uses: loader.WriteLock records
-// ScenarioAuthorityQualityObserved=true once it ever observes the live
-// manifest resolving scenario_authority:"quality", and NEVER clears it back
-// to false (the ratchet). This check reads that pin
-// (loader.ReadScenarioAuthorityPin) and compares it against the live
-// manifest's resolved scenario_authority: if the pin says true (the domain
-// WAS scenario_authority:"quality" at some point) but the live value is no
-// longer "quality" (the resolver removed or downgraded the key), this check
-// fires a violation -- the one-way door was violated.
-//
-// HONEST NO-OP CASES (not false positives), mirroring
-// checkPublicSurfaceAuthorityRatchet's own bail conventions exactly:
-//   - g.DomainDir == "": no on-disk domain (a synthetic in-memory fixture
-//     graph built without loader.LoadGraph) -- honest no-op.
-//   - No graph.lock on disk: a domain that has never gone through
-//     apply-proposal/land (WriteGraph/WriteLock) has no lock at all -- the
-//     ratchet has nothing to check.
-//   - Lock exists but ScenarioAuthorityQualityObserved=false: a domain that
-//     was never scenario_authority:"quality" (or whose lock predates this
-//     field -- additive backward compat) -- no regression possible, honest
-//     no-op.
-//   - Lock has ScenarioAuthorityQualityObserved=true AND live
-//     scenario_authority is "quality": the happy path -- domain is and was
-//     scenario_authority:"quality", no regression.
-//
-// DOMAIN-LEVEL, NOT PER-REQUIREMENT: this check evaluates exactly ONCE per
-// all-violations run against g (it asks a question about the manifest's
-// scenario_authority field, not about any individual requirement), matching
-// the shape of checkPublicSurfaceAuthorityRatchet/checkClaimAuthorityRatchet/
-// checkDisciplineRatchet.
-//
-// INDEPENDENT from checkDisciplineRatchet, checkClaimAuthorityRatchet, and
-// checkPublicSurfaceAuthorityRatchet: scenario_authority:"quality" is its own
-// trigger, pinned in its own lock field, checked against its own live
-// manifest value -- a domain can be pinned for discipline:"full" and/or
-// claim_authority:"scenario" and/or public_surface_authority:"linked"
-// without ever having been scenario_authority:"quality" (and vice versa);
-// see scenario_authority_ratchet_test.go's independence tests.
-func checkScenarioAuthorityRatchet(g *ontology.Graph) []Violation {
-	if g.DomainDir == "" {
-		// No on-disk domain (synthetic fixture graph) -- honest no-op.
-		return nil
-	}
-	graphPath := graphPathForDomainDir(g.DomainDir)
-	pinObserved, lockExists := loader.ReadScenarioAuthorityPin(graphPath)
-	if !lockExists {
-		// No graph.lock on disk -- a domain that has never gone through
-		// WriteGraph/WriteLock has no ratchet pin to check. Honest no-op,
-		// same convention as checkPublicSurfaceAuthorityRatchet's absent-lock
-		// bail.
-		return nil
-	}
-	if !pinObserved {
-		// The domain was never observed as scenario_authority:"quality" --
-		// no ratchet to enforce. Covers both "lock predates this field" and
-		// "lock was written for a domain that never opted into
-		// scenario_authority:quality".
-		return nil
-	}
-	// pinObserved is true: the domain WAS scenario_authority:"quality" at
-	// some point. Check the live manifest now.
-	if g.ScenarioAuthorityQuality {
-		// Happy path: still scenario_authority:"quality" -- no regression.
-		return nil
-	}
-	// Regression detected: the pin says scenario_authority:"quality" was
-	// observed, but the live manifest no longer resolves it -- the one-way
-	// door was violated.
-	return []Violation{{
-		Check: "check_scenario_authority_ratchet",
-		ID:    g.DomainDir,
-		Message: fmt.Sprintf(
-			"scenario_authority regression detected for %s: graph.lock pins scenario_authority:\"quality\" as "+
-				"previously observed, but the current manifest.json no longer resolves "+
-				"scenario_authority:\"quality\" -- task #397 (W1.5) makes the scenario_authority:\"quality\" flip a "+
-				"ONE-WAY door, symmetric with discipline:\"full\"'s own F2 ratchet (check_discipline_ratchet), "+
-				"claim_authority:\"scenario\"'s own ratchet (check_claim_authority_ratchet), and "+
-				"public_surface_authority:\"linked\"'s own ratchet (check_public_surface_authority_ratchet); restore "+
-				"\"scenario_authority\": \"quality\" in manifest.json, or if the downgrade is intentional, delete the \"scenario_authority_quality_observed\" line "+
-				"from graph.lock by hand in a reviewed commit (no command resets the pin)",
-			g.DomainDir),
-	}}
-}
 
 var _ = All.MustRegister("check_scenario_authority_ratchet", Invariant{
 	Name:  "check_scenario_authority_ratchet",
@@ -149,5 +46,5 @@ var _ = All.MustRegister("check_scenario_authority_ratchet", Invariant{
 		"earlier precedents), loader.WriteLock/ReadScenarioAuthorityPin (the pin mechanism), " +
 		"R-opt-in-trigger-owns-its-own-obligations (the general law this check's own trigger independence " +
 		"instantiates).",
-	Check: checkScenarioAuthorityRatchet,
+	Check: scenarioAuthorityRatchet.check,
 })

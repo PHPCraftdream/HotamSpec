@@ -101,7 +101,7 @@ func TestResolveSelfHosting_TrueManifest(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), []byte(`{"self_hosting": true}`), 0o644); err != nil {
 		t.Fatalf("write manifest: %v", err)
 	}
-	if got := resolveSelfHosting(filepath.Join(dir, "graph.json")); !got {
+	if got := probeManifest(filepath.Join(dir, "graph.json")).SelfHosting; !got {
 		t.Errorf("manifest self_hosting=true must yield true, got false")
 	}
 }
@@ -112,7 +112,7 @@ func TestResolveSelfHosting_MalformedManifest(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), []byte(`{not valid json`), 0o644); err != nil {
 		t.Fatalf("write manifest: %v", err)
 	}
-	if got := resolveSelfHosting(filepath.Join(dir, "graph.json")); got {
+	if got := probeManifest(filepath.Join(dir, "graph.json")).SelfHosting; got {
 		t.Errorf("malformed manifest must fall back to false, got true")
 	}
 }

@@ -17,7 +17,7 @@ import (
 // "require_provenance": true in manifest.json (loader.ResolveRequireProvenance)
 // — every domain that does not set the flag (including both self-hosted
 // domains, hotam-spec-self and hotam-dev) is completely unaffected, mirroring
-// resolveSelfHosting/ResolveGenProfile's backward-compatible default.
+// LoadGraph/ResolveGenProfile's backward-compatible default.
 //
 // The gate applies ONLY to a ProposedRequirement whose Status is SETTLED
 // (DRAFT/other statuses are provisional — provenance is only meaningful once

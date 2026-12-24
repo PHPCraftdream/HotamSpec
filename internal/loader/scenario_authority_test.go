@@ -7,7 +7,7 @@ import (
 )
 
 // TestResolveScenarioAuthorityQuality covers every manifest-state branch of
-// resolveScenarioAuthorityQuality (task #397/W1.5): missing manifest,
+// LoadGraph (task #397/W1.5): missing manifest,
 // present-but-no-field, explicit "quality", malformed JSON, and an
 // unrecognized value — all must degrade gracefully to false (absent) except
 // the single recognized literal "quality". Mirrors
@@ -58,8 +58,7 @@ func TestResolveScenarioAuthorityQuality(t *testing.T) {
 			t.Parallel()
 			dir := t.TempDir()
 			graphPath := filepath.Join(dir, "graph.json")
-			// graph.json content is irrelevant —
-			// resolveScenarioAuthorityQuality reads only manifest.json from
+			// graph.json content is irrelevant: the probe reads only manifest.json from
 			// the same directory.
 			if err := os.WriteFile(graphPath, []byte("{}"), 0o644); err != nil {
 				t.Fatal(err)
@@ -69,9 +68,10 @@ func TestResolveScenarioAuthorityQuality(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			got := resolveScenarioAuthorityQuality(graphPath)
+			m := probeManifest(graphPath)
+			got := scenarioAuthorityDoor.open(&m)
 			if got != tc.want {
-				t.Errorf("resolveScenarioAuthorityQuality() = %v, want %v", got, tc.want)
+				t.Errorf("scenario_authority open = %v, want %v", got, tc.want)
 			}
 		})
 	}

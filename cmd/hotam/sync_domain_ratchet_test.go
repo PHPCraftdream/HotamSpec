@@ -27,7 +27,7 @@ func TestSyncDomain_ADowngradedDisciplineIsRefusedBeforeAnythingIsWritten(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	downgraded := strings.Replace(string(raw), "{", `{"discipline": "soft",`, 1)
+	downgraded := strings.Replace(string(raw), "{", `{"discipline": "",`, 1)
 	if err := os.WriteFile(manifest, []byte(downgraded), 0o644); err != nil {
 		t.Fatal(err)
 	}

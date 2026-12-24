@@ -30,9 +30,8 @@ func versionString() string {
 
 // cmdVersion is the Run-shaped (func(args []string) error) wrapper around
 // versionString, so `version` can be registered as an Implemented tool in
-// internal/methodology/tools_data.go and wired via tool_wiring.go. main's
-// switch below calls it directly for both the "version" and "--version"
-// spellings instead of duplicating the Println.
+// internal/methodology/tools_data.go and wired via tool_wiring.go. runCLI
+// maps the "--version" spelling onto it.
 func cmdVersion(args []string) error {
 	if err := parseCommandFlags(newFlagSet("version"), args, 0); err != nil {
 		return err
@@ -73,6 +72,241 @@ func clearInheritedVerifiedByGuard() {
 	gate.ClearInheritedRecursionGuard()
 }
 
+// command is one `hotam <name>` subcommand.
+type command struct {
+	name string
+	run  func(args []string) error
+	help string // its block in `hotam -h`
+}
+
+// commands is the one table of real commands, in `hotam -h` order: dispatch,
+// usage and the tool registry wiring (tool_wiring.go) come from it. Each name
+// also has a descriptive entry in internal/methodology/tools_data.go.
+var commands []command
+
+// Assigned in init: some commands reach printUsage, which reads the table.
+func init() {
+	commands = []command{
+		{"init", cmdInit, `  init <dir> [--name <domain-name>] [--profile consumer|full] [--require-provenance] [--parent <parent-domain-name>]
+        Scaffold a new domain: minimal graph.json (seed Stakeholder + seed
+        SETTLED Requirement, all-violations=0 immediately), manifest.json
+        (defaults to the consumer gen-spec profile, matching init-project,
+        and "parent": null — a root domain by default, 
+        the scenario-spec design), docs/gen/, and a README.md pointing at the
+        next commands to run. --profile full overrides to the heavier
+        framework-self-hosting doc set. --require-provenance sets
+        require_provenance: true in manifest.json, requiring source_refs/
+        last_reviewed_at/review_after on every SETTLED requirement landed
+        into this domain. --parent <name> declares this domain a child of
+        <name> instead of a root (writes "parent": "<name>"; not validated
+        against a live filesystem lookup). <dir> may be anywhere on disk —
+        it does not need to live under this repository or contain a
+        domains/ ancestor.
+`},
+		{"init-project", cmdInitProject, `  init-project <dir> [--domain <name>] [--today YYYY-MM-DD] [--require-provenance]
+        Bootstrap an external business project's full Hotam-Spec layout in one
+        call: scaffold a base domain under <dir>/domains/<name> (default
+        <name>=main), write the project-root marker (.hotam-spec-project), and
+        render the root crystal (CLAUDE.md/AGENTS.md/GEMINI.md) + all docs/gen/*
+        via gen-spec. --require-provenance sets require_provenance: true in
+        the base domain's manifest.json. Refuses to overwrite an existing
+        project marker or CLAUDE.md. <dir> may be anywhere on disk.
+`},
+		{"use", cmdUse, `  use <domain-name>
+        Set the active-domain preference for the current project: records
+        {"active_domain": "<name>"} in the project-root marker so a bare
+        hotam <command> (no --domain) targets the chosen domain. Refuses if
+        <root>/domains/<name>/graph.json does not exist.
+`},
+		{"gen-spec", cmdGenSpec, `  gen-spec [--domain <path>] [--profile consumer|full]
+        Generate all docs/gen/*.md + graph.json for a domain graph. --profile
+        selects the output set: "full" (default, resolved from manifest.json
+        when absent) writes every file including thinking/*.md and Planned
+        tool docs; "consumer" skips framework-self-documentation noise
+        (thinking/*.md, Planned tool docs, empty atoms docs) for external
+        business projects.
+`},
+		{"evidence", cmdEvidence, `  evidence [--domain <path>] [--json] [--write]
+        Collect fresh specification-to-method-to-test evidence. --write saves
+        compact EVIDENCE/FINDINGS views and per-requirement/per-case detail pages,
+        including failures. --json emits the full report; --json --write also
+        saves the optional docs/gen/evidence.json machine packet.
+`},
+		{"findings", cmdFindings, `  findings <list|show|review> [args] [--domain <path>] [--json]
+        Inspect findings in the latest generated evidence report. Review notes
+        require explicit human classification, status, rationale, and
+        decision reference; they are stored separately under docs/reviews/.
+`},
+		{"mirror", cmdMirror, `  mirror <show|record|stale|todo> [args] [--domain <path>]
+        Record a human's or an LLM's reading that a requirement's phrase
+        matches its code and test. The engine never issues the verdict: it
+        shows the pair, stores the reading (docs/reviews/mirror-marks.json)
+        and reports STALE when the pair changed after it was read; todo
+        lists the atoms nobody has read and the readings to redo or to ask
+        the analyst about.
+`},
+		{"gaps", cmdGaps, `  gaps [<requirement-id>...] [--changed] [--json] [--domain <path>]
+        Atom domains: one card per atom (claim, method, helpers, recorded
+        examples) with advisory hints about what the examples leave out: an
+        unreached line, a yes/no shown on one side, a threshold without both
+        sides of the edge, an unused enum value, a case without its input.
+`},
+		{"vendor-recorder", cmdVendorRecorder, `  vendor-recorder [--domain <path>]
+        Copy the engine's canonical hotamspec scenario-recorder source
+        (internal/recorder/canon/hotamspec.go) into
+        <domain>/spec/hotamspec/hotamspec.go, banner-stamped do-not-edit.
+        Requires <domain>/spec/go.mod to already exist. Re-run after an
+        engine upgrade to pick up a newer canon; check_recorder_current
+        (hotam all-violations) flags a vendored copy that has drifted from
+        the engine's own canon.
+`},
+		{"vendor-ontology", cmdVendorOntology, `  vendor-ontology [--domain <path>]
+        Copy the engine's canonical minimal Requirement + Registry ontology
+        mirror (internal/ontology/canon/requirement.go + registry.go) into
+        <domain>/spec/hotamontology/{requirement.go,registry.go},
+        banner-stamped do-not-edit. Requires <domain>/spec/go.mod to already
+        exist. Re-run after an engine upgrade to pick up a newer canon;
+        check_ontology_vendor_current (hotam all-violations) flags a
+        vendored copy that has drifted from the engine's own canon.
+`},
+		{"scaffold-registrydump", cmdScaffoldRegistrydump, `  scaffold-registrydump [--domain <path>]
+        Write <domain>/spec/registrydump/main.go — a generated program that
+        imports the domain's own spec/ module root package (expected to
+        declare a package-level Requirements registry, mirroring
+        internal/selfspec.Requirements' own shape) plus the vendored
+        spec/hotamontology, and prints
+        json.Marshal(Requirements.All()) to stdout. Requires <domain>/spec/go.mod
+        AND an already-vendored spec/hotamontology (run vendor-ontology first).
+        This is the domain-side half of the module-boundary bridge sync-domain
+        uses to read a consumer domain's own Go-authored Requirement registry.
+`},
+		{"upgrade", cmdUpgrade, `  upgrade [--domain <path>] [--today YYYY-MM-DD]
+        After an engine upgrade: re-vendor recorder + ontology mirror,
+        refresh an engine-generated registrydump, regenerate docs + crystal,
+        then print all-violations. Skips (does not fail) domains that don't
+        vendor these; refuses to overwrite a hand-modified registrydump (no
+        engine banner).
+`},
+		{"what-now", cmdWhatNow, `  what-now [--domain <path>] [--limit N] [--today YYYY-MM-DD] [--json]
+        Print top-N diagnosed signals (default 20). With --json, emit the
+        underlying signal slice as machine-readable JSON.
+`},
+		{"apply-proposal", cmdApplyProposal, `  apply-proposal <proposal.json> --domain <path> --today YYYY-MM-DD [--batch <dir>]
+        Apply a proposal to a domain graph. Low-level: does not regenerate
+        docs — run gen-spec after, or use land instead. With --batch <dir>,
+        every *.json in <dir> is applied atomically in filename order
+        (all-or-nothing): if any proposal fails the graph is untouched.
+`},
+		{"land", cmdLand, `  land <proposal.json> --domain <path> --today YYYY-MM-DD [--claude-md <path>] [--batch <dir>]
+        Apply a proposal, then regenerate docs/gen for the domain, then
+        re-check all invariants. Steps 1-2 are the primary pipeline; step 3
+        (all-violations) is a safety-net re-verification, not the main gate
+        — apply-proposal already refuses to write a graph that would
+        introduce new invariant violations (internal/proposal/apply.go), so
+        a non-zero exit here signals drift from gen-spec itself or a
+        concurrent change, not a bad proposal. With --batch <dir>, every
+        *.json in <dir> is applied atomically in filename order and docs are
+        regenerated exactly once (not once per proposal).
+`},
+		{"gate", cmdGate, `  gate <target-anchor> [--domain <path>] [--json]
+        Select Tier-1 tests for a target node. With --json, emit the
+        GateResult (confident, node_ids, reason) as machine-readable JSON.
+`},
+		{"all-violations", cmdAllViolations, `  all-violations [--domain <path>] [--json]
+        Print all invariant violations; exit 1 if any. With --json, emit the
+        violation slice as machine-readable JSON. Exit code is identical
+        with or without --json (1 if any violations, 0 if clean).
+`},
+		{"req", cmdReq, `  req <show|list|search|context|related> [args] [--domain <path>] [--json]
+        Compact agentic read interface over the domain graph (hotam req -h for details).
+`},
+		{"brief", cmdBrief, `  brief <anchor-id> [--domain <path>] [--today YYYY-MM-DD] [--json]
+        Single-call orientation brief for any anchor (Requirement, Conflict,
+        or Assumption): full card + one-hop neighborhood + freshness (for
+        Requirements), replacing req show + req context + req related + due.
+`},
+		{"due", cmdDue, `  due [--domain <path>] [--today YYYY-MM-DD] [--json]
+        Advisory report of OVERDUE and NEVER-REVIEWED SETTLED requirements.
+`},
+		{"status", cmdStatus, `  status [--domain <path>] [--today YYYY-MM-DD] [--json]
+        Single-shot compact summary combining what-now's top action + debt,
+        due's freshness counts, and all-violations' violation count, so an
+        agent doesn't need to run all three separately. Never gates; exit
+        code always 0.
+`},
+		{"inspect", cmdInspect, `  inspect [--domain <path>] [--json] [--limit N] [--min-score N]
+        Advisory listing of semantic conflict candidates with evidence
+        (shared-assumption clusters, entity-state suspects, lexical claim
+        overlap, axis co-reference). --min-score (default 5) suppresses
+        low-signal candidates; 0 shows all. Never gates; exit code always 0.
+`},
+		{"confront", cmdConfront, `  confront <text> [--domain <path>] [--file <path>] [--json]
+        CONFRONT step of the mediation loop: checks a candidate claim for
+        lexical overlap with SETTLED requirements (duplicate guard) and
+        REJECTED history (anti-relitigation) before anything is written.
+        <text> is a quoted positional; --file <path> reads a long draft.
+        Reuses the inspect overlap engine. Never gates; exit code always 0.
+`},
+		{"propose", cmdPropose, `  propose <requirement|rejection|stakeholder|axis|assumption|conflict> [flags]
+        Draft a proposal JSON from flags (schema knowledge lives in the tool,
+        not the agent's memory), run an automatic CONFRONT check before
+        writing, and optionally --land (apply+regen+reverify) in the same call.
+        Kinds: requirement (--id, --claim, --owner, --status, …), rejection
+        (--requirement-id, --reason, --replaced-by), stakeholder (--id,
+        --name, --stakeholder-domain, --why), axis (--slug, --description),
+        assumption (--id, --statement, --status, --owner), conflict (--axis,
+        --context, --members, --resolver). --domain always means the
+        TARGET GRAPH DIRECTORY across every kind (including stakeholder).
+        Other complex kinds (ConflictTransition, EntityType, …) keep the
+        hand-authored-JSON path (hotam land <file.json>).
+`},
+		{"sync-self", cmdSyncSelf, `  sync-self [--domain <path>] [--today YYYY-MM-DD] [--confirm-hash <hex>] [--reason "..."] [--ack-conflict <C-id>] [--decision-ref "..."] [--json]
+        Mirror internal/selfspec.Requirements (the Go registry, requirements_
+        <topic>.go) onto domains/hotam-spec-self/graph.json — the engine's own
+        self-hosting domain, and ONLY that domain (refuses any --domain whose
+        manifest.json does not set self_hosting: true). Default mode is
+        DRY-RUN: computes the pending ADDED/CHANGED SyncReport, previews the
+        confront/pre-post-violation/append-only gates, and prints a
+        "diff-hash: <hex>" — writes nothing. Pass the printed hash back via
+        --confirm-hash (with --today) to write for real: graph.json + docs
+        are only touched after the diff-hash is re-verified against the
+        CURRENT on-disk state, every gate passes, and a stale-binary check
+        confirms this binary's embedded internal/selfspec source matches
+        what's on disk (run via "go run ./cmd/hotam sync-self" to always be
+        fresh). --ack-conflict/--decision-ref override a confront-gate
+        refusal, mirroring "hotam land"'s same two flags.
+`},
+		{"sync-domain", cmdSyncDomain, `  sync-domain [--domain <path>] [--today YYYY-MM-DD] [--confirm-hash <hex>] [--reason "..."] [--ack-conflict <C-id>] [--decision-ref "..."] [--json]
+        The sync-self command generalized to any consumer domain that has
+        adopted the spec/requirements.go Go-authoring path (see
+        scaffold-registrydump above): subprocess-execs "go run ./registrydump"
+        inside <domain>/spec (its own separate Go module) to read the
+        domain's current Go-authored Requirement registry, then mirrors it
+        onto <domain>/graph.json — same dry-run-by-default / --confirm-hash
+        handshake and the same confront/pre-post-violation/append-only gate
+        order as sync-self. Unlike sync-self, it carries no stale-binary
+        guard: every run re-executes "go run" fresh, so there is no
+        embedded-in-binary registry that could go stale.
+`},
+		{"version", cmdVersion, `  version, --version
+        Print the hotam binary version.
+
+`},
+	}
+	for _, c := range commands {
+		wireToolRun(strings.ReplaceAll(c.name, "-", "_"), c.run)
+	}
+}
+
+func lookupCommand(name string) func(args []string) error {
+	for _, c := range commands {
+		if c.name == name {
+			return c.run
+		}
+	}
+	return nil
+}
+
 func main() {
 	os.Exit(runCLI(os.Args[1:]))
 }
@@ -97,70 +331,20 @@ func runCLI(argv []string) (code int) {
 		return 2
 	}
 	args := reorderFlagsFirst(argv[1:])
-	var err error
 	switch cmd {
-	case "version", "--version":
-		err = cmdVersion(args)
-	case "init":
-		err = cmdInit(args)
-	case "init-project":
-		err = cmdInitProject(args)
-	case "use":
-		err = cmdUse(args)
-	case "gen-spec":
-		err = cmdGenSpec(args)
-	case "evidence":
-		err = cmdEvidence(args)
-	case "findings":
-		err = cmdFindings(args)
-	case "mirror":
-		err = cmdMirror(args)
-	case "gaps":
-		err = cmdGaps(args)
-	case "vendor-recorder":
-		err = cmdVendorRecorder(args)
-	case "vendor-ontology":
-		err = cmdVendorOntology(args)
-	case "scaffold-registrydump":
-		err = cmdScaffoldRegistrydump(args)
-	case "upgrade":
-		err = cmdUpgrade(args)
-	case "what-now":
-		err = cmdWhatNow(args)
-	case "apply-proposal":
-		err = cmdApplyProposal(args)
-	case "land":
-		err = cmdLand(args)
-	case "gate":
-		err = cmdGate(args)
-	case "all-violations":
-		err = cmdAllViolations(args)
-	case "req":
-		err = cmdReq(args)
-	case "brief":
-		err = cmdBrief(args)
-	case "due":
-		err = cmdDue(args)
-	case "status":
-		err = cmdStatus(args)
-	case "inspect":
-		err = cmdInspect(args)
-	case "confront":
-		err = cmdConfront(args)
-	case "propose":
-		err = cmdPropose(args)
-	case "sync-self":
-		err = cmdSyncSelf(args)
-	case "sync-domain":
-		err = cmdSyncDomain(args)
 	case "-h", "--help", "help":
 		printUsage(os.Stdout)
 		return 0
-	default:
+	case "--version":
+		cmd = "version"
+	}
+	run := lookupCommand(cmd)
+	if run == nil {
 		fmt.Fprintf(os.Stderr, "hotam: unknown command %q\n", cmd)
 		printUsage(os.Stderr)
 		return 2
 	}
+	err := run(args)
 	if err != nil {
 		var exit *commandExit
 		if errors.As(err, &exit) {
@@ -173,197 +357,28 @@ func runCLI(argv []string) (code int) {
 }
 
 func printUsage(w *os.File) {
-	fmt.Fprint(w, `hotam — Hotam-Spec CLI
+	fmt.Fprint(w, usageHead)
+	for _, c := range commands {
+		fmt.Fprint(w, c.help)
+	}
+	fmt.Fprint(w, usageFoot)
+}
+
+const usageHead = `hotam — Hotam-Spec CLI
 
 Usage:
   hotam <command> [flags] [args]
 
 Commands:
-  init <dir> [--name <domain-name>] [--profile consumer|full] [--require-provenance] [--parent <parent-domain-name>]
-        Scaffold a new domain: minimal graph.json (seed Stakeholder + seed
-        SETTLED Requirement, all-violations=0 immediately), manifest.json
-        (defaults to the consumer gen-spec profile, matching init-project,
-        and "parent": null — a root domain by default, 
-        the scenario-spec design), docs/gen/, and a README.md pointing at the
-        next commands to run. --profile full overrides to the heavier
-        framework-self-hosting doc set. --require-provenance sets
-        require_provenance: true in manifest.json, requiring source_refs/
-        last_reviewed_at/review_after on every SETTLED requirement landed
-        into this domain. --parent <name> declares this domain a child of
-        <name> instead of a root (writes "parent": "<name>"; not validated
-        against a live filesystem lookup). <dir> may be anywhere on disk —
-        it does not need to live under this repository or contain a
-        domains/ ancestor.
-  init-project <dir> [--domain <name>] [--today YYYY-MM-DD] [--require-provenance]
-        Bootstrap an external business project's full Hotam-Spec layout in one
-        call: scaffold a base domain under <dir>/domains/<name> (default
-        <name>=main), write the project-root marker (.hotam-spec-project), and
-        render the root crystal (CLAUDE.md/AGENTS.md/GEMINI.md) + all docs/gen/*
-        via gen-spec. --require-provenance sets require_provenance: true in
-        the base domain's manifest.json. Refuses to overwrite an existing
-        project marker or CLAUDE.md. <dir> may be anywhere on disk.
-  use <domain-name>
-        Set the active-domain preference for the current project: records
-        {"active_domain": "<name>"} in the project-root marker so a bare
-        hotam <command> (no --domain) targets the chosen domain. Refuses if
-        <root>/domains/<name>/graph.json does not exist.
-  gen-spec [--domain <path>] [--profile consumer|full]
-        Generate all docs/gen/*.md + graph.json for a domain graph. --profile
-        selects the output set: "full" (default, resolved from manifest.json
-        when absent) writes every file including thinking/*.md and Planned
-        tool docs; "consumer" skips framework-self-documentation noise
-        (thinking/*.md, Planned tool docs, empty atoms docs) for external
-        business projects.
-  evidence [--domain <path>] [--json] [--write]
-        Collect fresh specification-to-method-to-test evidence. --write saves
-        compact EVIDENCE/FINDINGS views and per-requirement/per-case detail pages,
-        including failures. --json emits the full report; --json --write also
-        saves the optional docs/gen/evidence.json machine packet.
-  findings <list|show|review> [args] [--domain <path>] [--json]
-        Inspect findings in the latest generated evidence report. Review notes
-        require explicit human classification, status, rationale, and
-        decision reference; they are stored separately under docs/reviews/.
-  mirror <show|record|stale|todo> [args] [--domain <path>]
-        Record a human's or an LLM's reading that a requirement's phrase
-        matches its code and test. The engine never issues the verdict: it
-        shows the pair, stores the reading (docs/reviews/mirror-marks.json)
-        and reports STALE when the pair changed after it was read; todo
-        lists the atoms nobody has read and the readings to redo or to ask
-        the analyst about.
-  gaps [<requirement-id>...] [--changed] [--json] [--domain <path>]
-        Atom domains: one card per atom (claim, method, helpers, recorded
-        examples) with advisory hints about what the examples leave out: an
-        unreached line, a yes/no shown on one side, a threshold without both
-        sides of the edge, an unused enum value, a case without its input.
-  vendor-recorder [--domain <path>]
-        Copy the engine's canonical hotamspec scenario-recorder source
-        (internal/recorder/canon/hotamspec.go) into
-        <domain>/spec/hotamspec/hotamspec.go, banner-stamped do-not-edit.
-        Requires <domain>/spec/go.mod to already exist. Re-run after an
-        engine upgrade to pick up a newer canon; check_recorder_current
-        (hotam all-violations) flags a vendored copy that has drifted from
-        the engine's own canon.
-  vendor-ontology [--domain <path>]
-        Copy the engine's canonical minimal Requirement + Registry ontology
-        mirror (internal/ontology/canon/requirement.go + registry.go) into
-        <domain>/spec/hotamontology/{requirement.go,registry.go},
-        banner-stamped do-not-edit. Requires <domain>/spec/go.mod to already
-        exist. Re-run after an engine upgrade to pick up a newer canon;
-        check_ontology_vendor_current (hotam all-violations) flags a
-        vendored copy that has drifted from the engine's own canon.
-  scaffold-registrydump [--domain <path>]
-        Write <domain>/spec/registrydump/main.go — a generated program that
-        imports the domain's own spec/ module root package (expected to
-        declare a package-level Requirements registry, mirroring
-        internal/selfspec.Requirements' own shape) plus the vendored
-        spec/hotamontology, and prints
-        json.Marshal(Requirements.All()) to stdout. Requires <domain>/spec/go.mod
-        AND an already-vendored spec/hotamontology (run vendor-ontology first).
-        This is the domain-side half of the module-boundary bridge sync-domain
-        uses to read a consumer domain's own Go-authored Requirement registry.
-  upgrade [--domain <path>] [--today YYYY-MM-DD]
-        After an engine upgrade: re-vendor recorder + ontology mirror,
-        refresh an engine-generated registrydump, regenerate docs + crystal,
-        then print all-violations. Skips (does not fail) domains that don't
-        vendor these; refuses to overwrite a hand-modified registrydump (no
-        engine banner).
-  what-now [--domain <path>] [--limit N] [--today YYYY-MM-DD] [--json]
-        Print top-N diagnosed signals (default 20). With --json, emit the
-        underlying signal slice as machine-readable JSON.
-  apply-proposal <proposal.json> --domain <path> --today YYYY-MM-DD [--batch <dir>]
-        Apply a proposal to a domain graph. Low-level: does not regenerate
-        docs — run gen-spec after, or use land instead. With --batch <dir>,
-        every *.json in <dir> is applied atomically in filename order
-        (all-or-nothing): if any proposal fails the graph is untouched.
-  land <proposal.json> --domain <path> --today YYYY-MM-DD [--claude-md <path>] [--batch <dir>]
-        Apply a proposal, then regenerate docs/gen for the domain, then
-        re-check all invariants. Steps 1-2 are the primary pipeline; step 3
-        (all-violations) is a safety-net re-verification, not the main gate
-        — apply-proposal already refuses to write a graph that would
-        introduce new invariant violations (internal/proposal/apply.go), so
-        a non-zero exit here signals drift from gen-spec itself or a
-        concurrent change, not a bad proposal. With --batch <dir>, every
-        *.json in <dir> is applied atomically in filename order and docs are
-        regenerated exactly once (not once per proposal).
-  gate <target-anchor> [--domain <path>] [--json]
-        Select Tier-1 tests for a target node. With --json, emit the
-        GateResult (confident, node_ids, reason) as machine-readable JSON.
-  all-violations [--domain <path>] [--json]
-        Print all invariant violations; exit 1 if any. With --json, emit the
-        violation slice as machine-readable JSON. Exit code is identical
-        with or without --json (1 if any violations, 0 if clean).
-  req <show|list|search|context|related> [args] [--domain <path>] [--json]
-        Compact agentic read interface over the domain graph (hotam req -h for details).
-  brief <anchor-id> [--domain <path>] [--today YYYY-MM-DD] [--json]
-        Single-call orientation brief for any anchor (Requirement, Conflict,
-        or Assumption): full card + one-hop neighborhood + freshness (for
-        Requirements), replacing req show + req context + req related + due.
-  due [--domain <path>] [--today YYYY-MM-DD] [--json]
-        Advisory report of OVERDUE and NEVER-REVIEWED SETTLED requirements.
-  status [--domain <path>] [--today YYYY-MM-DD] [--json]
-        Single-shot compact summary combining what-now's top action + debt,
-        due's freshness counts, and all-violations' violation count, so an
-        agent doesn't need to run all three separately. Never gates; exit
-        code always 0.
-  inspect [--domain <path>] [--json] [--limit N] [--min-score N]
-        Advisory listing of semantic conflict candidates with evidence
-        (shared-assumption clusters, entity-state suspects, lexical claim
-        overlap, axis co-reference). --min-score (default 5) suppresses
-        low-signal candidates; 0 shows all. Never gates; exit code always 0.
-  confront <text> [--domain <path>] [--file <path>] [--json]
-        CONFRONT step of the mediation loop: checks a candidate claim for
-        lexical overlap with SETTLED requirements (duplicate guard) and
-        REJECTED history (anti-relitigation) before anything is written.
-        <text> is a quoted positional; --file <path> reads a long draft.
-        Reuses the inspect overlap engine. Never gates; exit code always 0.
-  propose <requirement|rejection|stakeholder|axis|assumption|conflict> [flags]
-        Draft a proposal JSON from flags (schema knowledge lives in the tool,
-        not the agent's memory), run an automatic CONFRONT check before
-        writing, and optionally --land (apply+regen+reverify) in the same call.
-        Kinds: requirement (--id, --claim, --owner, --status, …), rejection
-        (--requirement-id, --reason, --replaced-by), stakeholder (--id,
-        --name, --stakeholder-domain, --why), axis (--slug, --description),
-        assumption (--id, --statement, --status, --owner), conflict (--axis,
-        --context, --members, --resolver). --domain always means the
-        TARGET GRAPH DIRECTORY across every kind (including stakeholder).
-        Other complex kinds (ConflictTransition, EntityType, …) keep the
-        hand-authored-JSON path (hotam land <file.json>).
-  sync-self [--domain <path>] [--today YYYY-MM-DD] [--confirm-hash <hex>] [--reason "..."] [--ack-conflict <C-id>] [--decision-ref "..."] [--json]
-        Mirror internal/selfspec.Requirements (the Go registry, requirements_
-        <topic>.go) onto domains/hotam-spec-self/graph.json — the engine's own
-        self-hosting domain, and ONLY that domain (refuses any --domain whose
-        manifest.json does not set self_hosting: true). Default mode is
-        DRY-RUN: computes the pending ADDED/CHANGED SyncReport, previews the
-        confront/pre-post-violation/append-only gates, and prints a
-        "diff-hash: <hex>" — writes nothing. Pass the printed hash back via
-        --confirm-hash (with --today) to write for real: graph.json + docs
-        are only touched after the diff-hash is re-verified against the
-        CURRENT on-disk state, every gate passes, and a stale-binary check
-        confirms this binary's embedded internal/selfspec source matches
-        what's on disk (run via "go run ./cmd/hotam sync-self" to always be
-        fresh). --ack-conflict/--decision-ref override a confront-gate
-        refusal, mirroring "hotam land"'s same two flags.
-  sync-domain [--domain <path>] [--today YYYY-MM-DD] [--confirm-hash <hex>] [--reason "..."] [--ack-conflict <C-id>] [--decision-ref "..."] [--json]
-        The sync-self command generalized to any consumer domain that has
-        adopted the spec/requirements.go Go-authoring path (see
-        scaffold-registrydump above): subprocess-execs "go run ./registrydump"
-        inside <domain>/spec (its own separate Go module) to read the
-        domain's current Go-authored Requirement registry, then mirrors it
-        onto <domain>/graph.json — same dry-run-by-default / --confirm-hash
-        handshake and the same confront/pre-post-violation/append-only gate
-        order as sync-self. Unlike sync-self, it carries no stale-binary
-        guard: every run re-executes "go run" fresh, so there is no
-        embedded-in-binary registry that could go stale.
-  version, --version
-        Print the hotam binary version.
+`
 
+const usageFoot = `
   --domain resolution: an explicit --domain <path> always wins; otherwise
   HOTAM_DOMAIN env names a domain by name; otherwise the active_domain
   recorded in .hotam-spec-project (set via "hotam use <name>", or by
   init-project at scaffold time) is used; only then does it fall back to
   domains/hotam-spec-self (this repository's own default).
-`)
-}
+`
 
 // boolFlagNames is the flat, package-wide set of flag names that take NO value
 // (registered via fs.Bool somewhere in cmd/hotam), so reorderFlagsFirst never

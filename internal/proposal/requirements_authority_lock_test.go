@@ -12,7 +12,7 @@ import (
 // RequirementsAuthorityCode is NOT set here because internal/loader.LoadGraph
 // always OVERWRITES Graph.RequirementsAuthorityCode from the manifest.json
 // sitting next to graph.json on every load (see
-// loader.resolveRequirementsAuthorityCode, called from LoadGraph); a field
+// loader.LoadGraph, called from LoadGraph); a field
 // set directly on an in-memory ontology.Graph value does not survive Apply's
 // own loader.LoadGraph reload. writeTempRequirementsAuthorityCodeGraph
 // (below) is what actually makes a fixture requirements-authority-locked, by

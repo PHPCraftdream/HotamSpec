@@ -74,7 +74,7 @@ var _ = Requirements.MustRegister("R-attention-registry", ontology.Requirement{
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      251,
-	BlockedOn:      "blocked on the internal/attention package (absent) + the attention tool (Planned in internal/methodology/tools_data.go)",
+	BlockedOn:      "blocked on the internal/attention package (absent) + the attention tool (Planned in internal/methodology/planned_tools.go)",
 })
 
 var _ = Requirements.MustRegister("R-attention-superset-of-diagnose", ontology.Requirement{

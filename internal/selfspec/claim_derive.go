@@ -108,14 +108,19 @@ const ClaimDerivationSeparator = " "
 // this call (old != new) — callers that want to know whether this pass did
 // anything (e.g. to skip needless work) can inspect len() rather than
 // re-diffing the whole registry themselves.
-func DeriveClaimsFromScenarios(reg *registry.Registry[ontology.Requirement], specRoot string, selfHosting bool, discipline string) []string {
-	if manifest, err := loader.LoadManifest(filepath.Join(specRoot, "manifest.json")); err == nil && manifest.SelfExecutingAtoms {
-		return nil
+func DeriveClaimsFromScenarios(reg *registry.Registry[ontology.Requirement], specRoot string, selfHosting bool, discipline string) ([]string, error) {
+	// specRoot has no manifest.json for a self-hosting domain.
+	manifest, err := loader.LoadManifestIfPresent(filepath.Join(specRoot, "manifest.json"))
+	if err != nil {
+		return nil, err
+	}
+	if manifest != nil && manifest.SelfExecutingAtoms {
+		return nil, nil
 	}
 	if discipline != loader.DisciplineFull {
 		// Domain-level honest no-op — mirrors checkSettledRequiresScenario's
 		// own top-of-function guard exactly (scenario_discipline.go).
-		return nil
+		return nil, nil
 	}
 
 	var changed []string
@@ -131,7 +136,7 @@ func DeriveClaimsFromScenarios(reg *registry.Registry[ontology.Requirement], spe
 		reg.Update(r.ID, r)
 		changed = append(changed, r.ID)
 	}
-	return changed
+	return changed, nil
 }
 
 // RequirementInClaimDerivationScope reports whether r's Claim is a candidate

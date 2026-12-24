@@ -141,22 +141,12 @@ func TestCheckModelComplete_NoOpWithoutDisciplineFull(t *testing.T) {
 	}
 }
 
-// TestCheckModelComplete_NoOpForUnrecognizedDisciplineValue proves a
-// typo'd/future discipline value is treated identically to absent --
-// loader.ResolveDiscipline's own "unrecognized == absent" rule.
-func TestCheckModelComplete_NoOpForUnrecognizedDisciplineValue(t *testing.T) {
+// A typo'd discipline value is a load error, not a silent soft domain.
+func TestCheckModelComplete_UnrecognizedDisciplineValueFailsLoad(t *testing.T) {
 	t.Parallel()
 	domainDir := writeModelCompleteFixture(t, authoredRiskModelSrc, authoredRiskTestGoodSrc, "FULL") // wrong case
-	r := reqWithLinks("R-1", "sa",
-		[]string{"spec/model/risk.go:Risk.Validate"},
-		[]string{"spec/model/risk_test.go:TestNewRisk_RejectsMissingOwner"})
-	r.Status = ontology.StatusSETTLED
-	g := graphForDiscipline(t, domainDir, []ontology.Requirement{r})
-	if g.Discipline != "" {
-		t.Fatalf("test setup: expected empty Discipline for unrecognized value, got %q", g.Discipline)
-	}
-	if vs := runCheck(t, "check_model_complete", g); len(vs) != 0 {
-		t.Fatalf("expected no violations for an unrecognized discipline value, got %v", vs)
+	if _, err := loader.LoadManifest(filepath.Join(domainDir, "manifest.json")); err == nil {
+		t.Fatal("want an unknown-discipline error, got nil")
 	}
 }
 

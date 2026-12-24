@@ -33,14 +33,7 @@ const ProfileAtoms = "atoms"
 
 // manifestProfiles is the known-profile table: profile name → the JSON
 // literal each bundled flag resolves to when the manifest does not set the
-// flag explicitly. It is the ONE place profile expansion is defined; both
-// consumption paths share it:
-//
-//   - the typed path (expandManifestProfile, called from LoadManifest);
-//   - the direct-probe path (profileJSONDefault, called from the Resolve*
-//     readers ResolveDiscipline / resolveRequirementsAuthorityCode /
-//     ResolveGenProfile, which re-open manifest.json for one key each and so
-//     never see LoadManifest's typed expansion).
+// flag explicitly. expandManifestProfile is its one consumer.
 var manifestProfiles = map[string]map[string]json.RawMessage{
 	ProfileAtoms: {
 		"discipline":             json.RawMessage(`"full"`),
@@ -82,34 +75,6 @@ func expandManifestProfile(m *DomainManifest, data []byte) error {
 	apply("gen_profile", &m.GenProfile)
 	apply("self_executing_atoms", &m.SelfExecutingAtoms)
 	return nil
-}
-
-// profileJSONDefault resolves ONE flag through the known-profile table for
-// the direct-probe Resolve* readers. data is raw manifest.json bytes; the
-// result is the profile's JSON literal for key, or false when there is no
-// known profile or the key is explicitly set in the manifest (explicit wins,
-// matching expandManifestProfile). Tolerant like every probe: malformed JSON
-// is a soft no-op.
-func profileJSONDefault(data []byte, key string) (string, bool) {
-	var probe struct {
-		Profile string `json:"profile"`
-	}
-	if json.Unmarshal(data, &probe) != nil || probe.Profile == "" {
-		return "", false
-	}
-	defaults, known := manifestProfiles[probe.Profile]
-	if !known {
-		return "", false
-	}
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(data, &fields) != nil {
-		return "", false
-	}
-	if _, explicit := fields[key]; explicit {
-		return "", false
-	}
-	raw, ok := defaults[key]
-	return string(raw), ok
 }
 
 // knownProfileNames returns the table keys in stable sorted order, for the

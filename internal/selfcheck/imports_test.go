@@ -233,7 +233,7 @@ func TestAgentCode_DetectorNonVacuous(t *testing.T) {
 //  1. REGISTRY<->WIRING: every tool registered with Status=Implemented in
 //     methodology.Tools has its CLI form (Command with underscores -> hyphens,
 //     matching the `hotam <command>` dispatch convention) present as a
-//     `case "<cli>":` arm in cmd/hotam/main.go's switch. This is a distinct,
+//     entry in cmd/hotam/main.go's command table. This is a distinct,
 //     source-level guarantee from tool_wiring.go's runtime Run!=nil check: it
 //     proves main.go's dispatch table actually exposes each Implemented tool as
 //     a reachable subcommand.
@@ -247,9 +247,9 @@ func TestAgentCode_DetectorNonVacuous(t *testing.T) {
 // Discrimination: see TestSharedTools_DetectsUnwired.
 func TestSharedTools_InSpecTools(t *testing.T) {
 	t.Parallel()
-	caseSet := mainGoCaseSet(t)
+	caseSet := mainGoCommandSet(t)
 	if len(caseSet) == 0 {
-		t.Fatal("no case strings parsed from cmd/hotam/main.go — parser is broken")
+		t.Fatal("no command names parsed from cmd/hotam/main.go — parser is broken")
 	}
 	for _, m := range missingImplementedFromCases(caseSet) {
 		t.Errorf("R-shared-tools-in-spec-tools: %s", m)
@@ -265,7 +265,7 @@ func TestSharedTools_InSpecTools(t *testing.T) {
 // the detector genuinely flags an unwired tool rather than trivially passing.
 func TestSharedTools_DetectsUnwired(t *testing.T) {
 	t.Parallel()
-	full := mainGoCaseSet(t)
+	full := mainGoCommandSet(t)
 	if miss := missingImplementedFromCases(full); len(miss) != 0 {
 		t.Fatalf("with the real main.go case set there should be zero missing tools, got: %v", miss)
 	}
@@ -316,21 +316,21 @@ func missingImplementedFromCases(caseSet map[string]bool) []string {
 		}
 		seen[cli] = true
 		if !caseSet[cli] {
-			msgs = append(msgs, fmt.Sprintf("Implemented tool %q (Command=%q) is not wired as a `case %q:` in cmd/hotam/main.go — every Implemented tool must be a reachable hotam subcommand", tool.Canon, tool.Command, cli))
+			msgs = append(msgs, fmt.Sprintf("Implemented tool %q (Command=%q) is not listed as %q in the command table of cmd/hotam/main.go — every Implemented tool must be a reachable hotam subcommand", tool.Canon, tool.Command, cli))
 		}
 	}
 	return msgs
 }
 
-// mainGoCaseSet parses cmd/hotam/main.go and returns the set of strings used as
+// mainGoCommandSet parses cmd/hotam/main.go and returns the set of strings used as
 // case-clause values (the dispatch table).
-func mainGoCaseSet(t *testing.T) map[string]bool {
+func mainGoCommandSet(t *testing.T) map[string]bool {
 	t.Helper()
 	files := collectGoFiles(t, []string{"cmd/hotam"}, true, true)
 	for _, f := range files {
 		if strings.HasSuffix(filepath.ToSlash(f.path), "cmd/hotam/main.go") {
 			out := map[string]bool{}
-			for _, c := range switchCaseStrings(f.ast) {
+			for _, c := range commandTableNames(f.ast) {
 				out[c] = true
 			}
 			return out
