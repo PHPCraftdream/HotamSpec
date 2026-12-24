@@ -122,6 +122,8 @@ func TestBuildLiveStateWithViolationsRoot_RelativizesAbsPaths(t *testing.T) {
 	}
 }
 
+func pulseText(_ int, text string) string { return text }
+
 // A failing test's output differs on every run; a projection embedding it
 // would read as stale right after it was written.
 func TestProjectionsKeepOnlyTheFirstLineOfAViolation(t *testing.T) {
@@ -131,6 +133,8 @@ func TestProjectionsKeepOnlyTheFirstLineOfAViolation(t *testing.T) {
 	for name, out := range map[string]string{
 		"live-state":    BuildLiveStateWithViolationsRoot(g, "hotam-spec-self", 1000, "2026-01-10", violations, ""),
 		"agent-context": strings.Join(renderAgentContextWhatNow(g, violations), "\n"),
+		"consumer":      renderConsumerStatus(g, violations),
+		"domain-map":    pulseText(domainPulse(g, "", &ViolationsOverride{For: g, Violations: violations})),
 	} {
 		if !strings.Contains(out, "test TestX FAILS. Output:") || strings.Contains(out, "--- FAIL") {
 			t.Errorf("%s must carry the first line only:\n%s", name, out)

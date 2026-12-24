@@ -523,7 +523,7 @@ func domainPulse(dg *ontology.Graph, _ string, violations *ViolationsOverride) (
 		return 0, ""
 	}
 	top := signals[0]
-	imperative := strings.Join(strings.Fields(top.Message), " ")
+	imperative := strings.Join(strings.Fields(headline(top.Message)), " ")
 	imperative = shortForm(imperative, summaryForTarget(dg, top.Target))
 	return len(signals), fmt.Sprintf("[P%d] %s: %s", top.Priority, top.Target, imperative)
 }
