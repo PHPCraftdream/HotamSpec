@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -23,6 +24,10 @@ import (
 // trigger never fires for this scenario) and without breaking any other
 // invariant (Summary is free text with no structural constraints).
 const syncSelfSummaryTargetID = "R-director-agent-required-per-domain"
+
+// syncSelfToday is never earlier than a History stamp of the real graph the
+// fixture copies; a fixed date breaks once a real sync touches the target.
+var syncSelfToday = time.Now().Format("2006-01-02")
 
 // syncSelfFixture is a hermetic, disk-backed copy of the REAL self-hosting
 // domain (graph.json + manifest.json) AND the REAL internal/selfspec Go
@@ -239,7 +244,7 @@ func TestCmdSyncSelf_HashMismatchRefusesAndDoesNotWrite(t *testing.T) {
 	}
 
 	_, _, err = runSyncSelf(t, []string{
-		"--domain", fx.domainDir, "--today", "2026-07-22",
+		"--domain", fx.domainDir, "--today", syncSelfToday,
 		"--confirm-hash", "0000000000000000000000000000000000000000000000000000000000000000",
 	})
 	if err == nil {
@@ -307,7 +312,7 @@ func TestCmdSyncSelf_FullRoundTrip(t *testing.T) {
 	hash := extractDiffHash(t, dryOut)
 
 	confirmOut, _, err := runSyncSelf(t, []string{
-		"--domain", fx.domainDir, "--today", "2026-07-22",
+		"--domain", fx.domainDir, "--today", syncSelfToday,
 		"--confirm-hash", hash,
 	})
 	if err != nil {
@@ -391,7 +396,7 @@ func TestCmdSyncSelf_AddedEntryRoundTrip(t *testing.T) {
 	hash := extractDiffHash(t, dryOut)
 
 	confirmOut, _, err := runSyncSelf(t, []string{
-		"--domain", fx.domainDir, "--today", "2026-07-22",
+		"--domain", fx.domainDir, "--today", syncSelfToday,
 		"--confirm-hash", hash,
 	})
 	if err != nil {
@@ -472,7 +477,7 @@ func TestCmdSyncSelf_RollbackOnPostWriteFailure(t *testing.T) {
 	}
 
 	_, _, err = runSyncSelf(t, []string{
-		"--domain", fx.domainDir, "--today", "2026-07-22",
+		"--domain", fx.domainDir, "--today", syncSelfToday,
 		"--confirm-hash", hash,
 	})
 	if err == nil {
