@@ -69,7 +69,8 @@ func (p projection) override(g *ontology.Graph) *generator.ViolationsOverride {
 	return &generator.ViolationsOverride{For: g, Violations: p.violations}
 }
 
-// charCount is the resident-crystal rune count every live-state block embeds.
+// charCount is the resident-crystal rune count every live-state block embeds:
+// a fixpoint computed from the graph, never read from a committed CLAUDE.md.
 func (p projection) charCount() (int, error) {
 	graphs := map[string]*ontology.Graph{p.domainName: p.g}
 	return generator.ComputeCrystalCharCountFixpointWithViolations(p.g, p.domainName, p.repoRoot, graphs, p.today, p.consumer(), p.override(p.g), p.claudeMDPath)
@@ -118,6 +119,112 @@ func (p projection) crystalFiles() ([]projectedFile, error) {
 		}
 	}
 	return files, nil
+}
+
+// bundleInputs is what a gen-spec run collects before rendering.
+type bundleInputs struct {
+	includeSpec bool
+	specDocs    map[string]string
+	evidence    *evidence.Report // nil: no report views
+}
+
+type bundle struct {
+	files []projectedFile // in write order, paths cleaned
+	notes []string        // hand-written files left out
+}
+
+// buildProjections renders every file a gen-spec run writes. It writes nothing.
+func buildProjections(p projection, in bundleInputs) (bundle, error) {
+	var out bundle
+	if in.includeSpec {
+		if err := validateSpecOutputTargets(p.genDir, in.specDocs); err != nil {
+			return bundle{}, fmt.Errorf("gen-spec: refusing SPEC output collision: %w", err)
+		}
+	}
+	seen := make(map[string]bool)
+	add := func(files []projectedFile) error {
+		for _, file := range files {
+			file.path = filepath.Clean(file.path)
+			if isAuthoredFrameworkFile(p.frameworkDir(), file.path) {
+				out.notes = append(out.notes, fmt.Sprintf("note: %s is hand-written; left untouched. %s", file.path, authoredAdvice(file.path)))
+				continue
+			}
+			if seen[file.path] {
+				return fmt.Errorf("generated bundle contains duplicate output path %s", file.path)
+			}
+			seen[file.path] = true
+			out.files = append(out.files, file)
+		}
+		return nil
+	}
+
+	docs, err := p.genDocFiles(in.includeSpec, in.specDocs)
+	if err != nil {
+		return bundle{}, err
+	}
+	if err := add(docs); err != nil {
+		return bundle{}, err
+	}
+	charCount, err := p.charCount()
+	if err != nil {
+		return bundle{}, err
+	}
+	if p.localized() {
+		specDocsForRepoMap := in.specDocs
+		if !in.includeSpec {
+			specDocsForRepoMap, err = existingSpecDocsForLanguageViews(p.genDir, p.layout)
+			if err != nil {
+				return bundle{}, fmt.Errorf("read existing SPEC views: %w", err)
+			}
+		}
+		localized, err := p.localizedDocuments(specDocsForRepoMap)
+		if err != nil {
+			return bundle{}, fmt.Errorf("gen-spec: %w", err)
+		}
+		if err := p.validateLocalizedTargets(localized); err != nil {
+			return bundle{}, err
+		}
+		if err := add(localized); err != nil {
+			return bundle{}, err
+		}
+		if err := add(filesUnder(p.genDir, in.specDocs)); err != nil {
+			return bundle{}, err
+		}
+	}
+	if in.evidence != nil {
+		files, documents, err := p.evidenceFiles(*in.evidence)
+		if err != nil {
+			return bundle{}, fmt.Errorf("gen-spec: render localized evidence reports: %w", err)
+		}
+		if err := validateEvidenceDocumentTargets(p.domainDir, documents); err != nil {
+			return bundle{}, fmt.Errorf("gen-spec: refusing evidence report collision: %w", err)
+		}
+		if err := add(files); err != nil {
+			return bundle{}, err
+		}
+	}
+	if err := add(p.pulseFiles(charCount)); err != nil {
+		return bundle{}, err
+	}
+	graphFiles, err := p.graphJSONFiles()
+	if err != nil {
+		return bundle{}, err
+	}
+	if err := add(graphFiles); err != nil {
+		return bundle{}, err
+	}
+	if err := add(p.selfDocFiles()); err != nil {
+		return bundle{}, err
+	}
+	out.notes = append(out.notes, authoredCrystalNotes(p.claudeMDPath, p.repoRoot)...)
+	crystals, err := p.crystalFiles()
+	if err != nil {
+		return bundle{}, err
+	}
+	if err := add(crystals); err != nil {
+		return bundle{}, err
+	}
+	return out, nil
 }
 
 type unownedOutputError struct {

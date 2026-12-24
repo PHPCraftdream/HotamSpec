@@ -153,7 +153,6 @@ func genSpecStaged(domainDir, claudeMDPath, today, profile string, includeSpec b
 	if err != nil {
 		return nil, nil, fmt.Errorf("gen-spec: output languages: %w", err)
 	}
-	localizedConfigured := len(g.Languages) > 0
 	if layout.Multilingual() {
 		// A multilingual declaration owns the full normative bundle and one
 		// shared execution snapshot, so it cannot silently omit SPEC views.
@@ -192,18 +191,6 @@ func genSpecStaged(domainDir, claudeMDPath, today, profile string, includeSpec b
 		activeViolations = invariants.PriorToPostProcessViolationsForPublication(g, includeSpec)
 	}
 
-	// Resident-crystal char count (CRYSTAL_CHARS budget measure,
-	// R-context-budget-rule): a fixpoint computed at generation time, NOT a
-	// read of a stale pre-existing CLAUDE.md. The crystal's LIVE-STATE block
-	// embeds its own rune count, so the measurement must converge
-	// (render→measure→re-render until the embedded number stops changing);
-	// the converged value feeds BOTH the root crystal (CLAUDE.md/AGENTS.md/
-	// GEMINI.md) AND docs/gen/AGENT-CONTEXT.md + live-state.md, which carry
-	// the same LIVE-STATE block via BuildLiveState. The --claude-md flag
-	// below gates only whether the root crystal is written to disk, not
-	// whether the measurement is computed — so a gen-spec run WITHOUT
-	// --claude-md still embeds the correct fixpoint count into AGENT-CONTEXT.md
-	// (closing the former mode-dependent "0 chars" disagreement).
 	repoRoot := repoRootForDomain(domainDir)
 	if err := checkProjectManifests(repoRoot); err != nil {
 		return nil, nil, fmt.Errorf("gen-spec: %w", err)
@@ -221,24 +208,6 @@ func genSpecStaged(domainDir, claudeMDPath, today, profile string, includeSpec b
 	// INVARIANTS.md back to docs/gen/, tools/*.md up to projectFrameworkDir),
 	// so cleanupStaleDomainFrameworkDir removes the lot and prunes the empty dir.
 	domainFrameworkDir := filepath.Join(domainDir, "framework")
-	// activeViolations/activeOverride/charCount are computed LATER in this
-	// function (right before live-state.md/AGENT-CONTEXT.md/the crystal are
-	// rendered), NOT here at the top — see that later computation's own doc
-	// comment for why: a real ordering bug (found while implementing
-	// check_domain_claude_md_current, E4) meant computing them here, before
-	// SPEC.md (and every other doc) is actually written to disk, embedded a
-	// STALE violation snapshot into LIVE-STATE -- e.g. check_spec_md_current
-	// correctly reporting "SPEC.md does not exist" because, at THIS point in
-	// the function, it genuinely does not exist yet even on a `--spec` run
-	// that is about to create it moments later in the SAME genSpec call. A
-	// separate, independent `hotam all-violations` process running
-	// immediately afterward would then see SPEC.md already on disk and
-	// disagree with the just-written CLAUDE.md, producing a permanent,
-	// non-regenerable check_domain_claude_md_current false positive
-	// (observed directly via TestExternal_InitProjectBornObligated, whose
-	// `hotam init-project` + `hotam all-violations` two-subprocess sequence
-	// caught exactly this gap).
-
 	pr, err := newProjection(g, domainDir, claudeMDPath, today, profile)
 	if err != nil {
 		return nil, nil, fmt.Errorf("gen-spec: output languages: %w", err)
@@ -263,102 +232,22 @@ func genSpecStaged(domainDir, claudeMDPath, today, profile string, includeSpec b
 		if err != nil {
 			return nil, nil, fmt.Errorf("gen-spec: render SPEC bundle: %w", err)
 		}
-		if err := validateSpecOutputTargets(genDir, specDocs); err != nil {
-			return nil, nil, fmt.Errorf("gen-spec: refusing SPEC output collision: %w", err)
-		}
 	}
-	docs, err := pr.genDocFiles(includeSpec, specDocs)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	var stagedPaths []string
-	var stagedContents [][]byte
-	stagedSet := make(map[string]bool)
-	addStagedFiles := func(files []projectedFile) error {
-		for _, file := range files {
-			clean := filepath.Clean(file.path)
-			if isAuthoredFrameworkFile(projectFrameworkDir, clean) {
-				fmt.Fprintf(os.Stderr, "note: %s is hand-written; left untouched. %s\n", clean, authoredAdvice(clean))
-				continue
-			}
-			if stagedSet[clean] {
-				return fmt.Errorf("generated bundle contains duplicate output path %s", clean)
-			}
-			stagedSet[clean] = true
-			stagedPaths = append(stagedPaths, clean)
-			stagedContents = append(stagedContents, file.content)
-		}
-		return nil
-	}
-	if err := addStagedFiles(docs); err != nil {
-		return nil, nil, err
-	}
-	// The phase-one violation/evidence snapshot was computed before rendering
-	// and is shared by SPEC, every localized view, and the boot crystal.
-	charCount, err := pr.charCount()
-	if err != nil {
-		return written, nil, err
-	}
-
-	if localizedConfigured {
-		specDocsForRepoMap := specDocs
-		if !includeSpec {
-			specDocsForRepoMap, err = existingSpecDocsForLanguageViews(genDir, layout)
-			if err != nil {
-				return nil, nil, fmt.Errorf("read existing SPEC views: %w", err)
-			}
-		}
-		localizedFiles, err := pr.localizedDocuments(specDocsForRepoMap)
-		if err != nil {
-			return nil, nil, fmt.Errorf("gen-spec: %w", err)
-		}
-		if err := pr.validateLocalizedTargets(localizedFiles); err != nil {
-			return nil, nil, err
-		}
-		if err := addStagedFiles(localizedFiles); err != nil {
-			return nil, nil, err
-		}
-		if err := addStagedFiles(filesUnder(genDir, specDocs)); err != nil {
-			return nil, nil, err
-		}
-	}
+	inputs := bundleInputs{includeSpec: includeSpec, specDocs: specDocs}
 	if reportPresent || invariants.ConformanceAuditRequired(g) {
-		reportFiles, reportDocuments, err := pr.evidenceFiles(evidenceSnapshot)
-		if err != nil {
-			return nil, nil, fmt.Errorf("gen-spec: render localized evidence reports: %w", err)
-		}
-		if err := validateEvidenceDocumentTargets(domainDir, reportDocuments); err != nil {
-			return nil, nil, fmt.Errorf("gen-spec: refusing evidence report collision: %w", err)
-		}
-		if err := addStagedFiles(reportFiles); err != nil {
-			return nil, nil, err
-		}
+		inputs.evidence = &evidenceSnapshot
 	}
-
-	if err := addStagedFiles(pr.pulseFiles(charCount)); err != nil {
-		return nil, nil, err
-	}
-	graphFiles, err := pr.graphJSONFiles()
+	built, err := buildProjections(pr, inputs)
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := addStagedFiles(graphFiles); err != nil {
-		return nil, nil, err
-	}
-	if err := addStagedFiles(pr.selfDocFiles()); err != nil {
-		return nil, nil, err
-	}
-
-	for _, note := range authoredCrystalNotes(claudeMDPath, repoRoot) {
+	for _, note := range built.notes {
 		fmt.Fprintln(os.Stderr, note)
 	}
-	crystals, err := pr.crystalFiles()
-	if err != nil {
-		return nil, nil, err
-	}
-	if err := addStagedFiles(crystals); err != nil {
-		return nil, nil, err
+	stagedPaths := make([]string, len(built.files))
+	stagedContents := make([][]byte, len(built.files))
+	for i, file := range built.files {
+		stagedPaths[i], stagedContents[i] = file.path, file.content
 	}
 
 	// All renderers and locale validation have completed. Publish the staged
