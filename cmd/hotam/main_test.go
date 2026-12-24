@@ -904,6 +904,9 @@ func TestGenSpec_SameTodayIsByteIdenticalIncludingCrystal(t *testing.T) {
 	// Both runs must produce the same file set with the same bytes, not only
 	// the files named above.
 	treeA, treeB := treeDigest(t, domainDirA), treeDigest(t, domainDirB)
+	// The fixture copies stamp their own lock time; gen-spec never writes the lock.
+	delete(treeA, "graph.lock")
+	delete(treeB, "graph.lock")
 	if !maps.Equal(treeA, treeB) {
 		t.Errorf("domain trees differ between two identical genSpec runs: %v", differingPaths(treeA, treeB))
 	}
