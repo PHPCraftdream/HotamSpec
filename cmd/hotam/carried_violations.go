@@ -16,7 +16,9 @@ import (
 // baseline carries nothing over, so the check stays as strict as before.
 func splitCarried(after []invariants.Violation, baseline map[string]struct{}) (introduced, carried []invariants.Violation) {
 	for _, v := range after {
-		if _, ok := baseline[v.Check+"\x00"+v.ID]; ok {
+		// Code ahead of graph.json is never a write's doing, and the pre-write
+		// gates cannot see it (it is a disk comparison), so it is always carried.
+		if _, ok := baseline[v.Check+"\x00"+v.ID]; ok || v.Check == requirementsSyncedCheck {
 			carried = append(carried, v)
 		} else {
 			introduced = append(introduced, v)

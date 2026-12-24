@@ -175,27 +175,16 @@ func TestBuildAgentContext_CleanGraphWhatNow(t *testing.T) {
 }
 
 // TestBuildAgentContext_TodayIsInjectable proves BuildAgentContext's today
-// parameter is truly injectable rather than silently recomputed via
-// time.Now(): the "## Status counters" line unconditionally embeds today
-// (renderAgentContextCounters's "(as of %s)" suffix), so two renders of the
-// same graph with two different explicit today values must produce output
-// that differs by exactly that date — nothing else, since the fixture
-// graph's diagnosable content (SETTLED/DRAFT/REJECTED counts, top actions)
-// does not itself depend on today.
+// parameter is injected rather than recomputed via time.Now(): it reaches only
+// the generation-date marker.
 func TestBuildAgentContext_TodayIsInjectable(t *testing.T) {
 	t.Parallel()
 	g := loadFixtureGraph(t)
 	gotA := BuildAgentContext(g, "hotam-spec-self", 4200, "2026-01-01", false)
 	gotB := BuildAgentContext(g, "hotam-spec-self", 4200, "2026-12-31", false)
 
-	if gotA == gotB {
-		t.Fatalf("BuildAgentContext with two different today values produced byte-identical output — today is not actually threaded through")
-	}
-	if !strings.Contains(gotA, "as of 2026-01-01") {
-		t.Errorf("BuildAgentContext(today=2026-01-01) status counters do not embed the injected date:\n%s", gotA)
-	}
-	if !strings.Contains(gotB, "as of 2026-12-31") {
-		t.Errorf("BuildAgentContext(today=2026-12-31) status counters do not embed the injected date:\n%s", gotB)
+	if !strings.Contains(gotB, "2026-12-31") {
+		t.Errorf("BuildAgentContext(today=2026-12-31) does not embed the injected date:\n%s", gotB)
 	}
 	// The only difference between the two renders must be the injected
 	// today value itself — normalizing it away must make them identical.

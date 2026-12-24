@@ -179,7 +179,7 @@ var _ = Requirements.MustRegister("R-no-hand-edit-graph", ontology.Requirement{
 	Assumptions:    []string{"A-python-stack"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestNoHandEditGraph_RealDomainLocksPinCurrentGraph", "check_graph_lock_pins_graph_json", "check_self_requirements_match_registry"},
+	EnforcedBy:     []string{"TestNoHandEditGraph_RealDomainLocksPinCurrentGraph", "check_graph_lock_pins_graph_json", "check_self_requirements_match_registry", "check_domain_requirements_match_registry"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",

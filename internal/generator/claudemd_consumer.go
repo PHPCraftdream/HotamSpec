@@ -231,8 +231,8 @@ func renderConsumerRequirements(g *ontology.Graph, domainName string) string {
 }
 
 // renderConsumerStatus renders the 3-line status body.
-func renderConsumerStatus(g *ontology.Graph, today string, violations []invariants.Violation) string {
-	signals := diagnose.DiagnoseSignalsWithViolations(g, today, violations)
+func renderConsumerStatus(g *ontology.Graph, violations []invariants.Violation) string {
+	signals := diagnose.DiagnoseSignalsWithViolations(g, diagnose.NoCalendar, violations)
 	top := serviceText(g, "none — graph clean")
 	if len(signals) > 0 {
 		sig := signals[0]
@@ -461,7 +461,7 @@ func renderConsumerCrystal(g *ontology.Graph, domainName, repoRoot string, domai
 	}
 
 	add("REQUIREMENTS", renderConsumerRequirements(g, domainName))
-	add("STATUS", renderConsumerStatus(g, today, viol))
+	add("STATUS", renderConsumerStatus(g, viol))
 	add("TENSIONS", renderConsumerTensions(g))
 
 	if consumerDomainCount(repoRoot, domainGraphs) > 1 {

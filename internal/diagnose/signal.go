@@ -22,6 +22,11 @@ const (
 
 const UncertainAgingMinDependents = 5
 
+// NoCalendar is the `today` every committed projection passes: date-dependent
+// signals (overdue review, aspiration decay) are left to the live commands, so
+// an unchanged graph renders the same bytes on any day.
+const NoCalendar = ""
+
 // Signal is one actionable item produced by DiagnoseSignals.
 //
 // Check names the predicate/source that produced this signal (e.g. an
@@ -121,7 +126,7 @@ func DiagnoseSignalsExcludingDiskProjection(g *ontology.Graph, today string) []S
 func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations []invariants.Violation) []Signal {
 	var out []Signal
 
-	for _, f := range AllFindings(g) {
+	for _, f := range AllFindings(g, today) {
 		priority := PReflection
 		if f.Advisory {
 			priority = PAdvisory
