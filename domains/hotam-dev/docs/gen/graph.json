@@ -85,6 +85,11 @@
           "at": "2026-07-13",
           "decided_by": "",
           "summary": "why: Reworded 2026-07-12 to describe what the Go port actually implements. The historical mechanism was tools/apply_proposal.py consulting tools/gate.py t…→Reworded 2026-07-12 to describe the current implementation. internal/gate.SelectTier1 (internal/gate/gate.go) resolves a target anchor's enforced_by …; last_reviewed_at: 2026-07-12→2026-07-13"
+        },
+        {
+          "at": "2026-12-24",
+          "decided_by": "",
+          "summary": "blocked_on: →targeted T1 gate inside land/apply-proposal: hotam gate is a standalone advisory command"
         }
       ],
       "id": "R-t1-gate-is-default",
@@ -121,6 +126,11 @@
           "at": "2026-07-13",
           "decided_by": "",
           "summary": "why: Reworded 2026-07-12 for the Go test runner. T1 alone (see R-t1-gate-is-default) only checks the targeted enforcer subset per move; without a mandator…→Reworded 2026-07-12 to describe the current implementation. T1 alone (see R-t1-gate-is-default) only checks the targeted enforcer subset per move; wi…; last_reviewed_at: 2026-07-12→2026-07-13"
+        },
+        {
+          "at": "2026-12-24",
+          "decided_by": "",
+          "summary": "blocked_on: →record of the full-suite run at a wave boundary (gate_status, Planned): the engine cannot see whether it ran"
         }
       ],
       "id": "R-wave-lands-atomically",
@@ -156,6 +166,11 @@
           "at": "2026-07-13",
           "decided_by": "",
           "summary": "why: Not yet ported in the Go port. The historical mechanism was tools/spawn_agent.py, proven by test_spawn_log_written, which proved only the MECHANISM (…→Not yet implemented: no `.runtime/spawn-log.jsonl` writer exists in this system today (the `.runtime` directory does not exist in the repo). spawn_ag…; last_reviewed_at: 2026-07-12→2026-07-13"
+        },
+        {
+          "at": "2026-12-24",
+          "decided_by": "",
+          "summary": "blocked_on: →spawn-log writer (spawn_agent tool, Planned): nothing appends to .runtime/spawn-log.jsonl"
         }
       ],
       "id": "R-spawn-logged",
@@ -196,6 +211,11 @@
           "at": "2026-07-13",
           "decided_by": "",
           "summary": "why: Not yet ported in the Go port. The historical mechanism wrote spec/.runtime/land-log.jsonl -- the mechanical record of what tier (T1/T2) verified eac…→Not yet implemented: no `.runtime/land-log.jsonl` writer exists in this system today (the `.runtime` directory does not exist in the repo). `hotam la…; last_reviewed_at: 2026-07-12→2026-07-13"
+        },
+        {
+          "at": "2026-12-24",
+          "decided_by": "",
+          "summary": "blocked_on: →land-log writer and its reader gate_status (Planned): hotam land writes no .runtime/land-log.jsonl"
         }
       ],
       "id": "R-land-leaves-trace",
@@ -271,6 +291,11 @@
           "at": "2026-07-12",
           "decided_by": "",
           "summary": "last_reviewed_at: →2026-07-12; review_after: →2027-01-12"
+        },
+        {
+          "at": "2026-12-24",
+          "decided_by": "",
+          "summary": "blocked_on: →model of waves and their file scopes: the engine has no record of concurrent waves to check"
         }
       ],
       "id": "R-wave-strictly-sequential",
@@ -306,6 +331,11 @@
           "at": "2026-07-13",
           "decided_by": "",
           "summary": "why: Not yet ported in the Go port. The historical mechanism was tools/spawn_agent.py --log-only (Wave 10 move 2a), which appended a spawn-log row (agent,…→Not yet implemented: no `.runtime/spawn-log.jsonl` writer exists in this system today (the `.runtime` directory does not exist in the repo). spawn_ag…; last_reviewed_at: 2026-07-12→2026-07-13"
+        },
+        {
+          "at": "2026-12-24",
+          "decided_by": "",
+          "summary": "blocked_on: →spawn-log writer (spawn_agent log-only path or a host hook): nothing appends to .runtime/spawn-log.jsonl"
         }
       ],
       "id": "R-host-spawn-leaves-trace",
