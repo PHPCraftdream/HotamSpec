@@ -51,6 +51,14 @@ func newProjection(g *ontology.Graph, domainDir, claudeMDPath, today, profile st
 	}, nil
 }
 
+// publishedProjection is what the freshness checks render a loaded domain from,
+// fed the publication flavor of this pass's phase-one violations.
+func publishedProjection(g *ontology.Graph, claudeMDPath, today string, prior []invariants.Violation) (projection, error) {
+	p, err := newProjection(g, g.DomainDir, claudeMDPath, today, "")
+	p.violations = invariants.PublicationViolationsFromPhaseOne(prior)
+	return p, err
+}
+
 func (p projection) consumer() bool { return p.profile == loader.GenProfileConsumer }
 
 func (p projection) localized() bool { return len(p.g.Languages) > 0 }

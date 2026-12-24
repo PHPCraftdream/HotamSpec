@@ -60,12 +60,21 @@ func projectHasOtherFullProfile(repoRoot, activeDomainDir string) bool {
 // generator-owned framework/tools pages) against this run's staged path set.
 // Unrecognized files directly under framework/ are never candidates.
 func cleanupStaleProjectFrameworkFiles(projectFrameworkDir string, written []string, layout docbundle.Layout) ([]string, error) {
+	stale, err := staleProjectFrameworkFiles(projectFrameworkDir, written, layout)
+	if err != nil {
+		return nil, err
+	}
+	return removeFiles(stale, "stale framework file")
+}
+
+// staleProjectFrameworkFiles lists the generated framework/ files that must disappear.
+func staleProjectFrameworkFiles(projectFrameworkDir string, written []string, layout docbundle.Layout) ([]string, error) {
 	candidates, err := docbundle.ProjectCandidates(projectFrameworkDir)
 	if err != nil {
 		return nil, err
 	}
 	stale := docbundle.StalePaths(candidates, written, nil)
-	var removed []string
+	var result []string
 	for _, path := range stale {
 		relative, err := filepath.Rel(filepath.Dir(projectFrameworkDir), path)
 		if err != nil {
@@ -105,12 +114,9 @@ func cleanupStaleProjectFrameworkFiles(projectFrameworkDir string, written []str
 		if !exists || !owned {
 			continue
 		}
-		if err := os.Remove(path); err != nil {
-			return nil, fmt.Errorf("remove stale framework file %s: %w", path, err)
-		}
-		removed = append(removed, path)
+		result = append(result, path)
 	}
-	return removed, nil
+	return result, nil
 }
 
 // cleanupStaleDomainFrameworkDir removes the OLD per-domain framework/ directory
