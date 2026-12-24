@@ -48,11 +48,7 @@ func snapshotCoverageFiles(g *ontology.Graph) map[string][]string {
 // failure must not erase passing siblings or invent a result for an absent test.
 func (recorded RecordingResult) ForTest(test string) TestRunResult {
 	result := recorded.TestRunResult
-	// The aggregate of verdict gaps describes the tests that have them, not
-	// this one: judge each test by its own terminal verdicts below.
-	if recorded.VerdictGaps != nil && result.Err == recorded.VerdictGaps {
-		result.Err = nil
-	}
+	result.Err = recorded.PackageErr()
 	if result.Err != nil || result.CompileFailed || result.Skipped {
 		return result
 	}
@@ -62,6 +58,27 @@ func (recorded RecordingResult) ForTest(test string) TestRunResult {
 		result.Err = fmt.Errorf("test %q has no terminal verdict in the executed package", test)
 	}
 	return result
+}
+
+// PackageErr is the run's error without the aggregate of verdict gaps: that one
+// describes the tests that have them, each judged by its own verdict.
+func (recorded RecordingResult) PackageErr() error {
+	if recorded.VerdictGaps != nil && recorded.Err == recorded.VerdictGaps {
+		return nil
+	}
+	return recorded.Err
+}
+
+// reportedVerdicts drops a "fail" the testing framework never printed: after a
+// crash test2json may pin it on whichever test happened to be running.
+func reportedVerdicts(verdicts []TestVerdict, output string) []TestVerdict {
+	kept := verdicts[:0]
+	for _, verdict := range verdicts {
+		if verdict.Verdict != "fail" || strings.Contains(output, "--- FAIL: "+verdict.Test+" (") {
+			kept = append(kept, verdict)
+		}
+	}
+	return kept
 }
 
 // Verdict is test's own outcome: "fail" or "skip" if it or a subtest did,
@@ -100,5 +117,5 @@ func packageFailure(exit error, verdicts []TestVerdict) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("test package failed although no test did (TestMain?): %w", exit)
+	return fmt.Errorf("test package failed although no test did (TestMain, a crash?): %w", exit)
 }

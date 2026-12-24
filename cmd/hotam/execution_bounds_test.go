@@ -61,7 +61,7 @@ func TestNewRisk_RejectsMissingOwner(t *testing.T) {
 
 func TestFindingsSayWhetherTheReportIsCurrent(t *testing.T) {
 	domainDir := filepath.Join(t.TempDir(), "d")
-	if err := cmdInit([]string{domainDir, "--name", "d"}); err != nil {
+	if err := cmdInit([]string{"--name", "d", domainDir}); err != nil {
 		t.Fatal(err)
 	}
 	captureFindingsStdout(t, func() error {

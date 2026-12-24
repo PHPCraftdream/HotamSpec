@@ -486,7 +486,9 @@ Self-hosting-домен `hotam-spec-self` использует ту же мех�
 The full machine packet is optional: `--json` emits it, and `--json --write`
 also saves shared `docs/gen/evidence.json`. Default publication removes only
 recognized legacy automatic packets, not authored or unknown-schema JSON.
-The findings CLI requires the explicit `--json --write` packet. This reports
+The findings CLI requires the explicit `--json --write` packet. The packet
+records an input fingerprint, and the CLI reports it as `current`, `stale` or
+`unknown` (no fingerprint). This reports
 observations, not graph mutation or publication of a successful normative
 SPEC. On discrepancy, files are still saved before nonzero exit. A passing
 test remains visible when a sibling in the package fails. Atom-domain reports

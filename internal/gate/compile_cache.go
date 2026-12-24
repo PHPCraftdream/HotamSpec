@@ -127,13 +127,13 @@ func (s *ExecutionSession) doCompileTestBinary(moduleRoot, pkgPattern, coverPkgP
 	var buf limitedExecutionBuffer
 	cmd.Stdout, cmd.Stderr = &buf, &buf
 	atomic.AddInt64(&compileInvocations, 1)
-	err := cmd.Run()
+	err := RunBounded(cmd)
 	output := boundOutput(buf.String())
 	if buf.overflow {
 		return &compiledBinary{output: output, err: fmt.Errorf("compile output exceeds %d bytes", maxExecutionOutput)}
 	}
 	if ctx.Err() == context.DeadlineExceeded {
-		return &compiledBinary{output: output, err: fmt.Errorf("go test -c timed out compiling %s in %s: %w", pkgPattern, moduleRoot, ctx.Err())}
+		return &compiledBinary{output: output, err: fmt.Errorf("compiling tests of %s in %s did not finish within %s: %w", pkgPattern, moduleRoot, compileTimeout, ctx.Err())}
 	}
 	if err != nil {
 		var exitErr *exec.ExitError

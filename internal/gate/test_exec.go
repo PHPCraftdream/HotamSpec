@@ -226,11 +226,9 @@ func inRecursionGuard() bool {
 
 // testExecTimeoutEnv, when set in the process's environment to a Go
 // time.ParseDuration string (e.g. "120s", "3m"), overrides the default
-// per-test execution timeout (defaultTestExecTimeout) that bounds BOTH
-// (a) the wall-clock budget a verified_by test's compiled binary gets to RUN
-// once it has a globalExecSlots slot (the execCtx runAtomRecording/
-// runGoTestRecording mint for cmd.Run), and (b) the caller's pre-execution
-// waits for compilation and an execution slot.
+// per-test execution timeout (defaultTestExecTimeout): the wall-clock budget a
+// compiled test binary gets to RUN once it has a globalExecSlots slot.
+// Compilation has its own limit (compileTimeout); queueing has none.
 // Unset or unparseable → defaultTestExecTimeout.
 //
 // Exists because the ORIGINAL fixed 60s budget was sized for an unloaded box
@@ -368,6 +366,9 @@ func relativePackagePattern(moduleRoot, file string) (string, error) {
 func ModuleRoot(dir string) (string, bool) {
 	return walkUpToGoMod(dir)
 }
+
+// InRecursionGuard reports whether executions in this process are skipped.
+func InRecursionGuard() bool { return inRecursionGuard() }
 
 // RunVerifiedByTest compiles and executes the named verified_by test
 // (specRoot/file:testName, in the shape ResolveSpecTest already validated

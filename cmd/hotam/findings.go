@@ -33,6 +33,37 @@ type findingReviewFileData struct {
 type findingView struct {
 	Finding evidence.Finding `json:"finding"`
 	Review  *findingReview   `json:"review,omitempty"`
+	// ReportStatus: current, stale or unknown.
+	ReportStatus string `json:"report_status"`
+}
+
+// reportStatus compares the packet's inputs with what is on disk now.
+func reportStatus(domainDir string, report evidence.Report) string {
+	if report.InputsFingerprint == "" {
+		return "unknown"
+	}
+	graph, err := loadDomainGraph(domainDir)
+	if err != nil {
+		return "unknown"
+	}
+	now, err := evidence.InputsFingerprint(graph)
+	switch {
+	case err != nil:
+		return "unknown"
+	case now != report.InputsFingerprint:
+		return "stale"
+	}
+	return "current"
+}
+
+func reportStatusLine(status string) string {
+	switch status {
+	case "stale":
+		return "Evidence report status: stale (inputs changed since it was written; rerun `hotam evidence --json --write`)"
+	case "unknown":
+		return "Evidence report status: unknown (the report records no comparable inputs; rerun `hotam evidence --json --write`)"
+	}
+	return "Evidence report status: current"
 }
 
 func cmdFindings(args []string) error {
@@ -66,7 +97,7 @@ func cmdFindings(args []string) error {
 }
 
 func printFindingsUsage() {
-	fmt.Print(`hotam findings — inspect current observed findings and record human review notes
+	fmt.Print(`hotam findings — inspect observed findings and record human review notes
 
 Usage:
   hotam findings list [--domain <path>] [--json]
@@ -85,16 +116,25 @@ func cmdFindingsList(args []string) error {
 	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
-	_, report, reviews, err := loadFindingState(*domain)
+	domainDir, report, reviews, err := loadFindingState(*domain)
 	if err != nil {
 		return err
 	}
+	status := reportStatus(domainDir, report)
 	views := findingViews(report, reviews)
+	for i := range views {
+		views[i].ReportStatus = status
+	}
 	if *asJSON {
+		// An empty list carries no status field.
+		if status != "current" {
+			fmt.Fprintln(os.Stderr, reportStatusLine(status))
+		}
 		return writeJSON(os.Stdout, views)
 	}
+	fmt.Println(reportStatusLine(status))
 	if len(views) == 0 {
-		fmt.Println("No findings in the current generated evidence report.")
+		fmt.Println("No findings in the generated evidence report.")
 		return nil
 	}
 	for _, view := range views {
@@ -120,7 +160,7 @@ func cmdFindingsShow(args []string) error {
 	if fs.NArg() != 1 {
 		return fmt.Errorf("usage: hotam findings show <finding-id> [--domain <path>] [--json]")
 	}
-	_, report, reviews, err := loadFindingState(*domain)
+	domainDir, report, reviews, err := loadFindingState(*domain)
 	if err != nil {
 		return err
 	}
@@ -128,10 +168,11 @@ func cmdFindingsShow(args []string) error {
 	if !ok {
 		return staleFindingError(fs.Arg(0))
 	}
-	view := findingView{Finding: finding, Review: reviewFor(reviews, finding.ID)}
+	view := findingView{Finding: finding, Review: reviewFor(reviews, finding.ID), ReportStatus: reportStatus(domainDir, report)}
 	if *asJSON {
 		return writeJSON(os.Stdout, view)
 	}
+	fmt.Println(reportStatusLine(view.ReportStatus))
 	printFindingDetail(view)
 	return nil
 }
@@ -214,16 +255,16 @@ func loadFindingState(domainFlag string) (string, evidence.Report, []findingRevi
 	data, err := os.ReadFile(reportPath)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return "", evidence.Report{}, nil, fmt.Errorf("current evidence report not found at %s; run `hotam evidence --domain %s --json --write` first", reportPath, domainDir)
+			return "", evidence.Report{}, nil, fmt.Errorf("evidence report not found at %s; run `hotam evidence --domain %s --json --write` first", reportPath, domainDir)
 		}
-		return "", evidence.Report{}, nil, fmt.Errorf("read current evidence report: %w", err)
+		return "", evidence.Report{}, nil, fmt.Errorf("read evidence report: %w", err)
 	}
 	var report evidence.Report
 	if err := json.Unmarshal(data, &report); err != nil {
-		return "", evidence.Report{}, nil, fmt.Errorf("decode current evidence report %s: %w", reportPath, err)
+		return "", evidence.Report{}, nil, fmt.Errorf("decode evidence report %s: %w", reportPath, err)
 	}
 	if report.SchemaVersion <= 0 {
-		return "", evidence.Report{}, nil, fmt.Errorf("current evidence report %s has no valid schema version", reportPath)
+		return "", evidence.Report{}, nil, fmt.Errorf("evidence report %s has no valid schema version", reportPath)
 	}
 	reviews, err := readFindingReviews(domainDir)
 	if err != nil {
@@ -338,7 +379,7 @@ func validFindingReviewKind(kind string) bool {
 }
 
 func staleFindingError(id string) error {
-	return fmt.Errorf("finding %q is not present in the current generated report (unknown or stale ID); regenerate with `hotam evidence --json --write` and use an ID from that report", id)
+	return fmt.Errorf("finding %q is not present in the generated report (unknown or stale ID); regenerate with `hotam evidence --json --write` and use an ID from that report", id)
 }
 
 func findingShortDescription(f evidence.Finding) string {
