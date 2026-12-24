@@ -1,0 +1,8 @@
+{
+  "kind": "Requirement",
+  "id": "R-spawn-logged",
+  "claim": "Every sub-agent spawn shall be appended to the runtime spawn-log (.runtime/spawn-log.jsonl).",
+  "owner": "pipeline-operator",
+  "status": "SETTLED",
+  "blocked_on": "spawn-log writer (spawn_agent tool, Planned): nothing appends to .runtime/spawn-log.jsonl"
+}

@@ -8,19 +8,18 @@ fixture corpus.
 
 ## Status
 
-Pre-release: there is no published tag yet, so build from source (see
-[Install](#install)). The project describes itself with its own tool; how much
+Pre-release: there is no release tag yet (see [Install](#install)). The project describes itself with its own tool; how much
 of its own spec is enforced, what is still debt and what awaits a human
 decision is generated, not written here: run `hotam status` and read
 `domains/hotam-spec-self/docs/gen/UNENFORCED.md` and `docs/gen/TENSIONS.md`.
 
 ## Quick start
 
-Build the CLI from a clone of this repo (there is no published `@latest`
-package yet — see [Install](#install)):
+Install the CLI from a clone of this repo (see [Install](#install)), with
+`$(go env GOPATH)/bin` on your `PATH`:
 
 ```bash
-go build -o bin/hotam ./cmd/hotam
+go install ./cmd/hotam
 ```
 
 One end-to-end consumer path (verified in full in the
@@ -29,11 +28,12 @@ One end-to-end consumer path (verified in full in the
 1. `hotam init-project my-project` — scaffolds base domain `main` under
    `domains/main` with the named `"profile": "atoms"` manifest (discipline
    full + requirements-as-code + self-executing atoms), an empty graph, and a
-   `spec/` Go module.
-2. Write a method with a doc phrase, and a one-line test:
+   `spec/` Go module. Then `cd my-project`.
+2. In `domains/main/spec/model/`, write a method with a doc phrase, and a one-line test:
    `hotamspec.Fact(t, Init().BirthYear, BirthYear(1987))`.
 3. `hotam sync-domain --domain domains/main` — dry-run by default (prints a
-   diff-hash), then re-run with `--confirm-hash <hash>` to land it.
+   diff-hash), then re-run with
+   `--today <YYYY-MM-DD> --confirm-hash <hash>` to land it.
 4. `hotam gen-spec --domain domains/main --spec` — regenerate the docs.
 5. `hotam all-violations --domain domains/main` → `0 violations — graph clean`.
 
@@ -83,10 +83,10 @@ go install github.com/PHPCraftdream/HotamSpec/cmd/hotam@latest
 ```
 
 This puts the `hotam` binary in `$GOBIN` (or `$(go env GOPATH)/bin`). It requires
-Go 1.25+ (see `go.mod`). The module path in `go.mod` matches the git remote;
-until a first release tag is published, `@latest` will not resolve — use
-`go install <path>@<specific-tag-or-commit>` or build from source (see
-[Build](#build) below).
+Go 1.25+ (see `go.mod`). While the repository has no release tag, `@latest`
+resolves to the newest commit of the default branch (a pseudo-version); to pin
+what you install, use `@<commit>`, or build from a clone (see [Build](#build)
+below).
 
 ### Version
 
@@ -96,7 +96,7 @@ hotam version
 hotam --version
 ```
 
-Prints `hotam dev (commit: unknown, built: unknown)` for a plain local build.
+Prints `hotam dev (commit: unknown, built: unknown)` for a plain `go build` or `go install`.
 Release builds inject the version (and commit/build date) via `-ldflags`:
 
 ```bash

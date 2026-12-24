@@ -12,7 +12,7 @@
     "internal/invariants/authored_links_test.go:TestStructuralFloorDoesNotCatchSemanticMismatch"
   ],
   "evidence": [
-    "cd D:/ai_dev/prat/HotamSpec && go test ./internal/invariants/... -run TestStructuralFloorDoesNotCatchSemanticMismatch -v : PASS (F5 remediation, 2026-07-17); the test wires a Risk-ownership-validation requirement to a semantically-unrelated (arithmetic) verified_by test that is nonetheless structurally perfect (resolves, has teeth, not vacuous, not skipped, not reused, actually compiles+passes via check_verified_by_test_passes/F1's execution gate) and asserts the FULL AllViolations sweep still reports 0 violations -- proving the structural floor cannot and does not catch this class of semantic mismatch, which only a mirror audit can"
+    "go test ./internal/invariants/... -run TestStructuralFloorDoesNotCatchSemanticMismatch -v : PASS (F5 remediation, 2026-07-17); the test wires a Risk-ownership-validation requirement to a semantically-unrelated (arithmetic) verified_by test that is nonetheless structurally perfect (resolves, has teeth, not vacuous, not skipped, not reused, actually compiles+passes via check_verified_by_test_passes/F1's execution gate) and asserts the FULL AllViolations sweep still reports 0 violations -- proving the structural floor cannot and does not catch this class of semantic mismatch, which only a mirror audit can"
   ],
   "source_refs": [
     "internal/invariants/authored_links.go",

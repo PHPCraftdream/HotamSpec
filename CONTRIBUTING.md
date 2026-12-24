@@ -66,33 +66,37 @@ wildcard while repairing an orphan.
 
 ### Adding a requirement
 
-Use `hotam apply-proposal` with a `ProposedRequirement` JSON:
+The framework's own requirements (`domains/hotam-spec-self`) are Go code: `hotam apply-proposal` and
+`hotam land` refuse Requirement and Rejection proposals there. Register the requirement in
+`internal/selfspec/requirements_<topic>.go`:
 
-```json
-{
-  "kind": "Requirement",
-  "id": "R-your-requirement",
-  "claim": "One atomic claim (no semicolons, no 'and + verb').",
-  "owner": "your-stakeholder-id",
-  "status": "DRAFT",
-  "why": "Why this requirement matters.",
-  "assumptions": ["A-relevant-assumption"],
-  "enforcement": "STRUCTURAL",
-  "enforced_by": []
-}
+<!-- contributing:selfspec-requirement -->
+```go
+var _ = Requirements.MustRegister("R-your-requirement", ontology.Requirement{
+	ID:          "R-your-requirement",
+	Claim:       "One atomic claim.",
+	Owner:       "framework-author",
+	Status:      "DRAFT",
+	Why:         "Why this requirement matters.",
+	Enforcement: "PROSE",
+})
 ```
 
-Apply it with:
+Then project it onto the graph. The first command is a dry run that prints the diff and its hash; show
+the diff to the resolver, and write only after approval:
 
 ```bash
-hotam apply-proposal your-proposal.json --domain domains/hotam-spec-self --today 2026-07-12
+hotam sync-self --domain domains/hotam-spec-self
+hotam sync-self --domain domains/hotam-spec-self --today <YYYY-MM-DD> --confirm-hash <hex>
 ```
 
-See `docs/PROPOSAL-REFERENCE.md` for the full set of proposal shapes (conflicts, rejections, entity types, etc.).
+Everything else (conflicts, assumptions, review marks, entity types) stays a `Proposed*` JSON landed
+with `hotam land <file.json> --domain <path> --today <YYYY-MM-DD>`; see
+`docs/PROPOSAL-REFERENCE.md` for the shapes.
 
 ### Review freshness policy
 
-Every SETTLED requirement carries `last_reviewed_at` / `review_after` so `hotam due` can tell OVERDUE from NEVER-REVIEWED instead of reporting on empty fields. Default policy: a requirement is due for re-review 6 months after it was last confirmed. When you settle a requirement (via `ProposedRequirement` or a `ProposedConflictTransition` that settles it), set `last_reviewed_at` to the settlement date and `review_after` to that date + 6 months; re-affirming an existing SETTLED requirement without changing its content is a `ProposedReviewMark` proposal (`kind: "ReviewMark"`, fields `requirement_id` / `reviewed_at` / `review_after` / `evidence`), applied the same way as any other proposal; `evidence` is mandatory and must carry at least one non-whitespace entry (a mark with no attestation is indistinguishable from an administrative date backfill — see R-review-mark-carries-evidence). TODO: auto-defaulting `review_after` to `settled_at` + 6 months inside `ProposedRequirement`'s mutate step (so authors don't have to compute it by hand) is deferred -- it changes behavior for every future `Requirement` proposal, not just the backfill, so it needs its own resolver-approved change rather than riding along with a one-time backfill.
+Every SETTLED requirement carries `last_reviewed_at` / `review_after` so `hotam due` can tell OVERDUE from NEVER-REVIEWED instead of reporting on empty fields. Default policy: a requirement is due for re-review 6 months after it was last confirmed. When a requirement is settled, record `last_reviewed_at` (the settlement date) and `review_after` (that date + 6 months) with a `ReviewMark` proposal; re-affirming an existing SETTLED requirement without changing its content is a `ProposedReviewMark` proposal (`kind: "ReviewMark"`, fields `requirement_id` / `reviewed_at` / `review_after` / `evidence`), applied the same way as any other proposal; `evidence` is mandatory and must carry at least one non-whitespace entry (a mark with no attestation is indistinguishable from an administrative date backfill — see R-review-mark-carries-evidence).
 
 ## Pull request guidelines
 

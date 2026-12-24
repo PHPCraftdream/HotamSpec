@@ -17,6 +17,13 @@ History predating this file is not backfilled — see `git log` and
 ## [Unreleased]
 
 ### Fixed
+- The consumer quickstart runs as written: its `quickstart:` blocks are executed by CI. It,
+  `README.md` and `CONTRIBUTING.md` no longer give steps the engine refuses, and the README states
+  what `@latest` resolves to without a release tag. The next steps printed by `init-project` agree
+  with the `CLAUDE.md` it writes (methods and `hotamspec.Fact` tests, not requirement literals).
+- References to design plans that are not in the repository are gone from code, messages and
+  generated pages. The vendored recorder changed in comments only: run `hotam upgrade` when
+  `check_recorder_current` reports it.
 - The CLI no longer does something other than what was typed. Extra positional arguments are
   refused before any work (`land a.json b.json` applied only the first; `all-violations domains/foo`
   checked another domain: pass `--domain <path>`); `confront` takes its text as one quoted argument.

@@ -7,6 +7,6 @@
   "enforcement": "ENFORCED",
   "implemented_by": ["internal/ontology/requirement.go:HistoryEntry"],
   "verified_by": ["internal/proposal/proposal_test.go:TestApply_Requirement_UpdateAppendsHistory"],
-  "evidence": ["cd D:/ai_dev/prat/HotamSpec && go test ./internal/proposal/... -run TestApply_Requirement_UpdateAppendsHistory -v : PASS (task #226 recursion, 2026-07-16); HistoryEntry (internal/ontology/requirement.go) is appended by ProposedRequirement.mutate (internal/proposal/mutate.go) via summarizeFieldDiff on UPDATE only, exercised end-to-end by TestApply_Requirement_UpdateAppendsHistory"],
+  "evidence": ["go test ./internal/proposal/... -run TestApply_Requirement_UpdateAppendsHistory -v : PASS (task #226 recursion, 2026-07-16); HistoryEntry (internal/ontology/requirement.go) is appended by ProposedRequirement.mutate (internal/proposal/mutate.go) via summarizeFieldDiff on UPDATE only, exercised end-to-end by TestApply_Requirement_UpdateAppendsHistory"],
   "source_refs": ["internal/ontology/requirement.go", "internal/proposal/mutate.go", "internal/proposal/proposal_test.go"]
 }

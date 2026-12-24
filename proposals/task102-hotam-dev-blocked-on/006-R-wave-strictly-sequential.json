@@ -1,0 +1,8 @@
+{
+  "kind": "Requirement",
+  "id": "R-wave-strictly-sequential",
+  "claim": "Waves touching overlapping files or scopes shall run strictly sequentially, never concurrently.",
+  "owner": "pipeline-operator",
+  "status": "SETTLED",
+  "blocked_on": "model of waves and their file scopes: the engine has no record of concurrent waves to check"
+}
