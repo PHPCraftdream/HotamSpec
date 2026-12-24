@@ -116,7 +116,7 @@ Generated from the active domain's `graph.json` (the requirement store). Conflic
 - **lifecycle:** DECIDED(DECIDED by tree-of-links law: the root instruction holds only links; when a level is full, links descend to second-level docs and deeper -- growth is unbounded because eviction is structural. Resolver verdict 2026-07-03 (V4), verbatim: «у нас есть файлы, на которые только ссылкается коренвая инстуркуция. Если корневая инсррукуция полна ссылками до предела, то нужно писать ссылки в доках второго уровня и тд». The crystallization-pressure vs residency-cap collision (R-operator-prompt-from-substrate vs R-budget-measure) is resolved not by evicting knowledge but by making the resident crystal a tree of links: the root CLAUDE.md carries references, and when it saturates, references cascade into second-level docs (and deeper), so total addressable substrate grows without bound while the RESIDENT char-count stays under the cap. Decided by domain-user, 2026-07-03.)
 - **shared assumption:** `A-finite-context-operators`
 
-## Hotam-Specn map (Mermaid)
+## Hotam-Spec map (Mermaid)
 
 ```mermaid
 graph TD

@@ -2,7 +2,7 @@
 <!-- hotam-publication-date: 2026-12-15 -->
 
 - **generated:** 2026-12-15
-- **top action:** [P5] LATENT_CONNECTOR on `A-runtime-logs-append-only` — [HEURISTIC, for AI review] assumption(s) A-runtime-logs-append-only shared by 5 requirements (R-host-spawn-leaves-trace, R-land-leaves-trace, R-spawn-logged, R-t1-gate-is-default, R-wave-lands-atomically) with no mediating Conflict node — review the cluster as ONE item: consider splitting the assumption or materializing a connector (9 pair(s); detail: docs/gen/TENSIONS.md)
+- **top action:** [P5] LATENT_CONNECTOR on `A-runtime-logs-append-only` — [HEURISTIC, for AI review] assumption(s) A-runtime-logs-append-only shared by 5 requirements (R-host-spawn-leaves-trace, R-land-leaves-trace, R-spawn-logged, R-t1-gate-is-default, R-wave-lands-atomically) with no mediating Conflict node — review the cluster as ONE item: consider splitting the assumption or materializing a connector (9 pair(s); detail: domains/hotam-dev/docs/gen/TENSIONS.md)
 - **debt:** 0/9 SETTLED ENFORCED · 0 DRAFT · 0 OPEN · 6 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL)
 - **graph:** 13 nodes (req+conflict+assumption); OP-director budget: not set (no context_budget declared — headroom not computed)
 - **crystal:** OK — under 130000 char warn threshold (host cap 150000)

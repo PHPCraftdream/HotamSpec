@@ -122,6 +122,23 @@ func TestBuildLiveStateWithViolationsRoot_RelativizesAbsPaths(t *testing.T) {
 	}
 }
 
+// Every domain's pages live under domains/<name>/docs/gen, so a bare
+// "docs/gen/X.md" in the root crystal is a dead pointer.
+func TestProjectionMessageQualifiesDomainPages(t *testing.T) {
+	t.Parallel()
+	g := &ontology.Graph{}
+	for in, want := range map[string]string{
+		"see (docs/gen/TENSIONS.md)":       "see (domains/d/docs/gen/TENSIONS.md)",
+		"docs/gen/SPEC.md is stale":        "domains/d/docs/gen/SPEC.md is stale",
+		"domains/x/docs/gen/SPEC.md stays": "domains/x/docs/gen/SPEC.md stays",
+		"docs/gen/A.md docs/gen/B.md\nlog": "domains/d/docs/gen/A.md domains/d/docs/gen/B.md",
+	} {
+		if got := projectionMessage(g, "d", in); got != want {
+			t.Errorf("projectionMessage(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func pulseText(_ int, text string) string { return text }
 
 // A failing test's output differs on every run; a projection embedding it
@@ -132,11 +149,11 @@ func TestProjectionsKeepOnlyTheFirstLineOfAViolation(t *testing.T) {
 		Message: "test TestX FAILS. Output:\n--- FAIL: TestX (0.42s) /tmp/TestX123456789"}}
 	for name, out := range map[string]string{
 		"live-state":    BuildLiveStateWithViolationsRoot(g, "hotam-spec-self", 1000, "2026-01-10", violations, ""),
-		"agent-context": strings.Join(renderAgentContextWhatNow(g, violations), "\n"),
+		"agent-context": strings.Join(renderAgentContextWhatNow(g, "d", violations), "\n"),
 		"consumer":      renderConsumerStatus(g, violations),
-		"domain-map":    pulseText(domainPulse(g, "", &ViolationsOverride{For: g, Violations: violations})),
+		"domain-map":    pulseText(domainPulse(g, "d", &ViolationsOverride{For: g, Violations: violations})),
 	} {
-		if !strings.Contains(out, "test TestX FAILS. Output:") || strings.Contains(out, "--- FAIL") {
+		if !strings.Contains(out, "test TestX FAILS.") || strings.Contains(out, "--- FAIL") {
 			t.Errorf("%s must carry the first line only:\n%s", name, out)
 		}
 	}

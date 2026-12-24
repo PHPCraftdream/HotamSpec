@@ -88,7 +88,7 @@ func buildAgentContext(g *ontology.Graph, domainName string, claudeMDCharCount i
 	lines = append(lines, BuildLiveStateWithViolations(g, domainName, claudeMDCharCount, today, violations))
 	lines = append(lines, "")
 
-	lines = append(lines, renderAgentContextWhatNow(g, violations)...)
+	lines = append(lines, renderAgentContextWhatNow(g, domainName, violations)...)
 	lines = append(lines, "")
 
 	lines = append(lines, renderAgentContextCounters(g)...)
@@ -122,7 +122,7 @@ func localizedDomainDocPath(g *ontology.Graph, domainName, filename string) stri
 // agentContextWhatNowLimit signals from diagnose.DiagnoseSignals, the same
 // ranked list `hotam what-now` prints, reused verbatim rather than
 // re-deriving priority ordering here.
-func renderAgentContextWhatNow(g *ontology.Graph, violations []invariants.Violation) []string {
+func renderAgentContextWhatNow(g *ontology.Graph, domainName string, violations []invariants.Violation) []string {
 	out := []string{serviceText(g, "## Top actions (what-now, top %d)", agentContextWhatNowLimit), ""}
 	signals := diagnose.DiagnoseSignalsWithViolations(g, diagnose.NoCalendar, violations)
 	if len(signals) == 0 {
@@ -134,7 +134,7 @@ func renderAgentContextWhatNow(g *ontology.Graph, violations []invariants.Violat
 		end = len(signals)
 	}
 	for _, signal := range signals[:end] {
-		out = append(out, serviceText(g, "- [P%d] %s on `%s` — %s", signal.Priority, serviceText(g, bandLabel[signal.Priority]), signal.Target, headline(signal.Message)))
+		out = append(out, serviceText(g, "- [P%d] %s on `%s` — %s", signal.Priority, serviceText(g, bandLabel[signal.Priority]), signal.Target, projectionMessage(g, domainName, signal.Message)))
 	}
 	if len(signals) > end {
 		out = append(out, "", serviceText(g, "_(showing %d of %d — full list: `hotam what-now`)_", end, len(signals)))
