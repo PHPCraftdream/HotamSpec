@@ -44,7 +44,6 @@ dev_date=$(pinned_date $dev)
 dev_date=${dev_date:-$self_date}
 
 before=$(snapshot)
-hotam apply-proposal --batch proposals/task102-hotam-dev-blocked-on --domain $dev --today 2026-12-24
 
 sync_date=$(date +%F)
 report=$(hotam sync-self --domain $self --today "$sync_date")
