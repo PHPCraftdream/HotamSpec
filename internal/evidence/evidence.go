@@ -949,10 +949,9 @@ func appendAtomTest(result *RequirementResult, artifact ArtifactEvidence) {
 	for i := range result.Tests {
 		if referenceMatchesTest(result.Tests[i].Reference, artifact.Test) {
 			result.Tests[i].Artifacts = append(result.Tests[i].Artifacts, artifact)
+			// A passing artifact never promotes: the reference's own Go verdict stands.
 			if artifact.Verdict == VerdictFail {
 				result.Tests[i].Verdict = VerdictFail
-			} else if result.Tests[i].Verdict == VerdictUnverified && artifact.Verdict == VerdictPass {
-				result.Tests[i].Verdict = VerdictPass
 			}
 			return
 		}

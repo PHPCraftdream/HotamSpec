@@ -66,35 +66,30 @@ func RequirementState(r ontology.Requirement, specRoot string, selfHosting bool,
 		return "NO_CARRIER"
 	}
 
-	sawResolved := false
-	allPassed := true
+	failing, unverified := false, false
 	for _, entry := range r.VerifiedBy {
 		file, testName, ok := gate.ParseFileColonSymbol(strings.TrimSpace(entry))
 		if !ok {
+			unverified = true
 			continue
 		}
 		result := gate.RunVerifiedByTestRecording(specRoot, file, testName, "")
-		if result.Skipped || result.Err != nil {
-			// Neither proven nor disproven at this nesting level (recursion
-			// guard) or an infrastructure failure short of a real red bar --
-			// contributes no verdict either way, mirroring
-			// deriveClaimFromVerifiedBy's own treatment of these cases.
-			continue
-		}
-		sawResolved = true
-		if result.CompileFailed || !result.Passed {
-			allPassed = false
+		switch {
+		case result.CompileFailed:
+			failing = true
+		case result.Skipped || result.Err != nil || result.Verdict(testName) == "skip":
+			// No proof either way: not run, skipped, or no verdict of its own.
+			unverified = true
+		case !result.Passed:
+			failing = true
 		}
 	}
-
-	if !sawResolved {
-		// Declared, but the freshest attempt produced no verdict at all --
-		// every entry failed to parse, or every entry that DID parse was
-		// Skipped/Err.
-		return "UNVERIFIED"
-	}
-	if !allPassed {
+	// PROVEN and STALE need every entry's own pass.
+	if failing {
 		return "FAILING"
+	}
+	if unverified {
+		return "UNVERIFIED"
 	}
 
 	var fresh string

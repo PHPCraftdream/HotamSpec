@@ -56,22 +56,49 @@ func (recorded RecordingResult) ForTest(test string) TestRunResult {
 	if result.Err != nil || result.CompileFailed || result.Skipped {
 		return result
 	}
-	result.Passed = false
-	executed := false
-	passed := true
+	verdict := recorded.Verdict(test)
+	result.Passed = verdict == "pass"
+	if verdict == "" {
+		result.Err = fmt.Errorf("test %q has no terminal verdict in the executed package", test)
+	}
+	return result
+}
+
+// Verdict is test's own outcome: "fail" or "skip" if it or a subtest did,
+// "pass" only when test itself passed, "" when it has no verdict.
+func (recorded RecordingResult) Verdict(test string) string {
+	own, failed, skipped := false, false, false
 	for _, verdict := range recorded.TestVerdicts {
 		if verdict.Test != test && !strings.HasPrefix(verdict.Test, test+"/") {
 			continue
 		}
-		executed = true
-		if verdict.Verdict != "pass" {
-			passed = false
+		own = own || verdict.Test == test
+		switch verdict.Verdict {
+		case "pass":
+		case "skip":
+			skipped = true
+		default:
+			failed = true
 		}
 	}
-	if !executed {
-		result.Err = fmt.Errorf("test %q has no terminal verdict in the executed package", test)
-		return result
+	switch {
+	case failed:
+		return "fail"
+	case skipped:
+		return "skip"
+	case own:
+		return "pass"
 	}
-	result.Passed = passed
-	return result
+	return ""
+}
+
+// packageFailure reports a non-zero exit that no test verdict explains
+// (TestMain, a crash outside any test); nil when some test failed.
+func packageFailure(exit error, verdicts []TestVerdict) error {
+	for _, verdict := range verdicts {
+		if verdict.Verdict == "fail" {
+			return nil
+		}
+	}
+	return fmt.Errorf("test package failed although no test did (TestMain?): %w", exit)
 }
