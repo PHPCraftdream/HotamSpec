@@ -175,7 +175,7 @@ func syncSelf(args []string, stdout, stderr io.Writer) error {
 	if *today == "" {
 		return fmt.Errorf("sync-self: --today is required with --confirm-hash (YYYY-MM-DD)")
 	}
-	if len(report.Entries) == 0 {
+	if report.Empty() {
 		return fmt.Errorf("sync-self: nothing to sync — internal/selfspec.Requirements already matches %s", relPathForDisplay(gp))
 	}
 	if *confirmHash != diffHash {
@@ -292,7 +292,7 @@ func computeSyncDiffHash(graphPath string, report *selfspec.SyncReport) (string,
 		Diff            selfspec.SyncReport `json:"diff"`
 	}{
 		BaseGraphSHA256: baseHash,
-		Diff:            selfspec.SyncReport{Entries: entries},
+		Diff:            selfspec.SyncReport{Entries: entries, Reordered: report.Reordered},
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {
@@ -604,6 +604,9 @@ func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, repor
 		shortHash = shortHash[:12]
 	}
 	note := fmt.Sprintf("sync-self: %d changed, %d added; diff-hash %s", changed, added, shortHash)
+	if n := len(report.Reordered); n > 0 {
+		note += fmt.Sprintf("; %d reordered", n)
+	}
 	if reason != "" {
 		note += "; reason: " + reason
 	}
@@ -611,6 +614,9 @@ func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, repor
 		return snapshot.abort("sync-self: write failed", err)
 	}
 	fmt.Fprintf(out, "synced %d changed, %d added requirement(s) into %s\n", changed, added, relPathForDisplay(gp))
+	if len(report.Reordered) > 0 {
+		fmt.Fprintln(out, reorderLine(report))
+	}
 
 	// Persist the confront-ack audit trail (--ack-conflict / --decision-ref)
 	// on every entry whose confront gate actually fired, mirroring
@@ -743,7 +749,7 @@ func countSyncKinds(report *selfspec.SyncReport) (added, changed int) {
 func renderSyncDryRun(out io.Writer, report *selfspec.SyncReport, diffHash string, gateReport *syncGateReport, gateErr error) {
 	fmt.Fprintln(out, "hotam sync-self — DRY RUN (default mode; pass --confirm-hash <hex> to write)")
 	fmt.Fprintln(out)
-	if len(report.Entries) == 0 {
+	if report.Empty() {
 		fmt.Fprintln(out, "no differences: internal/selfspec.Requirements already matches the on-disk graph")
 	}
 	for _, entry := range report.Entries {
@@ -754,6 +760,9 @@ func renderSyncDryRun(out io.Writer, report *selfspec.SyncReport, diffHash strin
 		for _, d := range entry.FieldDiffs {
 			fmt.Fprintf(out, "    field %s: %s -> %s\n", d.Field, abbrevSyncValue(d.Old), abbrevSyncValue(d.New))
 		}
+	}
+	if len(report.Reordered) > 0 {
+		fmt.Fprintln(out, reorderLine(report))
 	}
 	fmt.Fprintln(out)
 	fmt.Fprintln(out, "gate preview (7-9 — what a real --confirm-hash run would enforce):")
@@ -781,6 +790,15 @@ func renderSyncDryRun(out io.Writer, report *selfspec.SyncReport, diffHash strin
 	fmt.Fprintf(out, "diff-hash: %s\n", diffHash)
 }
 
+// reorderLine is the one line a sync says about moves in declaration order.
+func reorderLine(report *selfspec.SyncReport) string {
+	ids := make([]string, len(report.Reordered))
+	for i, m := range report.Reordered {
+		ids[i] = fmt.Sprintf("%s %d->%d", m.ID, m.From, m.To)
+	}
+	return fmt.Sprintf("[REORDERED] %d requirement(s) moved in declaration order (the graph takes the new order; a move adds no history): %s", len(ids), shortIDList(ids))
+}
+
 // abbrevSyncValue renders a FieldDiff.Old/New value (any) for the DISPLAY-ONLY
 // dry-run render, truncated to ~150 runes with a trailing ellipsis — never
 // used for computeSyncDiffHash, which always hashes the full untruncated
@@ -804,6 +822,7 @@ type syncSelfResult struct {
 	Added      int                        `json:"added"`
 	Changed    int                        `json:"changed"`
 	Entries    []selfspec.SyncReportEntry `json:"entries"`
+	Reordered  []selfspec.SyncReorder     `json:"reordered,omitempty"`
 	GateReport *syncGateReport            `json:"gate_report,omitempty"`
 	GateError  string                     `json:"gate_error,omitempty"`
 	Violations []invariants.Violation     `json:"violations,omitempty"`
@@ -817,6 +836,7 @@ func newSyncSelfResult(landed bool, report *selfspec.SyncReport, diffHash string
 		Added:      added,
 		Changed:    changed,
 		Entries:    report.Entries,
+		Reordered:  report.Reordered,
 		GateReport: gateReport,
 		Violations: violations,
 	}

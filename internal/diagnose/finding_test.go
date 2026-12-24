@@ -182,7 +182,7 @@ func TestReflectFeatureBlockedDebt_FiresAdvisory(t *testing.T) {
 		r.BlockedOn = "blocked on a Planned tool"
 		reqs = append(reqs, r)
 	}
-	g := &ontology.Graph{Requirements: reqs}
+	g := &ontology.Graph{Requirements: reqs, SelfHosting: true}
 	fs := ReflectFeatureBlockedDebt(g)
 	if len(fs) != 1 {
 		t.Fatalf("7 feature-blocked items should fire once, got %d", len(fs))
@@ -198,6 +198,21 @@ func TestReflectFeatureBlockedDebt_FiresAdvisory(t *testing.T) {
 	}
 	if !strings.Contains(fs[0].Imperative, "c1-roadmap-debt-triage.md") {
 		t.Errorf("advisory should point at the triage doc, got: %q", fs[0].Imperative)
+	}
+}
+
+func TestReflectFeatureBlockedDebt_ConsumerSeesNoEngineInternals(t *testing.T) {
+	t.Parallel()
+	r := settledReq("R-blk")
+	r.BlockedOn = "blocked on a Planned tool"
+	fs := ReflectFeatureBlockedDebt(&ontology.Graph{Requirements: []ontology.Requirement{r}})
+	if len(fs) != 1 {
+		t.Fatalf("got %d findings, want 1", len(fs))
+	}
+	for _, internal := range []string{"R-speculative-aspects-frozen", "docs/reviews"} {
+		if strings.Contains(fs[0].Imperative, internal) {
+			t.Errorf("consumer sees engine internal %q: %s", internal, fs[0].Imperative)
+		}
 	}
 }
 

@@ -36,6 +36,7 @@ const (
 	CodeBoundary   = "boundary"
 	CodeEnumUnseen = "enum-unseen"
 	CodeNoInput    = "no-input"
+	CodeExampleLaw = "example-as-law"
 )
 
 // Example is one recorded run of the atom.
@@ -131,6 +132,7 @@ type artifact struct {
 	} `json:"case"`
 	CaseInput *ontology.ObservedValue `json:"case_input"`
 	Steps     []struct {
+		Kind         string `json:"kind"`
 		Subject      string `json:"subject"`
 		Value        string `json:"value"`
 		Input        string `json:"input"`
@@ -484,6 +486,7 @@ func buildCard(specRoot string, a *atomReq, users map[*gate.PackageFunc][]*atomR
 	}
 	var problems []string
 	var passing []artifact
+	narratedCondition := false
 	for _, run := range a.runs {
 		if run.problem != "" {
 			problems = append(problems, run.problem)
@@ -500,6 +503,9 @@ func buildCard(specRoot string, a *atomReq, users map[*gate.PackageFunc][]*atomR
 					title = art.Test
 				}
 				card.Narratives = append(card.Narratives, title)
+				for _, step := range art.Steps {
+					narratedCondition = narratedCondition || step.Kind == "given" && art.Verdict == "pass"
+				}
 				continue
 			}
 			ex := Example{Test: art.Test, Pass: art.Verdict == "pass"}
@@ -531,6 +537,7 @@ func buildCard(specRoot string, a *atomReq, users map[*gate.PackageFunc][]*atomR
 		card.Hints = append(card.Hints, hints...)
 	}
 	card.Hints = append(card.Hints, oneAnswerHints(a, passing)...)
+	card.Hints = append(card.Hints, exampleLawHints(a, passing, narratedCondition)...)
 	invariant, _ := invariantMarker(a.atom.Decl)
 	tests, err := testBodies(specRoot, a.tests)
 	if err != nil {
@@ -710,27 +717,23 @@ func hasNotPhrase(fn *ast.FuncDecl) bool {
 	return false
 }
 
-// InvariantDirective marks a yes/no atom that states a law: it holds for every
-// input, so no example can answer false and none is asked for. It is a Go
-// directive (no space after //), so it never becomes part of the phrase.
-const InvariantDirective = "//hotam:invariant"
+// InvariantDirective marks a law: no example can answer false, and none is
+// asked for.
+const InvariantDirective = gate.InvariantDirective
 
-// invariantMarker reports whether fn carries the invariant directive, and
-// whether it carries a misspelled one that would leak into the phrase.
-func invariantMarker(fn *ast.FuncDecl) (marked, misspelled bool) {
-	if fn.Doc == nil {
-		return false, false
+func invariantMarker(fn *ast.FuncDecl) (marked, misspelled bool) { return gate.InvariantMarker(fn) }
+
+// exampleLawHints flags an atom whose claim reads as a law although it was seen
+// only on the objects its bare examples built.
+func exampleLawHints(a *atomReq, passing []artifact, narratedCondition bool) []Hint {
+	bare := false
+	for _, art := range passing {
+		bare = bare || art.Mode == "fact" || art.Mode == "holds"
 	}
-	for _, c := range fn.Doc.List {
-		if rest, ok := strings.CutPrefix(c.Text, InvariantDirective); ok && strings.TrimSpace(rest) == "" {
-			marked = true
-			continue
-		}
-		if strings.HasPrefix(strings.TrimSpace(strings.TrimPrefix(c.Text, "//")), "hotam:invariant") {
-			misspelled = true
-		}
+	if !bare || narratedCondition || !a.pkg.ExampleAsLaw(a.atom) {
+		return nil
 	}
-	return marked, misspelled
+	return []Hint{{Code: CodeExampleLaw, Text: "the claim reads as a law, but it was seen only on the object(s) the examples built and the text does not show them: make the examples rule cases (hotamspec.WithCase with WithInput), narrate the condition (a scenario with Given), or mark the method " + InvariantDirective + " if it holds for every object"}}
 }
 
 // oneAnswerHints flags a yes/no or success/failure atom shown on one side only.

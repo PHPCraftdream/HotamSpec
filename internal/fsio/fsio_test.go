@@ -5,7 +5,9 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // TestWriteFileMkdir_CreatesParentDirs proves WriteFileMkdir creates any
@@ -94,5 +96,21 @@ func TestWriteFilesParallel_ReturnsDeterministicLowestIndexError(t *testing.T) {
 	// selection), not whichever goroutine happened to finish first.
 	if got := err.Error(); !strings.Contains(got, paths[0]) {
 		t.Errorf("error = %q, want it to reference the lowest-index path %q", got, paths[0])
+	}
+}
+
+func TestForEachLimited_BoundsConcurrency(t *testing.T) {
+	t.Parallel()
+	var running, peak, done atomic.Int32
+	forEachLimited(40, 4, func(int) {
+		now := running.Add(1)
+		for old := peak.Load(); now > old && !peak.CompareAndSwap(old, now); old = peak.Load() {
+		}
+		time.Sleep(time.Millisecond)
+		running.Add(-1)
+		done.Add(1)
+	})
+	if done.Load() != 40 || peak.Load() > 4 {
+		t.Fatalf("ran %d with peak %d, want 40 with peak <= 4", done.Load(), peak.Load())
 	}
 }

@@ -3,6 +3,7 @@ package selfspec
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -45,7 +46,20 @@ type SyncReportEntry struct {
 // included — SyncReport lists only real, actionable sync activity.
 type SyncReport struct {
 	Entries []SyncReportEntry
+	// Reordered lists, by ID, the existing requirements whose DeclOrder moved.
+	// A move alone is not a change: the graph takes the new order, with no
+	// entry and no History line.
+	Reordered []SyncReorder `json:",omitempty"`
 }
+
+// SyncReorder is one requirement's move in declaration order.
+type SyncReorder struct {
+	ID       string
+	From, To int
+}
+
+// Empty reports that the graph already matches the registry.
+func (r *SyncReport) Empty() bool { return len(r.Entries) == 0 && len(r.Reordered) == 0 }
 
 // SyncGraph is Phase B's authority-flip primitive (task #346/RAC-B, this
 // step's task #348/RAC-B1): unlike MergeIntoGraph (merge.go), which errors
@@ -155,7 +169,13 @@ func SyncGraphFrom(g *ontology.Graph, reg *registry.Registry[ontology.Requiremen
 
 		existing := g.Requirements[idx]
 		diffs := StructuralFieldDiffs(*entry, existing)
+		// DeclOrder is a position, not content: one new rule shifts all after it.
+		diffs = slices.DeleteFunc(diffs, func(d FieldDiff) bool { return d.Field == "DeclOrder" })
+		if existing.DeclOrder != entry.DeclOrder {
+			report.Reordered = append(report.Reordered, SyncReorder{ID: id, From: existing.DeclOrder, To: entry.DeclOrder})
+		}
 		if len(diffs) == 0 {
+			g.Requirements[idx].DeclOrder = entry.DeclOrder
 			continue
 		}
 
@@ -178,6 +198,7 @@ func SyncGraphFrom(g *ontology.Graph, reg *registry.Registry[ontology.Requiremen
 		})
 	}
 
+	slices.SortFunc(report.Reordered, func(a, b SyncReorder) int { return strings.Compare(a.ID, b.ID) })
 	return report, nil
 }
 

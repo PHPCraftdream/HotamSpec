@@ -241,7 +241,7 @@ func BuildPipeline(g *ontology.Graph, domainName string, gateOrder []string) str
 					}
 					return processEdges[i].fieldName < processEdges[j].fieldName
 				})
-				lines = append(lines, "**Artifact dependencies** (`kind:reference` fields between the artifacts above):")
+				lines = append(lines, serviceText(g, "**Artifact dependencies** (`kind:reference` fields between the artifacts above):"))
 				lines = append(lines, "")
 				for _, e := range processEdges {
 					lines = append(lines, "- "+entityAnchorCell(e.referencerSlug, entityBySlug)+"."+e.fieldName+" → "+entityAnchorCell(e.referencedSlug, entityBySlug))

@@ -348,6 +348,12 @@ func receiverBaseTypeName(recv *ast.FieldList) string {
 	if star, ok := expr.(*ast.StarExpr); ok {
 		expr = star.X
 	}
+	switch generic := expr.(type) {
+	case *ast.IndexExpr:
+		expr = generic.X
+	case *ast.IndexListExpr:
+		expr = generic.X
+	}
 	if ident, ok := expr.(*ast.Ident); ok {
 		return ident.Name
 	}

@@ -61,29 +61,42 @@ func checkDomainRequirementsSynced(g *ontology.Graph) []invariants.Violation {
 			Message: fmt.Sprintf("requirement %s %s; run `hotam sync-domain --domain %s` (dry run, then --confirm-hash)", entry.ID, what, domain),
 		})
 	}
+	if n := len(report.Reordered); n > 0 {
+		out = append(out, invariants.Violation{
+			Check:   requirementsSyncedCheck,
+			ID:      g.DomainDir,
+			Message: fmt.Sprintf("the order of %d requirement(s) differs between the domain's code and graph.json; run `hotam sync-domain --domain %s` (dry run, then --confirm-hash)", n, domain),
+		})
+	}
 	return out
 }
 
 // pendingDomainSync runs sync-domain's projection on a copy of g. Atoms come
 // from this invocation's execution snapshot, so no test runs twice.
 func pendingDomainSync(g *ontology.Graph) (*selfspec.SyncReport, error) {
+	_, report, err := projectDomainSync(g)
+	return report, err
+}
+
+// projectDomainSync is pendingDomainSync with the graph sync-domain would write.
+func projectDomainSync(g *ontology.Graph) (*ontology.Graph, *selfspec.SyncReport, error) {
 	reg, err := domainRegistryFromSubprocess(g.DomainDir)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	specRoot := gate.SpecRootForGraph(g)
 	if g.SelfExecutingAtoms {
 		_, snapshot, err := invariants.InvocationExecutionSnapshot(g)
 		if err != nil {
-			return nil, fmt.Errorf("discover atoms: %w", err)
+			return nil, nil, fmt.Errorf("discover atoms: %w", err)
 		}
 		reg, err = selfspec.DiscoverAtomsFromSnapshot(specRoot, g.DomainDir, reg, snapshot)
 		if err != nil {
-			return nil, fmt.Errorf("discover atoms: %w", err)
+			return nil, nil, fmt.Errorf("discover atoms: %w", err)
 		}
 		for _, r := range g.Requirements {
 			if _, ok := reg.Get(r.ID); !ok && r.Status != ontology.StatusREJECTED {
-				return nil, fmt.Errorf("requirement %s no longer has an executed atom; declare an explicit REJECTED/replaces entry", r.ID)
+				return nil, nil, fmt.Errorf("requirement %s no longer has an executed atom; declare an explicit REJECTED/replaces entry", r.ID)
 			}
 		}
 	} else if g.Discipline == loader.DisciplineFull {
@@ -119,5 +132,6 @@ func pendingDomainSync(g *ontology.Graph) (*selfspec.SyncReport, error) {
 		projected.Requirements[i].History = slices.Clip(projected.Requirements[i].History)
 	}
 	// No date: the copy and its History are thrown away.
-	return selfspec.SyncGraphFrom(&projected, reg, "", "sync-domain")
+	report, err := selfspec.SyncGraphFrom(&projected, reg, "", "sync-domain")
+	return &projected, report, err
 }

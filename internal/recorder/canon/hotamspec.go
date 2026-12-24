@@ -996,11 +996,12 @@ func (s *Scenario) Then(desc string, cond bool) bool {
 // the code actually produced -- an author cannot write "born 1990" in the text
 // while the code asserts 1987.
 //
-// EQUALITY RULE (strict on type, canonical on value): after dereferencing
-// non-nil pointers on both sides, got and want must have the SAME dynamic type
-// AND the same canonical rendering (renderValue: float shortest form, maps
-// key-sorted, errors via Error()). So Eq("x", 1, 1.0) FAILS (int vs float64),
-// as do two distinct struct types that happen to render alike. ERRORS: a want
+// EQUALITY RULE (strict on type and on value): after dereferencing non-nil
+// pointers on both sides, got and want must have the SAME dynamic type AND hold
+// the same data (sameData), never merely print alike: []string{""} differs from
+// []string{}. Floats compare by their bits; a struct with unexported fields
+// that writes its own text (time.Time) compares by that text. So
+// Eq("x", 1, 1.0) FAILS (int vs float64). ERRORS: a want
 // that is a non-nil error also matches any got error that wraps it
 // (errors.Is), so a sentinel matches itself returned with added context;
 // otherwise errors compare by type and Error() text like any value. A nil
@@ -1039,7 +1040,7 @@ func (s *Scenario) eq(label string, got, want any) (bool, string, string) {
 		equal = equalTypedValues(&rawGot, &rawWant)
 	} else {
 		gotS, wantS = renderValue(got), renderValue(w)
-		equal = reflect.TypeOf(g) == reflect.TypeOf(w) && renderValue(g) == renderValue(w) || errorMatches(got, want)
+		equal = plainEqual(got, want, g, w)
 	}
 	if !equal {
 		s.t.Errorf("hotamspec: Eq(%q) failed for %s (%s): got %s (%T), want %s (%T)", label, s.reqID, s.title, gotS, g, wantS, w)
@@ -1123,7 +1124,132 @@ func equalValues(got, want any) bool {
 	}
 	g, w := derefValue(got), derefValue(want)
 	w = coerceConst(g, w)
-	return reflect.TypeOf(g) == reflect.TypeOf(w) && renderValue(g) == renderValue(w) || errorMatches(got, want)
+	return plainEqual(got, want, g, w)
+}
+
+// plainEqual is the equality of fact mode; g and w are got and want after
+// pointer dereferencing and constant coercion.
+func plainEqual(got, want, g, w any) bool {
+	actual, gotError := got.(error)
+	expected, wantError := want.(error)
+	if gotError && wantError && !nilPointer(got) && !nilPointer(want) {
+		return reflect.TypeOf(g) == reflect.TypeOf(w) && actual.Error() == expected.Error() || errorMatches(got, want)
+	}
+	return sameData(g, w)
+}
+
+func nilPointer(value any) bool {
+	rv := reflect.ValueOf(value)
+	return rv.Kind() == reflect.Ptr && rv.IsNil()
+}
+
+// sameData reports whether got and want have one dynamic type and hold the same
+// data. A nil slice or map equals an empty one.
+func sameData(got, want any) bool {
+	if got == nil || want == nil {
+		return got == nil && want == nil
+	}
+	return sameValue(reflect.ValueOf(got), reflect.ValueOf(want), map[visit]bool{})
+}
+
+type visit struct {
+	a, b uintptr
+	t    reflect.Type
+}
+
+func sameValue(a, b reflect.Value, seen map[visit]bool) bool {
+	if a.Type() != b.Type() {
+		return false
+	}
+	if a.CanInterface() && comparesByText(a) {
+		return renderValue(a.Interface()) == renderValue(b.Interface())
+	}
+	switch a.Kind() {
+	case reflect.Bool:
+		return a.Bool() == b.Bool()
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return a.Int() == b.Int()
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return a.Uint() == b.Uint()
+	case reflect.Float32, reflect.Float64:
+		return math.Float64bits(a.Float()) == math.Float64bits(b.Float())
+	case reflect.Complex64, reflect.Complex128:
+		x, y := a.Complex(), b.Complex()
+		return math.Float64bits(real(x)) == math.Float64bits(real(y)) && math.Float64bits(imag(x)) == math.Float64bits(imag(y))
+	case reflect.String:
+		return a.String() == b.String()
+	case reflect.Slice, reflect.Array:
+		if a.Len() != b.Len() {
+			return false
+		}
+		for i := 0; i < a.Len(); i++ {
+			if !sameValue(a.Index(i), b.Index(i), seen) {
+				return false
+			}
+		}
+		return true
+	case reflect.Map:
+		if a.Len() != b.Len() {
+			return false
+		}
+		// Keys compare by data too, so pointer keys need not be one address.
+		for i := a.MapRange(); i.Next(); {
+			found := false
+			for j := b.MapRange(); !found && j.Next(); {
+				found = sameValue(i.Key(), j.Key(), seen) && sameValue(i.Value(), j.Value(), seen)
+			}
+			if !found {
+				return false
+			}
+		}
+		return true
+	case reflect.Ptr:
+		if a.IsNil() || b.IsNil() {
+			return a.IsNil() && b.IsNil()
+		}
+		key := visit{a.Pointer(), b.Pointer(), a.Type()}
+		if key.a == key.b || seen[key] {
+			return true
+		}
+		seen[key] = true
+		return sameValue(a.Elem(), b.Elem(), seen)
+	case reflect.Interface:
+		if a.IsNil() || b.IsNil() {
+			return a.IsNil() && b.IsNil()
+		}
+		return sameValue(a.Elem(), b.Elem(), seen)
+	case reflect.Struct:
+		for i := 0; i < a.NumField(); i++ {
+			if !sameValue(a.Field(i), b.Field(i), seen) {
+				return false
+			}
+		}
+		return true
+	default: // func, chan, unsafe pointer
+		return a.Pointer() == b.Pointer()
+	}
+}
+
+// comparesByText: an error is its message, and a struct that hides fields and
+// writes its own text is that text.
+func comparesByText(v reflect.Value) bool {
+	switch {
+	case v.Kind() == reflect.Interface, v.Kind() == reflect.Ptr && v.IsNil():
+		return false // an interface compares by its dynamic value
+	}
+	t := v.Type()
+	if t.Implements(errorType) {
+		return true
+	}
+	if t.Kind() != reflect.Struct || (!t.Implements(stringerType) && !t.Implements(formatterType)) {
+		return false
+	}
+	for i := 0; i < t.NumField(); i++ {
+		if !t.Field(i).IsExported() {
+			return true
+		}
+	}
+	return false
 }
 
 // equalTypedValues compares exact payloads, not private decoder bookkeeping.
@@ -1781,6 +1907,12 @@ func Fact[V any](t T, method func() V, want any, options ...EvidenceOption) Evid
 		if ownObservation.RawExpected == nil {
 			ownObservation.RawExpected = typedValuePointer(want)
 		}
+	}
+	// The audit compares a rule case's typed values exactly, so a wrapped
+	// error that eq accepts must fail here too.
+	if caseContext != nil && ownObservation.Passed && !equalTypedValues(ownObservation.RawActual, ownObservation.RawExpected) {
+		ownObservation.Passed, passed = false, false
+		t.Errorf("hotamspec: Fact(%s) failed: a rule case compares exact typed values: got %s, want %s", subject, rendered, expected)
 	}
 	step.Observations = append(step.Observations, ownObservation)
 	step.Passed = passed

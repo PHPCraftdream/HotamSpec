@@ -123,7 +123,7 @@ func analystGroups(reqs []ontology.Requirement, models []ModelFile) []analystGro
 
 // renderAnalystObject renders an object's heading, its doc comment and its
 // exported fields with their types (and docs, when any field has one).
-func renderAnalystObject(group analystGroup, language string) ([]string, error) {
+func renderAnalystObject(g *ontology.Graph, group analystGroup, language string) ([]string, error) {
 	if group.name == "" {
 		heading, err := specText(language, "## Other rules")
 		if err != nil {
@@ -135,17 +135,27 @@ func renderAnalystObject(group analystGroup, language string) ([]string, error) 
 	if group.object == nil {
 		return lines, nil
 	}
-	if doc := strings.TrimSpace(group.object.Doc); doc != "" {
+	doc, err := localizedDoc(g, group.object.RawDoc, language)
+	if err != nil {
+		return nil, fmt.Errorf("doc comment of %s: %w", group.name, err)
+	}
+	if doc != "" {
 		lines = append(lines, specCell(doc), "")
 	}
 	var fields []ModelField
+	var docs []string
 	documented := false
 	for _, field := range group.object.Fields {
 		if field.Name == "" || field.Name == "_" || !isExportedName(field.Name) {
 			continue
 		}
+		doc, err := localizedDoc(g, field.RawDoc, language)
+		if err != nil {
+			return nil, fmt.Errorf("doc comment of %s.%s: %w", group.name, field.Name, err)
+		}
 		fields = append(fields, field)
-		documented = documented || strings.TrimSpace(field.Doc) != ""
+		docs = append(docs, doc)
+		documented = documented || doc != ""
 	}
 	if len(fields) == 0 {
 		return lines, nil
@@ -162,9 +172,9 @@ func renderAnalystObject(group analystGroup, language string) ([]string, error) 
 		return append(lines, "**"+label+":** "+strings.Join(parts, ", "), ""), nil
 	}
 	lines = append(lines, "**"+label+":**", "")
-	for _, field := range fields {
+	for i, field := range fields {
 		line := "- " + field.Name + " (`" + field.Typ + "`)"
-		if doc := strings.TrimSpace(field.Doc); doc != "" {
+		if doc := docs[i]; doc != "" {
 			line += " — " + specCell(doc)
 		}
 		lines = append(lines, line)
@@ -173,6 +183,50 @@ func renderAnalystObject(group analystGroup, language string) ([]string, error) 
 }
 
 func isExportedName(name string) bool { return token.IsExported(name) }
+
+// localizedDoc picks a type's or field's description for the page language.
+// ">>>>> lang=" blocks are chosen like rule phrases: a multilingual domain
+// needs every language. An unmarked comment is default-language text, so
+// other pages omit it rather than show a foreign one.
+func localizedDoc(g *ontology.Graph, raw, language string) (string, error) {
+	blocks := map[string][]string{}
+	var plain []string
+	current := ""
+	for _, line := range strings.Split(raw, "\n") {
+		line = strings.TrimSpace(line)
+		if marker, ok := strings.CutPrefix(line, ">>>>> lang="); ok {
+			current = marker
+			blocks[current] = []string{}
+			continue
+		}
+		if line == "" {
+			continue
+		}
+		if current == "" {
+			plain = append(plain, line)
+		} else {
+			blocks[current] = append(blocks[current], line)
+		}
+	}
+	multilingual := len(g.Languages) > 1
+	if len(blocks) == 0 {
+		primary := g.DefaultLanguage
+		if primary == "" && len(g.Languages) > 0 {
+			primary = g.Languages[0]
+		}
+		if multilingual && language != primary {
+			return "", nil
+		}
+		return strings.Join(plain, " "), nil
+	}
+	if text := strings.Join(blocks[language], " "); text != "" {
+		return text, nil
+	}
+	if multilingual {
+		return "", fmt.Errorf("no text for language %q", language)
+	}
+	return strings.Join(plain, " "), nil
+}
 
 // analystExample is one executed case as the analyst reads it.
 type analystExample struct {

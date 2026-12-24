@@ -168,7 +168,7 @@ func renderAgentContextCounters(g *ontology.Graph) []string {
 // renderAgentContextDocsGenIndex renders the "## docs/gen/ file index" section:
 // a which-do-I-actually-need-to-read categorization of every top-level file
 // this domain's docs/gen/ holds (R-domain-owns-docs-gen's manifest), split into
-// MANDATORY (named directly in this domain's CLAUDE.md boot text — an agent
+// PRIMARY (named directly in this domain's CLAUDE.md boot text — an agent
 // following ORIENT/LOCATE reads these essentially every session), REFERENCE
 // (thinking/tools + the remaining topic docs — read on demand for a specific
 // task, never at boot), and ARCHIVAL (change-log / self-contained-snapshot
@@ -177,7 +177,7 @@ func renderAgentContextCounters(g *ontology.Graph) []string {
 // docs/gen files from optional/historical ones without reading every one; this
 // closes that gap in the generator source (not a hand-edit of the output) so
 // the index regenerates and can never drift from the actual boot text above.
-// graph.json is explicitly ARCHIVAL/self-contained here, NOT deadweight: its
+// docs/gen/graph.json is explicitly ARCHIVAL/self-contained here, NOT deadweight: its
 // existence is mandated by R-drift-structurally-impossible ("The generated
 // docs/gen/*.md and graph.json shall equal the regeneration of the current
 // graph, byte-for-byte") and verified by
@@ -187,7 +187,7 @@ func renderAgentContextCounters(g *ontology.Graph) []string {
 //
 // tensionsWritten gates whether the TENSIONS.md entry appears at all: a domain
 // with no conflict/axis nodes does not write TENSIONS.md, so listing it as
-// MANDATORY would be a dead link (task #361). PIPELINE.md and MODELS.md are
+// PRIMARY would be a dead link (task #361). PIPELINE.md and MODELS.md are
 // NOT listed here at all (they are REFERENCE-level or absent, tracked in
 // REPO-MAP.md's "not written" lines instead).
 func renderAgentContextDocsGenIndex(g *ontology.Graph, domainName string, tensionsWritten bool) []string {
@@ -202,7 +202,7 @@ func renderAgentContextDocsGenIndex(g *ontology.Graph, domainName string, tensio
 	mandatory := []string{
 		serviceText(g, "## docs/gen/ file index (which files do I actually need to read?)"),
 		"",
-		serviceText(g, "MANDATORY (named directly in this domain's CLAUDE.md boot text — read essentially every session):"),
+		serviceText(g, "PRIMARY (named directly in this domain's CLAUDE.md boot text — open when a task needs it):"),
 		serviceText(g, "- `%s` (this file) — compact boot digest.", domainPath("AGENT-CONTEXT.md")),
 		serviceText(g, "- `%s` — full requirement roster (LOCATE step).", domainPath("REQUIREMENTS.md")),
 	}
@@ -225,7 +225,7 @@ func renderAgentContextDocsGenIndex(g *ontology.Graph, domainName string, tensio
 		"",
 		serviceText(g, "ARCHIVAL (historical/self-contained — read only when investigating past decisions, never at boot):"),
 		serviceText(g, "- `%s` — REJECTED + DECIDED change-log; anti-relitigation lookup only.", domainPath("HISTORY.md")),
-		serviceText(g, "- `domains/%s/graph.json` — read-only regenerated snapshot of this domain's graph.json, kept byte-identical by R-drift-structurally-impossible for archival/portability; no tool reads it back.", domainName),
+		serviceText(g, "- `domains/%s/docs/gen/graph.json` — regenerated copy of the live graph `domains/%s/graph.json`, for archival/portability; tools read the live graph, not this copy.", domainName, domainName),
 	)
 	return mandatory
 }
