@@ -4,6 +4,6 @@
 - **generated:** 2026-12-15
 - **top action:** [P7] ADVISORY on `feature-blocked-roadmap` — 47 SETTLED requirements are feature-blocked debt (ENFORCEABLE, but the described feature does not exist yet — correctly PROSE, frozen by R-speculative-aspects-frozen). Honest roadmap, not neglected. See docs/reviews/2026-07-13-c1-roadmap-debt-triage.md.
 - **debt:** 195/280 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 49 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL)
-- **graph:** 358 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 24688 chars (headroom 125312)
+- **graph:** 358 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 24005 chars (headroom 125995)
 - **crystal:** OK — under 130000 char warn threshold (host cap 150000)
 - context: UNMEASURED — measuring working-context requires host cooperation the framework will not touch (R-work-within-launch-dir); it measures only if the local stdin payload honestly carries ctx_pct — R-unmeasured-cipher-names-host-boundary
