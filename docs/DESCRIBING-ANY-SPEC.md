@@ -375,7 +375,7 @@ run `gen-spec` first, it stops and names the `sync-domain` command to run.
 `hotam mirror show <id>` prints the claim, the `implemented_by` source and the
 `verified_by` source with one **pair hash**. A reviewer — a person or a model —
 reads them, records a verdict, and the reading goes **STALE** the moment the
-claim, either source or a declaration the atom depends on changes. The engine
+claim, either source or a declaration that code or test depends on changes. The engine
 never issues a verdict itself.
 
 For an atom, the pair also shows the helpers it calls: the package functions
@@ -390,13 +390,21 @@ package-level consts, vars (rate tables included, with the `init` functions
 that fill them), types, and functions of other packages of the domain module,
 followed transitively and again never into another atom. So changing the VAT
 rate marks every rule that reaches it, and changing an unrelated const marks
-none. In an `iota` group a const changes only when its own value can. Comments,
+none. An `implemented_by` that names a plain function is followed the same way.
+In an `iota` group a const changes only when its own value can. Comments,
 layout, line endings and file order do not count.
+
+What the body of a `verified_by` test reaches is followed too and shown apart,
+as `TEST_DECL`: example tables, constants and helpers in `_test.go` files of the
+tested package or of its `_test` package, and fixtures in other packages of the
+module. It errs toward more, so editing a test helper that changes no example
+also marks the reading stale.
 
 Not covered, so reread by hand when these change: code and values outside the
 domain module (the standard library, other modules), data read from files
 (`go:embed` included), methods called only implicitly (a `String` method used
-by `fmt`), and package-level data that only the test uses.
+by `fmt`, a `TestMain`), the recorder, and the declaration of a type that
+`implemented_by` names without a function.
 
 The fingerprint has a version. A reading or acceptance recorded with an earlier
 one cannot be checked: `mirror todo` lists it as stale or changed since

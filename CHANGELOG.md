@@ -49,7 +49,9 @@ History predating this file is not backfilled — see `git log` and
   reaches, not only its helpers: changing a rate no longer leaves a reading or an acceptance current.
   The fingerprint is now version 2, so **every reading and acceptance recorded before reads STALE /
   "changed since accepted" once**, with the reason; record them again. Acceptance evidence is now
-  `mirror-pair:v2:<hash>`.
+  `mirror-pair:v2:<hash>`. The same version 2 (not released yet, so not raised again) also covers
+  what a `verified_by` test reaches, `_test.go` tables included (`TEST_DECL` in `mirror show`), and
+  what a plain `implemented_by` function reaches.
 - A new rule at the start of a domain no longer marks every later requirement as changed: a move in
   `DeclOrder` updates graph.json without a History line, and `sync-self` / `sync-domain` report it in
   one `[REORDERED]` line (`reordered` in `--json`).

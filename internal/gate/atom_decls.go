@@ -2,6 +2,7 @@ package gate
 
 import (
 	"go/ast"
+	"go/parser"
 	"go/scanner"
 	"go/token"
 	"os"
@@ -18,6 +19,7 @@ type ReachedDecl struct {
 	Key   string // "package dir:name": survives a move between files
 	Text  string // source as written, without the doc comment
 	Canon string // tokens only: no comments, no layout
+	Test  bool   // reached only from a verified_by test
 }
 
 // pkgDecl is one package-level const, var or type name.
@@ -49,19 +51,23 @@ type declWalker struct {
 	atomRefs, listed           map[string]bool
 	cache                      map[string]*PackageFuncs
 	seen                       map[declID]bool
-	closures                   map[string][]string
+	closures                   map[*PackageFuncs][]string
+	views                      map[string]*PackageFuncs // "dir\x00package" -> test view
+	overlay                    map[string]*PackageFuncs // dir -> view of the test being walked
+	inTests                    bool
 	queue                      []walkNode
 	out                        []ReachedDecl
 	err                        error
 }
 
-// ReachedDecls returns what the atoms among implementedBy reach transitively
-// inside the module that declares them, sorted by Key. Like Helpers it is
-// syntactic, errs toward more and never enters another atom. Functions named in
-// listed are walked but not returned. Vendored and generated files are skipped.
-func ReachedDecls(specRoot string, implementedBy []string, atomRefs, listed map[string]bool, packages map[string]*PackageFuncs) ([]ReachedDecl, error) {
+// ReachedDecls returns what the implemented_by functions and the bodies of the
+// verified_by tests reach transitively inside their module: the former first,
+// each group sorted by Key. Like Helpers it is syntactic, errs toward more and
+// never enters another atom. Functions named in listed are walked but not
+// returned. Vendored and generated files and the recorder are skipped.
+func ReachedDecls(specRoot string, implementedBy, verifiedBy []string, atomRefs, listed map[string]bool, packages map[string]*PackageFuncs) ([]ReachedDecl, error) {
 	w := &declWalker{specRoot: specRoot, atomRefs: atomRefs, listed: listed, cache: packages,
-		seen: map[declID]bool{}, closures: map[string][]string{}}
+		seen: map[declID]bool{}, closures: map[*PackageFuncs][]string{}, views: map[string]*PackageFuncs{}}
 	for _, ref := range implementedBy {
 		file, symbol, ok := ParseFileColonSymbol(ref)
 		if !ok || !strings.HasSuffix(file, ".go") {
@@ -72,31 +78,105 @@ func ReachedDecls(specRoot string, implementedBy []string, atomRefs, listed map[
 		if w.err != nil {
 			return nil, w.err
 		}
-		start := pkg.Lookup(symbol)
-		if start == nil || !start.Atom {
-			continue
-		}
-		if w.modPath == "" {
-			w.modRoot, w.modPath = moduleOf(specRoot, dir)
-		}
-		w.seen[declID{node: start.Decl}] = true
-		w.queue = append(w.queue, walkNode{pkg: pkg, dir: dir, file: start.File, roots: []ast.Node{start.Decl}, local: start.Decl})
+		w.start(pkg, dir, symbol)
 	}
-	for len(w.queue) > 0 && w.err == nil {
-		n := w.queue[0]
-		w.queue = w.queue[1:]
-		w.walk(n)
+	w.drain()
+	w.inTests = true
+	for _, ref := range verifiedBy {
+		if w.err != nil {
+			break
+		}
+		w.test(ref)
 	}
 	if w.err != nil {
 		return nil, w.err
 	}
 	slices.SortFunc(w.out, func(a, b ReachedDecl) int {
+		if a.Test != b.Test {
+			if a.Test {
+				return 1
+			}
+			return -1
+		}
 		if c := strings.Compare(a.Key, b.Key); c != 0 {
 			return c
 		}
 		return strings.Compare(a.Canon, b.Canon)
 	})
 	return w.out, nil
+}
+
+// start queues the function called symbol in pkg as a root of the walk.
+func (w *declWalker) start(pkg *PackageFuncs, dir, symbol string) {
+	fn := pkg.Lookup(symbol)
+	if fn == nil || w.seen[declID{node: fn.Decl}] || pkg.vendored(fn.File) {
+		return
+	}
+	if w.modPath == "" {
+		w.modRoot, w.modPath = moduleOf(w.specRoot, dir)
+	}
+	w.seen[declID{node: fn.Decl}] = true
+	w.queue = append(w.queue, walkNode{pkg: pkg, dir: dir, file: fn.File, roots: []ast.Node{fn.Decl}, local: fn.Decl})
+}
+
+func (w *declWalker) drain() {
+	for len(w.queue) > 0 && w.err == nil {
+		n := w.queue[0]
+		w.queue = w.queue[1:]
+		w.walk(n)
+	}
+}
+
+// test walks what one verified_by test reaches. Its package is seen with its
+// _test.go files, also when the external test package imports it.
+func (w *declWalker) test(ref string) {
+	file, symbol, ok := ParseFileColonSymbol(ref)
+	if !ok || !strings.HasSuffix(file, ".go") {
+		return
+	}
+	path := filepath.Join(w.specRoot, filepath.FromSlash(file))
+	dir := filepath.Dir(path)
+	head, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.PackageClauseOnly)
+	if err != nil {
+		w.err = err
+		return
+	}
+	w.overlay = nil
+	base := w.load(dir)
+	if w.err != nil {
+		return
+	}
+	name := head.Name.Name
+	own := name
+	if files := base.Files(); len(files) > 0 && strings.HasSuffix(name, "_test") {
+		own = files[0].Name.Name
+	}
+	tested := w.view(base, dir, own)
+	pkg := tested
+	if own != name {
+		pkg = w.view(base, dir, name)
+	}
+	if w.err != nil {
+		return
+	}
+	w.overlay = map[string]*PackageFuncs{dir: tested}
+	clear(w.closures)
+	w.start(pkg, dir, symbol)
+	w.drain()
+}
+
+func (w *declWalker) view(base *PackageFuncs, dir, name string) *PackageFuncs {
+	key := dir + "\x00" + name
+	if v, ok := w.views[key]; ok {
+		return v
+	}
+	v, err := base.testView(w.specRoot, dir, name)
+	if err != nil {
+		w.err = err
+		return &PackageFuncs{}
+	}
+	w.views[key] = v
+	return v
 }
 
 // moduleOf finds the go.mod governing dir, looking no higher than specRoot.
@@ -117,6 +197,9 @@ func moduleOf(specRoot, dir string) (root, path string) {
 }
 
 func (w *declWalker) load(dir string) *PackageFuncs {
+	if view, ok := w.overlay[dir]; ok {
+		return view
+	}
 	pkg, err := CachedPackageFuncs(w.specRoot, dir, w.atomRefs, w.cache)
 	if err != nil {
 		w.err = err
@@ -136,7 +219,9 @@ func (w *declWalker) imports(file *ast.File) (map[string]string, []string) {
 			continue
 		}
 		dir := ""
-		if w.modPath != "" && (path == w.modPath || strings.HasPrefix(path, w.modPath+"/")) {
+		// The recorder is vendored in a domain; in the engine it is a source.
+		recorder := strings.HasSuffix(path, "/internal/recorder/canon")
+		if !recorder && w.modPath != "" && (path == w.modPath || strings.HasPrefix(path, w.modPath+"/")) {
 			dir = filepath.Join(w.modRoot, filepath.FromSlash(strings.TrimPrefix(path, w.modPath)))
 			if info, err := os.Stat(dir); err != nil || !info.IsDir() {
 				dir = ""
@@ -161,16 +246,20 @@ func (w *declWalker) imports(file *ast.File) (map[string]string, []string) {
 	return names, dots
 }
 
-// closure is dir and every module package it imports, directly or not: where
-// the method behind x.m may be declared.
-func (w *declWalker) closure(dir string) []string {
-	if c, ok := w.closures[dir]; ok {
+// closure is dir, seen as pkg, and every module package they import, directly
+// or not: where the method behind x.m may be declared.
+func (w *declWalker) closure(pkg *PackageFuncs, dir string) []string {
+	if c, ok := w.closures[pkg]; ok {
 		return c
 	}
 	out := []string{dir}
 	seen := map[string]bool{dir: true}
 	for i := 0; i < len(out); i++ {
-		for _, file := range w.load(out[i]).Files() {
+		files := w.load(out[i]).Files()
+		if i == 0 && pkg != w.load(dir) { // an external test package
+			files = append(slices.Clip(files), pkg.Files()...)
+		}
+		for _, file := range files {
 			names, dots := w.imports(file)
 			for _, next := range names {
 				dots = append(dots, next)
@@ -184,7 +273,7 @@ func (w *declWalker) closure(dir string) []string {
 			}
 		}
 	}
-	w.closures[dir] = out
+	w.closures[pkg] = out
 	return out
 }
 
@@ -210,22 +299,25 @@ func (w *declWalker) walk(n walkNode) {
 			if id, ok := x.X.(*ast.Ident); ok && id.Obj == nil {
 				if dir, imported := imports[id.Name]; imported {
 					if dir != "" {
-						w.name(dir, x.Sel.Name)
+						w.name(w.load(dir), dir, x.Sel.Name)
 					}
 					return false
 				}
 			}
-			for _, dir := range w.closure(n.dir) {
-				w.methods(dir, x.Sel.Name)
+			for _, dir := range w.closure(n.pkg, n.dir) {
+				w.methods(w.load(dir), dir, x.Sel.Name)
+			}
+			if n.pkg != w.load(n.dir) {
+				w.methods(n.pkg, n.dir, x.Sel.Name)
 			}
 			ast.Inspect(x.X, visit)
 			return false
 		case *ast.Ident:
 			local := n.local != nil && x.Obj != nil && x.Obj.Pos() >= n.local.Pos() && x.Obj.Pos() < n.local.End()
 			if !skip[x] && !local {
-				w.name(n.dir, x.Name)
+				w.name(n.pkg, n.dir, x.Name)
 				for _, dir := range dots {
-					w.name(dir, x.Name)
+					w.name(w.load(dir), dir, x.Name)
 				}
 			}
 		}
@@ -238,9 +330,8 @@ func (w *declWalker) walk(n walkNode) {
 	}
 }
 
-// name reaches the package-level declarations called name in dir.
-func (w *declWalker) name(dir, name string) {
-	pkg := w.load(dir)
+// name reaches the package-level declarations called name in pkg.
+func (w *declWalker) name(pkg *PackageFuncs, dir, name string) {
 	if fn := pkg.Lookup(name); fn != nil && fn.Decl.Recv == nil && name != "init" {
 		w.function(pkg, dir, fn)
 	}
@@ -249,8 +340,7 @@ func (w *declWalker) name(dir, name string) {
 	}
 }
 
-func (w *declWalker) methods(dir, name string) {
-	pkg := w.load(dir)
+func (w *declWalker) methods(pkg *PackageFuncs, dir, name string) {
 	for _, fn := range pkg.named[name] {
 		if !pkg.standsAsAtom(fn) {
 			w.function(pkg, dir, fn)
@@ -347,7 +437,7 @@ func (w *declWalker) emit(pkg *PackageFuncs, dir string, file *ast.File, name, t
 	w.out = append(w.out, ReachedDecl{
 		Ref:  rel(pkg.Fset.Position(file.Pos()).Filename) + ":" + name,
 		Key:  rel(dir) + ":" + name,
-		Text: text, Canon: CanonicalTokens(text) + canonSuffix,
+		Text: text, Canon: CanonicalTokens(text) + canonSuffix, Test: w.inTests,
 	})
 }
 
