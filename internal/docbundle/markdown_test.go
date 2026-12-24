@@ -22,6 +22,8 @@ func TestEscapeMarkdownTags(t *testing.T) {
 		{"list continuation", "- item\n\n    <a>\n", "- item\n\n    \\<a>\n"},
 		{"indented wrap", "text\n    <a>\n", "text\n    \\<a>\n"},
 		{"comment", "<!-- <a> -->\n<!--\n\n<b>\n-->\n<c>\n", "<!-- <a> -->\n<!--\n\n<b>\n-->\n\\<c>\n"},
+		{"comment after text", "text\n<!--\n\n<b>\n-->\n<c>\n", "text\n<!--\n\n<b>\n-->\n\\<c>\n"},
+		{"comment opened mid-line", "a <!--\n\n<b>\n", "a \\<!--\n\n\\<b>\n"},
 		{"kept html", "<a id=\"x\"></a> a<br>b<br /> <details><summary>s</summary></details>\n",
 			"<a id=\"x\"></a> a<br>b<br /> <details><summary>s</summary></details>\n"},
 		{"autolink", "<https://example.org/a> <a@example.org>\n", "<https://example.org/a> <a@example.org>\n"},

@@ -103,7 +103,7 @@ func escapeBlock(out *strings.Builder, s string, inComment *bool) {
 					break
 				}
 				// A comment block opening a line runs on past blank lines.
-				if strings.TrimSpace(s[:i]) == "" {
+				if strings.TrimSpace(s[strings.LastIndexByte(s[:i], '\n')+1:i]) == "" {
 					out.WriteString(rest)
 					*inComment = true
 					return
