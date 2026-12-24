@@ -34,6 +34,8 @@ type PackageFuncs struct {
 	files []*ast.File               // parsed non-test files, in path order
 	// atomRefs, when set, are the refs that stand as atoms (see LimitAtomsTo).
 	atomRefs map[string]bool
+	decls    map[string][]*pkgDecl // filled by declarations
+	sources  map[string][]byte     // file contents, filled by source
 }
 
 // LimitAtomsTo makes only the methods whose refs are in refs stand as atoms

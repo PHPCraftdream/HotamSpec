@@ -17,6 +17,14 @@ History predating this file is not backfilled — see `git log` and
 ## [Unreleased]
 
 ### Fixed
+- The mirror pair covers the consts, tables, types and functions of the domain module that an atom
+  reaches, not only its helpers: changing a rate no longer leaves a reading or an acceptance current.
+  The fingerprint is now version 2, so **every reading and acceptance recorded before reads STALE /
+  "changed since accepted" once**, with the reason; record them again. Acceptance evidence is now
+  `mirror-pair:v2:<hash>`.
+- A new rule at the start of a domain no longer marks every later requirement as changed: a move in
+  `DeclOrder` updates graph.json without a History line, and `sync-self` / `sync-domain` report it in
+  one `[REORDERED]` line (`reordered` in `--json`).
 - A requirement is proven only by its test's own passing run: a renamed or skipped test, a timeout,
   or a subtest passing without its parent now reads as unverified (`req show`, `brief`, `evidence`),
   and a package that exits non-zero with no failing test (`TestMain`) is a violation.

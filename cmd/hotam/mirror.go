@@ -18,7 +18,8 @@ func printMirrorUsage() {
 
 The engine never issues the verdict: a human or an LLM reads the pair and records
 what they concluded. The engine fingerprints the pair, stores the reading, and
-reports STALE when the phrase, the implementing code or the test changed after it.
+reports STALE when the phrase, the implementing code, a declaration that code
+reaches (const, table, type, helper) or the test changed after it.
 
 Usage:
   hotam mirror show <requirement-id> [--domain <path>]
@@ -150,6 +151,9 @@ func cmdMirrorShow(args []string, stdout io.Writer) error {
 	if latest != nil {
 		fmt.Fprintf(&b, " — %s by %s (%s) on %s: %s", latest.Verdict, latest.Reviewer, latest.ReviewerKind, latest.Date, latest.Rationale)
 	}
+	if state == mirror.StateStale && latest.OldFingerprint() {
+		fmt.Fprintf(&b, "\n           %s; read it again", mirror.OldFingerprintNote)
+	}
 	b.WriteString("\n")
 	fmt.Fprint(stdout, b.String())
 	return nil
@@ -199,7 +203,7 @@ func cmdMirrorRecord(args []string, stdout io.Writer) error {
 		date = time.Now().Format("2006-01-02")
 	}
 	mark := mirror.Mark{RequirementID: id, PairHash: current, Verdict: *verdict, ReviewerKind: *kind,
-		Reviewer: *reviewer, Date: date, Rationale: *rationale, DecisionRef: *decisionRef}
+		Reviewer: *reviewer, Date: date, Rationale: *rationale, DecisionRef: *decisionRef, PairVersion: mirror.PairVersion}
 	if err := mirror.Append(domainDir, mark); err != nil {
 		return err
 	}
@@ -242,8 +246,12 @@ func cmdMirrorStale(args []string, stdout io.Writer) error {
 			stale = append(stale, m.RequirementID+" (pair cannot be fingerprinted: "+perr.Error()+")")
 			continue
 		}
-		if state, _ := mirror.StateOf(marks, m.RequirementID, hash); state == mirror.StateStale {
-			stale = append(stale, m.RequirementID)
+		if state, latest := mirror.StateOf(marks, m.RequirementID, hash); state == mirror.StateStale {
+			line := m.RequirementID
+			if latest.OldFingerprint() {
+				line += " (" + mirror.OldFingerprintNote + ")"
+			}
+			stale = append(stale, line)
 		}
 	}
 	sort.Strings(stale)
@@ -331,5 +339,6 @@ func formatMirrorTodo(s mirror.Survey) string {
 	}
 	list("not accepted — show the analyst the rule (its phrase with its examples) and record their answer with `hotam mirror accept <id> --by <analyst> --words \"<their words>\"`:", s.Unaccepted)
 	list("changed since accepted — the phrase, the code or the examples changed after the analyst accepted; show the rule again:", s.AcceptedChanged)
+	list(mirror.OldFingerprintNote+" — nothing may have changed, but it cannot be checked:", s.OldFingerprint)
 	return b.String()
 }

@@ -372,7 +372,8 @@ run `gen-spec` first, it stops and names the `sync-domain` command to run.
 `hotam mirror show <id>` prints the claim, the `implemented_by` source and the
 `verified_by` source with one **pair hash**. A reviewer — a person or a model —
 reads them, records a verdict, and the reading goes **STALE** the moment the
-claim or either source changes. The engine never issues a verdict itself.
+claim, either source or a declaration the atom depends on changes. The engine
+never issues a verdict itself.
 
 For an atom, the pair also shows the helpers it calls: the package functions
 and methods its body reaches, followed through further helpers but never into
@@ -380,6 +381,23 @@ another requirement's atom (that atom has its own phrase and its own pair). A
 documented method that no requirement implements is a helper too. A change in
 a helper marks the reading stale. The walk is syntactic: a method call counts
 every method of that name declared in the package.
+
+The pair also covers the **declarations** the atom depends on, shown as `DECL`:
+package-level consts, vars (rate tables included, with the `init` functions
+that fill them), types, and functions of other packages of the domain module,
+followed transitively and again never into another atom. So changing the VAT
+rate marks every rule that reaches it, and changing an unrelated const marks
+none. In an `iota` group a const changes only when its own value can. Comments,
+layout, line endings and file order do not count.
+
+Not covered, so reread by hand when these change: code and values outside the
+domain module (the standard library, other modules), data read from files
+(`go:embed` included), methods called only implicitly (a `String` method used
+by `fmt`), and package-level data that only the test uses.
+
+The fingerprint has a version. A reading or acceptance recorded with an earlier
+one cannot be checked: `mirror todo` lists it as stale or changed since
+accepted and says why. Read it, or show the rule, again.
 
 `hotam mirror todo` says where reading is owed: the atoms nobody has read,
 the readings that went stale, and the current readings whose verdict is not
