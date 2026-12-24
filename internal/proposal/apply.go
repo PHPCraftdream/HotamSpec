@@ -240,10 +240,10 @@ func applyToGraph(g *ontology.Graph, today string, p Proposal) error {
 	return err
 }
 
-// Baseline is the set of invariant violations a graph showed before a write,
-// keyed by check and node id ("check\x00id"): what the write found and may
-// leave in place, as opposed to what it would add (which the gate refuses).
-type Baseline = map[string]struct{}
+// Baseline is the invariant violations a graph showed before a write: what
+// the write found and may leave in place, as opposed to what it would add
+// (which the gate refuses).
+type Baseline = invariants.Baseline
 
 // applyToGraphFrom is applyToGraph that also returns the baseline it checked
 // the proposal against.
@@ -285,7 +285,7 @@ func applyToGraphFrom(g *ontology.Graph, today string, p Proposal) (Baseline, er
 	// false-negative analysis. AllViolations itself is UNCHANGED and keeps
 	// reporting this staleness debt for every other caller (`all-violations`,
 	// `status`, internal/diagnose).
-	before := indexViolations(invariants.AllViolationsForProposalGate(g))
+	before := invariants.NewBaseline(invariants.AllViolationsForProposalGate(g))
 
 	if err := a.mutate(g, today); err != nil {
 		return nil, err
@@ -423,22 +423,10 @@ func ApplyBatchWithBaseline(graphPath string, today string, ps []Proposal, check
 	return baseline, nil
 }
 
-func violationKey(v invariants.Violation) string {
-	return v.Check + "\x00" + v.ID
-}
-
-func indexViolations(vs []invariants.Violation) map[string]struct{} {
-	out := make(map[string]struct{}, len(vs))
-	for _, v := range vs {
-		out[violationKey(v)] = struct{}{}
-	}
-	return out
-}
-
-func newViolationsSince(before map[string]struct{}, after []invariants.Violation) []invariants.Violation {
+func newViolationsSince(before Baseline, after []invariants.Violation) []invariants.Violation {
 	var fresh []invariants.Violation
 	for _, v := range after {
-		if _, ok := before[violationKey(v)]; !ok {
+		if !before.Carries(v) {
 			fresh = append(fresh, v)
 		}
 	}
