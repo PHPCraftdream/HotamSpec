@@ -236,6 +236,12 @@ func (p ProposedConflictTransition) validate() error {
 			"new_lifecycle starts with DECIDED but decided_by is empty. " +
 				"A DECIDED transition requires a human decider.")
 	}
+	// Parking unblocks `land` exactly like deciding does, so it needs a human too.
+	if strings.HasPrefix(newLifecycle, ontology.ConflictREVISITPrefix) && decidedBy == "" {
+		return validationError(
+			"new_lifecycle starts with REVISIT_WHEN but decided_by is empty. " +
+				"A REVISIT_WHEN transition requires a human signoff.")
+	}
 	if strings.HasPrefix(newLifecycle, ontology.ConflictHELDPrefix) {
 		if decidedBy == "" {
 			return validationError(

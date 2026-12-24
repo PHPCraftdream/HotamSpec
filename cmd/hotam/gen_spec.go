@@ -221,6 +221,9 @@ func genSpecStaged(domainDir, claudeMDPath, today, profile string, includeSpec b
 	// --claude-md still embeds the correct fixpoint count into AGENT-CONTEXT.md
 	// (closing the former mode-dependent "0 chars" disagreement).
 	repoRoot := repoRootForDomain(domainDir)
+	if err := checkProjectManifests(repoRoot); err != nil {
+		return nil, nil, fmt.Errorf("gen-spec: %w", err)
+	}
 	// projectFrameworkDir (task #357): GLOSSARY.md and tools/*.md are PROJECT-
 	// shared — a single framework/ directory at the repository root (sibling of
 	// domains/), byte-identical regardless of which domain's gen-spec

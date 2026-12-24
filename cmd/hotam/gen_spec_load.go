@@ -50,6 +50,27 @@ func requiresAtomDiscovered(req ontology.Requirement, packages []string) bool {
 	return false
 }
 
+// checkProjectManifests refuses to publish a Domain Map that would silently
+// drop a sibling domain whose manifest.json is broken.
+func checkProjectManifests(repoRoot string) error {
+	entries, err := os.ReadDir(filepath.Join(repoRoot, "domains"))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if !e.IsDir() || strings.HasPrefix(e.Name(), "_") {
+			continue
+		}
+		if _, err := loader.LoadManifestIfPresent(filepath.Join(repoRoot, "domains", e.Name(), "manifest.json")); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func repoRootForDomain(domainDir string) string {
 	if filepath.Base(filepath.Dir(domainDir)) == "domains" {
 		return filepath.Dir(filepath.Dir(domainDir))
@@ -88,6 +109,9 @@ func loadGraphOrEmpty(domainDir string) (*ontology.Graph, error) {
 	g, err := loader.LoadGraph(gp)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
+			if _, err := loader.LoadManifestIfPresent(loader.ManifestPath(gp)); err != nil {
+				return nil, err
+			}
 			return &ontology.Graph{DomainDir: domainDir}, nil
 		}
 		return nil, err

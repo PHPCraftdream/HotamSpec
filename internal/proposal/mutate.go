@@ -586,6 +586,7 @@ func (p ProposedConflictTransition) mutate(g *ontology.Graph, today string) erro
 		c.SourceRefs = append([]string(nil), p.SourceRefs...)
 	}
 	isDecision := strings.HasPrefix(c.Lifecycle, ontology.ConflictDECIDEDPrefix) ||
+		strings.HasPrefix(c.Lifecycle, ontology.ConflictREVISITPrefix) ||
 		strings.HasPrefix(c.Lifecycle, ontology.ConflictHELDPrefix)
 	if isDecision && c.DecidedBy != "" {
 		date := defaultStr(p.Date, today)

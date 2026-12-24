@@ -3,7 +3,9 @@ package loader
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -305,6 +307,23 @@ func LoadManifest(path string) (*DomainManifest, error) {
 		return nil, fmt.Errorf("load manifest: validate %s: %w", path, err)
 	}
 	return &m, nil
+}
+
+// LoadManifestIfPresent returns nil, nil when there is no manifest.json; a
+// manifest that exists but cannot be used is an error, never "no options".
+func LoadManifestIfPresent(path string) (*DomainManifest, error) {
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err == nil {
+		var syntax *json.SyntaxError
+		if errors.As(json.Unmarshal(data, new(any)), &syntax) {
+			line := 1 + bytes.Count(data[:syntax.Offset], []byte("\n"))
+			return nil, fmt.Errorf("load manifest: %s: invalid JSON at line %d: %w", path, line, syntax)
+		}
+	}
+	return LoadManifest(path)
 }
 
 // WriteManifest re-serializes m to manifest.json at path, through the SAME

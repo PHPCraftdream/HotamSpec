@@ -43,17 +43,22 @@ var _ = All.MustRegister("check_decided_has_rationale_or_derived", Invariant{
 	Check: checkDecidedHasRationaleOrDerived,
 })
 
+// isClosedByHuman: DECIDED and REVISIT_WHEN both stop a conflict from blocking.
+func isClosedByHuman(c ontology.Conflict) bool {
+	return c.IsDecided() || strings.HasPrefix(c.Lifecycle, ontology.ConflictREVISITPrefix)
+}
+
 func checkDecidedHasNonemptyDecidedBy(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, c := range g.Conflicts {
-		if !c.IsDecided() {
+		if !isClosedByHuman(c) {
 			continue
 		}
 		if c.DecidedBy == "" {
 			out = append(out, Violation{
 				Check:   "check_decided_has_nonempty_decided_by",
 				ID:      c.ID,
-				Message: "DECIDED conflict must carry a non-empty decided_by (the Stakeholder.id of the human who approved the resolution; R-decided-needs-human-signoff)",
+				Message: "DECIDED or REVISIT_WHEN conflict must carry a non-empty decided_by (the Stakeholder.id of the human who approved the resolution; R-decided-needs-human-signoff)",
 			})
 		}
 	}
@@ -63,9 +68,9 @@ func checkDecidedHasNonemptyDecidedBy(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_decided_has_nonempty_decided_by", Invariant{
 	Name:  "check_decided_has_nonempty_decided_by",
 	Canon: methodology.Conflict,
-	Claim: "a DECIDED conflict carries a non-empty decided_by field.",
-	Rule: "when Conflict.lifecycle starts with \"DECIDED\", `decided_by` MUST be non-empty. A " +
-		"DECIDED conflict without a named human decider is an AI-silently-closeable hole — " +
+	Claim: "a DECIDED or REVISIT_WHEN conflict carries a non-empty decided_by field.",
+	Rule: "when Conflict.lifecycle starts with \"DECIDED\" or \"REVISIT_WHEN\", `decided_by` MUST be non-empty. A " +
+		"closed conflict without a named human decider is an AI-silently-closeable hole — " +
 		"exactly the invisibility the hard boundary forbids.",
 	Why: "R-decided-needs-human-signoff makes the closed loop's ACT half structurally visible. " +
 		"Without this lock, an AI could write lifecycle=\"DECIDED(...)\" with decided_by=\"\" and " +
@@ -77,7 +82,7 @@ func checkDecidedByIsKnownStakeholder(g *ontology.Graph) []Violation {
 	sids := ontology.StakeholderIDs(g)
 	var out []Violation
 	for _, c := range g.Conflicts {
-		if !c.IsDecided() {
+		if !isClosedByHuman(c) {
 			continue
 		}
 		if c.DecidedBy == "" {
@@ -97,8 +102,8 @@ func checkDecidedByIsKnownStakeholder(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_decided_by_is_known_stakeholder", Invariant{
 	Name:  "check_decided_by_is_known_stakeholder",
 	Canon: methodology.Conflict,
-	Claim: "a DECIDED conflict's decided_by resolves to a known Stakeholder.",
-	Rule: "when Conflict.lifecycle starts with \"DECIDED\" and decided_by is non-empty, " +
+	Claim: "a DECIDED or REVISIT_WHEN conflict's decided_by resolves to a known Stakeholder.",
+	Rule: "when Conflict.lifecycle starts with \"DECIDED\" or \"REVISIT_WHEN\" and decided_by is non-empty, " +
 		"decided_by MUST be in stakeholder_ids(g). An unresolvable decider is a dangling " +
 		"reference that cannot be audited.",
 	Why: "check_no_dangling_conflict_refs also catches this, but naming it explicitly in the " +
@@ -111,7 +116,7 @@ func checkDecidedByNotMemberOwner(g *ontology.Graph) []Violation {
 	sids := ontology.StakeholderIDs(g)
 	var out []Violation
 	for _, c := range g.Conflicts {
-		if !c.IsDecided() {
+		if !isClosedByHuman(c) {
 			continue
 		}
 		if c.DecidedBy == "" {
@@ -140,8 +145,8 @@ func checkDecidedByNotMemberOwner(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_decided_by_not_member_owner", Invariant{
 	Name:  "check_decided_by_not_member_owner",
 	Canon: methodology.Conflict,
-	Claim: "a DECIDED conflict's decided_by is not the owner of any member Requirement.",
-	Rule: "when Conflict.lifecycle starts with \"DECIDED\", decided_by MUST NOT be the owner of " +
+	Claim: "a DECIDED or REVISIT_WHEN conflict's decided_by is not the owner of any member Requirement.",
+	Rule: "when Conflict.lifecycle starts with \"DECIDED\" or \"REVISIT_WHEN\", decided_by MUST NOT be the owner of " +
 		"any of the conflict's member Requirements. The decider must be outside the conflict's " +
 		"members (resolver-distinct rule applied to the decider).",
 	Why: "if the decider owned one of the members, the hard boundary would be circumvented at " +
@@ -321,9 +326,9 @@ func checkDecidedHasDecidedBy(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_decided_has_decided_by", Invariant{
 	Name:  "check_decided_has_decided_by",
 	Canon: methodology.Conflict,
-	Claim: "a DECIDED conflict names a human decider outside its members (thin delegator).",
+	Claim: "a DECIDED or REVISIT_WHEN conflict names a human decider outside its members (thin delegator).",
 	Rule: "(R-decided-needs-human-signoff + §Proposal): when Conflict.lifecycle starts with " +
-		"\"DECIDED\", `decided_by` MUST satisfy three conditions: 1. Non-empty. 2. Resolves to " +
+		"\"DECIDED\" or \"REVISIT_WHEN\", `decided_by` MUST satisfy three conditions: 1. Non-empty. 2. Resolves to " +
 		"a known Stakeholder id. 3. NOT the owner of any of the conflict's member Requirements. " +
 		"This is a THIN DELEGATOR — calls check_decided_has_nonempty_decided_by, " +
 		"check_decided_by_is_known_stakeholder, check_decided_by_not_member_owner and " +

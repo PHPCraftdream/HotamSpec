@@ -20,6 +20,13 @@ History predating this file is not backfilled — see `git log` and
 - A requirement is proven only by its test's own passing run: a renamed or skipped test, a timeout,
   or a subtest passing without its parent now reads as unverified (`req show`, `brief`, `evidence`),
   and a package that exits non-zero with no failing test (`TestMain`) is a violation.
+- A `manifest.json` that exists but cannot be used (broken JSON, unknown `profile`, wrong field
+  type) is now an error naming the file, for every command that reads the domain; it used to
+  switch strict modes and the code-authority lock off silently. A missing manifest behaves as
+  before. `gen-spec` also refuses while a sibling domain's manifest is broken.
+- Parking a conflict (`REVISIT_WHEN`) now requires `decided_by`, like `DECIDED` and `HELD`, and
+  records a signoff. A graph holding a parked conflict without `decided_by` now reports
+  violations.
 
 ### Changed
 - The repository's crystals are English for now (owner, 2026-12-15): the meta-language example
