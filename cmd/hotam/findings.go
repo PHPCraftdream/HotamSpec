@@ -11,6 +11,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 const findingReviewFile = "docs/reviews/finding-reviews.json"
@@ -167,6 +168,16 @@ func cmdFindingsReview(args []string) error {
 			return fmt.Errorf("%s is required and must be non-empty", field.flagName)
 		}
 	}
+
+	lockedDir, err := resolveDomain(*domain)
+	if err != nil {
+		return err
+	}
+	release, err := writelock.Acquire(lockedDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	domainDir, report, reviews, err := loadFindingState(*domain)
 	if err != nil {

@@ -147,11 +147,8 @@ func TestWriteGraph_NoTmpLeft(t *testing.T) {
 	if err := WriteGraph(out, g); err != nil {
 		t.Fatalf("WriteGraph: %v", err)
 	}
-	if _, err := os.Stat(out + ".tmp"); !os.IsNotExist(err) {
-		t.Errorf("graph .tmp file left behind after successful write: %v", err)
-	}
-	if _, err := os.Stat(LockPath(out) + ".tmp"); !os.IsNotExist(err) {
-		t.Errorf("lock .tmp file left behind after successful write: %v", err)
+	if left, err := filepath.Glob(filepath.Join(dir, "*.tmp")); err != nil || len(left) != 0 {
+		t.Errorf("temp files left behind after successful write: %v, %v", left, err)
 	}
 }
 

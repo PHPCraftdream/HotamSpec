@@ -149,27 +149,11 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 	if codeProjection && !g.SelfHosting && !g.RequirementsAuthorityCode {
 		return nil, fmt.Errorf("load graph for code projection: %s requires self_hosting or requirements_authority code", path)
 	}
+	g.SourcePath, g.SourceSHA256 = filepath.Clean(path), sha256Hex(data)
 	if err := validateGraphWithMode(g, !codeProjection); err != nil {
 		return nil, fmt.Errorf("load graph: %s: %w", path, err)
 	}
 	return g, nil
-}
-
-func WriteGraph(path string, g *ontology.Graph) error {
-	if g == nil {
-		return fmt.Errorf("write graph: nil graph")
-	}
-	data, err := marshalCanonical(g)
-	if err != nil {
-		return fmt.Errorf("write graph: marshal: %w", err)
-	}
-	if err := atomicWriteFile(path, data); err != nil {
-		return fmt.Errorf("write graph: %s: %w", path, err)
-	}
-	if err := WriteLock(path, ""); err != nil {
-		return fmt.Errorf("write graph: lock: %w", err)
-	}
-	return nil
 }
 
 func marshalCanonical(g *ontology.Graph) ([]byte, error) {
@@ -194,38 +178,6 @@ func marshalCanonical(g *ontology.Graph) ([]byte, error) {
 		return nil, err
 	}
 	return buf.Bytes(), nil
-}
-
-func atomicWriteFile(path string, data []byte) error {
-	dir := filepath.Dir(path)
-	if mkErr := os.MkdirAll(dir, 0o755); mkErr != nil {
-		return fmt.Errorf("mkdir %s: %w", dir, mkErr)
-	}
-	tmp := path + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
-	if err != nil {
-		return fmt.Errorf("create %s: %w", tmp, err)
-	}
-	cleanup := func() { _ = os.Remove(tmp) }
-	if _, err := f.Write(data); err != nil {
-		f.Close()
-		cleanup()
-		return fmt.Errorf("write %s: %w", tmp, err)
-	}
-	if err := f.Sync(); err != nil {
-		f.Close()
-		cleanup()
-		return fmt.Errorf("sync %s: %w", tmp, err)
-	}
-	if err := f.Close(); err != nil {
-		cleanup()
-		return fmt.Errorf("close %s: %w", tmp, err)
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		cleanup()
-		return fmt.Errorf("rename %s -> %s: %w", tmp, path, err)
-	}
-	return nil
 }
 
 func resolveSelfHosting(graphPath string) bool {

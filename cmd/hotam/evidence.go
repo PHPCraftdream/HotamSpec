@@ -14,6 +14,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 func cmdEvidence(args []string) error {
@@ -28,6 +29,13 @@ func cmdEvidence(args []string) error {
 	domainDir, err := resolveDomain(*domain)
 	if err != nil {
 		return err
+	}
+	if *write {
+		release, err := writelock.Acquire(domainDir)
+		if err != nil {
+			return err
+		}
+		defer release()
 	}
 	graph, err := loadDomainGraph(domainDir)
 	if err != nil {

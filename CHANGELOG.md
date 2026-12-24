@@ -23,6 +23,13 @@ History predating this file is not backfilled — see `git log` and
   `--today` must be a real `YYYY-MM-DD` date. A flag that takes a value no longer swallows the next
   flag (`--claude-md --spec` wrote a file named `--spec`); write a value that looks like a flag as
   `--flag=-value`.
+- Writing commands take a per-project lock (`.hotam-lock/`, ignored by git, released when the
+  process exits); a second writer waits 5 s and then fails instead of silently dropping an edit.
+- A write is refused when `graph.json` does not match `graph.lock` (hand edit, merge, line-ending
+  conversion) or changed since it was loaded. Restore both files from version control.
+- A failed `land`, `sync-self`, `sync-domain` or `gen-spec` puts back the exact previous bytes,
+  documents included, without rendering them again; a failed `graph.lock` write puts `graph.json`
+  back.
 - A requirement is proven only by its test's own passing run: a renamed or skipped test, a timeout,
   or a subtest passing without its parent now reads as unverified (`req show`, `brief`, `evidence`),
   and a package that exits non-zero with no failing test (`TestMain`) is a violation.

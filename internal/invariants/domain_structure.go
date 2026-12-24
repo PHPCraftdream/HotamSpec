@@ -83,7 +83,7 @@ func checkGraphLockPinsGraphJSON(g *ontology.Graph) []Violation {
 		return []Violation{{
 			Check:   "check_graph_lock_pins_graph_json",
 			ID:      g.DomainDir,
-			Message: fmt.Sprintf("graph.lock sha256 does not match the current %s -- the graph was hand-edited outside `hotam apply-proposal`/`hotam land` (R-no-hand-edit-graph); revert the hand-edit or land it as a real proposal so graph.json and graph.lock are rewritten together", graphPath),
+			Message: fmt.Sprintf("graph.lock sha256 does not match the current %s -- the graph was hand-edited outside `hotam apply-proposal`/`hotam land` (R-no-hand-edit-graph); restore graph.json and graph.lock from version control, then make the change through a proposal (writes are refused while they differ)", graphPath),
 		}}
 	}
 	return nil

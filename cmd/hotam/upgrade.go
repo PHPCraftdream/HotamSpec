@@ -10,6 +10,7 @@ import (
 
 	ontologyvendor "github.com/PHPCraftdream/HotamSpec/internal/ontology/vendor"
 	recordervendor "github.com/PHPCraftdream/HotamSpec/internal/recorder/vendor"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // cmdUpgrade implements `hotam upgrade [--domain <path>] [--today YYYY-MM-DD]`:
@@ -52,6 +53,11 @@ func cmdUpgrade(args []string) error {
 	if err != nil {
 		return err
 	}
+	release, err := writelock.Acquire(domainDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 	today := *todayFlag
 	if today == "" {
 		today = time.Now().Format("2006-01-02")

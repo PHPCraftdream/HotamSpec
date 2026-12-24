@@ -8,6 +8,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // cmdPropose implements `hotam propose <kind> [flags]`: the single command that
@@ -398,6 +399,13 @@ func runPropose(
 	domainDir, err := resolveDomain(domainFlag)
 	if err != nil {
 		return err
+	}
+	if land {
+		release, err := writelock.Acquire(domainDir)
+		if err != nil {
+			return err
+		}
+		defer release()
 	}
 
 	// Confront: load the graph and run the same advisory evidence report as
