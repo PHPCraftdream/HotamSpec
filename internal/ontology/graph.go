@@ -46,7 +46,7 @@ type Graph struct {
 	SpecificationSources []SpecificationSource `json:"-"`
 	SelfHosting          bool                  `json:"self_hosting"`
 	// RequirementsAuthorityCode is the domain's manifest.json
-	// "requirements_authority": "code" opt-in (loader.resolveRequirementsAuthorityCode,
+	// "requirements_authority": "code" opt-in (loader.LoadGraph,
 	// task #367/RAC2 Phase C), populated by the loader at LoadGraph time exactly
 	// like SelfHosting above -- deliberately unserialized (json:"-"): it lives in
 	// manifest.json, not graph.json, so it never round-trips through this
@@ -62,7 +62,7 @@ type Graph struct {
 	// proposals bypassing that registry.
 	RequirementsAuthorityCode bool `json:"-"`
 	// ClaimAuthorityScenario is the domain's manifest.json "claim_authority":
-	// "scenario" opt-in (loader.resolveClaimAuthorityScenario, task #388/
+	// "scenario" opt-in (loader.LoadGraph, task #388/
 	// W0.1), populated by the loader at LoadGraph time exactly like
 	// RequirementsAuthorityCode above -- deliberately unserialized
 	// (json:"-"): it lives in manifest.json, not graph.json, so it never
@@ -82,7 +82,7 @@ type Graph struct {
 	ClaimAuthorityScenario bool `json:"-"`
 	// PublicSurfaceAuthorityLinked is the domain's manifest.json
 	// "public_surface_authority": "linked" opt-in
-	// (loader.resolvePublicSurfaceAuthorityLinked, task #396/W1.4), populated
+	// (loader.LoadGraph, task #396/W1.4), populated
 	// by the loader at LoadGraph time exactly like ClaimAuthorityScenario
 	// above -- deliberately unserialized (json:"-"): it lives in
 	// manifest.json, not graph.json, so it never round-trips through this
@@ -102,7 +102,7 @@ type Graph struct {
 	PublicSurfaceAuthorityLinked bool `json:"-"`
 	// ScenarioAuthorityQuality is the domain's manifest.json
 	// "scenario_authority": "quality" opt-in
-	// (loader.resolveScenarioAuthorityQuality, task #397/W1.5), populated by
+	// (loader.LoadGraph, task #397/W1.5), populated by
 	// the loader at LoadGraph time exactly like PublicSurfaceAuthorityLinked
 	// above -- deliberately unserialized (json:"-"): it lives in
 	// manifest.json, not graph.json, so it never round-trips through this
@@ -120,7 +120,7 @@ type Graph struct {
 	// independent trigger per R-opt-in-trigger-owns-its-own-obligations.
 	ScenarioAuthorityQuality bool `json:"-"`
 	// AtomShapeStrict is the manifest's "atom_shape": "strict" opt-in
-	// (loader.resolveAtomShapeStrict), the sole trigger of
+	// (loader.LoadGraph), the sole trigger of
 	// check_atom_shape_strict. Lives in manifest.json, never serialized here.
 	AtomShapeStrict bool `json:"-"`
 	// DomainDir is the filesystem path of the domain directory this graph was

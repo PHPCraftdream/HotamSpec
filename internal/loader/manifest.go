@@ -20,7 +20,7 @@ import (
 // MergeIntoGraph / hotam sync-self). This struct applies the SAME architectural
 // pattern to manifest.json, which until now had NO single typed object: every
 // field was read piecemeal by an independent Resolve* function that re-opened
-// and re-parsed the file for one key each (resolveSelfHosting, ResolveDiscipline,
+// and re-parsed the file for one key each (LoadGraph, ResolveDiscipline,
 // ResolveGenProfile, ResolveRequireProvenance, ResolveParent,
 // ResolveDomainPresentation, ResolveGateStageOrder, ResolveGateCohort,
 // ResolveOrientationFAQ). DomainManifest unifies those into one typed value a
@@ -35,10 +35,8 @@ import (
 //     (domains/hotam-spec-self, domains/hotam-dev) proves the typed object is a
 //     faithful projection — the same proof internal/selfspec/merge_test.go's
 //     TestMergeIntoGraph_ByteIdenticalRoundTrip provides for Requirements.
-//   - NO authority flip. The Resolve* functions remain the runtime authority;
-//     nothing is rewired to read through DomainManifest yet. It is a parallel,
-//     proven-byte-identical typed surface, exactly as the selfspec Requirements
-//     registry was a proven mirror before RAC-B flipped authority.
+//   - LoadGraph reads the file once and takes every option from this object.
+//     The exported Resolve* functions serve callers holding only a path.
 //   - NO mutation layer, NO hand-edit guard. The Proposed*-style typed mutation
 //     objects (analogous to internal/proposal for graph nodes) and the
 //     R-no-hand-edit-graph analogue that would forbid editing manifest.json
@@ -91,7 +89,7 @@ import (
 //     real manifests declare it, so byte identity holds for them.
 type DomainManifest struct {
 	// SelfHosting is the domain's manifest.json "self_hosting" flag
-	// (resolveSelfHosting), populated by LoadGraph into ontology.Graph.SelfHosting.
+	// (LoadGraph), populated by LoadGraph into ontology.Graph.SelfHosting.
 	// NO omitempty: hotam-dev declares `"self_hosting": false` explicitly, and
 	// omitting a false zero-value would drop that declaration on round-trip.
 	SelfHosting bool `json:"self_hosting"`
@@ -170,7 +168,7 @@ type DomainManifest struct {
 	GateCohort *GateCohortSpec `json:"gate_cohort,omitempty"`
 
 	// RequirementsAuthority is the optional "requirements_authority" opt-in
-	// (resolveRequirementsAuthorityCode, task #367/RAC2 Phase C). The single
+	// (LoadGraph, task #367/RAC2 Phase C). The single
 	// recognized non-empty value is RequirementsAuthorityCode ("code"),
 	// mirroring Discipline's DisciplineFull ("full") pattern above: it flips a
 	// CONSUMER domain's applyToGraph Requirement/Rejection lock on, the same
@@ -178,7 +176,7 @@ type DomainManifest struct {
 	RequirementsAuthority string `json:"requirements_authority,omitempty"`
 
 	// ClaimAuthority is the optional "claim_authority" opt-in
-	// (resolveClaimAuthorityScenario, task #388/W0.1). The single recognized
+	// (LoadGraph, task #388/W0.1). The single recognized
 	// non-empty value is ClaimAuthorityScenario ("scenario"); an absent key
 	// (or any other value, including the documented default literal
 	// "authored") resolves to the SAME honest-no-op default as an absent key
@@ -197,7 +195,7 @@ type DomainManifest struct {
 	ClaimAuthority string `json:"claim_authority,omitempty"`
 
 	// PublicSurfaceAuthority is the optional "public_surface_authority"
-	// opt-in (resolvePublicSurfaceAuthorityLinked, task #396/W1.4). The
+	// opt-in (LoadGraph, task #396/W1.4). The
 	// single recognized non-empty value is PublicSurfaceAuthorityLinked
 	// ("linked"); an absent key (or any other value) resolves to the SAME
 	// honest-no-op default as an absent key -- mirroring ClaimAuthority's
@@ -217,7 +215,7 @@ type DomainManifest struct {
 	PublicSurfaceAuthority string `json:"public_surface_authority,omitempty"`
 
 	// ScenarioAuthority is the optional "scenario_authority" opt-in
-	// (resolveScenarioAuthorityQuality, task #397/W1.5). The single
+	// (LoadGraph, task #397/W1.5). The single
 	// recognized non-empty value is ScenarioAuthorityQuality ("quality");
 	// an absent key (or any other value) resolves to the SAME honest-no-op
 	// default as an absent key -- mirroring PublicSurfaceAuthority's own
@@ -239,7 +237,7 @@ type DomainManifest struct {
 	ScenarioAuthority string `json:"scenario_authority,omitempty"`
 
 	// AtomShape is the optional "atom_shape" opt-in (AtomShapeStrict,
-	// resolveAtomShapeStrict). The single recognized value is "strict"; any
+	// LoadGraph). The single recognized value is "strict"; any
 	// other value or absence changes nothing. It is the own trigger of
 	// check_atom_shape_strict (a short, flat atom body that calls only atoms,
 	// helpers of the same shape or the standard library, so a reader can check
@@ -265,6 +263,9 @@ type DomainManifest struct {
 	// accepted by the structural verifier.
 	// Requirement source_links refer to these entries by ID.
 	SpecificationSources []ontology.SpecificationSource `json:"specification_sources,omitempty"`
+
+	// parentDeclared: the "parent" key is present (null counts).
+	parentDeclared bool
 }
 
 // AtomDefaults supplies lifecycle metadata for source-discovered requirements.
@@ -282,16 +283,17 @@ type AtomDefaults struct {
 // does not model still loads (the unknown field is silently ignored, and would
 // be dropped on a subsequent WriteManifest — see DomainManifest's doc comment).
 //
-// Unlike the Resolve* functions (which each tolerate a missing manifest by
-// returning a zero-value default), LoadManifest returns an error when the file
-// cannot be read or parsed — it is an explicit load of an explicit path, not a
-// tolerant probe. Callers that need the missing-manifest honest-no-op behavior
-// continue to use the Resolve* functions.
+// LoadManifest is an explicit load of an explicit path: a missing file is an
+// error (see LoadManifestIfPresent).
 func LoadManifest(path string) (*DomainManifest, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("load manifest: read %s: %w", path, err)
 	}
+	return parseManifest(path, data)
+}
+
+func parseManifest(path string, data []byte) (*DomainManifest, error) {
 	if err := validateAtomicManifestFieldNames(data); err != nil {
 		return nil, fmt.Errorf("load manifest: validate field names %s: %w", path, err)
 	}
@@ -302,6 +304,10 @@ func LoadManifest(path string) (*DomainManifest, error) {
 	}
 	if err := expandManifestProfile(&m, data); err != nil {
 		return nil, fmt.Errorf("load manifest: profile %s: %w", path, err)
+	}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(data, &fields) == nil {
+		_, m.parentDeclared = fields["parent"]
 	}
 	if err := validateDomainManifest(&m); err != nil {
 		return nil, fmt.Errorf("load manifest: validate %s: %w", path, err)
@@ -316,14 +322,15 @@ func LoadManifestIfPresent(path string) (*DomainManifest, error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
-	if err == nil {
-		var syntax *json.SyntaxError
-		if errors.As(json.Unmarshal(data, new(any)), &syntax) {
-			line := 1 + bytes.Count(data[:syntax.Offset], []byte("\n"))
-			return nil, fmt.Errorf("load manifest: %s: invalid JSON at line %d: %w", path, line, syntax)
-		}
+	if err != nil {
+		return nil, fmt.Errorf("load manifest: read %s: %w", path, err)
 	}
-	return LoadManifest(path)
+	var syntax *json.SyntaxError
+	if errors.As(json.Unmarshal(data, new(any)), &syntax) {
+		line := 1 + bytes.Count(data[:syntax.Offset], []byte("\n"))
+		return nil, fmt.Errorf("load manifest: %s: invalid JSON at line %d: %w", path, line, syntax)
+	}
+	return parseManifest(path, data)
 }
 
 // WriteManifest re-serializes m to manifest.json at path, through the SAME

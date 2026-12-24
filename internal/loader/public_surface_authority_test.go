@@ -7,11 +7,11 @@ import (
 )
 
 // TestResolvePublicSurfaceAuthorityLinked covers every manifest-state branch
-// of resolvePublicSurfaceAuthorityLinked (task #396/W1.4): missing manifest,
+// of LoadGraph (task #396/W1.4): missing manifest,
 // present-but-no-field, explicit "linked", malformed JSON, and an
 // unrecognized value — all must degrade gracefully to false (absent) except
 // the single recognized literal "linked". Mirrors TestResolveGenProfile's
-// table-driven shape (profile_test.go) and resolveClaimAuthorityScenario's
+// table-driven shape (profile_test.go) and LoadGraph's
 // own documented tolerance contract (missing file / malformed JSON /
 // unrecognized value → false).
 func TestResolvePublicSurfaceAuthorityLinked(t *testing.T) {
@@ -59,8 +59,7 @@ func TestResolvePublicSurfaceAuthorityLinked(t *testing.T) {
 			t.Parallel()
 			dir := t.TempDir()
 			graphPath := filepath.Join(dir, "graph.json")
-			// graph.json content is irrelevant —
-			// resolvePublicSurfaceAuthorityLinked reads only manifest.json
+			// graph.json content is irrelevant: the probe reads only manifest.json
 			// from the same directory.
 			if err := os.WriteFile(graphPath, []byte("{}"), 0o644); err != nil {
 				t.Fatal(err)
@@ -70,9 +69,10 @@ func TestResolvePublicSurfaceAuthorityLinked(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			got := resolvePublicSurfaceAuthorityLinked(graphPath)
+			m := probeManifest(graphPath)
+			got := publicSurfaceAuthorityDoor.open(&m)
 			if got != tc.want {
-				t.Errorf("resolvePublicSurfaceAuthorityLinked() = %v, want %v", got, tc.want)
+				t.Errorf("public_surface_authority open = %v, want %v", got, tc.want)
 			}
 		})
 	}

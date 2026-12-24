@@ -107,7 +107,7 @@ func claimScenarioFixtureGraph(t *testing.T, domainDir, discipline string, r ont
 // claimScenarioFixtureGraphWithAuthority is claimScenarioFixtureGraph's
 // superset: it additionally writes manifest.json's "claim_authority" field
 // (task #388/W0.1) and populates g.ClaimAuthorityScenario the way
-// loader.LoadGraph would (via loader.resolveClaimAuthorityScenario, exercised
+// loader.LoadGraph would (via loader.LoadGraph, exercised
 // indirectly here through a real on-disk manifest read since that resolver is
 // unexported outside package loader -- this test package reads it back the
 // same way loader.LoadGraph itself does, by re-deriving from the literal).

@@ -122,7 +122,7 @@ func TestLoadManifest_NoProfileFieldUnchanged(t *testing.T) {
 
 // TestProfileExpansion_VisibleToResolveProbes proves the expansion reaches the
 // direct manifest.json probes the runtime actually reads through —
-// ResolveDiscipline, resolveRequirementsAuthorityCode, and ResolveGenProfile —
+// ResolveDiscipline, LoadGraph, and ResolveGenProfile —
 // not just the typed DomainManifest object.
 func TestProfileExpansion_VisibleToResolveProbes(t *testing.T) {
 	t.Parallel()
@@ -133,8 +133,8 @@ func TestProfileExpansion_VisibleToResolveProbes(t *testing.T) {
 	if got := ResolveGenProfile(graphPath); got != GenProfileConsumer {
 		t.Errorf("ResolveGenProfile = %q, want %q", got, GenProfileConsumer)
 	}
-	if !resolveRequirementsAuthorityCode(graphPath) {
-		t.Errorf("resolveRequirementsAuthorityCode = false, want true")
+	if !(probeManifest(graphPath).RequirementsAuthority == RequirementsAuthorityCode) {
+		t.Errorf("requirements_authority code = false, want true")
 	}
 }
 
@@ -163,31 +163,8 @@ func TestProfileExpansion_UnknownProfileProbesDegrade(t *testing.T) {
 	if got := ResolveGenProfile(graphPath); got != GenProfileFull {
 		t.Errorf("ResolveGenProfile = %q, want %q", got, GenProfileFull)
 	}
-	if resolveRequirementsAuthorityCode(graphPath) {
-		t.Errorf("resolveRequirementsAuthorityCode = true, want false")
-	}
-}
-
-// TestProfileJSONDefault_ExplicitFlagBlocksDefault pins the shared helper's
-// explicit-wins rule directly, including the unknown-profile and
-// no-profile soft no-ops.
-func TestProfileJSONDefault_ExplicitFlagBlocksDefault(t *testing.T) {
-	t.Parallel()
-	explicit := []byte(`{"profile": "atoms", "self_executing_atoms": false}`)
-	if _, ok := profileJSONDefault(explicit, "self_executing_atoms"); ok {
-		t.Error("explicitly-set flag must block the profile default")
-	}
-	if d, ok := profileJSONDefault([]byte(`{"profile": "atoms"}`), "self_executing_atoms"); !ok || d != "true" {
-		t.Errorf("profileJSONDefault(atoms, self_executing_atoms) = %q, %v; want \"true\", true", d, ok)
-	}
-	if _, ok := profileJSONDefault([]byte(`{}`), "discipline"); ok {
-		t.Error("no profile must be a soft no-op")
-	}
-	if _, ok := profileJSONDefault([]byte(`{"profile": "atomz"}`), "discipline"); ok {
-		t.Error("unknown profile must be a soft no-op on the probe path")
-	}
-	if _, ok := profileJSONDefault([]byte(`not json`), "discipline"); ok {
-		t.Error("malformed JSON must be a soft no-op")
+	if probeManifest(graphPath).RequirementsAuthority == RequirementsAuthorityCode {
+		t.Errorf("requirements_authority code = true, want false")
 	}
 }
 

@@ -1,106 +1,8 @@
 package invariants
 
 import (
-	"fmt"
-
-	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
-	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
-
-// checkPublicSurfaceAuthorityRatchet is the public_surface_authority:"linked"
-// ONE-WAY ratchet gate (task #396/W1.4), symmetric with
-// checkClaimAuthorityRatchet (claim_authority_ratchet.go)'s own ratchet
-// (itself symmetric with checkDisciplineRatchet's F2 ratchet,
-// discipline_ratchet.go): once a domain has opted into
-// public_surface_authority:"linked" (loader.PublicSurfaceAuthorityLinked) --
-// the trigger that turns on check_public_surface_linked_or_marked's real
-// per-symbol completeness gate (model_complete_symmetric.go) -- flipping it
-// back to absent (or any other value) would be a silent DOWNGRADE of a
-// promise already made public in the domain's own manifest, exactly the
-// class of regression checkDisciplineRatchet/checkClaimAuthorityRatchet
-// already exist to catch for their own triggers.
-//
-// This check closes that gap via the SAME graph.lock pin mechanism
-// checkClaimAuthorityRatchet already uses: loader.WriteLock records
-// PublicSurfaceAuthorityLinkedObserved=true once it ever observes the live
-// manifest resolving public_surface_authority:"linked", and NEVER clears it
-// back to false (the ratchet). This check reads that pin
-// (loader.ReadPublicSurfaceAuthorityPin) and compares it against the live
-// manifest's resolved public_surface_authority: if the pin says true (the
-// domain WAS public_surface_authority:"linked" at some point) but the live
-// value is no longer "linked" (the resolver removed or downgraded the key),
-// this check fires a violation -- the one-way door was violated.
-//
-// HONEST NO-OP CASES (not false positives), mirroring
-// checkClaimAuthorityRatchet's own bail conventions exactly:
-//   - g.DomainDir == "": no on-disk domain (a synthetic in-memory fixture
-//     graph built without loader.LoadGraph) -- honest no-op.
-//   - No graph.lock on disk: a domain that has never gone through
-//     apply-proposal/land (WriteGraph/WriteLock) has no lock at all -- the
-//     ratchet has nothing to check.
-//   - Lock exists but PublicSurfaceAuthorityLinkedObserved=false: a domain
-//     that was never public_surface_authority:"linked" (or whose lock
-//     predates this field -- additive backward compat) -- no regression
-//     possible, honest no-op.
-//   - Lock has PublicSurfaceAuthorityLinkedObserved=true AND live
-//     public_surface_authority is "linked": the happy path -- domain is and
-//     was public_surface_authority:"linked", no regression.
-//
-// DOMAIN-LEVEL, NOT PER-SYMBOL: this check evaluates exactly ONCE per
-// all-violations run against g (it asks a question about the manifest's
-// public_surface_authority field, not about any individual symbol), matching
-// the shape of checkClaimAuthorityRatchet/checkDisciplineRatchet.
-//
-// INDEPENDENT from both checkDisciplineRatchet and checkClaimAuthorityRatchet:
-// public_surface_authority:"linked" is its own trigger, pinned in its own
-// lock field, checked against its own live manifest value -- a domain can be
-// pinned for discipline:"full" and/or claim_authority:"scenario" without ever
-// having been public_surface_authority:"linked" (and vice versa); see
-// public_surface_authority_ratchet_test.go's independence tests.
-func checkPublicSurfaceAuthorityRatchet(g *ontology.Graph) []Violation {
-	if g.DomainDir == "" {
-		// No on-disk domain (synthetic fixture graph) -- honest no-op.
-		return nil
-	}
-	graphPath := graphPathForDomainDir(g.DomainDir)
-	pinObserved, lockExists := loader.ReadPublicSurfaceAuthorityPin(graphPath)
-	if !lockExists {
-		// No graph.lock on disk -- a domain that has never gone through
-		// WriteGraph/WriteLock has no ratchet pin to check. Honest no-op,
-		// same convention as checkClaimAuthorityRatchet's absent-lock bail.
-		return nil
-	}
-	if !pinObserved {
-		// The domain was never observed as public_surface_authority:"linked"
-		// -- no ratchet to enforce. Covers both "lock predates this field"
-		// and "lock was written for a domain that never opted into
-		// public_surface_authority:linked".
-		return nil
-	}
-	// pinObserved is true: the domain WAS public_surface_authority:"linked"
-	// at some point. Check the live manifest now.
-	if g.PublicSurfaceAuthorityLinked {
-		// Happy path: still public_surface_authority:"linked" -- no regression.
-		return nil
-	}
-	// Regression detected: the pin says public_surface_authority:"linked" was
-	// observed, but the live manifest no longer resolves it -- the one-way
-	// door was violated.
-	return []Violation{{
-		Check: "check_public_surface_authority_ratchet",
-		ID:    g.DomainDir,
-		Message: fmt.Sprintf(
-			"public_surface_authority regression detected for %s: graph.lock pins public_surface_authority:\"linked\" "+
-				"as previously observed, but the current manifest.json no longer resolves "+
-				"public_surface_authority:\"linked\" -- task #396 (W1.4) makes the public_surface_authority:\"linked\" "+
-				"flip a ONE-WAY door, symmetric with discipline:\"full\"'s own F2 ratchet (check_discipline_ratchet) and "+
-				"claim_authority:\"scenario\"'s own ratchet (check_claim_authority_ratchet); restore "+
-				"\"public_surface_authority\": \"linked\" in manifest.json, or if the downgrade is intentional, delete the \"public_surface_authority_linked_observed\" line "+
-				"from graph.lock by hand in a reviewed commit (no command resets the pin)",
-			g.DomainDir),
-	}}
-}
 
 var _ = All.MustRegister("check_public_surface_authority_ratchet", Invariant{
 	Name:  "check_public_surface_authority_ratchet",
@@ -139,5 +41,5 @@ var _ = All.MustRegister("check_public_surface_authority_ratchet", Invariant{
 		"internal/invariants/discipline_ratchet.go), loader.WriteLock/ReadPublicSurfaceAuthorityPin (the pin " +
 		"mechanism), R-opt-in-trigger-owns-its-own-obligations (the general law this check's own trigger independence " +
 		"instantiates).",
-	Check: checkPublicSurfaceAuthorityRatchet,
+	Check: publicSurfaceAuthorityRatchet.check,
 })

@@ -11,7 +11,7 @@ import (
 // selfHostingGraph returns baseGraph() unmodified — SelfHosting is NOT set
 // here because internal/loader.LoadGraph always OVERWRITES Graph.SelfHosting
 // from the manifest.json sitting next to graph.json on every load (see
-// loader.resolveSelfHosting, called from LoadGraph); a field set directly on
+// loader.LoadGraph, called from LoadGraph); a field set directly on
 // an in-memory ontology.Graph value does not survive Apply's own
 // loader.LoadGraph reload. writeTempSelfHostingGraph (below) is what
 // actually makes a fixture self-hosting, by writing a real manifest.json

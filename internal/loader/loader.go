@@ -109,6 +109,11 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load graph: %w", err)
 	}
+	// The one read of manifest.json for this load; every option comes from m.
+	var m DomainManifest
+	if manifest != nil {
+		m = *manifest
+	}
 	g := &ontology.Graph{
 		SchemaVersion:                ontology.CurrentSchemaVersion,
 		Axes:                         dto.Axes,
@@ -121,32 +126,30 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 		Goals:                        dto.Goals,
 		EntityTypes:                  dto.EntityTypes,
 		Entities:                     dto.Entities,
-		SelfHosting:                  resolveSelfHosting(path),
-		RequirementsAuthorityCode:    resolveRequirementsAuthorityCode(path),
-		ClaimAuthorityScenario:       resolveClaimAuthorityScenario(path),
-		PublicSurfaceAuthorityLinked: resolvePublicSurfaceAuthorityLinked(path),
-		ScenarioAuthorityQuality:     resolveScenarioAuthorityQuality(path),
-		AtomShapeStrict:              resolveAtomShapeStrict(path),
+		SelfHosting:                  m.SelfHosting,
+		RequirementsAuthorityCode:    m.RequirementsAuthority == RequirementsAuthorityCode,
+		ClaimAuthorityScenario:       claimAuthorityDoor.open(&m),
+		PublicSurfaceAuthorityLinked: publicSurfaceAuthorityDoor.open(&m),
+		ScenarioAuthorityQuality:     scenarioAuthorityDoor.open(&m),
+		AtomShapeStrict:              atomShapeDoor.open(&m),
 		DomainDir:                    filepath.Dir(path),
-		Discipline:                   ResolveDiscipline(path),
+		Discipline:                   m.Discipline,
+		SelfExecutingAtoms:           m.SelfExecutingAtoms,
+		SelfExecutingAtomPackages:    append([]string(nil), m.SelfExecutingAtomPackages...),
+		AtomRecorderImportPath:       m.AtomRecorderImportPath,
+		SpecificationSources:         m.SpecificationSources,
+		Languages:                    append([]string(nil), m.Languages...),
+		DefaultLanguage:              m.DefaultLanguage,
+		Conformance:                  m.Conformance,
+		ManifestExists:               manifest != nil,
+		ParentDeclared:               m.parentDeclared,
 	}
-	if manifest != nil {
-		g.SelfExecutingAtoms = manifest.SelfExecutingAtoms
-		g.SelfExecutingAtomPackages = append([]string(nil), manifest.SelfExecutingAtomPackages...)
-		g.AtomRecorderImportPath = manifest.AtomRecorderImportPath
-		g.SpecificationSources = manifest.SpecificationSources
-		g.Languages = append([]string(nil), manifest.Languages...)
-		g.DefaultLanguage = manifest.DefaultLanguage
-		if g.DefaultLanguage == "" && len(g.Languages) == 1 {
-			g.DefaultLanguage = g.Languages[0]
-		}
-		g.Conformance = manifest.Conformance
+	if g.DefaultLanguage == "" && len(g.Languages) == 1 {
+		g.DefaultLanguage = g.Languages[0]
 	}
-
-	parentDecl := ResolveParent(path)
-	g.ManifestExists = parentDecl.ManifestExists
-	g.ParentDeclared = parentDecl.Declared
-	g.Parent = parentDecl.Value
+	if m.parentDeclared && m.Parent != nil {
+		g.Parent = *m.Parent
+	}
 	if codeProjection && !g.SelfHosting && !g.RequirementsAuthorityCode {
 		return nil, fmt.Errorf("load graph for code projection: %s requires self_hosting or requirements_authority code", path)
 	}
@@ -181,21 +184,6 @@ func marshalCanonical(g *ontology.Graph) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-func resolveSelfHosting(graphPath string) bool {
-	manifestPath := filepath.Join(filepath.Dir(graphPath), "manifest.json")
-	data, err := os.ReadFile(manifestPath)
-	if err != nil {
-		return false
-	}
-	var m struct {
-		SelfHosting bool `json:"self_hosting"`
-	}
-	if err := json.Unmarshal(data, &m); err != nil {
-		return false
-	}
-	return m.SelfHosting
-}
-
 // RequirementsAuthorityCode is the one recognized value of manifest.json's
 // optional "requirements_authority" field (task #367/RAC2 Phase C) — a
 // CONSUMER-domain analogue of self_hosting's Requirement/Rejection lock.
@@ -214,34 +202,6 @@ func resolveSelfHosting(graphPath string) bool {
 // without touching self_hosting (a domain could in principle declare both,
 // though hotam-spec-self itself uses self_hosting, not this flag).
 const RequirementsAuthorityCode = "code"
-
-// resolveRequirementsAuthorityCode reads the optional
-// "requirements_authority" field from the manifest.json sitting next to
-// graph.json, mirroring resolveSelfHosting's exact pattern (read manifest,
-// tolerate a missing file, tolerate malformed JSON, default to false/absent
-// when the field is missing or holds any value other than the single
-// recognized literal "code") — the same "malformed opt-in never silently
-// masquerades as a real one" discipline ResolveDiscipline documents for
-// "full".
-func resolveRequirementsAuthorityCode(graphPath string) bool {
-	manifestPath := filepath.Join(filepath.Dir(graphPath), "manifest.json")
-	data, err := os.ReadFile(manifestPath)
-	if err != nil {
-		return false
-	}
-	var m struct {
-		RequirementsAuthority string `json:"requirements_authority"`
-	}
-	if err := json.Unmarshal(data, &m); err != nil {
-		return false
-	}
-	if m.RequirementsAuthority == "" {
-		if d, ok := profileJSONDefault(data, "requirements_authority"); ok {
-			_ = json.Unmarshal([]byte(d), &m.RequirementsAuthority)
-		}
-	}
-	return m.RequirementsAuthority == RequirementsAuthorityCode
-}
 
 // ClaimAuthorityScenario is the one recognized value of manifest.json's
 // optional "claim_authority" field (task #388/W0.1) — the SECOND, narrower
@@ -270,29 +230,6 @@ func resolveRequirementsAuthorityCode(graphPath string) bool {
 // manifest author can write it explicitly for clarity without changing
 // behavior.
 const ClaimAuthorityScenario = "scenario"
-
-// resolveClaimAuthorityScenario reads the optional "claim_authority" field
-// from the manifest.json sitting next to graph.json, mirroring
-// resolveRequirementsAuthorityCode's exact pattern (read manifest, tolerate a
-// missing file, tolerate malformed JSON, default to false/absent when the
-// field is missing or holds any value other than the single recognized
-// literal "scenario") — the same "malformed opt-in never silently
-// masquerades as a real one" discipline ResolveDiscipline documents for
-// "full".
-func resolveClaimAuthorityScenario(graphPath string) bool {
-	manifestPath := filepath.Join(filepath.Dir(graphPath), "manifest.json")
-	data, err := os.ReadFile(manifestPath)
-	if err != nil {
-		return false
-	}
-	var m struct {
-		ClaimAuthority string `json:"claim_authority"`
-	}
-	if err := json.Unmarshal(data, &m); err != nil {
-		return false
-	}
-	return m.ClaimAuthority == ClaimAuthorityScenario
-}
 
 // PublicSurfaceAuthorityLinked is the one recognized value of manifest.json's
 // optional "public_surface_authority" field (task #396/W1.4) -- a BRAND NEW
@@ -325,29 +262,6 @@ func resolveClaimAuthorityScenario(graphPath string) bool {
 // other than the single recognized literal "linked", is completely
 // unaffected by check_public_surface_linked_or_marked.
 const PublicSurfaceAuthorityLinked = "linked"
-
-// resolvePublicSurfaceAuthorityLinked reads the optional
-// "public_surface_authority" field from the manifest.json sitting next to
-// graph.json, mirroring resolveClaimAuthorityScenario's exact pattern (read
-// manifest, tolerate a missing file, tolerate malformed JSON, default to
-// false/absent when the field is missing or holds any value other than the
-// single recognized literal "linked") -- the same "malformed opt-in never
-// silently masquerades as a real one" discipline ResolveDiscipline documents
-// for "full".
-func resolvePublicSurfaceAuthorityLinked(graphPath string) bool {
-	manifestPath := filepath.Join(filepath.Dir(graphPath), "manifest.json")
-	data, err := os.ReadFile(manifestPath)
-	if err != nil {
-		return false
-	}
-	var m struct {
-		PublicSurfaceAuthority string `json:"public_surface_authority"`
-	}
-	if err := json.Unmarshal(data, &m); err != nil {
-		return false
-	}
-	return m.PublicSurfaceAuthority == PublicSurfaceAuthorityLinked
-}
 
 // ScenarioAuthorityQuality is the one recognized value of manifest.json's
 // optional "scenario_authority" field (task #397/W1.5) -- a BRAND NEW opt-in
@@ -389,29 +303,6 @@ func resolvePublicSurfaceAuthorityLinked(graphPath string) bool {
 // unaffected by check_scenario_quality.
 const ScenarioAuthorityQuality = "quality"
 
-// resolveScenarioAuthorityQuality reads the optional "scenario_authority"
-// field from the manifest.json sitting next to graph.json, mirroring
-// resolvePublicSurfaceAuthorityLinked's exact pattern (read manifest,
-// tolerate a missing file, tolerate malformed JSON, default to false/absent
-// when the field is missing or holds any value other than the single
-// recognized literal "quality") -- the same "malformed opt-in never silently
-// masquerades as a real one" discipline ResolveDiscipline documents for
-// "full".
-func resolveScenarioAuthorityQuality(graphPath string) bool {
-	manifestPath := filepath.Join(filepath.Dir(graphPath), "manifest.json")
-	data, err := os.ReadFile(manifestPath)
-	if err != nil {
-		return false
-	}
-	var m struct {
-		ScenarioAuthority string `json:"scenario_authority"`
-	}
-	if err := json.Unmarshal(data, &m); err != nil {
-		return false
-	}
-	return m.ScenarioAuthority == ScenarioAuthorityQuality
-}
-
 // GenProfileFull and GenProfileConsumer are the two accepted values for the
 // gen-spec profile (R-gen-spec-profile). gen-spec's full output (~90 docs/gen
 // files per domain) is correct for a self-hosting domain developing Hotam-Spec
@@ -422,63 +313,29 @@ const (
 	GenProfileConsumer = "consumer"
 )
 
-// ResolveGenProfile reads the optional "gen_profile" field from the
-// manifest.json sitting next to graph.json, mirroring resolveSelfHosting's
-// exact pattern (read manifest, tolerate a missing file, tolerate malformed
-// JSON, default when absent). Returns GenProfileFull ("full") for every
-// absent/missing-field/malformed/unrecognized case — preserving 100%
-// backward compatibility with every manifest.json in this repo and in the
-// wild that predates the profile feature (they carry no gen_profile field, so
-// they keep resolving to the full output set, byte-identical to before).
-func ResolveGenProfile(graphPath string) string {
-	manifestPath := filepath.Join(filepath.Dir(graphPath), "manifest.json")
-	data, err := os.ReadFile(manifestPath)
-	if err != nil {
-		return GenProfileFull
+// probeManifest is the zero value when manifest.json is absent or unusable;
+// LoadGraph is where an unusable one fails.
+func probeManifest(graphPath string) DomainManifest {
+	m, err := LoadManifestIfPresent(ManifestPath(graphPath))
+	if err != nil || m == nil {
+		return DomainManifest{}
 	}
-	var m struct {
-		GenProfile string `json:"gen_profile"`
-	}
-	if err := json.Unmarshal(data, &m); err != nil {
-		return GenProfileFull
-	}
-	if m.GenProfile == "" {
-		if d, ok := profileJSONDefault(data, "gen_profile"); ok {
-			_ = json.Unmarshal([]byte(d), &m.GenProfile)
-		}
-	}
-	switch m.GenProfile {
-	case GenProfileConsumer, GenProfileFull:
-		return m.GenProfile
-	default:
-		return GenProfileFull
-	}
+	return *m
 }
 
-// ResolveRequireProvenance reads the optional "require_provenance" field from
-// the manifest.json sitting next to graph.json, mirroring resolveSelfHosting's
-// exact pattern (read manifest, tolerate a missing file, tolerate malformed
-// JSON, default when absent/malformed). Returns false ("provenance NOT
-// required") for every absent/missing-field/malformed case — preserving 100%
-// backward compatibility with every manifest.json in this repo and in the
-// wild that predates the provenance-gate feature (they carry no
-// require_provenance field, so they keep landing requirements exactly as
-// before, with no gate applied). Opting in is an explicit, per-domain choice
-// (`"require_provenance": true` in manifest.json) — see
-// cmd/hotam/provenance_gate.go for what the flag then enforces.
+// ResolveGenProfile returns the domain's gen-spec profile (R-gen-spec-profile),
+// GenProfileFull unless the manifest says otherwise.
+func ResolveGenProfile(graphPath string) string {
+	if p := probeManifest(graphPath).GenProfile; p != "" {
+		return p
+	}
+	return GenProfileFull
+}
+
+// ResolveRequireProvenance returns the provenance-gate opt-in
+// (cmd/hotam/provenance_gate.go), false by default.
 func ResolveRequireProvenance(graphPath string) bool {
-	manifestPath := filepath.Join(filepath.Dir(graphPath), "manifest.json")
-	data, err := os.ReadFile(manifestPath)
-	if err != nil {
-		return false
-	}
-	var m struct {
-		RequireProvenance bool `json:"require_provenance"`
-	}
-	if err := json.Unmarshal(data, &m); err != nil {
-		return false
-	}
-	return m.RequireProvenance
+	return probeManifest(graphPath).RequireProvenance
 }
 
 // DisciplineFull is the one recognized non-empty value of manifest.json's
@@ -514,41 +371,9 @@ func ResolveRequireProvenance(graphPath string) bool {
 // last landed commit) — tracked as follow-up, not silently promised here.
 const DisciplineFull = "full"
 
-// ResolveDiscipline reads the optional "discipline" field from the
-// manifest.json sitting next to graph.json, mirroring resolveSelfHosting's /
-// ResolveGenProfile's exact pattern (read manifest, tolerate a missing file,
-// tolerate malformed JSON, default when absent/unrecognized). Returns "" (the
-// soft-discipline default) for every absent/missing-field/malformed/
-// unrecognized case — preserving 100% backward compatibility with every
-// manifest.json in this repo and in the wild that predates the discipline
-// field (they carry no discipline field, so they keep resolving to "",
-// meaning check_settled_requires_scenario stays an honest no-op for them,
-// byte-identical to before this field existed). Only the single literal
-// value "full" (DisciplineFull) is recognized; any other non-empty string
-// (a typo, a future value not yet supported) is treated the same as absent —
-// deliberately, so a malformed opt-in can never silently masquerade as a
-// real one.
+// ResolveDiscipline returns DisciplineFull or "" (soft discipline).
 func ResolveDiscipline(graphPath string) string {
-	manifestPath := filepath.Join(filepath.Dir(graphPath), "manifest.json")
-	data, err := os.ReadFile(manifestPath)
-	if err != nil {
-		return ""
-	}
-	var m struct {
-		Discipline string `json:"discipline"`
-	}
-	if err := json.Unmarshal(data, &m); err != nil {
-		return ""
-	}
-	if m.Discipline == "" {
-		if d, ok := profileJSONDefault(data, "discipline"); ok {
-			_ = json.Unmarshal([]byte(d), &m.Discipline)
-		}
-	}
-	if m.Discipline == DisciplineFull {
-		return DisciplineFull
-	}
-	return ""
+	return probeManifest(graphPath).Discipline
 }
 
 // ParentDeclaration is the result of ResolveParent. D6 makes "parent"
@@ -669,26 +494,10 @@ type DomainPresentation struct {
 	Charter  string   `json:"charter"`
 }
 
-// ResolveDomainPresentation reads the optional "purpose"/"goals"/"director"/
-// "charter" fields from the manifest.json sitting next to graph.json, mirroring
-// resolveSelfHosting's exact pattern (read manifest, tolerate a missing file,
-// tolerate malformed JSON, default when absent). Returns the zero
-// DomainPresentation for every absent/missing-field/malformed case —
-// preserving 100% backward compatibility with every manifest.json in this
-// repo and in the wild that predates these fields (task #210: the DOMAIN-MAP
-// purpose/goals/director now live on disk in the domain's own manifest, not
-// in a hardcoded engine-side table; charter added later, same pattern).
+// ResolveDomainPresentation returns the DOMAIN-MAP fields, zero when undeclared.
 func ResolveDomainPresentation(graphPath string) DomainPresentation {
-	manifestPath := filepath.Join(filepath.Dir(graphPath), "manifest.json")
-	data, err := os.ReadFile(manifestPath)
-	if err != nil {
-		return DomainPresentation{}
-	}
-	var m DomainPresentation
-	if err := json.Unmarshal(data, &m); err != nil {
-		return DomainPresentation{}
-	}
-	return m
+	m := probeManifest(graphPath)
+	return DomainPresentation{Purpose: m.Purpose, Goals: m.Goals, Director: m.Director, Charter: m.Charter}
 }
 
 func validateGraph(g *ontology.Graph) error {
@@ -846,20 +655,3 @@ func duplicates[T any](add func(string, ...any), kind, field string, nodes []T, 
 // its own opt-in, pinned one-way in graph.lock (check_atom_shape_ratchet), so
 // no domain sees a new obligation it did not ask for.
 const AtomShapeStrict = "strict"
-
-// resolveAtomShapeStrict reads the optional "atom_shape" field from the
-// manifest.json next to graph.json; a missing file, malformed JSON or any
-// value other than "strict" resolves to false.
-func resolveAtomShapeStrict(graphPath string) bool {
-	data, err := os.ReadFile(filepath.Join(filepath.Dir(graphPath), "manifest.json"))
-	if err != nil {
-		return false
-	}
-	var m struct {
-		AtomShape string `json:"atom_shape"`
-	}
-	if err := json.Unmarshal(data, &m); err != nil {
-		return false
-	}
-	return m.AtomShape == AtomShapeStrict
-}
