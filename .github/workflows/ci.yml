@@ -2,7 +2,13 @@ name: CI
 
 on:
   push:
+    branches: [master]
   pull_request:
+
+# A newer push to a PR cancels its older run; master runs are never cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -22,10 +28,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
+        uses: ./.github/actions/setup-go
 
       - name: Build
         run: go build ./...
@@ -71,13 +74,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
+        uses: ./.github/actions/setup-go
 
       - name: go test -race (concurrency-bearing packages)
-        run: go test -race -timeout 30m ./internal/gate/... ./internal/generator/... ./internal/invariants/... ./internal/fsio/... ./internal/gaps/...
+        run: go test -race -count=1 -timeout 30m ./internal/gate/... ./internal/generator/... ./internal/invariants/... ./internal/fsio/... ./internal/gaps/...
 
   # cmd/hotam's own tests, WITHOUT -race, run separately from the race job
   # above and from the rest of internal/* below. Two reasons this package
@@ -106,10 +106,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
+        uses: ./.github/actions/setup-go
 
       - name: go test (cmd/hotam, no -race)
         # -timeout 30m: see Makefile's test-cmd-hotam target for the
@@ -120,7 +117,7 @@ jobs:
         # regeneration / `land` verified_by gate against the full
         # hotam-spec-self domain graph). 30m keeps real headroom without
         # masking a genuine hang.
-        run: go test -timeout 30m ./cmd/hotam/...
+        run: go test -count=1 -timeout 30m ./cmd/hotam/...
 
   # Every remaining internal/* package: small (each under a few seconds
   # observed on an unloaded box, task #327 stage 1 measurement) and none has
@@ -136,73 +133,67 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
+        uses: ./.github/actions/setup-go
 
       - name: go test (remaining internal/* packages)
         run: |
-          go test -timeout 30m $(go list ./... | grep -v -E 'cmd/hotam$|internal/gate$|internal/generator$|internal/invariants$|internal/fsio$')
+          go test -count=1 -timeout 30m $(go list ./... | grep -v -E 'cmd/hotam$|internal/gate$|internal/generator$|internal/invariants$|internal/fsio$')
 
+  # Freshness of every committed projection plus zero violations in both domains.
   gen-spec-idempotency:
     runs-on: ubuntu-latest
     needs: lint-and-build
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # The branch head, not the merge commit, so regen.patch applies to the branch.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
+        uses: ./.github/actions/setup-go
 
-      - name: gen-spec idempotency
+      - name: Regenerated tree equals committed tree
+        env:
+          PATCH_OUT: ${{ runner.temp }}/regen.patch
         run: |
-          # Regenerating the root crystals + docs/gen/ must be byte-identical
-          # to what is committed. Several generated files (e.g.
-          # docs/gen/AGENT-CONTEXT.md's status-counters line) embed today's
-          # date as of generation time, so a bare "regenerate with the
-          # runner's real today" would show a spurious date-only diff on any
-          # day other than the one the committed docs were generated on —
-          # noise that would drown out real drift, or (worse) fail every
-          # single day regardless of actual graph changes. Pin --today to
-          # the same date already embedded in the committed
-          # docs/gen/AGENT-CONTEXT.md so this check compares "regenerate
-          # with the SAME today as the committed tree", the only comparison
-          # that is meaningful for a byte-identity check (see
-          # R-drift-structurally-impossible and the --today flag on
-          # `hotam gen-spec`).
-          #
-          # Deliberately plain `gen-spec` here, NEVER `--spec` (continuing
-          # task #317): `hotam land`'s own routine regeneration
-          # (cmd/hotam/land.go) always calls plain genSpec too, so this is
-          # the mode this repo's committed docs/gen/ tree must match.
-          # SPEC.md's own freshness is separately enforced by
-          # check_spec_md_current (runs inside the test jobs above, not
-          # here); every OTHER docs/gen/ projection (TRACEABILITY.md,
-          # COVERAGE.md, REPO-MAP.md) is now provably mode-independent —
-          # see TestGenSpec_SharedProjectionsModeIndependent
-          # (cmd/hotam/gen_spec_test.go), which proves includeSpec=true and
-          # includeSpec=false produce byte-identical output for these three
-          # files, so committing a plain-mode baseline here is safe and
-          # stable regardless of which mode last regenerated it locally.
-          #
-          # This job only `needs: lint-and-build` (a successful `go build`),
-          # not the test jobs -- it doesn't consume their results, it just
-          # runs `go run ./cmd/hotam gen-spec` and diffs the tree, so it
-          # runs in parallel with test-race/test-cmd-hotam/test-other
-          # rather than waiting behind them (task #327 stage 2).
-          pinned_today=$(grep -oE '\(as of [0-9]{4}-[0-9]{2}-[0-9]{2}\)' domains/hotam-spec-self/docs/gen/AGENT-CONTEXT.md | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}')
-          if [ -z "$pinned_today" ]; then
-            echo "::error::could not extract the committed today-date from docs/gen/AGENT-CONTEXT.md"
+          if ! bash scripts/check-gen.sh; then
+            echo "::error::Generated files are stale or regeneration failed. If the run has the regen-patch artifact: gh run download $GITHUB_RUN_ID -n regen-patch -D regen-patch && git apply regen-patch/regen.patch (read the sync-self diff in this log first), then commit."
             exit 1
           fi
-          echo "pinning --today=$pinned_today (extracted from the committed docs/gen/AGENT-CONTEXT.md)"
-          go run ./cmd/hotam gen-spec --domain domains/hotam-spec-self --claude-md CLAUDE.md --today "$pinned_today"
-          git diff --exit-code -- \
-            CLAUDE.md \
-            AGENTS.md \
-            GEMINI.md \
-            domains/hotam-spec-self/docs/gen/
+
+      - name: Upload regen.patch
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regen-patch
+          path: ${{ runner.temp }}/regen.patch
+          if-no-files-found: ignore
+
+      - name: all-violations (hotam-spec-self)
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/hotam all-violations --domain domains/hotam-spec-self
+
+      - name: all-violations (hotam-dev)
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/hotam all-violations --domain domains/hotam-dev
+
+  # The owner's working platform: build, vet and the -short tests.
+  windows:
+    runs-on: windows-latest
+    needs: lint-and-build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: ./.github/actions/setup-go
+
+      - name: Build
+        run: go build ./...
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test -short
+        run: go test -short -count=1 -timeout 30m ./...

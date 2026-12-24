@@ -1,0 +1,17 @@
+name: Setup Go with build cache
+description: setup-go plus a rolling per-job build cache (the module has no go.sum, so setup-go's own cache never saves)
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+        cache: false
+    - id: gocache
+      shell: bash
+      run: echo "dir=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: ${{ steps.gocache.outputs.dir }}
+        key: gobuild-${{ runner.os }}-${{ github.job }}-${{ hashFiles('go.mod') }}-${{ github.sha }}
+        restore-keys: gobuild-${{ runner.os }}-${{ github.job }}-${{ hashFiles('go.mod') }}-
