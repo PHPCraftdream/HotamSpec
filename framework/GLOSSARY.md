@@ -44,6 +44,8 @@ listed in REQUIREMENTS.md / TENSIONS.md — not duplicated here.
 | `§Entity` | Domain-declared business concept with its own lifecycle (M12 opt-in aspect): EntityType + EntityField + EntityInstance; check_entity_* covers every declared type by iteration. |
 | `§Signoff` | The frozen provenance payload (decided_by + date + verbatim + instrument + chosen_variant) attached to a node a human resolver decided on; not a node type, a payload like Variant. |
 | `§Attention` | The agent-agnostic registry of attention-codes (ATTENTION_SOURCES): collect() runs the sources and returns typed AttentionSignals. Graph sources are deterministic (the diagnose subset the substrate consumes); runtime-fs sources are injected by the live consumer to form the agent superset. |
+| `§Generator` | The projection of the executable model into generated documents (gen-spec), which are never hand-edited. |
+| `§Harness` | The diagnosis layer (what-now) that derives the prioritized next action from any graph state. |
 
 ## Lifecycle states
 | slug | definition |
@@ -88,6 +90,6 @@ listed in REQUIREMENTS.md / TENSIONS.md — not duplicated here.
 | `critical core` | The set of invariants whose violation would silently break the hard boundary or anti-drift — the conscience's narrow scope (M7). |
 | `Step` | One step in a Process — a verb requiring a declared role (requires_role must be in Process.roles_required). |
 | `Gap` | The distance between a Goal's target_state and the current state — drives Process execution and is the measurable work remaining. |
-| `Target state` | The desired-state predicate carried by a Goal (kind in TARGET_KINDS: GRAPH_PROPERTY \| BUSINESS_STATE \| ENTITY_STATE). |
+| `target_state` | The desired-state predicate carried by a Goal (kind in TARGET_KINDS: GRAPH_PROPERTY \| BUSINESS_STATE \| ENTITY_STATE). |
 | `three-cipher pulse` | The operator's per-turn vital-signs: context % + top what_now action + unenforced-SETTLED+DRAFT debt count. |
 | `boot ritual` | The per-turn sequence that re-loads the operator from the substrate (go test → what_now → tick → skim UNENFORCED/DECISIONS). |

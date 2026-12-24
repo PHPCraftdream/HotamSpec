@@ -2,13 +2,13 @@
 
 # Tool docs index
 
-50 tools registered — **23 Implemented** (real `hotam` CLI subcommands) · **27 Planned** (methodology surface only; no Go command exists yet).
+54 tools registered — **27 Implemented** (real `hotam` CLI subcommands) · **27 Planned** (methodology surface only; no Go command exists yet).
 
 This index splits the tool registry so a browser of `docs/gen/tools/` can tell at a glance which entries are real commands versus aspirational methodology surface. The root crystal's Tool reference block (`EMBEDDED-TOOLS`) collapses the Planned tools into a one-line summary; each per-tool `.md` file below carries full Status/Canon/Purpose detail.
 
 ## Implemented (real commands)
 
-These 23 are real `hotam` CLI subcommands wired in `cmd/hotam/main.go` — running them does something.
+These 27 are real `hotam` CLI subcommands wired in `cmd/hotam/main.go` — running them does something.
 
 - [`hotam all-violations`](all_violations.md) — Prints all invariant violations for a domain graph (internal/invariants); exits 1 if any are found.
 - [`hotam apply-proposal`](apply_proposal.md) — Mechanical writer for resolver-approved JSON proposals (internal/proposal): consumes an approved Proposed* JSON and applies the change to a domain graph.json.
@@ -17,20 +17,24 @@ These 23 are real `hotam` CLI subcommands wired in `cmd/hotam/main.go` — runni
 - [`hotam due`](due.md) — Advisory report of OVERDUE and NEVER-REVIEWED SETTLED requirements (internal/freshness); never gates, exit code always 0.
 - [`hotam evidence`](evidence.md) — Collects source checks and per-test observations into a fresh evidence report; --write emits docs/gen/EVIDENCE.md, FINDINGS.md, and evidence.json without changing the graph, including when real checks fail.
 - [`hotam findings`](findings.md) — Reads findings from the latest generated evidence report and stores explicit human classifications, statuses, rationale, and decision references separately from the immutable observed evidence.
+- [`hotam gaps`](gaps.md) — Advisory cards for atom domains: what the recorded examples leave out.
 - [`hotam gate`](gate.md) — T1 tiered LAND gate (internal/gate): selects a targeted enforcer subset for a target node instead of the full test suite.
 - [`hotam gen-spec`](gen_spec.md) — Regenerates docs/gen/*.md + graph.json for a domain graph from the executable model (internal/generator + internal/ontology), making drift structurally impossible.
 - [`hotam init`](init.md) — Scaffolds a new domain: minimal graph.json (seed Stakeholder + seed SETTLED Requirement, all-violations=0 immediately), manifest.json, docs/gen/, and a README.md pointing at the next commands to run. <dir> may be anywhere on disk.
 - [`hotam init-project`](init_project.md) — Bootstraps an external business project's full Hotam-Spec layout in one call: scaffolds a base domain under <dir>/domains/<name> (default main) via init, writes the project-root marker (.hotam-spec-project), and renders the root crystal (CLAUDE.md/AGENTS.md/GEMINI.md) + all docs/gen/* via gen-spec. Refuses to overwrite an existing project marker or CLAUDE.md.
 - [`hotam inspect`](inspect.md) — Advisory listing of semantic conflict candidates with evidence (internal/diagnose): shared-assumption clusters, entity-state suspects, lexical claim overlap, axis co-reference. --min-score (default 5) suppresses low-signal candidates; 0 shows all. Never gates; exit code always 0.
 - [`hotam land`](land.md) — Single CLI entry point over apply-proposal -> gen-spec -> all-violations (internal/proposal + internal/generator + internal/invariants).
+- [`hotam mirror`](mirror.md) — Records a human or LLM reading that a requirement's phrase matches its code and test; the engine never issues the verdict and reports a reading as stale when the pair changed.
 - [`hotam propose`](propose.md) — Drafts valid proposal JSON from flags (schema knowledge in the tool, not agent memory), runs an automatic confront check before writing, and optionally --land (apply+regen+reverify) in the same call. Other complex kinds (ConflictTransition, EntityType, …) keep the hand-authored-JSON path (hotam land <file.json>).
 - [`hotam req`](req.md) — Compact agentic read interface over the domain graph (internal/query): answers 'what is R-x' / 'what touches R-x' without loading the full graph.json or a generated doc.
 - [`hotam scaffold-registrydump`](scaffold_registrydump.md) — Writes <domain>/spec/registrydump/main.go, a minimal Go program that imports the domain's own spec/ module root package's Requirements registry plus the vendored spec/hotamontology package, and prints json.Marshal(Requirements.All()) to stdout. Requires spec/go.mod and an already-vendored spec/hotamontology (hotam vendor-ontology run first); idempotent.
 - [`hotam status`](status.md) — Single-shot compact summary combining what-now's top action + debt (internal/diagnose), due's freshness counts (internal/freshness), and all-violations' violation count (internal/invariants), so an agent doesn't need to run all three separately. Never gates; exit code always 0.
 - [`hotam sync-domain`](sync_domain.md) — Mirrors a CONSUMER domain's own Go requirements registry (spec/requirements.go, read via a `go run ./registrydump` subprocess inside the domain's own spec/ module) onto that domain's graph.json — the domain-scoped generalization of hotam sync-self (task #366, RAC2 Phase B). Same dry-run-by-default / --confirm-hash handshake and confront/violation/append-only gate order as sync-self.
 - [`hotam sync-self`](sync_self.md) — Mirrors the engine's own Go requirements registry onto the self-hosting domain's graph.json, this repository's own domain only. Default dry-run computes the pending ADDED/CHANGED sync report, previews the confront/pre-post-violation/append-only gates, and prints a diff-hash; --confirm-hash re-verifies against the current on-disk state and, if every gate passes, writes graph.json, regenerates docs, and re-verifies with all-violations (rolling back on any post-write failure).
+- [`hotam upgrade`](upgrade.md) — After an engine upgrade: re-vendors the recorder and ontology mirror, refreshes an engine-generated registrydump, regenerates docs and crystal, then prints all violations.
 - [`hotam use`](use.md) — Sets the active-domain preference for the current project: records {"active_domain": "<name>"} in the project-root marker so a bare `hotam <command>` (no --domain) targets the chosen domain. Refuses if <root>/domains/<name>/graph.json does not exist.
 - [`hotam vendor-ontology`](vendor_ontology.md) — Copies the engine's canonical minimal Requirement + Registry[T] mirror (internal/ontology/canon) into <domain>/spec/hotamontology/{requirement,registry}.go, banner-stamped do-not-edit. Requires <domain>/spec/go.mod to already exist (the domain's own Go module for its authored spec/ tree); idempotent, always overwrites with the current canon.
+- [`hotam vendor-recorder`](vendor_recorder.md) — Copies the engine's canonical hotamspec scenario recorder into <domain>/spec/hotamspec/hotamspec.go, banner-stamped do-not-edit. Requires <domain>/spec/go.mod.
 - [`hotam version`](version.md) — Prints the hotam binary's version, commit, and build date (build-time defaults "dev"/"unknown"/"unknown", overridable via -ldflags -X main.version/commit/buildDate).
 - [`hotam what-now`](what_now.md) — Derives the prioritized next correct action from any graph state (internal/diagnose), making being-lost structurally impossible.
 
