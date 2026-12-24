@@ -40,9 +40,13 @@ func checkGenDocsCurrent(g *ontology.Graph) []invariants.Violation {
 		}}
 	}
 	var out []invariants.Violation
+	skipFramework := frameworkInAnotherLanguage(p.repoRoot, g.DomainDir)
 	for _, file := range files {
 		// check_engine_docs_fingerprint_current owns the engine stamp.
 		if filepath.Base(file.path) == "ENGINE-VERSION.md" || isAuthoredFrameworkFile(p.frameworkDir(), file.path) {
+			continue
+		}
+		if rel, err := filepath.Rel(p.frameworkDir(), file.path); skipFramework && err == nil && filepath.IsLocal(rel) {
 			continue
 		}
 		committed, err := fsio.ReadText(file.path)

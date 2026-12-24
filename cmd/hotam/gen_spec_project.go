@@ -55,6 +55,30 @@ func projectHasOtherFullProfile(repoRoot, activeDomainDir string) bool {
 	return false
 }
 
+// frameworkInAnotherLanguage reports a sibling full-profile domain that writes
+// the shared framework/ in its own language: the last gen-spec wins, so the
+// other domain's rendering says nothing about freshness.
+func frameworkInAnotherLanguage(repoRoot, domainDir string) bool {
+	entries, err := os.ReadDir(filepath.Join(repoRoot, "domains"))
+	if err != nil {
+		return false
+	}
+	for _, entry := range entries {
+		sibling := filepath.Join(repoRoot, "domains", entry.Name())
+		if !entry.IsDir() || strings.HasPrefix(entry.Name(), "_") || sibling == filepath.Clean(domainDir) {
+			continue
+		}
+		m, err := loader.LoadManifestIfPresent(filepath.Join(sibling, "manifest.json"))
+		if err != nil || m == nil || m.GenProfile == loader.GenProfileConsumer {
+			continue
+		}
+		if len(m.Languages) > 1 || len(m.Languages) == 1 && m.Languages[0] != "en" {
+			return true
+		}
+	}
+	return false
+}
+
 // cleanupStaleProjectFrameworkFiles reconciles the closed shared framework
 // inventory from internal/docbundle (localized and default GLOSSARY, plus
 // generator-owned framework/tools pages) against this run's staged path set.
