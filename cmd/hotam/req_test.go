@@ -165,3 +165,17 @@ func TestCmdReqShow_JSONIncludesStateKey(t *testing.T) {
 		t.Errorf("expected \"state\": \"NO_CARRIER\" in JSON output, got:\n%s", stdout)
 	}
 }
+
+// "help" after a subcommand is its argument, not a request for usage.
+// Not parallel: captureStdout mutates process-global stdout.
+func TestCmdReq_SearchForTheWordHelp(t *testing.T) {
+	domainDir := copySelfDomain(t)
+	out := captureStdout(t, func() {
+		if err := cmdReq([]string{"--domain", domainDir, "search", "help"}); err != nil {
+			t.Fatalf("cmdReq search help: %v", err)
+		}
+	})
+	if strings.Contains(out, "compact agentic read interface") {
+		t.Errorf("printed usage instead of searching:\n%s", out)
+	}
+}

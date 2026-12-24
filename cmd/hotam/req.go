@@ -23,15 +23,11 @@ import (
 // hands back the remaining tokens in their original relative order so the
 // per-subcommand flag.FlagSet can still parse them correctly.
 func cmdReq(args []string) error {
-	// -h/--help/help is checked directly against the raw args (before
-	// splitSubcommand) because splitSubcommand treats -h/--help as a
-	// boolean flag with no value — by design, so it never eats a real
-	// subcommand token like "show" — which means it would never surface
-	// as the detected "subcommand" itself. A plain "hotam req -h" or
-	// "hotam req help" has nothing else to disambiguate, so it is safe
-	// to match it here first.
+	// -h/--help are matched on the raw args: splitSubcommand treats them as
+	// boolean flags. A bare "help" is a request only as the subcommand itself —
+	// after one it is an argument (`req search help`).
 	for _, a := range args {
-		if a == "-h" || a == "--help" || a == "help" {
+		if a == "-h" || a == "--help" {
 			printReqUsage()
 			return nil
 		}
@@ -39,6 +35,10 @@ func cmdReq(args []string) error {
 	sub, rest, ok := splitSubcommand(args)
 	if !ok {
 		return fmt.Errorf("usage: hotam req <show|list|search|context|related> [args] [--domain <path>] [--json]")
+	}
+	if sub == "help" {
+		printReqUsage()
+		return nil
 	}
 	switch sub {
 	case "show":
