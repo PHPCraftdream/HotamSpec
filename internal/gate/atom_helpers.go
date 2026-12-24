@@ -5,8 +5,10 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -24,8 +26,9 @@ type PackageFunc struct {
 	Atom bool
 }
 
-// PackageFuncs indexes the non-test functions and methods of one authored
-// package directory. It is a static, syntactic view: no type checking.
+// PackageFuncs indexes the functions and methods of one authored package
+// directory, without its tests (but see testView). It is a static, syntactic
+// view: no type checking.
 type PackageFuncs struct {
 	Fset  *token.FileSet
 	funcs map[string]*PackageFunc   // "name" (function) or "Type.name" (method)
@@ -93,29 +96,70 @@ func LoadPackageFuncs(specRoot, dir string) (*PackageFuncs, error) {
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", path, err)
 		}
-		p.files = append(p.files, file)
-		rel, err := filepath.Rel(specRoot, path)
-		if err != nil {
+		if err := p.addFile(specRoot, path, file); err != nil {
 			return nil, err
-		}
-		rel = filepath.ToSlash(rel)
-		for _, decl := range file.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || fn.Body == nil {
-				continue
-			}
-			symbol := fn.Name.Name
-			if fn.Recv != nil {
-				symbol = receiverBaseTypeName(fn.Recv) + "." + fn.Name.Name
-			}
-			pf := &PackageFunc{Ref: rel + ":" + symbol, Decl: fn, File: file, Atom: isAtomShapedMethod(fn)}
-			p.funcs[symbol] = pf
-			if fn.Recv != nil {
-				p.named[fn.Name.Name] = append(p.named[fn.Name.Name], pf)
-			}
 		}
 	}
 	return p, nil
+}
+
+// addFile indexes the functions of one parsed file.
+func (p *PackageFuncs) addFile(specRoot, path string, file *ast.File) error {
+	p.files = append(p.files, file)
+	rel, err := filepath.Rel(specRoot, path)
+	if err != nil {
+		return err
+	}
+	rel = filepath.ToSlash(rel)
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Body == nil {
+			continue
+		}
+		symbol := fn.Name.Name
+		if fn.Recv != nil {
+			symbol = receiverBaseTypeName(fn.Recv) + "." + fn.Name.Name
+		}
+		pf := &PackageFunc{Ref: rel + ":" + symbol, Decl: fn, File: file, Atom: isAtomShapedMethod(fn)}
+		p.funcs[symbol] = pf
+		if fn.Recv != nil {
+			p.named[fn.Name.Name] = append(p.named[fn.Name.Name], pf)
+		}
+	}
+	return nil
+}
+
+// testView is what the tests of package name in dir see: their own _test.go
+// files and, unless name is the external test package, the package itself.
+// The non-test files of p are shared, not parsed again.
+func (p *PackageFuncs) testView(specRoot, dir, name string) (*PackageFuncs, error) {
+	v := &PackageFuncs{Fset: p.Fset, funcs: map[string]*PackageFunc{}, named: map[string][]*PackageFunc{}, atomRefs: p.atomRefs}
+	external := strings.HasSuffix(name, "_test") && (len(p.files) == 0 || p.files[0].Name.Name != name)
+	if !external {
+		v.files = slices.Clone(p.files)
+		maps.Copy(v.funcs, p.funcs)
+		for method, fns := range p.named {
+			v.named[method] = slices.Clone(fns)
+		}
+	}
+	paths, err := filepath.Glob(filepath.Join(dir, "*_test.go"))
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(paths)
+	for _, path := range paths {
+		file, err := parser.ParseFile(v.Fset, path, nil, parser.ParseComments)
+		if err != nil {
+			return nil, fmt.Errorf("parse %s: %w", path, err)
+		}
+		if file.Name.Name != name {
+			continue
+		}
+		if err := v.addFile(specRoot, path, file); err != nil {
+			return nil, err
+		}
+	}
+	return v, nil
 }
 
 // isAtomShapedMethod: a documented method with no parameters and one result.

@@ -79,7 +79,7 @@ const (
 
 // Part is one fingerprinted piece of a pair, shown to the reader verbatim.
 type Part struct {
-	Label string // "claim" | "implemented_by" | "helper" | "verified_by" | "decl"
+	Label string // "claim" | "implemented_by" | "helper" | "verified_by" | "decl" | "test_decl"
 	Ref   string // "file:symbol" for code parts, empty for the claim
 	Text  string
 
@@ -89,8 +89,9 @@ type Part struct {
 // Pair fingerprints a requirement's claim together with the code of every
 // implemented_by symbol, every helper that code calls (the package functions
 // and non-atom methods it reaches, gate.HelperRefs), every verified_by symbol,
-// and every other declaration of the module the atom depends on — consts,
-// tables, types, functions of other packages (gate.ReachedDecls). Code is
+// and every other declaration of the module that the implemented_by functions or
+// the verified_by tests depend on — consts, tables, types, further functions
+// (gate.ReachedDecls; test-only ones are labelled "test_decl"). Code is
 // hashed as tokens, so comments and layout do not count. A type-only entry has no function body to
 // fingerprint; it is shown as such and contributes only its reference, which
 // is the honest limit of the fingerprint. atomRefs are the refs that stand as
@@ -122,12 +123,16 @@ func pairIn(specRoot, claim string, implementedBy, verifiedBy []string, atomRefs
 	for _, p := range parts {
 		listed[p.Ref] = true
 	}
-	decls, err := gate.ReachedDecls(specRoot, implementedBy, atomRefs, listed, packages)
+	decls, err := gate.ReachedDecls(specRoot, implementedBy, verifiedBy, atomRefs, listed, packages)
 	if err != nil {
-		return "", nil, fmt.Errorf("declarations of %v: %w", implementedBy, err)
+		return "", nil, fmt.Errorf("declarations of %v and %v: %w", implementedBy, verifiedBy, err)
 	}
 	for _, d := range decls {
-		parts = append(parts, Part{Label: "decl", Ref: d.Ref, Text: d.Text, hashRef: d.Key, hashText: d.Canon})
+		label := "decl"
+		if d.Test {
+			label = "test_decl"
+		}
+		parts = append(parts, Part{Label: label, Ref: d.Ref, Text: d.Text, hashRef: d.Key, hashText: d.Canon})
 	}
 	sum := sha256.New()
 	fmt.Fprintf(sum, "pair-v%d\x00", PairVersion)
