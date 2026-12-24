@@ -726,6 +726,7 @@ func TestApply_ConflictTransition_DirectIDResolves_UnknownIDErrors(t *testing.T)
 	resolve := ProposedConflictTransition{
 		ConflictID:   cid,
 		NewLifecycle: "REVISIT_WHEN(next quarterly review)",
+		DecidedBy:    "outsider",
 	}
 	if err := Apply(path, today, resolve); err != nil {
 		t.Fatalf("Apply with valid direct conflict_id %q: %v", cid, err)
