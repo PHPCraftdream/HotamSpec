@@ -183,3 +183,18 @@ func TestRunCLIFlagValues(t *testing.T) {
 		}
 	}
 }
+
+func TestIsFlagToken(t *testing.T) {
+	t.Parallel()
+	for token, want := range map[string]bool{
+		"--spec": true, "-h": true, "--flag=-value": true,
+		"-": false, "-5": false, "-.5": false, "- list item": false, "value": false,
+	} {
+		if got := isFlagToken(token); got != want {
+			t.Errorf("isFlagToken(%q) = %v, want %v", token, got, want)
+		}
+	}
+	if err := checkFlagValues([]string{"--why", "- list item", "--json"}); err != nil {
+		t.Errorf("a text value starting with a dash is refused: %v", err)
+	}
+}

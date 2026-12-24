@@ -405,13 +405,15 @@ var boolFlagNames = map[string]bool{
 	"help":               true,
 }
 
-// isFlagToken reports whether a raw argv token is a flag rather than a value:
-// it starts with "-" and is neither a lone "-" nor a negative number.
+// isFlagToken reports whether a raw argv token is a flag rather than a value: a
+// "-" followed by an ASCII letter or another "-". A negative number and a text
+// such as "- item" are values.
 func isFlagToken(token string) bool {
 	if len(token) < 2 || token[0] != '-' {
 		return false
 	}
-	return token[1] != '.' && (token[1] < '0' || token[1] > '9')
+	c := token[1] | 0x20
+	return token[1] == '-' || c >= 'a' && c <= 'z'
 }
 
 // checkFlagValues refuses a value-taking flag followed by nothing or by another

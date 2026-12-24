@@ -21,7 +21,7 @@ History predating this file is not backfilled — see `git log` and
   refused before any work (`land a.json b.json` applied only the first; `all-violations domains/foo`
   checked another domain: pass `--domain <path>`); `confront` takes its text as one quoted argument.
   `--today` must be a real `YYYY-MM-DD` date. A flag that takes a value no longer swallows the next
-  flag (`--claude-md --spec` wrote a file named `--spec`); write a value that starts with `-` as
+  flag (`--claude-md --spec` wrote a file named `--spec`); write a value that looks like a flag as
   `--flag=-value`.
 - A requirement is proven only by its test's own passing run: a renamed or skipped test, a timeout,
   or a subtest passing without its parent now reads as unverified (`req show`, `brief`, `evidence`),
