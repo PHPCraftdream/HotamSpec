@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -38,6 +39,41 @@ func Root(domainDir string) (string, error) {
 	return abs, nil
 }
 
+// markerName exists while a writer works; left behind, it says that writer
+// died before finishing.
+const markerName = "writing"
+
+// Interrupted describes a write that was started under domainDir and never
+// finished, or returns "". A live writer's marker is not one.
+func Interrupted(domainDir string) string {
+	root, err := Root(domainDir)
+	if err != nil {
+		return ""
+	}
+	dir := filepath.Join(root, DirName)
+	if _, err := os.Stat(filepath.Join(dir, markerName)); err != nil {
+		return ""
+	}
+	file, err := tryLock(filepath.Join(dir, "write.lock"))
+	if err != nil {
+		return ""
+	}
+	defer file.Close()
+	return interruptedNotice(dir)
+}
+
+func interruptedNotice(dir string) string {
+	marker := filepath.Join(dir, markerName)
+	what, err := os.ReadFile(marker)
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf("warning: a write was interrupted and may be half done (%s). "+
+		"Check what changed with `git status` and `git diff` under %s; restore with `git restore <path>` "+
+		"or run the interrupted command again, then `hotam all-violations`. Delete %s once checked.",
+		strings.TrimSpace(string(what)), filepath.Dir(dir), marker)
+}
+
 // Acquire takes the write lock of domainDir, waiting briefly. It is not
 // reentrant: only a command's entry point takes it.
 func Acquire(domainDir string) (release func(), err error) {
@@ -60,7 +96,7 @@ func Acquire(domainDir string) (release func(), err error) {
 	for {
 		file, err := tryLock(path)
 		if err == nil {
-			return func() { _ = file.Close() }, nil
+			return mark(dir, domainDir, file), nil
 		}
 		if !errors.Is(err, ErrBusy) {
 			return nil, fmt.Errorf("write lock %s: %w", path, err)
@@ -69,5 +105,22 @@ func Acquire(domainDir string) (release func(), err error) {
 			return nil, fmt.Errorf("%w: %s stayed locked for %s; run the command again when the other one finishes (the lock is released when its process exits, do not delete the file)", ErrBusy, path, wait)
 		}
 		time.Sleep(retry)
+	}
+}
+
+// mark writes the in-progress marker and returns the release that removes it.
+// An earlier writer's marker is reported and kept until someone deletes it.
+func mark(dir, domainDir string, file *os.File) func() {
+	if notice := interruptedNotice(dir); notice != "" {
+		fmt.Fprintln(os.Stderr, notice)
+		return func() { _ = file.Close() }
+	}
+	marker := filepath.Join(dir, markerName)
+	what := fmt.Sprintf("%s, domain %s, started %s\n", strings.Join(os.Args[1:], " "), domainDir, time.Now().Format(time.RFC3339))
+	// Best effort: a marker that cannot be written must not block the write.
+	_ = os.WriteFile(marker, []byte(what), 0o644)
+	return func() {
+		_ = os.Remove(marker)
+		_ = file.Close()
 	}
 }

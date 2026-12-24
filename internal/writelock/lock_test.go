@@ -19,12 +19,18 @@ func TestAcquire_SecondWriterIsRefusedUntilRelease(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if notice := Interrupted(domain); notice != "" {
+		t.Errorf("a live writer reads as interrupted: %s", notice)
+	}
 	// A sibling domain shares the project lock.
 	if _, err := Acquire(filepath.Join(filepath.Dir(domain), "b")); !errors.Is(err, ErrBusy) {
 		release()
 		t.Fatalf("second writer: want ErrBusy, got %v", err)
 	}
 	release()
+	if notice := Interrupted(domain); notice != "" {
+		t.Errorf("a finished write reads as interrupted: %s", notice)
+	}
 	release, err = Acquire(domain)
 	if err != nil {
 		t.Fatalf("after release: %v", err)
@@ -81,9 +87,16 @@ func TestAcquire_KilledHolderReleasesTheLock(t *testing.T) {
 	}
 	_ = child.Wait()
 	waited = true
+	// The killed writer left its mark, and it stays until someone deletes it.
+	if Interrupted(dir) == "" {
+		t.Fatal("a killed writer left no trace")
+	}
 	release, err := Acquire(dir)
 	if err != nil {
 		t.Fatalf("after the holder was killed: %v", err)
 	}
 	release()
+	if Interrupted(dir) == "" {
+		t.Error("the next writer erased the trace")
+	}
 }
