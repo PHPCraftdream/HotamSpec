@@ -232,10 +232,10 @@ var _ = Requirements.MustRegister("R-decided-conflict-justifies-itself", ontolog
 
 var _ = Requirements.MustRegister("R-decided-needs-human-signoff", ontology.Requirement{
 	ID:             "R-decided-needs-human-signoff",
-	Claim:          "A Conflict in DECIDED(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant.",
+	Claim:          "A Conflict in DECIDED(...) or REVISIT_WHEN(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
-	Why:            "SETTLED (P3): Conflict.decided_by field added; check_decided_has_decided_by fires when lifecycle starts with DECIDED but decided_by is empty or owned by a member. Makes the hard boundary structural at the decision moment — the AI cannot silently write DECIDED without naming a human decider who is outside the conflict's members.",
+	Why:            "SETTLED (P3): Conflict.decided_by field added; check_decided_has_decided_by fires when lifecycle starts with DECIDED but decided_by is empty or owned by a member. Makes the hard boundary structural at the decision moment — the AI cannot silently write DECIDED without naming a human decider who is outside the conflict's members. REVISIT_WHEN closes a conflict just as DECIDED does (it stops blocking), so it carries the same lock, both in the proposal validator and in the invariants.",
 	Assumptions:    []string{"A-stakeholders-care"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
