@@ -436,3 +436,15 @@ func TestResolveDomain_FourTierPriority(t *testing.T) {
 		}
 	})
 }
+
+func TestParseCommandFlags_ChecksEveryDateFlag(t *testing.T) {
+	t.Parallel()
+	for _, name := range dateFlags {
+		fs := newFlagSet("x")
+		fs.String(name, "", "")
+		err := parseCommandFlags(fs, []string{"--" + name, "2026-02-30"}, 0)
+		if err == nil || !strings.Contains(err.Error(), "--"+name) {
+			t.Errorf("--%s 2026-02-30: want a refusal, got %v", name, err)
+		}
+	}
+}

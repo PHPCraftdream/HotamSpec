@@ -271,6 +271,9 @@ func applyToGraphFrom(g *ontology.Graph, today string, p Proposal) (Baseline, er
 	if err := a.validate(); err != nil {
 		return nil, err
 	}
+	if err := checkDates(p); err != nil {
+		return nil, err
+	}
 
 	// AllViolationsForProposalGate (not AllViolations): a ComparesOnDiskProjection
 	// check (check_spec_md_current, check_domain_claude_md_current) compares
