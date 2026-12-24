@@ -591,6 +591,11 @@ func fileInAtomPackages(file string, pkgs []string) bool {
 // expected for a genuine nested `go test` child, never a top-level CLI
 // invocation.
 func HonoredSkipWarnings(g *ontology.Graph) []Violation {
+	// Only a nested process skips; anywhere else this would rerun every test
+	// for a list that stays empty.
+	if !gate.InRecursionGuard() {
+		return nil
+	}
 	results := runVerifiedByTestJobs(g)
 	var out []Violation
 	for _, r := range results {

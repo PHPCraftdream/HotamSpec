@@ -506,8 +506,8 @@ func scenarioRecordingOutcomeFromPackage(g *ontology.Graph, req ontology.Require
 	case result.Skipped:
 		out.problem = result.InfraWarning
 		return out
-	case result.Err != nil:
-		out.problem = result.Err.Error()
+	case result.PackageErr() != nil:
+		out.problem = result.PackageErr().Error()
 		return out
 	case result.CompileFailed:
 		out.problem = "package does not compile"
@@ -602,8 +602,8 @@ func atomRecordingOutcome(sourceIndex *AtomSourceIndex, req ontology.Requirement
 	case result.Skipped:
 		out.problem = result.InfraWarning
 		return out
-	case result.Err != nil:
-		out.problem = result.Err.Error()
+	case result.PackageErr() != nil:
+		out.problem = result.PackageErr().Error()
 		return out
 	case result.CompileFailed:
 		out.problem = "package does not compile"

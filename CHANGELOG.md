@@ -17,6 +17,15 @@ History predating this file is not backfilled — see `git log` and
 ## [Unreleased]
 
 ### Fixed
+- Every process `hotam` starts is bounded: a hanging `TestMain` or a child left holding the output no
+  longer hangs the command. Waiting for an execution slot no longer spends the test's time limit, and
+  a timeout says whether compiling or running ran out.
+- `all-violations` runs each test once in text mode, as with `--json`.
+- One test without a verdict no longer hides its siblings' atoms and SPEC outcomes; a crash is not
+  reported as the failure of whichever test was running; a recorded artifact survives output without
+  a trailing newline; `evidence` shows no `pass` for a package that failed as a whole (`TestMain`).
+- `evidence --json --write` records an input fingerprint, and `findings` reports the packet as
+  `current`, `stale` or `unknown` (older packets); `findings --json` entries carry `report_status`.
 - The mirror pair covers the consts, tables, types and functions of the domain module that an atom
   reaches, not only its helpers: changing a rate no longer leaves a reading or an acceptance current.
   The fingerprint is now version 2, so **every reading and acceptance recorded before reads STALE /

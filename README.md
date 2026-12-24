@@ -202,7 +202,8 @@ hotam findings <list|show|review> [finding-id] [--domain <path>] [--json]
         kind/status/rationale/decision-reference separately under
         docs/reviews/finding-reviews.json; the original observations/verdict
         stay immutable and a changed finding ID does not inherit old notes.
-        The findings CLI reads the optional packet produced by --json --write.
+        The findings CLI reads the optional packet produced by --json --write
+        and says whether it is current, stale or unknown.
 
 hotam req <show|list|search|context|related> [args] [--domain <path>] [--json]
         Compact agentic read interface over the domain graph

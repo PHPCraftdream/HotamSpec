@@ -413,7 +413,7 @@ func runRegistryDump(specDir string) ([]byte, error) {
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 
-	err := cmd.Run()
+	err := gate.RunBounded(cmd)
 	if ctx.Err() == context.DeadlineExceeded {
 		return nil, fmt.Errorf("registry dump: `go run ./registrydump` in %s timed out after %s", specDir, domainRegistrySubprocessTimeout)
 	}

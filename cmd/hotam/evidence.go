@@ -46,7 +46,16 @@ func cmdEvidence(args []string) error {
 		return fmt.Errorf("invalid evidence language configuration: %w", err)
 	}
 
+	// Taken before execution: an edit made while the tests run reads as stale.
+	var fingerprint string
+	if *asJSON {
+		fingerprint, err = evidence.InputsFingerprint(graph)
+		if err != nil {
+			return fmt.Errorf("fingerprint evidence inputs: %w", err)
+		}
+	}
 	report, collectErr := evidence.Collect(graph)
+	report.InputsFingerprint = fingerprint
 	var machine []byte
 	if *asJSON {
 		machine, err = encodeEvidenceReport(report)

@@ -24,13 +24,16 @@ type Report struct {
 	// Packet marks a machine packet the user asked for (`evidence --json`).
 	// Default publication removes recognized LEGACY automatic dumps, which
 	// share the schema but never carry this marker (AUTHORED-SPEC-CONTRACT §12).
-	Packet       string                  `json:"packet,omitempty"`
-	Requirements []RequirementResult     `json:"requirements"`
-	Findings     []Finding               `json:"findings"`
-	Sources      []source.Check          `json:"sources"`
-	Conformance  conformance.Report      `json:"conformance"`
-	SpecRows     map[string]gate.SpecRow `json:"-"`
-	Limitations  []string                `json:"limitations,omitempty"`
+	Packet string `json:"packet,omitempty"`
+	// InputsFingerprint is InputsFingerprint of the graph the packet was
+	// collected from; packets written before it carry none.
+	InputsFingerprint string                  `json:"inputs_fingerprint,omitempty"`
+	Requirements      []RequirementResult     `json:"requirements"`
+	Findings          []Finding               `json:"findings"`
+	Sources           []source.Check          `json:"sources"`
+	Conformance       conformance.Report      `json:"conformance"`
+	SpecRows          map[string]gate.SpecRow `json:"-"`
+	Limitations       []string                `json:"limitations,omitempty"`
 }
 
 type RequirementResult struct {
@@ -245,7 +248,7 @@ func CollectFromSnapshot(g *ontology.Graph, snapshot *gate.AtomExecutionSnapshot
 	}
 
 	report.SpecRows = gate.CollectSpecRowsFromSnapshot(g, snapshot)
-	packageRuns := snapshot.PackageRuns
+	packageRuns := provenRuns(snapshot.PackageRuns)
 	atomIndex := snapshot.SourceIndex
 	atomTestFiles := snapshot.TestFiles
 	for _, problem := range []struct {
@@ -379,6 +382,26 @@ func CollectFromSnapshot(g *ontology.Graph, snapshot *gate.AtomExecutionSnapshot
 	report.Findings = uniqueFindings(findings)
 	report.Limitations = uniqueStrings(limitations)
 	return report, nil
+}
+
+// provenRuns drops every "pass" of a run that failed as a package (a red
+// TestMain, a timeout), as all-violations refuses them too. Observed failures
+// stay.
+func provenRuns(runs map[string]gate.RecordingResult) map[string]gate.RecordingResult {
+	out := make(map[string]gate.RecordingResult, len(runs))
+	for dir, run := range runs {
+		if run.PackageErr() != nil {
+			var kept []gate.TestVerdict
+			for _, verdict := range run.TestVerdicts {
+				if verdict.Verdict != VerdictPass {
+					kept = append(kept, verdict)
+				}
+			}
+			run.TestVerdicts = kept
+		}
+		out[dir] = run
+	}
+	return out
 }
 
 func sortReportRequirements(report *Report) {

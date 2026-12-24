@@ -1,14 +1,18 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gaps"
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
@@ -169,15 +173,25 @@ func withUnsyncedAtoms(g *ontology.Graph) (*ontology.Graph, []gaps.Note) {
 	return &out, []gaps.Note{{Text: fmt.Sprintf("%s: not in graph.json yet (run `hotam sync-domain`)", strings.Join(added, ", "))}}
 }
 
+func gitOutput(args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", args...)
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	err := gate.RunBounded(cmd)
+	return out.Bytes(), err
+}
+
 // changedFiles lists the files git reports as changed against HEAD, untracked
 // included, as cleaned absolute paths.
 func changedFiles(domainDir string) (map[string]bool, error) {
-	top, err := exec.Command("git", "-C", domainDir, "rev-parse", "--show-toplevel").Output()
+	top, err := gitOutput("-C", domainDir, "rev-parse", "--show-toplevel")
 	if err != nil {
 		return nil, fmt.Errorf("hotam gaps --changed: %s is not inside a git work tree", domainDir)
 	}
 	root := strings.TrimSpace(string(top))
-	out, err := exec.Command("git", "-C", root, "status", "--porcelain=v1", "-z", "--untracked-files=all").Output()
+	out, err := gitOutput("-C", root, "status", "--porcelain=v1", "-z", "--untracked-files=all")
 	if err != nil {
 		return nil, fmt.Errorf("hotam gaps --changed: git status: %w", err)
 	}

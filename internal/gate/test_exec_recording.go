@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 )
 
 type RecordedArtifact struct {
@@ -188,13 +189,7 @@ func (s *ExecutionSession) recordVerifiedByTest(moduleRoot, pattern, testName, c
 		}
 	}()
 
-	// This ctx bounds only the PRE-execution waits (compile singleflight +
-	// globalExecSlots slot-wait); the record-mode cmd.Run execution gets its
-	// OWN execCtx inside runGoTestRecording (decoupled, see runGoTestRecording's
-	// execCtx comment), independently sized by testExecTimeout.
-	ctx, cancel := context.WithTimeout(context.Background(), testExecTimeout())
-	defer cancel()
-	runResult, verdicts, coverProfile := s.runGoTestRecording(ctx, moduleRoot, pattern, testName, recordDir, coverPkgPattern, known)
+	runResult, verdicts, coverProfile := s.runGoTestRecording(moduleRoot, pattern, testName, recordDir, coverPkgPattern, known)
 
 	artifacts, artErr := readArtifacts(recordDir)
 	if artErr != nil && runResult.Err == nil {
@@ -269,22 +264,21 @@ func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, 
 }
 
 func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, coverPattern string, recording bool, known knownInputs) (result RecordingResult) {
-	waitCtx, waitCancel := context.WithTimeout(context.Background(), testExecTimeout())
-	defer waitCancel()
-	bin := s.compileTestBinaryFor(waitCtx, root, pattern, coverPattern, known)
+	// No deadline on the waits: compilation has its own, and every slot holder
+	// is bounded by the execution limit.
+	bin := s.compileTestBinaryFor(context.Background(), root, pattern, coverPattern, known)
 	if bin.err != nil {
 		return RecordingResult{TestRunResult: TestRunResult{Err: bin.err, Output: bin.output}}
 	}
 	if bin.compileFailed {
 		return RecordingResult{TestRunResult: TestRunResult{CompileFailed: true, Output: bin.output}}
 	}
-	select {
-	case globalExecSlots <- struct{}{}:
-	case <-waitCtx.Done():
-		return RecordingResult{TestRunResult: TestRunResult{Err: waitCtx.Err()}}
-	}
+	globalExecSlots <- struct{}{}
 	defer func() { <-globalExecSlots }()
-	args := []string{"tool", "test2json", "-t", "-p", pattern, bin.path, "-test.v=test2json", "-test.count=1", "-test.timeout=" + testExecTimeout().String()}
+	// The binary is run directly, not under `go tool test2json`: the limit
+	// must kill the test process itself.
+	limit := testExecTimeout()
+	args := []string{"-test.v=test2json", "-test.count=1", "-test.timeout=" + limit.String()}
 	if testPattern != "" {
 		args = append(args, "-test.run="+testPattern)
 	}
@@ -302,9 +296,9 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 		coverProfile = filepath.Join(dir, "cover.out")
 		args = append(args, "-test.coverprofile="+coverProfile)
 	}
-	execCtx, cancel := context.WithTimeout(context.Background(), testExecTimeout())
+	execCtx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
-	cmd := exec.CommandContext(execCtx, "go", args...)
+	cmd := exec.CommandContext(execCtx, bin.path, args...)
 	cmd.Dir = packageDirFromPattern(root, pattern)
 	recordStdout := "0"
 	if recording {
@@ -313,7 +307,7 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 	cmd.Env = append(os.Environ(), recursionGuardEnv+"="+guardNonce(), "HOTAM_RECORD_STDOUT="+recordStdout, recordDirEnvName+"=")
 	var data limitedExecutionBuffer
 	cmd.Stdout, cmd.Stderr = &data, &data
-	runErr := cmd.Run()
+	runErr := RunBounded(cmd)
 	result.Output = boundOutput(string(data.Bytes()))
 	if data.overflow {
 		result.Err = fmt.Errorf("atom execution output exceeds %d bytes", maxExecutionOutput)
@@ -326,12 +320,16 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 			result.Err = errors.Join(result.Err, fmt.Errorf("reading atom coverage profile: %w", err))
 		}
 	}
-	stdoutText, verdicts, decodeErr := parseAtomEvents(data.Bytes())
-	if !recording {
+	stdoutText, verdicts, decodeErr := testEvents(cmd.Dir, pattern, data.Bytes())
+	if runErr != nil {
+		verdicts = reportedVerdicts(verdicts, stdoutText)
+	}
+	if decodeErr == nil {
 		result.Output = boundOutput(stdoutText)
 	}
-	if strings.Contains(stdoutText, "panic: test timed out after") {
-		result.Err = errors.Join(result.Err, fmt.Errorf("atom test execution deadline: %w", context.DeadlineExceeded))
+	timedOut := execCtx.Err() != nil || strings.Contains(stdoutText, "panic: test timed out after")
+	if timedOut {
+		result.Err = errors.Join(result.Err, executionLimitError(pattern, limit))
 	}
 	result.TestVerdicts = verdicts
 	if decodeErr != nil {
@@ -339,18 +337,24 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 	}
 	for _, line := range strings.Split(stdoutText, "\n") {
 		const marker = "HOTAMSPEC_ARTIFACT:"
-		if !strings.HasPrefix(line, marker) {
+		// Not only at line start: the test may have printed without a newline.
+		at := strings.LastIndex(line, marker)
+		if at < 0 {
 			continue
 		}
-		raw := []byte(strings.TrimSpace(strings.TrimPrefix(line, marker)))
+		raw := []byte(strings.TrimSpace(line[at+len(marker):]))
 		if !looksLikeRecorderArtifact(raw) {
+			// Mid-line, the marker may be the test's own prose.
+			if at > 0 {
+				continue
+			}
 			result.Err = errors.Join(result.Err, fmt.Errorf("invalid atom recording artifact"))
 			continue
 		}
 		result.Artifacts = append(result.Artifacts, RecordedArtifact{RawJSON: raw})
 	}
-	if execCtx.Err() != nil {
-		result.Err = errors.Join(result.Err, execCtx.Err())
+	if timedOut {
+		// already reported
 	} else if runErr != nil {
 		var exit *exec.ExitError
 		if !isExitError(runErr, &exit) {
@@ -421,12 +425,12 @@ func sortTestVerdicts(verdicts []TestVerdict) {
 // same pkgPattern. The -test.coverprofile flag, by contrast, is a RUNTIME
 // input (the binary writes the profile to whatever path the caller names),
 // so it stays per-invocation and points into this call's own recordDir.
-func (s *ExecutionSession) runGoTestRecording(ctx context.Context, moduleRoot, pkgPattern, testName, recordDir, coverPkgPattern string, known knownInputs) (TestRunResult, []TestVerdict, []byte) {
+func (s *ExecutionSession) runGoTestRecording(moduleRoot, pkgPattern, testName, recordDir, coverPkgPattern string, known knownInputs) (TestRunResult, []TestVerdict, []byte) {
 	// Step 1: get-or-compile the binary for this package AND coverpkg
 	// pattern. The coverpkg is baked in at compile time, so it is part of
 	// the cache KEY -- two record-mode calls for the same package but
 	// different coverpkg patterns get different binaries (correctly).
-	bin := s.compileTestBinaryFor(ctx, moduleRoot, pkgPattern, coverPkgPattern, known)
+	bin := s.compileTestBinaryFor(context.Background(), moduleRoot, pkgPattern, coverPkgPattern, known)
 	if bin.err != nil {
 		return TestRunResult{Output: bin.output, Err: bin.err}, nil, nil
 	}
@@ -434,25 +438,20 @@ func (s *ExecutionSession) runGoTestRecording(ctx context.Context, moduleRoot, p
 		return TestRunResult{Passed: false, CompileFailed: true, Output: bin.output}, nil, nil
 	}
 
-	select {
-	case globalExecSlots <- struct{}{}:
-	case <-ctx.Done():
-		return TestRunResult{Err: fmt.Errorf("go test (record-mode) for %s in %s: %w (timed out waiting for an execution slot)", testName, pkgPattern, ctx.Err())}, nil, nil
-	}
+	globalExecSlots <- struct{}{}
 	defer func() { <-globalExecSlots }()
 
 	runPattern := "^" + testName + "$"
-	args := []string{"-test.v=test2json", "-test.run", runPattern, "-test.count", "1", "-test.timeout", testExecTimeout().String()}
+	limit := testExecTimeout()
+	args := []string{"-test.v=test2json", "-test.run", runPattern, "-test.count", "1", "-test.timeout", limit.String()}
 	var coverProfilePath string
 	if coverPkgPattern != "" {
 		coverProfilePath = filepath.Join(recordDir, "cover.out")
 		args = append(args, "-test.coverprofile="+coverProfilePath)
 	}
 
-	// execCtx decouples EXECUTION from compile/slot waits so contention never
-	// consumes the test's execution deadline;
-	// testExecTimeout makes it operator-tunable.
-	execCtx, execCancel := context.WithTimeout(context.Background(), testExecTimeout())
+	// The limit starts once the slot is taken: queueing never consumes it.
+	execCtx, execCancel := context.WithTimeout(context.Background(), limit)
 	defer execCancel()
 	cmd := exec.CommandContext(execCtx, bin.path, args...)
 	// A directly-invoked .test binary does not chdir into
@@ -467,7 +466,7 @@ func (s *ExecutionSession) runGoTestRecording(ctx context.Context, moduleRoot, p
 	var buf limitedExecutionBuffer
 	cmd.Stdout = &buf
 	cmd.Stderr = &buf
-	err := cmd.Run()
+	err := RunBounded(cmd)
 	if buf.overflow {
 		return TestRunResult{Output: boundOutput(buf.String()), Err: fmt.Errorf("recording output exceeds %d bytes", maxExecutionOutput)}, nil, nil
 	}
@@ -476,8 +475,11 @@ func (s *ExecutionSession) runGoTestRecording(ctx context.Context, moduleRoot, p
 		return TestRunResult{Output: boundOutput(buf.String()), Err: fmt.Errorf("converting test output: %w", convErr)}, nil, nil
 	}
 	output := boundOutput(text)
+	if err != nil {
+		verdicts = reportedVerdicts(verdicts, text)
+	}
 	if strings.Contains(output, "panic: test timed out after") {
-		return TestRunResult{Output: output, Err: fmt.Errorf("recording test execution deadline: %w", context.DeadlineExceeded)}, verdicts, nil
+		return TestRunResult{Output: output, Err: executionLimitError(testName+" in "+pkgPattern, limit)}, verdicts, nil
 	}
 
 	var coverProfile []byte
@@ -498,7 +500,7 @@ func (s *ExecutionSession) runGoTestRecording(ctx context.Context, moduleRoot, p
 	if execCtx.Err() == context.DeadlineExceeded {
 		return TestRunResult{
 			Output: output,
-			Err:    fmt.Errorf("go test (record-mode) timed out running %s in %s: %w", runPattern, pkgPattern, execCtx.Err()),
+			Err:    executionLimitError(testName+" in "+pkgPattern, limit),
 		}, verdicts, coverProfile
 	}
 	if err != nil {
@@ -540,10 +542,16 @@ func testEvents(dir, pkg string, output []byte) (string, []TestVerdict, error) {
 	cmd.Stdin = bytes.NewReader(output)
 	var events limitedExecutionBuffer
 	cmd.Stdout = &events
-	if err := cmd.Run(); err != nil {
+	if err := RunBounded(cmd); err != nil {
 		return "", nil, err
 	}
 	return parseAtomEvents(events.Bytes())
+}
+
+// executionLimitError names the stage that ran out of time: the test run
+// itself, not compilation or the queue for a slot.
+func executionLimitError(what string, limit time.Duration) error {
+	return fmt.Errorf("test execution of %s did not finish within %s (%s): %w", what, limit, testExecTimeoutEnv, context.DeadlineExceeded)
 }
 
 // recordDirEnvName is HotamSpec's own copy of internal/recorder/canon's

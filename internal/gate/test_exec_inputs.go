@@ -68,6 +68,10 @@ func isPublishedSegment(relative string) bool {
 	segments := strings.Split(relative, "/")
 	for index, segment := range segments {
 		suffix := strings.Join(segments[index:], "/")
+		// Human notes on findings, written by `hotam findings review`.
+		if suffix == "docs/reviews/finding-reviews.json" {
+			return true
+		}
 		if segment == "docs" && docbundle.OwnedDomainPath(suffix) {
 			return true
 		}

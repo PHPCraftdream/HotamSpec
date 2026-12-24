@@ -42,7 +42,7 @@ func atomArtifacts(g *ontology.Graph, visit func(string, gate.AtomArtifact)) {
 func recordedAtoms(file, test string, runs map[string]gate.RecordingResult) []gate.AtomArtifact {
 	key := filepath.ToSlash(filepath.Dir(filepath.FromSlash(file)))
 	run, exists := runs[key]
-	if !exists || run.Skipped || run.Err != nil || run.CompileFailed {
+	if !exists || run.Skipped || run.PackageErr() != nil || run.CompileFailed {
 		return nil
 	}
 	var artifacts []gate.AtomArtifact
