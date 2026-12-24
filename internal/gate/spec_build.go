@@ -592,17 +592,8 @@ func caseListsAtom(caseDef *ontology.CaseDefinition, atomID string) bool {
 }
 
 func atomTestVerdict(result RecordingResult, test string) (executed, passed bool) {
-	passed = true
-	for _, verdict := range result.TestVerdicts {
-		if verdict.Test != test && !strings.HasPrefix(verdict.Test, test+"/") {
-			continue
-		}
-		executed = true
-		if verdict.Verdict != "pass" {
-			passed = false
-		}
-	}
-	return executed, passed
+	verdict := result.Verdict(test)
+	return verdict != "", verdict == "pass"
 }
 
 func atomRecordingOutcome(sourceIndex *AtomSourceIndex, req ontology.Requirement, entry, test string, result RecordingResult) specTestOutcome {

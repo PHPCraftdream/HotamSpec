@@ -194,7 +194,7 @@ func (s *ExecutionSession) recordVerifiedByTest(moduleRoot, pattern, testName, c
 	// execCtx comment), independently sized by testExecTimeout.
 	ctx, cancel := context.WithTimeout(context.Background(), testExecTimeout())
 	defer cancel()
-	runResult, coverProfile := s.runGoTestRecording(ctx, moduleRoot, pattern, testName, recordDir, coverPkgPattern, known)
+	runResult, verdicts, coverProfile := s.runGoTestRecording(ctx, moduleRoot, pattern, testName, recordDir, coverPkgPattern, known)
 
 	artifacts, artErr := readArtifacts(recordDir)
 	if artErr != nil && runResult.Err == nil {
@@ -203,6 +203,7 @@ func (s *ExecutionSession) recordVerifiedByTest(moduleRoot, pattern, testName, c
 
 	return RecordingResult{
 		TestRunResult: runResult,
+		TestVerdicts:  verdicts,
 		Artifacts:     artifacts,
 		CoverProfile:  coverProfile,
 	}
@@ -354,6 +355,8 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 		var exit *exec.ExitError
 		if !isExitError(runErr, &exit) {
 			result.Err = errors.Join(result.Err, runErr)
+		} else {
+			result.Err = errors.Join(result.Err, packageFailure(runErr, verdicts))
 		}
 	} else if result.Err == nil {
 		result.Passed = true
@@ -418,28 +421,28 @@ func sortTestVerdicts(verdicts []TestVerdict) {
 // same pkgPattern. The -test.coverprofile flag, by contrast, is a RUNTIME
 // input (the binary writes the profile to whatever path the caller names),
 // so it stays per-invocation and points into this call's own recordDir.
-func (s *ExecutionSession) runGoTestRecording(ctx context.Context, moduleRoot, pkgPattern, testName, recordDir, coverPkgPattern string, known knownInputs) (TestRunResult, []byte) {
+func (s *ExecutionSession) runGoTestRecording(ctx context.Context, moduleRoot, pkgPattern, testName, recordDir, coverPkgPattern string, known knownInputs) (TestRunResult, []TestVerdict, []byte) {
 	// Step 1: get-or-compile the binary for this package AND coverpkg
 	// pattern. The coverpkg is baked in at compile time, so it is part of
 	// the cache KEY -- two record-mode calls for the same package but
 	// different coverpkg patterns get different binaries (correctly).
 	bin := s.compileTestBinaryFor(ctx, moduleRoot, pkgPattern, coverPkgPattern, known)
 	if bin.err != nil {
-		return TestRunResult{Output: bin.output, Err: bin.err}, nil
+		return TestRunResult{Output: bin.output, Err: bin.err}, nil, nil
 	}
 	if bin.compileFailed {
-		return TestRunResult{Passed: false, CompileFailed: true, Output: bin.output}, nil
+		return TestRunResult{Passed: false, CompileFailed: true, Output: bin.output}, nil, nil
 	}
 
 	select {
 	case globalExecSlots <- struct{}{}:
 	case <-ctx.Done():
-		return TestRunResult{Err: fmt.Errorf("go test (record-mode) for %s in %s: %w (timed out waiting for an execution slot)", testName, pkgPattern, ctx.Err())}, nil
+		return TestRunResult{Err: fmt.Errorf("go test (record-mode) for %s in %s: %w (timed out waiting for an execution slot)", testName, pkgPattern, ctx.Err())}, nil, nil
 	}
 	defer func() { <-globalExecSlots }()
 
 	runPattern := "^" + testName + "$"
-	args := []string{"-test.run", runPattern, "-test.count", "1", "-test.timeout", testExecTimeout().String()}
+	args := []string{"-test.v=test2json", "-test.run", runPattern, "-test.count", "1", "-test.timeout", testExecTimeout().String()}
 	var coverProfilePath string
 	if coverPkgPattern != "" {
 		coverProfilePath = filepath.Join(recordDir, "cover.out")
@@ -465,12 +468,16 @@ func (s *ExecutionSession) runGoTestRecording(ctx context.Context, moduleRoot, p
 	cmd.Stdout = &buf
 	cmd.Stderr = &buf
 	err := cmd.Run()
-	output := boundOutput(buf.String())
 	if buf.overflow {
-		return TestRunResult{Output: output, Err: fmt.Errorf("recording output exceeds %d bytes", maxExecutionOutput)}, nil
+		return TestRunResult{Output: boundOutput(buf.String()), Err: fmt.Errorf("recording output exceeds %d bytes", maxExecutionOutput)}, nil, nil
 	}
+	text, verdicts, convErr := testEvents(cmd.Dir, pkgPattern, buf.Bytes())
+	if convErr != nil {
+		return TestRunResult{Output: boundOutput(buf.String()), Err: fmt.Errorf("converting test output: %w", convErr)}, nil, nil
+	}
+	output := boundOutput(text)
 	if strings.Contains(output, "panic: test timed out after") {
-		return TestRunResult{Output: output, Err: fmt.Errorf("recording test execution deadline: %w", context.DeadlineExceeded)}, nil
+		return TestRunResult{Output: output, Err: fmt.Errorf("recording test execution deadline: %w", context.DeadlineExceeded)}, verdicts, nil
 	}
 
 	var coverProfile []byte
@@ -479,7 +486,7 @@ func (s *ExecutionSession) runGoTestRecording(ctx context.Context, moduleRoot, p
 		if readErr == nil {
 			coverProfile = data
 		} else if !os.IsNotExist(readErr) {
-			return TestRunResult{Output: output, Err: readErr}, nil
+			return TestRunResult{Output: output, Err: readErr}, verdicts, nil
 		}
 		// A missing coverprofile (e.g. the run failed before any test ran at
 		// all, or a package with zero coverable statements) is not itself an
@@ -492,23 +499,51 @@ func (s *ExecutionSession) runGoTestRecording(ctx context.Context, moduleRoot, p
 		return TestRunResult{
 			Output: output,
 			Err:    fmt.Errorf("go test (record-mode) timed out running %s in %s: %w", runPattern, pkgPattern, execCtx.Err()),
-		}, coverProfile
+		}, verdicts, coverProfile
 	}
 	if err != nil {
 		var exitErr *exec.ExitError
 		if !isExitError(err, &exitErr) {
-			return TestRunResult{Output: output, Err: fmt.Errorf("could not run go test (record-mode): %w", err)}, coverProfile
+			return TestRunResult{Output: output, Err: fmt.Errorf("could not run go test (record-mode): %w", err)}, verdicts, coverProfile
 		}
 		// A directly-invoked .test binary has already been compiled, so
 		// looksLikeCompileFailure(output) should not fire in practice;
 		// retained only as a defensive diagnostic classification.
 		compileFailed := looksLikeCompileFailure(output)
-		return TestRunResult{Passed: false, CompileFailed: compileFailed, Output: output}, coverProfile
+		result := TestRunResult{CompileFailed: compileFailed, Output: output}
+		if !compileFailed {
+			result.Err = packageFailure(err, verdicts)
+		}
+		return result, verdicts, coverProfile
 	}
 	if strings.Contains(output, "\nFAIL") || strings.HasPrefix(output, "FAIL") {
-		return TestRunResult{Passed: false, Output: output}, coverProfile
+		return TestRunResult{Passed: false, Output: output}, verdicts, coverProfile
 	}
-	return TestRunResult{Passed: true, Output: output}, coverProfile
+	// Exit 0 alone proves nothing: the test may be absent or skipped.
+	result := TestRunResult{Output: output}
+	switch (RecordingResult{TestVerdicts: verdicts}).Verdict(testName) {
+	case "pass":
+		result.Passed = true
+	case "":
+		result.Err = fmt.Errorf("test %q has no terminal verdict in the executed package", testName)
+	}
+	return result, verdicts, coverProfile
+}
+
+// testEvents converts a finished test binary's -test.v=test2json output into
+// plain text and per-test verdicts.
+func testEvents(dir, pkg string, output []byte) (string, []TestVerdict, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), defaultTestExecTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "go", "tool", "test2json", "-p", pkg)
+	cmd.Dir = dir
+	cmd.Stdin = bytes.NewReader(output)
+	var events limitedExecutionBuffer
+	cmd.Stdout = &events
+	if err := cmd.Run(); err != nil {
+		return "", nil, err
+	}
+	return parseAtomEvents(events.Bytes())
 }
 
 // recordDirEnvName is HotamSpec's own copy of internal/recorder/canon's

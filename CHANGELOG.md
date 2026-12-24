@@ -16,6 +16,11 @@ History predating this file is not backfilled — see `git log` and
 
 ## [Unreleased]
 
+### Fixed
+- A requirement is proven only by its test's own passing run: a renamed or skipped test, a timeout,
+  or a subtest passing without its parent now reads as unverified (`req show`, `brief`, `evidence`),
+  and a package that exits non-zero with no failing test (`TestMain`) is a violation.
+
 ### Changed
 - The repository's crystals are English for now (owner, 2026-12-15): the meta-language example
   in the TRANSLATE step is an English sentence, and `TestTrackedCrystalsHaveNoCyrillic` keeps

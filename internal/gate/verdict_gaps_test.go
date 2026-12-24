@@ -34,7 +34,7 @@ func TestVerdictGapIsAttributedOnlyToTheTestWithoutVerdict(t *testing.T) {
 func TestNoVerdictGapLeavesTheRunUntouched(t *testing.T) {
 	run := RecordingResult{
 		TestRunResult: TestRunResult{Passed: true},
-		TestVerdicts:  []TestVerdict{{Test: "TestA", Verdict: "pass"}, {Test: "TestB/sub", Verdict: "pass"}},
+		TestVerdicts:  []TestVerdict{{Test: "TestA", Verdict: "pass"}, {Test: "TestB", Verdict: "pass"}, {Test: "TestB/sub", Verdict: "pass"}},
 	}
 	got := markVerdictGaps(run, []string{"TestA", "TestB"})
 	if got.Err != nil || got.VerdictGaps != nil || !got.Passed {
