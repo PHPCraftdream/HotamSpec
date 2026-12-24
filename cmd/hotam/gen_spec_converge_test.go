@@ -85,18 +85,9 @@ func TestGenSpec_CrystalReadersConvergeInOnePass(t *testing.T) {
 	for _, v := range violations {
 		t.Errorf("violation survived one genSpec pass: [%s] %s: %s", v.Check, v.ID, v.Message)
 	}
-	before, err := os.ReadFile(crystalPath)
-	if err != nil {
-		t.Fatal(err)
-	}
+	before := treeBytes(t, projectRoot)
 	if _, _, err := genSpec(domainDir, crystalPath, "2026-10-05", "consumer", false); err != nil {
 		t.Fatalf("second genSpec: %v", err)
 	}
-	after, err := os.ReadFile(crystalPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(before) != string(after) {
-		t.Error("crystal changed between identical genSpec runs")
-	}
+	assertSameTree(t, before, treeBytes(t, projectRoot))
 }

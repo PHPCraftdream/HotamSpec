@@ -263,38 +263,7 @@ func TestCmdSyncSelf_HashMismatchRefusesAndDoesNotWrite(t *testing.T) {
 	}
 }
 
-// TestCmdSyncSelf_ConfrontBlockerWithoutAckRefuses is the third e2e
-// scenario: an ADDED entry whose registered Claim carries an opposite-marker
-// contradiction against an existing SETTLED requirement's claim must refuse
-// the confirm-mode write when no --ack-conflict/--decision-ref is supplied.
-//
-// Driving this scenario through the real CLI would require a registered
-// requirement whose COMPILED-IN claim genuinely contradicts another real
-// SETTLED requirement's claim — the registry cannot be edited by a test (it
-// is fixed at compile time), and depending on two specific real requirements
-// staying lexically contradictory forever would be fragile against future
-// registry edits. Instead this exact gate (runSyncGates: report a blocker,
-// refuse with no ack, accept with one) is proven directly at the function
-// level, registry-independent, by TestRunSyncGates_ConfrontBlocker_RequiresAck
-// below — same function the CLI path calls, so it is not a weaker proof.
-func TestCmdSyncSelf_ConfrontBlockerWithoutAckRefuses(t *testing.T) {
-	t.Skip("see TestRunSyncGates_ConfrontBlocker_RequiresAck: covers the same gate at the function level, independent of which real requirement pair happens to carry an opposite marker today")
-}
-
-// TestCmdSyncSelf_AppendOnlyViolationRefuses is the fourth e2e scenario. A
-// genuine SyncGraph-driven append-only violation cannot be manufactured
-// through the CLI's own inputs (SyncGraph itself always appends, never
-// truncates) — so, matching the task brief's "can be simulated if the test
-// scaffolding allows it" allowance, this is covered at the function level by
-// TestVerifyAppendOnly's own unit tests in internal/selfspec/verify_test.go
-// (already green — see this task's report) and by
-// TestRunSyncGates_AppendOnlyGate_CalledLast below, which proves gate 9 is
-// wired into runSyncGates's own refusal path.
-func TestCmdSyncSelf_AppendOnlyViolationRefuses(t *testing.T) {
-	t.Skip("append-only violations are a SyncGraph/VerifyAppendOnly contract proven at the unit level (internal/selfspec/verify_test.go) — see TestRunSyncGates_AppendOnlyGate_CalledLast for the CLI-side wiring proof")
-}
-
-// TestCmdSyncSelf_FullRoundTrip is the fifth, primary e2e scenario: dry-run
+// TestCmdSyncSelf_FullRoundTrip is the primary e2e scenario: dry-run
 // -> extract hash -> confirm-hash -> the graph is REALLY written with the
 // expected CHANGED entry, docs are regenerated, and all-violations is clean
 // afterward.
@@ -582,17 +551,10 @@ func TestCmdSyncSelf_SubprocessSmoke(t *testing.T) {
 
 // --- Unit-level gate tests (registry-independent) ---
 //
-// The CLI-level TestCmdSyncSelf_ConfrontBlockerWithoutAckRefuses and
-// TestCmdSyncSelf_AppendOnlyViolationRefuses scenarios are skipped above
-// because manufacturing a genuine confront-blocker or append-only breach
-// through sync-self's real inputs would require either depending on a
-// specific pair of real requirements staying lexically contradictory
-// forever (fragile against future registry edits) or a SyncGraph bug that
-// does not exist (SyncGraph always appends, never truncates). Both gates
-// are instead proven here directly against runSyncGates, using small
-// synthetic before/after graphs this test fully controls — the same
-// function sync-self's CLI path calls, so this is not a weaker proof, only
-// a more direct one.
+// A confront blocker or an append-only breach cannot be manufactured through
+// sync-self's real inputs (it depends on two real requirements staying
+// lexically contradictory; SyncGraph only appends), so both gates are proven
+// here against runSyncGates with synthetic before/after graphs.
 
 // syncGatesTestGraph supplies two requirements with opposing words.
 // Those words remain advisory unless a test explicitly adds a Conflict carrier.

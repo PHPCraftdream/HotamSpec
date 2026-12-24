@@ -38,20 +38,19 @@ BASE ?= origin/master
 test-affected:
 	go run ./scripts/affected -base $(BASE) $(if $(SHORT),-short,) $(if $(WHOLE),-whole,)
 
-# The following three targets mirror CI's split (.github/workflows/ci.yml,
-# task #327 stage 2) for local-dev parity: run just the slice you're
-# iterating on instead of the full `test`/`test-race` (which stay as-is
-# above for anyone/anything that already invokes them for full-suite
-# semantics). See ci.yml's own job comments for the full "why" on the
-# race/no-race package split.
+# The three test slices CI runs (.github/workflows/ci.yml). RACE_PKGS is the
+# only list of race-tested packages.
+RACE_PKGS = ./internal/gate/... ./internal/generator/... ./internal/invariants/... ./internal/fsio/... ./internal/gaps/...
+CMD_PKGS = ./cmd/hotam/...
+
 test-race-scoped:
-	go test -race -timeout 30m ./internal/gate/... ./internal/generator/... ./internal/invariants/... ./internal/fsio/...
+	go test -race -count=1 -timeout 30m $(RACE_PKGS)
 
 test-cmd-hotam:
-	go test -timeout 30m ./cmd/hotam/...
+	go test -count=1 -timeout 30m $(CMD_PKGS)
 
 test-other:
-	go test -timeout 30m $(shell go list ./... | grep -v -E 'cmd/hotam$$|internal/gate$$|internal/generator$$|internal/invariants$$|internal/fsio$$')
+	go test -count=1 -timeout 30m $(filter-out $(shell go list $(RACE_PKGS) $(CMD_PKGS)),$(shell go list ./...))
 
 # Quick local iteration loop: skips cmd/hotam's slow e2e/killswitch tests
 # entirely (they self-skip under -short, see testing.Short() checks in

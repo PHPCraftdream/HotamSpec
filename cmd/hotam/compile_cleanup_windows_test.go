@@ -10,9 +10,6 @@ import (
 )
 
 func TestCLICleanupFailureChangesSuccessButPreservesUsageError(t *testing.T) {
-	if testing.Short() {
-		t.Skip("compiles a real fixture binary and holds a Windows deletion lock")
-	}
 	directories := populateCLICompileCache(t)
 	files, err := filepath.Glob(filepath.Join(directories[0], "*.test"))
 	if err != nil || len(files) == 0 {

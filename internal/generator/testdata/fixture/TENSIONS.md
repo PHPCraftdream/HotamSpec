@@ -56,7 +56,7 @@ Generated from the active domain's `graph.json` (the requirement store). Conflic
     - implies: parallelism
     - costs: coordination overhead
 
-## Hotam-Specn map (Mermaid)
+## Hotam-Spec map (Mermaid)
 
 ```mermaid
 graph TD

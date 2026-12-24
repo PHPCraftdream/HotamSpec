@@ -4,6 +4,7 @@ on:
   push:
     branches: [master]
   pull_request:
+  workflow_call: # release.yml gates publishing on these jobs
 
 # A newer push to a PR cancels its older run; master runs are never cancelled.
 concurrency:
@@ -44,28 +45,9 @@ jobs:
       - name: go vet
         run: go vet ./...
 
-  # -race, scoped to the packages that actually have real in-process
-  # concurrency (goroutines/channels/sync primitives in non-test code):
-  # internal/gate (compile cache + singleflight test-exec), internal/
-  # generator (parallel doc rendering), internal/invariants (parallel
-  # violation runners + worker-pooled verified_by exec), internal/fsio
-  # (parallel file writes, extracted from cmd/hotam by task #336 — see
-  # below). Every other internal/* package (diagnose, freshness, loader,
-  # methodology, ontology, paths, proposal, query, recorder/canon,
-  # recorder/vendor, registry, selfcheck) has NO goroutine/channel/sync usage
-  # in its own non-test code -- -race buys nothing there, so they run in the
-  # plain (non-race) job below instead, alongside cmd/hotam.
-  #
-  # This package list is not just a comment claim: it is mechanically
-  # cross-checked against an AST scan of every non-test .go file under
-  # internal/ and cmd/hotam/ for real `go` statements by
-  # TestRaceRatchet_GoroutinePackagesCoveredByCI
-  # (internal/selfcheck/race_ratchet_test.go, task #336, R4F-race-ratchet).
-  # That test parses THIS file's `go test -race` line as its source of
-  # truth for "what CI actually race-tests" -- so editing the package list
-  # below without updating the AST-detected set (by moving/removing the
-  # goroutine, or by extracting it like internal/fsio) fails CI's
-  # test-other job the moment a covered package stops matching reality.
+  # -race, scoped to the packages that start goroutines. The list lives in
+  # the Makefile (RACE_PKGS); TestRaceRatchet_GoroutinePackagesCoveredByCI
+  # checks it against an AST scan of internal/ and cmd/hotam/.
   test-race:
     runs-on: ubuntu-latest
     needs: lint-and-build
@@ -77,27 +59,13 @@ jobs:
         uses: ./.github/actions/setup-go
 
       - name: go test -race (concurrency-bearing packages)
-        run: go test -race -count=1 -timeout 30m ./internal/gate/... ./internal/generator/... ./internal/invariants/... ./internal/fsio/... ./internal/gaps/...
+        run: make test-race-scoped
 
-  # cmd/hotam's own tests, WITHOUT -race, run separately from the race job
-  # above and from the rest of internal/* below. Two reasons this package
-  # gets its own job:
-  #   1. Its e2e tests (killswitch_e2e_test.go, external_e2e_test.go,
-  #      init_project_e2e_test.go, etc.) build a real `hotam` binary once
-  #      per process (buildSharedHotamBinary, sync.Once-memoized) and spawn
-  #      it as a SUBPROCESS. `-race` instruments the parent test process,
-  #      NOT the plain `go build`-produced child binary -- so for these
-  #      subprocess-based e2e tests, -race in the parent buys close to zero
-  #      extra bug-catching power while still paying full instrumentation
-  #      overhead on the parent's own comparatively small in-process work.
-  #      Real in-process concurrency worth -race lives in internal/gate and
-  #      internal/invariants (both covered by the test-race job above), not
-  #      in cmd/hotam's own package code.
-  #   2. It is overwhelmingly the dominant cost of the whole suite (every
-  #      other package combined is under 100s on an unloaded box) because
-  #      of these same e2e tests' real init/land/gen-spec cycles against
-  #      on-disk fixtures -- giving it its own job lets it run in parallel
-  #      with test-race and test-other instead of serializing behind them.
+      - uses: ./.github/actions/tree-untouched
+
+  # cmd/hotam without -race: its e2e tests spawn a built `hotam` binary, which
+  # -race on the parent does not instrument. Its own job because it dominates
+  # the suite's wall-clock.
   test-cmd-hotam:
     runs-on: ubuntu-latest
     needs: lint-and-build
@@ -109,22 +77,11 @@ jobs:
         uses: ./.github/actions/setup-go
 
       - name: go test (cmd/hotam, no -race)
-        # -timeout 30m: see Makefile's test-cmd-hotam target for the
-        # measured rationale (this package's e2e/killswitch tests spawn
-        # real `go build`/`go test` subprocesses; the wall-clock floor is a
-        # small set of tests that call t.Setenv and so cannot use
-        # t.Parallel, run serially, each doing a real gen-spec
-        # regeneration / `land` verified_by gate against the full
-        # hotam-spec-self domain graph). 30m keeps real headroom without
-        # masking a genuine hang.
-        run: go test -count=1 -timeout 30m ./cmd/hotam/...
+        run: make test-cmd-hotam
 
-  # Every remaining internal/* package: small (each under a few seconds
-  # observed on an unloaded box, task #327 stage 1 measurement) and none has
-  # real goroutine/sync usage in non-test code (mechanically enforced by
-  # TestRaceRatchet_GoroutinePackagesCoveredByCI, task #336) -- so plain
-  # `go test` here is not a coverage regression versus -race, just a cost
-  # saving.
+      - uses: ./.github/actions/tree-untouched
+
+  # Every package the two jobs above do not run.
   test-other:
     runs-on: ubuntu-latest
     needs: lint-and-build
@@ -135,9 +92,10 @@ jobs:
       - name: Setup Go
         uses: ./.github/actions/setup-go
 
-      - name: go test (remaining internal/* packages)
-        run: |
-          go test -count=1 -timeout 30m $(go list ./... | grep -v -E 'cmd/hotam$|internal/gate$|internal/generator$|internal/invariants$|internal/fsio$')
+      - name: go test (remaining packages)
+        run: make test-other
+
+      - uses: ./.github/actions/tree-untouched
 
   # Freshness of every committed projection plus zero violations in both domains.
   gen-spec-idempotency:

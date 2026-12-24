@@ -253,7 +253,7 @@ var catalogZH = map[string]string{
 	"## Notes":                                                             "## 说明",
 	"## Entity-state tensions":                                             "## 实体状态冲突",
 	"## Clusters by axis":                                                  "## 按轴分组",
-	"## Hotam-Specn map (Mermaid)":                                         "## Hotam-Specn 图（Mermaid）",
+	"## Hotam-Spec map (Mermaid)":                                          "## Hotam-Spec 图（Mermaid）",
 	"## Controlled vocabulary of axes (this domain)":                       "## 此域的轴控制词汇",
 	"## Latent-connector suspicions (heuristic, for AI review)":            "## 潜在连接疑点（供 AI 审查的启发式结果）",
 	"## OPEN requirements":                                                 "## OPEN 需求",
