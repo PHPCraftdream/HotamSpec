@@ -7,17 +7,6 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 )
 
-// repoMapFrameworkBodyContent holds the domain-independent "Framework body"
-// section of REPO-MAP.md — a hand-maintained description of internal/ontology/
-// package purpose/architecture, which is the same regardless of which domain
-// the doc is generated for. This is intentionally NOT registry-derived
-// (unlike the Tools section below): it describes package PURPOSE, not a fact
-// any registry tracks, so hand-maintenance is the correct home for it (see
-// BuildFrameworkInvariants / frameworkinvariants.go for the sibling
-// "static intro + derived list" pattern this file follows for its own
-// Tools section).
-var repoMapFrameworkBodyContent = repoMapFrameworkBodyContentForLanguage("")
-
 func repoMapFrameworkBodyContentForLanguage(language string) string {
 	return strings.Join([]string{
 		localization.Text(language, "### Repository Map"),
@@ -88,11 +77,6 @@ func renderRepoMapToolsSectionLocalized(language string) string {
 		lines = append(lines, localization.Text(language, "Registered in the methodology but not yet implemented as `hotam` subcommands: %s.", strings.Join(planned, ", ")))
 	}
 	return strings.Join(lines, "\n")
-}
-
-// domainGraphPyRole returns the legacy English/source-language description.
-func domainGraphPyRole(domainName string) string {
-	return domainGraphPyRoleLocalized("", domainName)
 }
 
 func domainGraphPyRoleLocalized(language, domainName string) string {

@@ -252,7 +252,7 @@ var catalogRU = map[string]string{
 	"## Notes":                                                             "## Примечания",
 	"## Entity-state tensions":                                             "## Конфликты состояний сущностей",
 	"## Clusters by axis":                                                  "## Кластеры по осям",
-	"## Hotam-Specn map (Mermaid)":                                         "## Карта Hotam-Spec (Mermaid)",
+	"## Hotam-Spec map (Mermaid)":                                          "## Карта Hotam-Spec (Mermaid)",
 	"## Controlled vocabulary of axes (this domain)":                       "## Контролируемый словарь осей (этот домен)",
 	"## Latent-connector suspicions (heuristic, for AI review)":            "## Подозрения на скрытые связи (эвристика для проверки ИИ)",
 	"## OPEN requirements":                                                 "## Требования OPEN",

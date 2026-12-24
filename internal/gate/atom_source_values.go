@@ -21,13 +21,6 @@ func (c atomValueConstant) untranslatedString() bool {
 	return c.isString && !c.verbatim && len(c.translations) == 0
 }
 
-// returnTypeName names the method's sole return type when it is a plain
-// identifier; value-to-constant matching keys on this name.
-func (s AtomSource) returnTypeName() string {
-	typeName, _ := s.returnType()
-	return typeName
-}
-
 // returnType names the method's sole return type: a plain identifier yields
 // (name, ""), a selector `pkg.Type` yields (Type, pkg).
 func (s AtomSource) returnType() (typeName, pkgName string) {

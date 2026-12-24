@@ -68,7 +68,7 @@ func BuildTensions(g *ontology.Graph) string {
 		}
 	}
 
-	lines = append(lines, serviceText(g, "## Hotam-Specn map (Mermaid)"))
+	lines = append(lines, serviceText(g, "## Hotam-Spec map (Mermaid)"))
 	lines = append(lines, "")
 	if len(conflicts) > 0 {
 		lines = append(lines, Mermaid(conflicts)...)
@@ -130,10 +130,6 @@ func conflictsByAxis(conflicts []ontology.Conflict) []axisCluster {
 		out = append(out, axisCluster{axis: axis, conflicts: groups[axis]})
 	}
 	return out
-}
-
-func ConflictBlock(c ontology.Conflict) []string {
-	return conflictBlockForLanguage("", c)
 }
 
 func conflictBlockForLanguage(language string, c ontology.Conflict) []string {

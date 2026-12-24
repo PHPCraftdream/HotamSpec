@@ -42,6 +42,9 @@ History predating this file is not backfilled — see `git log` and
   (`.hotam-lock/writing`; delete it once checked).
 - `init`, `init-project`, `upgrade`, `vendor-ontology` and `evidence --write` undo a half-done write.
 - A history append no longer erases the note in `graph.lock`.
+- A release is published only after every CI job passed on the tagged commit; the third-party
+  release action is pinned to a commit.
+- The TENSIONS.md diagram heading reads "Hotam-Spec map".
 - The mirror pair covers the consts, tables, types and functions of the domain module that an atom
   reaches, not only its helpers: changing a rate no longer leaves a reading or an acceptance current.
   The fingerprint is now version 2, so **every reading and acceptance recorded before reads STALE /

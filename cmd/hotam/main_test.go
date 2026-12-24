@@ -3,9 +3,11 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -812,6 +814,8 @@ func TestGenSpec_CrystalFixpointConvergesAcrossRuns(t *testing.T) {
 		t.Fatalf("read AGENT-CONTEXT.md (pass 1): %v", err)
 	}
 
+	tree1 := treeBytes(t, domainDir)
+
 	// Pass 2: over the SAME tree — now CLAUDE.md exists from pass 1, which is
 	// exactly the state that triggered the stale-read bug.
 	if _, _, err := genSpec(domainDir, claudeMDPath, today, "", false); err != nil {
@@ -839,6 +843,8 @@ func TestGenSpec_CrystalFixpointConvergesAcrossRuns(t *testing.T) {
 	if string(agentContext1) != string(agentContext2) {
 		t.Errorf("AGENT-CONTEXT.md differs between two genSpec passes over the same tree — not converged")
 	}
+
+	assertSameTree(t, tree1, treeBytes(t, domainDir))
 
 	// The converged embedded number must equal the crystal's actual rune
 	// count (the fixpoint), proving the LIVE-STATE line is self-consistent.
@@ -893,6 +899,17 @@ func TestGenSpec_SameTodayIsByteIdenticalIncludingCrystal(t *testing.T) {
 	}
 	if string(crystalA) != string(crystalB) {
 		t.Error("CLAUDE.md differs between two genSpec runs with the same --today value — root crystal regeneration is not idempotent")
+	}
+
+	// Both runs must produce the same file set with the same bytes, not only
+	// the files named above.
+	treeA, treeB := treeDigest(t, domainDirA), treeDigest(t, domainDirB)
+	if !maps.Equal(treeA, treeB) {
+		t.Errorf("domain trees differ between two identical genSpec runs: %v", differingPaths(treeA, treeB))
+	}
+	crystalsA, crystalsB := treeDigest(t, filepath.Dir(claudeMDA)), treeDigest(t, filepath.Dir(claudeMDB))
+	if !maps.Equal(crystalsA, crystalsB) {
+		t.Errorf("crystal directories differ: %v", differingPaths(crystalsA, crystalsB))
 	}
 
 	// Same check for docs/gen/AGENT-CONTEXT.md and docs/gen/live-state.md,
@@ -968,4 +985,21 @@ func TestVersion_DefaultAndLdflagsOverride(t *testing.T) {
 	if strings.TrimSpace(string(out)) != ldflagsLine {
 		t.Errorf("hotam version (ldflags) = %q, want %q", strings.TrimSpace(string(out)), ldflagsLine)
 	}
+}
+
+// differingPaths lists the paths present on one side only or with other content.
+func differingPaths(a, b map[string]string) []string {
+	var out []string
+	for path, digest := range a {
+		if other, ok := b[path]; !ok || other != digest {
+			out = append(out, path)
+		}
+	}
+	for path := range b {
+		if _, ok := a[path]; !ok {
+			out = append(out, path)
+		}
+	}
+	slices.Sort(out)
+	return out
 }

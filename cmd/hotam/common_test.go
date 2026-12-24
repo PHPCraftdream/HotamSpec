@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
@@ -56,6 +57,18 @@ func seedOwnerStakeholder(t *testing.T, domainDir, today string) {
 	}); err != nil {
 		t.Fatalf("seedOwnerStakeholder: %v", err)
 	}
+}
+
+// seedReviewCadenceDays keeps seeded requirements outside the DUE-SOON window.
+const seedReviewCadenceDays = 180
+
+// addDaysLocal returns date+days (YYYY-MM-DD), or date unchanged if unparsable.
+func addDaysLocal(date string, days int) string {
+	t, err := time.Parse("2006-01-02", date)
+	if err != nil {
+		return date
+	}
+	return t.AddDate(0, 0, days).Format("2006-01-02")
 }
 
 // seedPlaceholderRequirement adds a minimal SETTLED, PROSE/INHERENTLY_PROSE

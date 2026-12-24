@@ -1,7 +1,5 @@
 package ontology
 
-import "sort"
-
 // GraphIndex is a read-only snapshot of ByID / reverse-reference lookups
 // over a Graph, built once via BuildIndex(g). It exists to replace the
 // linear scans (`for _, r := range g.Requirements { if r.ID == id ... }`)
@@ -102,16 +100,4 @@ func BuildIndex(g *Graph) *GraphIndex {
 		idx.StakeholderByID[s.ID] = s
 	}
 	return idx
-}
-
-// SortedRequirementIDs returns a sorted copy of ids — a small helper for
-// callers that pull an id slice out of one of the reverse-index maps above
-// and need deterministic order (map-derived slices already follow
-// insertion order in this package, but callers combining several such
-// slices, or wanting an explicit sort, should use this instead of trusting
-// range order).
-func SortedRequirementIDs(ids []string) []string {
-	out := append([]string(nil), ids...)
-	sort.Strings(out)
-	return out
 }

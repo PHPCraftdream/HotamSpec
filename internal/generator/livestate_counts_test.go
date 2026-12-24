@@ -1,0 +1,47 @@
+package generator
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+)
+
+// TestStatusLines_CountEachStatusSeparately pins what every live-state number
+// means; each category has its own size, so a swapped or widened filter shows.
+func TestStatusLines_CountEachStatusSeparately(t *testing.T) {
+	t.Parallel()
+	g := &ontology.Graph{
+		Assumptions: []ontology.Assumption{{ID: "A-x", Status: ontology.AssumptionHOLDS}},
+		Conflicts:   []ontology.Conflict{{ID: "C-x", Members: []string{"R-enforced-0", "R-debt-0"}}},
+	}
+	add := func(n int, kind, status, enforcement, enforceability string) {
+		for i := range n {
+			g.Requirements = append(g.Requirements, ontology.Requirement{
+				ID: fmt.Sprintf("R-%s-%d", kind, i), Status: status,
+				Enforcement: enforcement, Enforceability: enforceability,
+			})
+		}
+	}
+	add(1, "enforced", ontology.StatusSETTLED, ontology.EnforcementENFORCED, ontology.EnforceabilityENFORCEABLE)
+	add(2, "debt", ontology.StatusSETTLED, ontology.EnforcementPROSE, ontology.EnforceabilityENFORCEABLE)
+	add(3, "prose", ontology.StatusSETTLED, ontology.EnforcementPROSE, ontology.EnforceabilityINHERENTLY_PROSE)
+	add(4, "draft", ontology.StatusDRAFT, ontology.EnforcementPROSE, ontology.EnforceabilityENFORCEABLE)
+	add(5, "open", ontology.StatusOPENPrefix+"(which?)", ontology.EnforcementPROSE, ontology.EnforceabilityENFORCEABLE)
+	add(1, "rejected", ontology.StatusREJECTED, ontology.EnforcementPROSE, ontology.EnforceabilityENFORCEABLE)
+
+	live := BuildLiveState(g, "d", 100, "2026-07-12")
+	for _, want := range []string{
+		"- **debt:** 1/6 SETTLED ENFORCED · 4 DRAFT · 5 OPEN · 2 closeable debt",
+		"- **graph:** 18 nodes",
+	} {
+		if !strings.Contains(live, want) {
+			t.Errorf("live state misses %q:\n%s", want, live)
+		}
+	}
+	consumer := renderConsumerStatus(g, nil)
+	if want := "- **debt:** 1/6 SETTLED ENFORCED · 4 DRAFT · 2 closeable"; !strings.Contains(consumer, want) {
+		t.Errorf("consumer status misses %q:\n%s", want, consumer)
+	}
+}

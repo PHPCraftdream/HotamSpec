@@ -1,0 +1,13 @@
+name: Tree untouched
+description: fail if the preceding tests wrote into the checkout
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        changed=$(git status --porcelain --untracked-files=all)
+        if [ -n "$changed" ]; then
+          echo "::error::Tests wrote into the repository tree:"
+          echo "$changed"
+          exit 1
+        fi

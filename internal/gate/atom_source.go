@@ -422,13 +422,3 @@ func (index *AtomSourceIndex) ValidatePhraseLanguages(links []string) error {
 	}
 	return nil
 }
-
-// ResolveAtomSubject is convenient for a single lookup. Batch callers should
-// build one AtomSourceIndex and reuse Resolve and DeriveClaim.
-func ResolveAtomSubject(specRoot, subject string) (AtomSource, error) {
-	index, err := NewAtomSourceIndex(specRoot)
-	if err != nil {
-		return AtomSource{}, err
-	}
-	return index.Resolve(subject)
-}

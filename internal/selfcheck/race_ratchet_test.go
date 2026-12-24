@@ -10,9 +10,12 @@ import (
 	"testing"
 )
 
-// ciWorkflowPath is the CI workflow file whose test-race job package list is
-// this repo's single source of truth for "what CI actually race-tests".
-const ciWorkflowPath = ".github/workflows/ci.yml"
+// The Makefile's RACE_PKGS is the single list of race-tested packages; CI's
+// test-race job runs it through `make test-race-scoped`.
+const (
+	ciWorkflowPath = ".github/workflows/ci.yml"
+	makefilePath   = "Makefile"
+)
 
 // TestRaceRatchet_GoroutinePackagesCoveredByCI enforces R-race-ratchet
 // (task #336, R4F-race-ratchet — fourth external review's final synthesis
@@ -35,18 +38,12 @@ const ciWorkflowPath = ".github/workflows/ci.yml"
 //
 // EXACT RULE (mechanically checked): for every NON-TEST .go file under
 // internal/ and cmd/hotam/ (frameworkScanRoots), AST-detect any `go`
-// statement (go/ast.GoStmt — a real goroutine spawn, not a comment or
-// string mentioning "goroutine"). Collect the set of packages (import-path
-// style, e.g. "internal/gate", "cmd/hotam") containing at least one such
-// file. Cross-reference that set against the package list CI's test-race
-// job actually race-tests, parsed directly out of .github/workflows/ci.yml
-// (the `go test -race ... <pkg>/... <pkg>/...` line) -- ONE source of
-// truth (the YAML), not a second hand-maintained list duplicated in Go.
-// Every AST-detected package must be a member of the parsed CI set, or a
-// literal prefix of the module (an explicit `./...`).
+// statement (go/ast.GoStmt -- a real goroutine spawn, not a comment or string
+// mentioning "goroutine"). Every package containing one must be in the
+// Makefile's RACE_PKGS, and CI must run that list.
 //
 // Discrimination: see TestRaceRatchet_DetectsUncoveredPackage and
-// TestRaceRatchet_CIParserNonVacuous.
+// TestRaceRatchet_MakefileParserNonVacuous.
 func TestRaceRatchet_GoroutinePackagesCoveredByCI(t *testing.T) {
 	t.Parallel()
 	goroutinePkgs := goroutinePackages(t, frameworkScanRoots)
@@ -56,13 +53,13 @@ func TestRaceRatchet_GoroutinePackagesCoveredByCI(t *testing.T) {
 
 	racePkgs := ciRacePackages(t)
 	if len(racePkgs) == 0 {
-		t.Fatal("ciRacePackages parsed zero packages from the test-race job — CI YAML parser is broken or the job shape changed")
+		t.Fatal("ciRacePackages parsed zero packages from RACE_PKGS -- parser is broken or the variable changed shape")
 	}
 
 	for pkg := range goroutinePkgs {
 		if !racePackageCovers(racePkgs, pkg) {
-			t.Errorf("R-race-ratchet: package %q spawns a real goroutine (go statement) in non-test code but is NOT covered by CI's test-race job (%s) — add it to the -race package list in %s, move the goroutine into a package that IS covered, or (if genuinely -race-irrelevant, e.g. e2e subprocess spawning) document an explicit, auditable exemption here",
-				pkg, ciWorkflowPath, ciWorkflowPath)
+			t.Errorf("R-race-ratchet: package %q spawns a real goroutine (go statement) in non-test code but is NOT covered by CI's test-race job — add it to RACE_PKGS in %s, move the goroutine into a package that IS covered, or (if genuinely -race-irrelevant, e.g. e2e subprocess spawning) document an explicit, auditable exemption here",
+				pkg, makefilePath)
 		}
 	}
 }
@@ -129,27 +126,14 @@ func f() {
 	}
 }
 
-// TestRaceRatchet_CIParserNonVacuous proves ciRacePackages's regex-based
-// extraction genuinely parses the package list out of a YAML `go test -race`
-// line, rather than trivially returning something.
-func TestRaceRatchet_CIParserNonVacuous(t *testing.T) {
+// TestRaceRatchet_MakefileParserNonVacuous proves the RACE_PKGS extraction
+// parses the list rather than trivially returning something.
+func TestRaceRatchet_MakefileParserNonVacuous(t *testing.T) {
 	t.Parallel()
-	const fixture = `      - name: go test -race (concurrency-bearing packages)
-        run: go test -race -timeout 30m ./internal/gate/... ./internal/generator/... ./internal/invariants/...
-`
-	got := parseRacePackagesFromYAML(fixture)
-	want := map[string]bool{
-		"internal/gate":       true,
-		"internal/generator":  true,
-		"internal/invariants": true,
-	}
-	if len(got) != len(want) {
-		t.Fatalf("parsed %v packages, want %v", got, want)
-	}
-	for pkg := range want {
-		if !got[pkg] {
-			t.Errorf("parser missed expected package %q, got %v", pkg, got)
-		}
+	const fixture = "RACE_PKGS = ./internal/gate/... ./internal/fsio/...\nCMD_PKGS = ./cmd/hotam/...\n"
+	got := parseRacePackages(fixture)
+	if len(got) != 2 || !got["internal/gate"] || !got["internal/fsio"] {
+		t.Fatalf("parsed %v, want internal/gate and internal/fsio only", got)
 	}
 }
 
@@ -212,36 +196,40 @@ func racePackageCovers(racePkgs map[string]bool, pkg string) bool {
 	return racePkgs[pkg]
 }
 
-// ciRacePackages reads .github/workflows/ci.yml from repo root and returns
-// the set of packages covered by the test-race job's `go test -race` line.
+// ciRacePackages returns the packages CI race-tests: the Makefile's RACE_PKGS,
+// after checking that CI's workflow still runs the target using it.
 func ciRacePackages(t *testing.T) map[string]bool {
 	t.Helper()
 	root := repoRoot(t)
-	data, err := os.ReadFile(filepath.Join(root, ciWorkflowPath))
-	if err != nil {
-		t.Fatalf("read %s: %v", ciWorkflowPath, err)
+	read := func(rel string) string {
+		data, err := os.ReadFile(filepath.Join(root, rel))
+		if err != nil {
+			t.Fatalf("read %s: %v", rel, err)
+		}
+		return string(data)
 	}
-	return parseRacePackagesFromYAML(string(data))
+	if !ciRunsRaceRE.MatchString(read(ciWorkflowPath)) {
+		t.Fatalf("%s no longer runs `make test-race-scoped`", ciWorkflowPath)
+	}
+	makefile := read(makefilePath)
+	if !raceTargetRE.MatchString(makefile) {
+		t.Fatalf("%s: test-race-scoped no longer race-tests $(RACE_PKGS)", makefilePath)
+	}
+	return parseRacePackages(makefile)
 }
 
-// raceLineRE matches the `run:` line inside the test-race job that invokes
-// `go test -race ...`, capturing the full remainder of the line (the
-// -timeout flag plus every ./pkg/... argument).
-var raceLineRE = regexp.MustCompile(`(?m)^\s*run:\s*go test -race\s+(.*)$`)
+var (
+	ciRunsRaceRE = regexp.MustCompile(`(?m)^\s*run:\s*make test-race-scoped\s*$`)
+	raceTargetRE = regexp.MustCompile(`(?m)^test-race-scoped:\r?\n\tgo test -race .*\$\(RACE_PKGS\)`)
+	racePkgsRE   = regexp.MustCompile(`(?m)^RACE_PKGS\s*=\s*(.*)$`)
+	// racePkgTokenRE matches a single `./some/pkg/...` package pattern token.
+	racePkgTokenRE = regexp.MustCompile(`\./(\S+?)/\.\.\.`)
+)
 
-// racePkgTokenRE matches a single `./some/pkg/...` package pattern token.
-var racePkgTokenRE = regexp.MustCompile(`\./(\S+?)/\.\.\.`)
-
-// parseRacePackagesFromYAML extracts the set of packages (e.g.
-// "internal/gate") from a `go test -race ... ./internal/gate/... ...` line
-// found anywhere in yaml text. It intentionally does NOT attempt full YAML
-// parsing (job/step structure) — the workflow file's `run:` line is plain
-// text and a targeted regex is far less fragile here than teaching this
-// test a YAML schema it doesn't otherwise need, since the only thing this
-// ratchet needs is "which package patterns follow `go test -race`".
-func parseRacePackagesFromYAML(yaml string) map[string]bool {
+// parseRacePackages extracts e.g. "internal/gate" from the RACE_PKGS line.
+func parseRacePackages(makefile string) map[string]bool {
 	pkgs := map[string]bool{}
-	m := raceLineRE.FindStringSubmatch(yaml)
+	m := racePkgsRE.FindStringSubmatch(makefile)
 	if m == nil {
 		return pkgs
 	}

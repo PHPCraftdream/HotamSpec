@@ -6,38 +6,6 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
-var constitutionSet = map[string]struct{}{
-	"R-agent-never-lost":                 {},
-	"R-drift-structurally-impossible":    {},
-	"R-deterministic-generation":         {},
-	"R-conflict-is-connector-node":       {},
-	"R-two-altitude-ontology":            {},
-	"R-empty-content-is-legitimate":      {},
-	"R-ai-presents-not-decides":          {},
-	"R-resolver-distinct-from-owners":    {},
-	"R-operator-not-self-approve":        {},
-	"R-decided-needs-human-signoff":      {},
-	"R-open-states-question":             {},
-	"R-rejected-preserved-not-deleted":   {},
-	"R-axis-controlled-vocab":            {},
-	"R-stable-conflict-identity":         {},
-	"R-operator-acting-facet":            {},
-	"R-context-budget-rule":              {},
-	"R-operator-crystal-is-claude-md":    {},
-	"R-crystallize-knowledge-to-code":    {},
-	"R-crystallize-before-split":         {},
-	"R-working-vs-substrate-budget":      {},
-	"R-enforcement-gradient":             {},
-	"R-requirement-enforced":             {},
-	"R-anchor-everything":                {},
-	"R-speak-by-reference":               {},
-	"R-active-loop-playbooks":            {},
-	"R-verify-closure-per-action":        {},
-	"R-uncrystallizable-is-missing-type": {},
-	"R-stale-substrate":                  {},
-	"R-critical-core-scope":              {},
-}
-
 var constitutionCategories = []struct {
 	Label string
 	IDs   map[string]struct{}

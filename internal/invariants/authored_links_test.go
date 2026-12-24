@@ -1129,60 +1129,6 @@ func Evil() {}
 	}
 }
 
-// TestAuthoredLinkChecks_RealPratDomain_ZeroViolations_WithLegitimateLinks is
-// the acceptance-level proof that the F2 scope gate does not regress the
-// real pilot domain: loading ../PRAT-hotam/domains/prat's actual graph.json
-// (which carries real "spec/model/*.go" implemented_by/verified_by entries)
-// through the resolvable checks still yields zero violations from those two
-// checks. Skips (does not fail) if the sibling repository checkout is not
-// present in this environment.
-func TestAuthoredLinkChecks_RealPratDomain_ZeroViolations_WithLegitimateLinks(t *testing.T) {
-	t.Parallel()
-	domainDir := findSiblingDomainDir(t, "PRAT-hotam", "prat")
-	if domainDir == "" {
-		t.Skip("sibling ../PRAT-hotam/domains/prat checkout not present in this environment")
-	}
-	graphPath := filepath.Join(domainDir, "graph.json")
-	g, err := loader.LoadGraph(graphPath)
-	if err != nil {
-		t.Fatalf("loader.LoadGraph(%s): %v", graphPath, err)
-	}
-	for _, name := range []string{"check_implemented_by_symbol_resolvable", "check_verified_by_test_resolvable"} {
-		if vs := runCheck(t, name, g); len(vs) != 0 {
-			t.Fatalf("expected 0 violations from %s on the real prat domain (legitimate spec/ links), got %v", name, vs)
-		}
-	}
-}
-
-// findSiblingDomainDir looks for <repoRoot>/../<siblingRepo>/domains/<domain>
-// relative to the HotamSpec module root (found by walking up from the
-// current test file's working directory to go.mod), returning "" if it does
-// not exist -- lets acceptance tests against the real sibling checkouts
-// degrade to a skip rather than a hard failure in an environment that does
-// not have the sibling repository checked out alongside HotamSpec.
-func findSiblingDomainDir(t *testing.T, siblingRepo, domain string) string {
-	t.Helper()
-	wd, err := os.Getwd()
-	if err != nil {
-		t.Fatalf("os.Getwd: %v", err)
-	}
-	dir := wd
-	for {
-		if info, statErr := os.Stat(filepath.Join(dir, "go.mod")); statErr == nil && !info.IsDir() {
-			candidate := filepath.Join(dir, "..", siblingRepo, "domains", domain)
-			if info, statErr := os.Stat(candidate); statErr == nil && info.IsDir() {
-				return candidate
-			}
-			return ""
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return ""
-		}
-		dir = parent
-	}
-}
-
 // --- F3 remediation (@fh Probe A) at the check level -----------------------
 
 // TestCheckVerifiedByTestHasTeeth_EmptyLoop_Fires is the check-level

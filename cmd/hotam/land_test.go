@@ -3,6 +3,8 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -426,6 +428,22 @@ func crystalDebtLine(s string) string {
 	return ""
 }
 
+var draftCountRE = regexp.MustCompile(`(\d+) DRAFT`)
+
+// bumpDraftCount returns the debt line with its DRAFT count raised by one.
+func bumpDraftCount(t *testing.T, line string) string {
+	t.Helper()
+	m := draftCountRE.FindStringSubmatch(line)
+	if m == nil {
+		t.Fatalf("no DRAFT count in debt line %q", line)
+	}
+	n, err := strconv.Atoi(m[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.Replace(line, m[0], strconv.Itoa(n+1)+" DRAFT", 1)
+}
+
 // TestResolveClaudeMDPath unit-tests the helper directly across every branch:
 // explicit override, CLAUDE.md-present, marker-present (no CLAUDE.md), and the
 // no-convention negative. Each case uses a domains-parented domainDir so
@@ -629,11 +647,11 @@ func TestCmdLand_AutoCrystal_WhenProjectRootHasClaudeMD(t *testing.T) {
 	if !strings.Contains(string(claude), "# CLAUDE.md — Hotam-Spec framework") {
 		t.Errorf("CLAUDE.md does not carry the crystal header — not a real render")
 	}
-	// (c) FRESH — the debt line changed because a DRAFT requirement was added.
+	// (c) FRESH — exactly the DRAFT count moved, by one.
 	if postDebt := crystalDebtLine(string(claude)); postDebt == "" {
 		t.Errorf("CLAUDE.md has no LIVE-STATE debt line")
-	} else if postDebt == baselineDebt {
-		t.Errorf("CLAUDE.md debt line unchanged from baseline — crystal does not reflect the applied proposal:\nbaseline: %s\npost:     %s", baselineDebt, postDebt)
+	} else if want := bumpDraftCount(t, baselineDebt); postDebt != want {
+		t.Errorf("CLAUDE.md debt line does not reflect the one new DRAFT:\nbaseline: %s\npost:     %s\nwant:     %s", baselineDebt, postDebt, want)
 	}
 
 	// AGENTS.md and GEMINI.md must be byte-identical to CLAUDE.md (same render

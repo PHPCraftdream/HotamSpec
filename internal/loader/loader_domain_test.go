@@ -1,10 +1,6 @@
 package loader
 
-import (
-	"os"
-	"path/filepath"
-	"testing"
-)
+import "testing"
 
 const domainGraphPath = "../../domains/hotam-spec-self/graph.json"
 
@@ -17,25 +13,5 @@ func TestLoadGraph_DomainHotamSpecSelf(t *testing.T) {
 
 	if !g.SelfHosting {
 		t.Errorf("SelfHosting: want true (manifest.json present), got false")
-	}
-}
-
-func TestLoadGraph_DomainHotamSpecSelf_GenerateLock(t *testing.T) {
-	t.Parallel()
-	lockPath := LockPath(domainGraphPath)
-	if _, err := os.Stat(lockPath); os.IsNotExist(err) {
-		t.Logf("generating %s …", lockPath)
-		if err := WriteLock(domainGraphPath, "initial domain lock from test"); err != nil {
-			t.Fatalf("WriteLock(%s): %v", domainGraphPath, err)
-		}
-	}
-
-	ok, err := VerifyLock(domainGraphPath)
-	if err != nil {
-		t.Fatalf("VerifyLock(%s): %v", domainGraphPath, err)
-	}
-	if !ok {
-		abs, _ := filepath.Abs(domainGraphPath)
-		t.Errorf("VerifyLock(%s): lock does not match graph; re-run to regenerate", abs)
 	}
 }

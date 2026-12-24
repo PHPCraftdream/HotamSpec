@@ -8,17 +8,6 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
-// BuildFindings renders only findings produced by the current evidence
-// collection. Human review records are stored separately and are never folded
-// into this derived report.
-func BuildFindings(g *ontology.Graph, report evidence.Report) string {
-	contents, err := BuildFindingsLocalized(g, report, selectedReportLanguage(g, ""))
-	if err != nil {
-		panic(err)
-	}
-	return contents
-}
-
 // BuildFindingsLocalized creates a locale view from the shared findings and
 // review identities. Locale choice never participates in finding identity.
 func BuildFindingsLocalized(g *ontology.Graph, report evidence.Report, language string) (string, error) {
