@@ -121,3 +121,19 @@ func TestBuildLiveStateWithViolationsRoot_RelativizesAbsPaths(t *testing.T) {
 		t.Fatalf("live-state lost the rewritten violation message:\n%s", out)
 	}
 }
+
+// A failing test's output differs on every run; a projection embedding it
+// would read as stale right after it was written.
+func TestProjectionsKeepOnlyTheFirstLineOfAViolation(t *testing.T) {
+	g := fixtureWithoutAgingAspiration(t)
+	violations := []invariants.Violation{{Check: "check_verified_by_test_passes", ID: "A-first",
+		Message: "test TestX FAILS. Output:\n--- FAIL: TestX (0.42s) /tmp/TestX123456789"}}
+	for name, out := range map[string]string{
+		"live-state":    BuildLiveStateWithViolationsRoot(g, "hotam-spec-self", 1000, "2026-01-10", violations, ""),
+		"agent-context": strings.Join(renderAgentContextWhatNow(g, violations), "\n"),
+	} {
+		if !strings.Contains(out, "test TestX FAILS. Output:") || strings.Contains(out, "--- FAIL") {
+			t.Errorf("%s must carry the first line only:\n%s", name, out)
+		}
+	}
+}

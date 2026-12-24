@@ -102,7 +102,7 @@ func buildLiveStateWithViolations(g *ontology.Graph, domainName string, claudeMD
 		// the one point domainName is actually known, the same fix pattern
 		// task #103 already applied to this exact call site's sibling
 		// (domainPulse's mid-word truncation bug).
-		msg := strings.ReplaceAll(sig.Message, "docs/gen/UNENFORCED.md", localizedDomainDocPath(g, domainName, "UNENFORCED.md"))
+		msg := strings.ReplaceAll(headline(sig.Message), "docs/gen/UNENFORCED.md", localizedDomainDocPath(g, domainName, "UNENFORCED.md"))
 		topLine = serviceText(g, "[P%d] %s on `%s` — %s", sig.Priority, serviceText(g, bandLabel[sig.Priority]), sig.Target, msg)
 	} else {
 		topLine = serviceText(g, "none — graph clean")
@@ -203,4 +203,12 @@ func withoutPublicationDateMarker(block string) string {
 		}
 	}
 	return strings.Join(kept, "\n")
+}
+
+// headline is the first line of a signal message. The rest is run-to-run
+// output (a failing test's log), which a committed projection must not embed:
+// it would never match its own re-render.
+func headline(message string) string {
+	line, _, _ := strings.Cut(message, "\n")
+	return line
 }
