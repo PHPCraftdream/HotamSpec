@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/conformance"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/localization"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/source"
@@ -55,6 +56,7 @@ const (
 // IsGeneratedEvidence recognizes only this generator's exact localized title
 // and provenance banner, so publication never claims an unrelated document.
 func IsGeneratedEvidence(contents string) bool {
+	contents = string(fsio.Text([]byte(contents)))
 	if strings.HasPrefix(contents, evidenceCaseMarker) {
 		if _, err := readEvidenceCaseIntegrity(contents); err != nil {
 			return false
@@ -67,6 +69,7 @@ func IsGeneratedEvidence(contents string) bool {
 // IsGeneratedFindings recognizes only this generator's exact localized title
 // and provenance banner, so publication never claims an unrelated document.
 func IsGeneratedFindings(contents string) bool {
+	contents = string(fsio.Text([]byte(contents)))
 	return generatedReportBannerMatches(contents, findingsBannerTitle, findingsBannerProvenance)
 }
 

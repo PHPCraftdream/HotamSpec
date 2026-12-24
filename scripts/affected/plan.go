@@ -94,7 +94,33 @@ func narrow(pkgs []pkg, root, base string, changed, selected []string) (testPlan
 	if err != nil {
 		return testPlan{}, err
 	}
-	return planFrom(selectTests(idx, changes, isGoSource, pkgOf, pkgNames), selected, counts, len(changed) > 0), nil
+	sel := selectTests(idx, changes, isGoSource, pkgOf, pkgNames)
+	runUnlinkedWhole(idx, pkgs, changed, sel)
+	return planFrom(sel, selected, counts, len(changed) > 0), nil
+}
+
+// runUnlinkedWhole runs a whole package that reads a changed non-Go file when
+// no test of it can be tied to that file.
+func runUnlinkedWhole(idx *moduleIndex, pkgs []pkg, changed []string, sel selection) {
+	byRel := map[string]pkg{}
+	for _, p := range pkgs {
+		rel := strings.TrimPrefix(strings.TrimPrefix(p.ImportPath, modulePath), "/")
+		if rel == "" {
+			rel = "."
+		}
+		byRel[rel] = p
+	}
+	for _, file := range changed {
+		if strings.HasSuffix(file, ".go") || isBuildDefinition(file) {
+			continue
+		}
+		linked := establishedPackages(idx, file)
+		for _, reader := range dataReaders(byRel, file) {
+			if !linked[reader] {
+				sel.whole[reader] = true
+			}
+		}
+	}
 }
 
 // planFrom is the pure end of narrow.

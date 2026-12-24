@@ -172,6 +172,14 @@ func cmdInit(args []string) error {
 		}
 	}
 
+	attributes, err := ensureGitattributes(domainDir)
+	if err != nil {
+		return err
+	}
+	if attributes != "" {
+		written = append(written, attributes)
+	}
+
 	for _, p := range written {
 		fmt.Println(relPathForDisplay(p))
 	}

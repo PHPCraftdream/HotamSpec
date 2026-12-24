@@ -2,10 +2,10 @@ package invariants
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"unicode/utf8"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
@@ -408,7 +408,7 @@ func checkOperatorWithinBudget(g *ontology.Graph) []Violation {
 		case ontology.BudgetMeasureCRYSTAL_CHARS:
 			size := 0
 			if crystalPath, ok := crystalPathForDomain(g.DomainDir); ok {
-				if data, err := os.ReadFile(crystalPath); err == nil {
+				if data, err := fsio.ReadText(crystalPath); err == nil {
 					size = utf8.RuneCountInString(string(data))
 				}
 			}

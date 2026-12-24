@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
@@ -149,7 +150,7 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 	if codeProjection && !g.SelfHosting && !g.RequirementsAuthorityCode {
 		return nil, fmt.Errorf("load graph for code projection: %s requires self_hosting or requirements_authority code", path)
 	}
-	g.SourcePath, g.SourceSHA256 = filepath.Clean(path), sha256Hex(data)
+	g.SourcePath, g.SourceSHA256 = filepath.Clean(path), fsio.TextSHA256(data)
 	if err := validateGraphWithMode(g, !codeProjection); err != nil {
 		return nil, fmt.Errorf("load graph: %s: %w", path, err)
 	}

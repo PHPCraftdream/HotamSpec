@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
@@ -42,7 +43,7 @@ func convergeCrystalReaders(g *ontology.Graph, domainName, domainDir, repoRoot, 
 				if !layout.IsSpecPath(genDir, path) {
 					continue
 				}
-				content, err := os.ReadFile(path)
+				content, err := fsio.ReadText(path)
 				if err != nil {
 					if os.IsNotExist(err) {
 						continue

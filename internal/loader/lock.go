@@ -1,13 +1,13 @@
 package loader
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 )
 
 // lockData is the on-disk shape of graph.lock. SHA256/UpdatedAt/Note are the
@@ -81,13 +81,13 @@ func LockPath(graphPath string) string {
 	return filepath.Join(filepath.Dir(graphPath), "graph.lock")
 }
 
+// sha256File hashes the file as text, so a checkout's line endings do not count.
 func sha256File(path string) (string, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return "", err
 	}
-	sum := sha256.Sum256(data)
-	return hex.EncodeToString(sum[:]), nil
+	return fsio.TextSHA256(data), nil
 }
 
 // WriteLock writes (or refreshes) graph.lock next to graphPath. It computes
@@ -264,9 +264,10 @@ func VerifyLock(graphPath string) (bool, error) {
 	if lock.SHA256 == "" {
 		return false, fmt.Errorf("verify lock: %s: empty sha256", lockPath)
 	}
-	actual, err := sha256File(graphPath)
+	graph, err := os.ReadFile(graphPath)
 	if err != nil {
 		return false, fmt.Errorf("verify lock: hash %s: %w", graphPath, err)
 	}
-	return actual == lock.SHA256, nil
+	_, ok := fsio.MatchSHA256(graph, lock.SHA256)
+	return ok, nil
 }

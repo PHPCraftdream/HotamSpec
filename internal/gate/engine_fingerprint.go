@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 )
 
 // hashDirContent walks a single directory recursively and returns a sha256
@@ -52,7 +54,7 @@ func hashDirContent(dir string) (string, error) {
 			return relErr
 		}
 		relSlash := filepath.ToSlash(rel)
-		data, readErr := os.ReadFile(path)
+		data, readErr := fsio.ReadText(path)
 		if readErr != nil {
 			return readErr
 		}

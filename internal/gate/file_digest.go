@@ -1,10 +1,11 @@
 package gate
 
 import (
-	"crypto/sha256"
 	"io"
 	"os"
 	"sync"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 )
 
 // fileDigests remembers, for the life of the process, each input file's
@@ -65,14 +66,14 @@ func fileDigest(path string) ([]byte, error) {
 			}
 		}
 	}
-	h := sha256.New()
+	h := fsio.NewTextHash()
 	buf := digestBuffers.Get().(*[]byte)
 	_, err = io.CopyBuffer(h, readerOnly{file}, *buf)
 	digestBuffers.Put(buf)
 	if err != nil {
 		return nil, err
 	}
-	sum := h.Sum(nil)
+	sum := h.Sum()
 	if stamped {
 		// Remember the digest only if the file did not change while it was read.
 		if after, err := file.Stat(); err == nil {

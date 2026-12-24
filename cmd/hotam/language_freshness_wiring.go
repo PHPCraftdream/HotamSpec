@@ -10,6 +10,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
@@ -204,7 +205,7 @@ func languageSpecBundleRequired(g *ontology.Graph, layout docbundle.Layout, genD
 		if !layout.IsSpecPath(genDir, path) {
 			continue
 		}
-		content, err := os.ReadFile(path)
+		content, err := fsio.ReadText(path)
 		if err == nil {
 			if gate.IsGeneratedSpecDocument(string(content)) {
 				return true, nil
@@ -226,7 +227,7 @@ func existingSpecDocsForLanguageViews(genDir string, layout docbundle.Layout) (m
 		if !layout.IsSpecPath(genDir, path) {
 			continue
 		}
-		content, err := os.ReadFile(path)
+		content, err := fsio.ReadText(path)
 		if err != nil {
 			if os.IsNotExist(err) {
 				continue
@@ -279,7 +280,7 @@ func compareLanguageOutputs(expected map[string]string) []invariants.Violation {
 	sort.Strings(paths)
 	var violations []invariants.Violation
 	for _, path := range paths {
-		actual, err := os.ReadFile(path)
+		actual, err := fsio.ReadText(path)
 		stale := err != nil
 		if !stale && strings.Contains(filepath.ToSlash(path), "/evidence/") && filepath.Base(filepath.Dir(path)) == "cases" {
 			err = generator.EvidenceCasePageCurrent(string(actual), expected[path])
@@ -437,7 +438,7 @@ func checkLocalizedCrystalsCurrent(g *ontology.Graph, layout docbundle.Layout, r
 	if basePath == "" {
 		return nil
 	}
-	committed, err := os.ReadFile(basePath)
+	committed, err := fsio.ReadText(basePath)
 	if err != nil {
 		return nil
 	}
@@ -470,7 +471,7 @@ func checkLocalizedCrystalsCurrent(g *ontology.Graph, layout docbundle.Layout, r
 		}
 		fresh := generator.RenderClaudeMDFromTemplateWithViolations(&view, domainNameFromDir(g.DomainDir), repoRoot, charCount, viewGraphs, today, consumer, override, path)
 		freshGenerated, _, freshOK := generator.SplitAtDurableNotesMarker(fresh)
-		actual, err := os.ReadFile(path)
+		actual, err := fsio.ReadText(path)
 		if err != nil {
 			if os.IsNotExist(err) {
 				violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: "localized boot crystal is missing; run `hotam gen-spec` to render every declared locale"})

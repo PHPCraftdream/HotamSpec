@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
@@ -68,8 +69,7 @@ func Read(root string, ref ontology.FixtureRef) ([]byte, error) {
 	if err != nil {
 		return nil, fixtureReadError(ref.ID, err)
 	}
-	actual := sha256.Sum256(data)
-	if !strings.EqualFold(hex.EncodeToString(actual[:]), ref.SHA256) {
+	if _, ok := fsio.MatchSHA256(data, ref.SHA256); !ok {
 		return nil, fmt.Errorf("fixture %q bytes do not match declared sha256", ref.ID)
 	}
 	return data, nil
