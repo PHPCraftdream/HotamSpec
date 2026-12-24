@@ -49,6 +49,10 @@ sync_date=$(date +%F)
 report=$(hotam sync-self --domain $self --today "$sync_date")
 printf '%s\n' "$report"
 if ! grep -q '^no differences:' <<<"$report"; then
+	if [ -z "${CI:-}" ]; then
+		echo "requirements differ from graph.json: read the diff above and run sync-self yourself" >&2
+		exit 1
+	fi
 	hash=$(sed -n 's/^diff-hash: //p' <<<"$report")
 	hotam sync-self --domain $self --today "$sync_date" --confirm-hash "$hash"
 fi
