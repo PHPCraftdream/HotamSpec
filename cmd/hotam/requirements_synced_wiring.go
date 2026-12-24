@@ -61,6 +61,13 @@ func checkDomainRequirementsSynced(g *ontology.Graph) []invariants.Violation {
 			Message: fmt.Sprintf("requirement %s %s; run `hotam sync-domain --domain %s` (dry run, then --confirm-hash)", entry.ID, what, domain),
 		})
 	}
+	if n := len(report.Reordered); n > 0 {
+		out = append(out, invariants.Violation{
+			Check:   requirementsSyncedCheck,
+			ID:      g.DomainDir,
+			Message: fmt.Sprintf("the order of %d requirement(s) differs between the domain's code and graph.json; run `hotam sync-domain --domain %s` (dry run, then --confirm-hash)", n, domain),
+		})
+	}
 	return out
 }
 
