@@ -40,19 +40,32 @@ next:
 	return false
 }
 
-var volatileWord = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?(s|ms|µs)?$`)
+var (
+	// A position (":42", ":42:7") or a counter ("=2") at the end of a word.
+	volatileSuffix = regexp.MustCompile(`((:[0-9]+){1,2}|=[0-9]+)$`)
+	// A whole word that changes on its own: counters and ratios, dates,
+	// durations, addresses, long hashes. An id with letters is none of these.
+	volatileWord = regexp.MustCompile(`^([0-9/.%:+-]+|([0-9]+(\.[0-9]+)?(ns|µs|ms|s|m|h))+|0x[0-9a-f]+|[0-9a-f]{32,})$`)
+	// The random number os.MkdirTemp and the go tool put into a path.
+	randomInPath = regexp.MustCompile(`[0-9]{4,}`)
+)
 
-// debtWords drops counts, durations and the free-form tail that differs from
-// run to run (test output, an execution error).
+// debtWords keeps what names a breakage: no positions, counts, durations or
+// temp-dir numbers, and none of the free-form tail that differs from run to
+// run (test output, an execution error).
 func debtWords(message string) []string {
 	for _, tail := range []string{"Output:\n", "could not be executed:"} {
 		if i := strings.Index(message, tail); i >= 0 {
 			message = message[:i+len(tail)]
 		}
 	}
+	const punctuation = "()[],.;:\"'`"
 	var out []string
 	for _, w := range strings.Fields(message) {
-		w = strings.Trim(w, "()[],.;:\"'`")
+		w = strings.Trim(volatileSuffix.ReplaceAllString(strings.Trim(w, punctuation), ""), punctuation)
+		if strings.ContainsAny(w, `/\`) {
+			w = randomInPath.ReplaceAllString(w, "#")
+		}
 		if w != "" && !volatileWord.MatchString(w) {
 			out = append(out, w)
 		}
