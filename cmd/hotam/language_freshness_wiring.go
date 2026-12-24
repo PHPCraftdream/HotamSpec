@@ -149,6 +149,10 @@ func checkLanguageOutputsCurrentStaged(g *ontology.Graph, prior []invariants.Vio
 		if err != nil {
 			return []invariants.Violation{{Check: "check_language_outputs_current", ID: relative, Message: fmt.Sprintf("localized renderer returned an unowned output path: %v", err)}}
 		}
+		// gen-spec leaves a hand-written framework/ file alone.
+		if isAuthoredFrameworkFile(filepath.Join(repoRoot, "framework"), path) {
+			continue
+		}
 		if err := add(path, content); err != nil {
 			return []invariants.Violation{{Check: "check_language_outputs_current", ID: path, Message: err.Error()}}
 		}

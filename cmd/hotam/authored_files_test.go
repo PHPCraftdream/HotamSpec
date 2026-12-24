@@ -133,6 +133,84 @@ func TestHandWrittenCrystal_GenSpecRefusesLandLeavesIt(t *testing.T) {
 	}
 }
 
+func TestInitProject_RefusesExistingScaffoldFiles(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	domainDir := filepath.Join(dir, "domains", "main")
+	mine := []string{
+		filepath.Join(domainDir, "spec", "go.mod"),
+		filepath.Join(domainDir, "spec", "requirements.go"),
+		filepath.Join(domainDir, "spec", "registrydump", "main.go"),
+	}
+	for _, path := range mine {
+		writeTestFile(t, path, authoredText)
+	}
+	_, err := initProject(dir, "main", "2026-07-13", false, true, "owner")
+	if err == nil {
+		t.Fatal("want a refusal")
+	}
+	for _, path := range mine {
+		if !strings.Contains(err.Error(), path) {
+			t.Errorf("refusal must list %s, got %v", path, err)
+		}
+		assertFileContent(t, path, authoredText)
+	}
+	assertAbsent(t, filepath.Join(domainDir, "graph.json"))
+	assertAbsent(t, filepath.Join(dir, paths.MarkerFilename))
+}
+
+// Guards scaffoldTargets against drifting from what init-project writes.
+func TestInitProject_ScaffoldTargetsCoverSpecFiles(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	written, err := initProject(dir, "main", "2026-07-13", false, true, "owner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	domainDir := filepath.Join(dir, "domains", "main")
+	listed := map[string]bool{}
+	for _, path := range scaffoldTargets(domainDir, false, true) {
+		listed[path] = true
+		if _, err := os.Stat(path); err != nil {
+			t.Errorf("listed scaffold file was not written: %v", err)
+		}
+	}
+	for _, path := range written {
+		if strings.HasPrefix(path, filepath.Join(domainDir, "spec")+string(filepath.Separator)) && !listed[path] {
+			t.Errorf("written but not listed: %s", path)
+		}
+	}
+}
+
+func TestHandWrittenFrameworkFiles_GenSpecRefusesGenerationLeavesThem(t *testing.T) {
+	t.Parallel()
+	root, domainDir := initDomainUnderRoot(t, "d", "2026-07-13")
+	seedMinimalRequirement(t, domainDir, "d", "2026-07-13")
+	glossary := filepath.Join(root, "framework", "GLOSSARY.md")
+	tool := filepath.Join(root, "framework", "tools", "land.md")
+	writeTestFile(t, glossary, authoredText)
+	writeTestFile(t, tool, authoredText)
+
+	err := cmdGenSpec([]string{"--domain", domainDir, "--today", "2026-07-13", "--profile", "full"})
+	if err == nil || !strings.Contains(err.Error(), "refusing to gen-spec") {
+		t.Fatalf("gen-spec: want a refusal, got %v", err)
+	}
+	if strings.Contains(err.Error(), generator.DurableNotesMarkerLine) {
+		t.Errorf("the marker keeps nothing outside a crystal; do not advise it: %v", err)
+	}
+	assertAbsent(t, filepath.Join(domainDir, "docs", "gen", "REQUIREMENTS.md"))
+
+	// genSpec is what land and the sync commands run.
+	if _, _, err := genSpec(domainDir, "", "2026-07-13", "full", false); err != nil {
+		t.Fatal(err)
+	}
+	assertFileContent(t, glossary, authoredText)
+	assertFileContent(t, tool, authoredText)
+	if _, err := os.Stat(filepath.Join(root, "framework", "tools", "INDEX.md")); err != nil {
+		t.Errorf("other framework files should be generated: %v", err)
+	}
+}
+
 func TestInit_KeepsExistingReadmeAndManifest(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

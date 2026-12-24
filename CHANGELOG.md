@@ -23,7 +23,9 @@ History predating this file is not backfilled — see `git log` and
   refuse before writing, `land` and the sync commands leave it and print a note. A hand-written
   `CLAUDE.md` no longer counts as adopting the crystal convention. `init` keeps an existing
   `README.md` and `manifest.json` (and refuses flags that would rewrite the latter). Cleanup of
-  `framework/` removes only files carrying the generated header.
+  `framework/` removes only files carrying the generated header. A hand-written
+  `framework/GLOSSARY.md` or `framework/tools/*.md` is treated like a hand-written crystal, and
+  `init-project` refuses to overwrite existing scaffold files, listing them.
 - A requirement is proven only by its test's own passing run: a renamed or skipped test, a timeout,
   or a subtest passing without its parent now reads as unverified (`req show`, `brief`, `evidence`),
   and a package that exits non-zero with no failing test (`TestMain`) is a violation.

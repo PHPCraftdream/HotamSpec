@@ -88,6 +88,9 @@ func convergeCrystalReaders(g *ontology.Graph, domainName, domainDir, repoRoot, 
 				if err != nil {
 					return nil, fmt.Errorf("gen-spec: localized output %q: %w", key, err)
 				}
+				if isAuthoredFrameworkFile(filepath.Join(repoRoot, "framework"), path) {
+					continue
+				}
 				language, localized := docbundle.LocalizedOutputLanguage(key)
 				if !localized && !layout.Multilingual() {
 					language, localized = localizedLayoutBaseLanguage(layout)

@@ -71,6 +71,13 @@ func genSpecCommand(args []string, stdout io.Writer) error {
 			return err
 		}
 	}
+	shared, err := frameworkTargets(domainDir, *profile)
+	if err != nil {
+		return err
+	}
+	if err := refuseAuthoredFiles("gen-spec", shared); err != nil {
+		return err
+	}
 	written, removed, err := genSpec(domainDir, claudeMDPath, today, *profile, *spec)
 	if err != nil {
 		return err
@@ -682,6 +689,10 @@ func genSpecStaged(domainDir, claudeMDPath, today, profile string, includeSpec b
 		}
 		for i, path := range paths {
 			clean := filepath.Clean(path)
+			if isAuthoredFrameworkFile(projectFrameworkDir, clean) {
+				fmt.Fprintf(os.Stderr, "note: %s is hand-written; left untouched. %s\n", clean, authoredAdvice(clean))
+				continue
+			}
 			if stagedSet[clean] {
 				return fmt.Errorf("generated bundle contains duplicate output path %s", clean)
 			}
@@ -781,7 +792,7 @@ func genSpecStaged(domainDir, claudeMDPath, today, profile string, includeSpec b
 			if !localized && !layout.Multilingual() {
 				language, localized = localizedLayoutBaseLanguage(layout)
 			}
-			if localized {
+			if localized && !isAuthoredFrameworkFile(projectFrameworkDir, path) {
 				if err := validateLocalizedRendererTarget(path, language); err != nil {
 					return nil, nil, err
 				}
