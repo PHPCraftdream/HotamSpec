@@ -121,6 +121,11 @@ func WriteLock(graphPath string, note string) error {
 	prevScenarioAuthorityObserved := false
 	prevAtomShapeStrictObserved := false
 	if prevLock, pErr := readLockData(graphPath); pErr == nil {
+		// A write with nothing to say (a history append completing the write
+		// before it) keeps that write's note.
+		if note == "" {
+			note = prevLock.Note
+		}
 		prevFullObserved = prevLock.DisciplineFullObserved
 		prevClaimAuthorityObserved = prevLock.ClaimAuthorityScenarioObserved
 		prevPublicSurfaceAuthorityObserved = prevLock.PublicSurfaceAuthorityLinkedObserved

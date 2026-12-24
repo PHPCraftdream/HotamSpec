@@ -156,3 +156,23 @@ func TestWriteGraph_MissingLock(t *testing.T) {
 		t.Fatalf("after recreating the lock: %v", err)
 	}
 }
+
+// A follow-up write without a note must not erase what the write before it
+// recorded.
+func TestWriteGraph_KeepsTheNoteOfThePreviousWrite(t *testing.T) {
+	t.Parallel()
+	path := writtenGraph(t)
+	if err := WriteGraphWithNote(path, &ontology.Graph{}, "sync-self: 1 changed"); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteGraph(path, &ontology.Graph{}); err != nil {
+		t.Fatal(err)
+	}
+	lock, err := readLockData(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lock.Note != "sync-self: 1 changed" {
+		t.Errorf("note = %q", lock.Note)
+	}
+}
