@@ -804,6 +804,16 @@ func validateGraphWithMode(g *ontology.Graph, validateConformance bool) error {
 			add("entities[%d] %s: empty entity_type", i, e.ID)
 		}
 	}
+	duplicates(add, "axes", "slug", g.Axes, func(a ontology.Axis) string { return a.Slug })
+	duplicates(add, "stakeholders", "id", g.Stakeholders, func(s ontology.Stakeholder) string { return s.ID })
+	duplicates(add, "assumptions", "id", g.Assumptions, func(a ontology.Assumption) string { return a.ID })
+	duplicates(add, "requirements", "id", g.Requirements, func(r ontology.Requirement) string { return r.ID })
+	duplicates(add, "conflicts", "id", g.Conflicts, func(c ontology.Conflict) string { return c.ID })
+	duplicates(add, "operators", "id", g.Operators, func(o ontology.Operator) string { return o.ID })
+	duplicates(add, "processes", "id", g.Processes, func(p ontology.Process) string { return p.ID })
+	duplicates(add, "goals", "id", g.Goals, func(gl ontology.Goal) string { return gl.ID })
+	duplicates(add, "entity_types", "slug", g.EntityTypes, func(et ontology.EntityType) string { return et.Slug })
+	duplicates(add, "entities", "id", g.Entities, func(e ontology.EntityInstance) string { return e.ID })
 	if validateConformance {
 		for _, issue := range ontology.ValidateConformance(g) {
 			add("conformance %s: %s", issue.ID, issue.Message)
@@ -814,6 +824,18 @@ func validateGraphWithMode(g *ontology.Graph, validateConformance bool) error {
 		return fmt.Errorf("graph validation failed:\n  %s", strings.Join(errs, "\n  "))
 	}
 	return nil
+}
+
+// duplicates reports every key that names a second node of one kind.
+func duplicates[T any](add func(string, ...any), kind, field string, nodes []T, key func(T) string) {
+	seen := make(map[string]bool, len(nodes))
+	for i, n := range nodes {
+		k := key(n)
+		if k != "" && seen[k] {
+			add("%s[%d]: duplicate %s %q", kind, i, field, k)
+		}
+		seen[k] = true
+	}
 }
 
 // AtomShapeStrict is the one recognized value of manifest.json's optional
