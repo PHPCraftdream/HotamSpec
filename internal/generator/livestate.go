@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
@@ -91,18 +92,7 @@ func buildLiveStateWithViolations(g *ontology.Graph, domainName string, claudeMD
 	var topLine string
 	if len(signals) > 0 {
 		sig := signals[0]
-		// diagnose.Finding.Imperative is domain-agnostic (the diagnose package
-		// never carries a domain name — see internal/diagnose/signal.go); a
-		// bare "docs/gen/UNENFORCED.md" pointer embedded in a Finding message
-		// (internal/diagnose/finding.go ReflectUnenforcedSettled) would resolve
-		// to a nonexistent repo-root path once rendered here (every domain's
-		// generated docs live under domains/<name>/docs/gen/, never at the repo
-		// root — see RenderEmbeddedThinkingBlock / BuildAgentContext's own
-		// domainName-qualification of the same pointer pattern). Qualify it at
-		// the one point domainName is actually known, the same fix pattern
-		// task #103 already applied to this exact call site's sibling
-		// (domainPulse's mid-word truncation bug).
-		msg := strings.ReplaceAll(headline(sig.Message), "docs/gen/UNENFORCED.md", localizedDomainDocPath(g, domainName, "UNENFORCED.md"))
+		msg := projectionMessage(g, domainName, sig.Message)
 		topLine = serviceText(g, "[P%d] %s on `%s` — %s", sig.Priority, serviceText(g, bandLabel[sig.Priority]), sig.Target, msg)
 	} else {
 		topLine = serviceText(g, "none — graph clean")
@@ -211,4 +201,18 @@ func withoutPublicationDateMarker(block string) string {
 func headline(message string) string {
 	line, _, _ := strings.Cut(message, "\n")
 	return line
+}
+
+// bareGenDocRE matches a domain-relative docs/gen page, not one already
+// written as part of a longer path.
+var bareGenDocRE = regexp.MustCompile(`(^|[^\w/\\.-])docs/gen/([A-Za-z][\w-]*\.md)`)
+
+// projectionMessage is a signal message fit for a committed projection: its
+// headline, with "docs/gen/X.md" (diagnose knows no domain name) made a path
+// from the project root.
+func projectionMessage(g *ontology.Graph, domainName, message string) string {
+	return bareGenDocRE.ReplaceAllStringFunc(headline(message), func(match string) string {
+		m := bareGenDocRE.FindStringSubmatch(match)
+		return m[1] + localizedDomainDocPath(g, domainName, m[2])
+	})
 }

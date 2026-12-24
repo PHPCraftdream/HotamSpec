@@ -512,7 +512,7 @@ func (v *ViolationsOverride) forGraph(dg *ontology.Graph) *ViolationsOverride {
 // graph pointer), and so on without bound. A DOMAIN-MAP sibling pulse line
 // has never needed that specific signal anyway (it is a byte-comparison
 // staleness check against a generated file, not a "top action" headline).
-func domainPulse(dg *ontology.Graph, _ string, violations *ViolationsOverride) (int, string) {
+func domainPulse(dg *ontology.Graph, domainName string, violations *ViolationsOverride) (int, string) {
 	var signals []diagnose.Signal
 	if violations != nil {
 		signals = diagnose.DiagnoseSignalsWithViolations(dg, diagnose.NoCalendar, violations.Violations)
@@ -523,7 +523,7 @@ func domainPulse(dg *ontology.Graph, _ string, violations *ViolationsOverride) (
 		return 0, ""
 	}
 	top := signals[0]
-	imperative := strings.Join(strings.Fields(headline(top.Message)), " ")
+	imperative := strings.Join(strings.Fields(projectionMessage(dg, domainName, top.Message)), " ")
 	imperative = shortForm(imperative, summaryForTarget(dg, top.Target))
 	return len(signals), fmt.Sprintf("[P%d] %s: %s", top.Priority, top.Target, imperative)
 }
@@ -660,7 +660,7 @@ func renderDomainMapBlockWithLanguage(language, repoRoot string, domainGraphs ma
 				gateSigned = tally.Signed
 				gateDeferred = tally.Deferred
 			}
-			openActions, topActionLine = domainPulse(dg, today, violations.forGraph(dg))
+			openActions, topActionLine = domainPulse(dg, name, violations.forGraph(dg))
 		}
 
 		lines = append(lines, "### "+domainID)
