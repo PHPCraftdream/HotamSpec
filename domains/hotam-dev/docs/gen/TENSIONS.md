@@ -29,7 +29,7 @@ Generated from the active domain's `graph.json` (the requirement store). Conflic
 - **lifecycle:** DECIDED(no real tension: worktree isolation removes the shared-files premise; the sequentiality rule governs shared working copies only. Resolver verdict 2026-07-03 (V5), verbatim: «здесь нет противоерчия. Worktree - это как бы не параллельно». A worktree is not truly parallel work on the same files -- each worktree is an isolated copy, so the strict-sequential wave rule (which exists to prevent two agents clobbering one shared working tree) simply does not apply there; the two requirements never actually collide. Decided by dev-resolver, 2026-07-03.)
 - **shared assumption:** `A-single-resolver-session`
 
-## Hotam-Specn map (Mermaid)
+## Hotam-Spec map (Mermaid)
 
 ```mermaid
 graph TD

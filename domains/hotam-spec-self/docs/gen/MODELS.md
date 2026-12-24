@@ -171,7 +171,8 @@ Report is the result of one Collect call.
 | `CodeBoundary` |  | `"boundary"` | Hint codes. |
 | `CodeEnumUnseen` |  | `"enum-unseen"` | Hint codes. |
 | `CodeNoInput` |  | `"no-input"` | Hint codes. |
-| `InvariantDirective` |  | `"//hotam:invariant"` | InvariantDirective marks a yes/no atom that states a law: it holds for every input, so no example can answer false and none is asked for. It is a Go directive (no space after //), so it never becomes part of the phrase. |
+| `CodeExampleLaw` |  | `"example-as-law"` | Hint codes. |
+| `InvariantDirective` |  | `gate.InvariantDirective` | InvariantDirective marks a law: no example can answer false, and none is asked for. |
 
 ## `internal/gaps/gaps_test.go`
 
@@ -272,6 +273,8 @@ PackageFuncs indexes the non-test functions and methods of one authored package 
 | `types` | `map[string]bool` |  |  |
 | `files` | `[]*ast.File` |  |  |
 | `atomRefs` | `map[string]bool` |  | atomRefs, when set, are the refs that stand as atoms (see LimitAtomsTo). |
+| `decls` | `map[string][]*pkgDecl` |  |  |
+| `sources` | `map[string][]byte` |  |  |
 
 **Methods:**
 
@@ -503,8 +506,6 @@ package `invariants`
 
 - `func TestAuthoredLinkChecks_RealHotamDevGraph_ZeroViolations(t *testing.T)`
 - `func TestAuthoredLinkChecks_RealHotamSpecSelfGraph_ZeroViolations(t *testing.T)`
-- `func TestAuthoredLinkChecks_RealPratDomain_ZeroViolations_WithLegitimateLinks(t *testing.T)`
-  TestAuthoredLinkChecks_RealPratDomain_ZeroViolations_WithLegitimateLinks is the acceptance-level proof that the F2 scope gate does not regress the real pilot domain: loading ../PRAT-hotam/domains/prat's actual graph.json (which carries real "spec/model/*.go" implemented_by/verified_by entries) through the resolvable checks still yields zero violations from those two checks. Skips (does not fail) if the sibling repository checkout is not present in this environment.
 - `func TestAuthoredOnlyEnforcedRequirement_PassesFullAllViolations(t *testing.T)`
   TestAuthoredOnlyEnforcedRequirement_PassesFullAllViolations is the coordinator's acceptance test: build a domain fixture with a REAL authored-only ENFORCED requirement (implemented_by + verified_by pointing at real spec/model/*.go + *_test.go files written under g.DomainDir, enforced_by deliberately empty) and run the FULL invariants.AllViolations sweep against it -- not just the new gate, not just check_enforced_names_invariant in isolation, but every registered invariant. This proves an authored-only ENFORCED requirement is not merely tolerated by the disjunctive gate in isolation, but survives the entire mechanical checking pipeline (every registered invariant) with zero violations, which is exactly the guarantee the authored-spec pilot (#224) needs before it can land its first authored-only ENFORCED requirement. The fixture carries a real go.mod at domainDir (mirroring PLAN-authored-spec-discipline.md's "prat-spec" module convention for an ordinary domain's spec/ tree) so check_verified_by_test_passes (internal/gate's RunVerifiedByTest, @fh finding F1) can actually compile and run TestNewRisk_RejectsMissingOwner via `go test`, not just resolve it by AST shape -- without a real module this check would report an infrastructure violation ("no go.mod found"), which would defeat the point of this being the FULL-sweep zero-violations acceptance test.
 - `func TestCheckEnforcedNamesInvariant_FiresWhenAuthoredPathAlsoEmpty(t *testing.T)`
@@ -789,12 +790,14 @@ package `mirror`
   AcceptedPair returns the pair hash an acceptance names in its evidence, or "" when it names none: such an acceptance cannot be checked against the current pair and reads as changed since.
 - `func LatestAcceptance(r ontology.Requirement) *ontology.GateSignoff`
   LatestAcceptance returns the last gate_signoffs entry of r at the acceptance stage, or nil when nobody has accepted or declined r.
+- `func OldAcceptance(gs ontology.GateSignoff) bool`
+  OldAcceptance reports an acceptance that names a pair of an older fingerprint.
 
 **Constants:**
 
 | name | type | value | doc |
 |---|---|---|---|
-| `PairEvidencePrefix` |  | `"mirror-pair:"` | PairEvidencePrefix marks the evidence entry of an acceptance that names the pair it was given for: "mirror-pair:<sha256>". |
+| `PairEvidencePrefix` |  | `"mirror-pair:v2:"` | PairEvidencePrefix marks the evidence entry of an acceptance that names the pair it was given for: "mirror-pair:v2:<sha256>" (see PairVersion). |
 
 ## `internal/mirror/helpers_test.go`
 
@@ -838,6 +841,12 @@ Mark is one recorded reading of one requirement's pair.
 | `Date` | `string` | `json:"date"` |  |
 | `Rationale` | `string` | `json:"rationale"` |  |
 | `DecisionRef` | `string` | `json:"decision_ref,omitempty"` |  |
+| `PairVersion` | `int` | `json:"pair_version,omitempty"` |  |
+
+**Methods:**
+
+- `func (m Mark) OldFingerprint() bool`
+  OldFingerprint reports a mark recorded before the current PairVersion.
 
 ### `Part` (struct)
 
@@ -850,6 +859,8 @@ Part is one fingerprinted piece of a pair, shown to the reader verbatim.
 | `Label` | `string` |  |  |
 | `Ref` | `string` |  |  |
 | `Text` | `string` |  |  |
+| `hashRef` | `string` |  |  |
+| `hashText` | `string` |  |  |
 
 ### `Problem` (struct)
 
@@ -885,7 +896,7 @@ State says how a recorded mark relates to the current pair.
 - `func Load(domainDir string) ([]Mark, error)`
   Load reads the mark store of domainDir; a missing file is no marks.
 - `func Pair(specRoot, claim string, implementedBy, verifiedBy []string, atomRefs map[string]bool) (string, []Part, error)`
-  Pair fingerprints a requirement's claim together with the source text of every implemented_by symbol, every helper that code calls (the package functions and non-atom methods it reaches, gate.HelperRefs — logic a reader must see to judge the phrase, and whose edit must make a reading STALE), and every verified_by symbol. A type-only entry has no function body to fingerprint; it is shown as such and contributes only its reference, which is the honest limit of the fingerprint. atomRefs are the refs that stand as atoms (AtomRefs of the graph): the helper walk stops there and nowhere else.
+  Pair fingerprints a requirement's claim together with the code of every implemented_by symbol, every helper that code calls (the package functions and non-atom methods it reaches, gate.HelperRefs), every verified_by symbol, and every other declaration of the module the atom depends on — consts, tables, types, functions of other packages (gate.ReachedDecls). Code is hashed as tokens, so comments and layout do not count. A type-only entry has no function body to fingerprint; it is shown as such and contributes only its reference, which is the honest limit of the fingerprint. atomRefs are the refs that stand as atoms (AtomRefs of the graph): the helper walk stops there and nowhere else.
 - `func StateOf(marks []Mark, id, currentHash string) (State, *Mark)`
   StateOf reports how the latest mark for id relates to currentHash.
 - `func Validate(marks []Mark) []Problem`
@@ -897,6 +908,8 @@ State says how a recorded mark relates to the current pair.
 |---|---|---|---|
 | `MarksFile` |  | `"docs/reviews/mirror-marks.json"` | MarksFile is the append-only mark store, relative to a domain directory. |
 | `SchemaVersion` |  | `1` | SchemaVersion is the only mark-file schema this package reads and writes. |
+| `PairVersion` |  | `2` | PairVersion is the fingerprint's version. 2 added the declarations an atom reaches and hashes code as tokens. A reading of an older version never matches, so it reads STALE. |
+| `OldFingerprintNote` |  | `"recorded with an older pair fingerprint, which did not cover constants, tables and types"` | OldFingerprintNote says why such a reading or acceptance no longer holds. |
 
 ## `internal/mirror/mirror_test.go`
 
@@ -945,6 +958,7 @@ Survey says where reading is owed in a domain: the atoms whose phrase and code n
 | `Accepted` | `int` | `json:"accepted"` | Accepted counts the requirements whose latest acceptance is SIGNED for the current pair. |
 | `Unaccepted` | `[]string` | `json:"unaccepted"` | Unaccepted lists, once the domain is Accepting, the atoms nobody has accepted (or whose latest acceptance entry is not SIGNED). |
 | `AcceptedChanged` | `[]string` | `json:"accepted_changed"` | AcceptedChanged lists the requirements whose latest acceptance was given for another pair: the phrase, the code or the examples changed after the person accepted. Each is shown to them again. |
+| `OldFingerprint` | `[]string` | `json:"old_fingerprint,omitempty"` | OldFingerprint lists the ids of Stale and AcceptedChanged that are there because the record predates the current PairVersion. |
 
 **Methods:**
 
@@ -1673,6 +1687,10 @@ ObservedValue wraps a method's return value together with comparisons made durin
 | `Value` | `V` |  |  |
 | `Observations` | `[]Observation` |  |  |
 
+**Methods:**
+
+- `func (o ObservedValue[V]) hotamObservation() (any, []Observation)`
+
 ### `Option` (type, value)
 
 Option configures NewScenario.
@@ -1700,7 +1718,7 @@ Scenario narrates one verified_by test's proof, in Given/When/Then/Value steps, 
 **Methods:**
 
 - `func (s *Scenario) Eq(label string, got, want any) bool`
-  Eq asserts got == want and records the outcome with the VALUE taken from execution, not from the author's hand: the recorded StepThen's Desc is `label + " " + renderValue(got)`, so the narrated number/string is whatever the code actually produced -- an author cannot write "born 1990" in the text while the code asserts 1987.  EQUALITY RULE (strict on type, canonical on value): after dereferencing non-nil pointers on both sides, got and want must have the SAME dynamic type AND the same canonical rendering (renderValue: float shortest form, maps key-sorted, errors via Error()). So Eq("x", 1, 1.0) FAILS (int vs float64), as do two distinct struct types that happen to render alike. ERRORS: a want that is a non-nil error also matches any got error that wraps it (errors.Is), so a sentinel matches itself returned with added context; otherwise errors compare by type and Error() text like any value. A nil slice and an empty slice of the same type are equal: both mean "no items". CONVENIENCE FOR CONSTANTS: Go erases "untyped constant" at runtime, so a want whose type is a predeclared default constant type (bool, int, rune/ int32, float64, string) is converted to got's type when got's basic kind is in the same family (bool; any int/uint kind; float32/float64; string) and the conversion is lossless (round-trips; no overflow/truncation). Hence Eq("year", BirthYear(1987), 1987) and Eq("kind", Kind("a"), "a") pass, while int vs float never converts across families. On mismatch it reports via t.Errorf (non-fatal, like Then) including label, both renderings and types. A comparison involving a TypedValue instead uses exact structural identity, so byte payloads, scalar kinds, diagnostic-field presence, and float bits remain distinct without changing ordinary Fact behavior. Prefer Eq for value facts ("blocker_count is 0"), Then for boolean predicates ("sign-off is rejected").
+  Eq asserts got == want and records the outcome with the VALUE taken from execution, not from the author's hand: the recorded StepThen's Desc is `label + " " + renderValue(got)`, so the narrated number/string is whatever the code actually produced -- an author cannot write "born 1990" in the text while the code asserts 1987.  EQUALITY RULE (strict on type and on value): after dereferencing non-nil pointers on both sides, got and want must have the SAME dynamic type AND hold the same data (sameData), never merely print alike: []string{""} differs from []string{}. Floats compare by their bits; a struct with unexported fields that writes its own text (time.Time) compares by that text. So Eq("x", 1, 1.0) FAILS (int vs float64). ERRORS: a want that is a non-nil error also matches any got error that wraps it (errors.Is), so a sentinel matches itself returned with added context; otherwise errors compare by type and Error() text like any value. A nil slice and an empty slice of the same type are equal: both mean "no items". CONVENIENCE FOR CONSTANTS: Go erases "untyped constant" at runtime, so a want whose type is a predeclared default constant type (bool, int, rune/ int32, float64, string) is converted to got's type when got's basic kind is in the same family (bool; any int/uint kind; float32/float64; string) and the conversion is lossless (round-trips; no overflow/truncation). Hence Eq("year", BirthYear(1987), 1987) and Eq("kind", Kind("a"), "a") pass, while int vs float never converts across families. On mismatch it reports via t.Errorf (non-fatal, like Then) including label, both renderings and types. A comparison involving a TypedValue instead uses exact structural identity, so byte payloads, scalar kinds, diagnostic-field presence, and float bits remain distinct without changing ordinary Fact behavior. Prefer Eq for value facts ("blocker_count is 0"), Then for boolean predicates ("sign-off is rejected").
 - `func (s *Scenario) Given(desc string, kvPairs ...any)`
   Given records a precondition the scenario starts from. kv is an optional, even-length list of alternating key, value, key, value, ... pairs (the same convention log/slog uses) -- e.g. s.Given("a BRD package with one outstanding blocker", "rule_id", "ac-orphan"). An odd-length kv is a caller bug: Given reports it via t.Fatalf immediately (fail loudly at the call site, not silently drop the dangling key) rather than guessing which half of the pair was meant.
 - `func (s *Scenario) ReqID() string`
