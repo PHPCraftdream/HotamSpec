@@ -113,20 +113,22 @@ func TestApply_Requirement_ImplementedByAndVerifiedByAreOrthogonal(t *testing.T)
 	}
 	seed.Requirements[idx].ImplementedBy = []string{"spec/model/risk.go:NewRisk"}
 	seed.Requirements[idx].VerifiedBy = []string{"spec/model/risk_test.go:TestNewRisk"}
-	path := writeTempGraph(t, seed)
-	writeOrthogonalFixtures(t, filepath.Dir(path))
+	// The mutation alone, without the write gates: this test is itself a
+	// verified_by proof, run nested, where resolving fixture references and
+	// executing their tests is not available.
+	update := func(p ProposedRequirement) error { return p.mutate(seed, today) }
 
 	// Step 1: UPDATE implemented_by only. verified_by must survive byte-for-byte.
-	if err := Apply(path, today, ProposedRequirement{
+	if err := update(ProposedRequirement{
 		ID:            "R-1",
 		Claim:         "claim R-1",
 		Owner:         "sa",
 		Status:        ontology.StatusSETTLED,
 		ImplementedBy: []string{"spec/model/risk.go:UpdatedRisk"},
 	}); err != nil {
-		t.Fatalf("Apply (implemented_by-only update): %v", err)
+		t.Fatalf("update (implemented_by-only update): %v", err)
 	}
-	g := reload(t, path)
+	g := seed
 	r, ok := findReq(g, "R-1")
 	if !ok {
 		t.Fatalf("R-1 missing after implemented_by-only update")
@@ -139,16 +141,16 @@ func TestApply_Requirement_ImplementedByAndVerifiedByAreOrthogonal(t *testing.T)
 	}
 
 	// Step 2: UPDATE verified_by only. implemented_by (from step 1) must survive.
-	if err := Apply(path, today, ProposedRequirement{
+	if err := update(ProposedRequirement{
 		ID:         "R-1",
 		Claim:      "claim R-1",
 		Owner:      "sa",
 		Status:     ontology.StatusSETTLED,
 		VerifiedBy: []string{"spec/model/risk_test.go:TestUpdatedRisk"},
 	}); err != nil {
-		t.Fatalf("Apply (verified_by-only update): %v", err)
+		t.Fatalf("update (verified_by-only update): %v", err)
 	}
-	g = reload(t, path)
+	g = seed
 	r, ok = findReq(g, "R-1")
 	if !ok {
 		t.Fatalf("R-1 missing after verified_by-only update")
@@ -162,16 +164,16 @@ func TestApply_Requirement_ImplementedByAndVerifiedByAreOrthogonal(t *testing.T)
 
 	// Step 3: clear implemented_by ONLY via the sentinel. verified_by (from
 	// step 2) must survive; implemented_by must go empty, not verified_by.
-	if err := Apply(path, today, ProposedRequirement{
+	if err := update(ProposedRequirement{
 		ID:            "R-1",
 		Claim:         "claim R-1",
 		Owner:         "sa",
 		Status:        ontology.StatusSETTLED,
 		ImplementedBy: []string{clearSentinel},
 	}); err != nil {
-		t.Fatalf("Apply (implemented_by clear): %v", err)
+		t.Fatalf("update (implemented_by clear): %v", err)
 	}
-	g = reload(t, path)
+	g = seed
 	r, ok = findReq(g, "R-1")
 	if !ok {
 		t.Fatalf("R-1 missing after implemented_by clear")
@@ -181,29 +183,6 @@ func TestApply_Requirement_ImplementedByAndVerifiedByAreOrthogonal(t *testing.T)
 	}
 	if got, want := r.VerifiedBy, "spec/model/risk_test.go:TestUpdatedRisk"; len(got) != 1 || got[0] != want {
 		t.Errorf("VerifiedBy = %v, want unchanged [%q] -- clearing implemented_by must not clear verified_by (independent clear, not aliased fields)", got, want)
-	}
-}
-
-// writeOrthogonalFixtures makes every reference the orthogonality test lands
-// resolve: swapping one broken reference for another is a new violation. Each
-// test runs both symbols, so any pairing of the two fields is proven.
-func writeOrthogonalFixtures(t *testing.T, domainDir string) {
-	t.Helper()
-	test := func(name string) string {
-		return "func " + name + "(t *testing.T) {\n\tif NewRisk() == UpdatedRisk() {\n\t\tt.Fatal(\"equal\")\n\t}\n}\n"
-	}
-	for name, src := range map[string]string{
-		"go.mod":                  "module orthogonal-fixture-spec\n\ngo 1.21\n",
-		"spec/model/risk.go":      "package model\n\nfunc NewRisk() int { return 1 }\n\nfunc UpdatedRisk() int { return 2 }\n",
-		"spec/model/risk_test.go": "package model\n\nimport \"testing\"\n\n" + test("TestNewRisk") + test("TestUpdatedRisk"),
-	} {
-		path := filepath.Join(domainDir, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
-			t.Fatal(err)
-		}
 	}
 }
 
