@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"html"
+	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -189,6 +190,9 @@ func renderNormativeRequirementAt(g *ontology.Graph, row SpecRow, language strin
 		}
 		lines = append(lines, label, "")
 	}
+	if !evidencePagesGenerated(g) {
+		return lines, nil
+	}
 	layout, err := docbundle.NewLayout(g.Languages, g.DefaultLanguage)
 	if err != nil {
 		return nil, err
@@ -216,6 +220,27 @@ func renderNormativeRequirementAt(g *ontology.Graph, row SpecRow, language strin
 		return nil, err
 	}
 	return append(lines, link, ""), nil
+}
+
+// evidencePagesGenerated mirrors gen-spec: evidence pages are written for a
+// conformance domain, or one that already holds a report bundle.
+func evidencePagesGenerated(g *ontology.Graph) bool {
+	if g.DeclaresConformance() {
+		return true
+	}
+	if g.DomainDir == "" {
+		return false
+	}
+	candidates, err := docbundle.ReportCandidates(filepath.Join(g.DomainDir, "docs", "gen"))
+	if err != nil {
+		return false
+	}
+	for _, candidate := range candidates {
+		if _, err := os.Stat(candidate); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 func domainValueBlock(value *ontology.ObservedValue) []string {

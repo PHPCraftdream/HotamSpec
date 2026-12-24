@@ -221,7 +221,7 @@ func syncDomain(args []string, stdout, stderr io.Writer) error {
 	if *today == "" {
 		return fmt.Errorf("sync-domain: --today is required with --confirm-hash (YYYY-MM-DD)")
 	}
-	if len(report.Entries) == 0 && len(addedStk) == 0 {
+	if report.Empty() && len(addedStk) == 0 {
 		return fmt.Errorf("sync-domain: nothing to sync — the domain's spec/requirements.go registry already matches %s", relPathForDisplay(gp))
 	}
 	if *confirmHash != diffHash {
@@ -464,7 +464,7 @@ func computeDomainSyncDiffHash(graphPath string, report *selfspec.SyncReport, ad
 		AddedStakeholders []ontology.Stakeholder `json:"added_stakeholders,omitempty"`
 	}{
 		BaseGraphSHA256:   baseHash,
-		Diff:              selfspec.SyncReport{Entries: entries},
+		Diff:              selfspec.SyncReport{Entries: entries, Reordered: report.Reordered},
 		AddedStakeholders: addedStk,
 	}
 	data, err := json.Marshal(payload)
@@ -620,6 +620,9 @@ func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, rep
 	if len(addedStk) > 0 {
 		note = fmt.Sprintf("sync-domain: %d changed, %d added, %d stakeholder(s) added; diff-hash %s", changed, added, len(addedStk), shortHash)
 	}
+	if n := len(report.Reordered); n > 0 {
+		note += fmt.Sprintf("; %d reordered", n)
+	}
 	if reason != "" {
 		note += "; reason: " + reason
 	}
@@ -630,6 +633,9 @@ func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, rep
 		fmt.Fprintln(out, n)
 	}
 	fmt.Fprintf(out, "synced %d changed, %d added requirement(s), %d stakeholder(s) added into %s\n", changed, added, len(addedStk), relPathForDisplay(gp))
+	if len(report.Reordered) > 0 {
+		fmt.Fprintln(out, reorderLine(report))
+	}
 
 	if ackOpts.hasAck() {
 		if err := appendDomainSyncAckHistory(gp, report, today, ackOpts); err != nil {
@@ -716,7 +722,7 @@ func appendDomainSyncAckHistory(graphPath string, report *selfspec.SyncReport, t
 func renderDomainSyncDryRun(out io.Writer, report *selfspec.SyncReport, addedStk []ontology.Stakeholder, diffHash string, gateReport *domainSyncGateReport, gateErr error, claimNotes []string) {
 	fmt.Fprintln(out, "hotam sync-domain — DRY RUN (default mode; pass --confirm-hash <hex> to write)")
 	fmt.Fprintln(out)
-	if len(report.Entries) == 0 && len(addedStk) == 0 {
+	if report.Empty() && len(addedStk) == 0 {
 		fmt.Fprintln(out, "no differences: the domain's spec/requirements.go registry already matches the on-disk graph")
 	}
 	for _, s := range addedStk {
@@ -731,6 +737,9 @@ func renderDomainSyncDryRun(out io.Writer, report *selfspec.SyncReport, addedStk
 		for _, d := range entry.FieldDiffs {
 			fmt.Fprintf(out, "    field %s: %s -> %s\n", d.Field, abbrevSyncValue(d.Old), abbrevSyncValue(d.New))
 		}
+	}
+	if len(report.Reordered) > 0 {
+		fmt.Fprintln(out, reorderLine(report))
 	}
 	fmt.Fprintln(out)
 	fmt.Fprintln(out, "gate preview (7-10 — what a real --confirm-hash run would enforce):")
@@ -777,6 +786,7 @@ type syncDomainResult struct {
 	Added      int                        `json:"added"`
 	Changed    int                        `json:"changed"`
 	Entries    []selfspec.SyncReportEntry `json:"entries"`
+	Reordered  []selfspec.SyncReorder     `json:"reordered,omitempty"`
 	GateReport *domainSyncGateReport      `json:"gate_report,omitempty"`
 	GateError  string                     `json:"gate_error,omitempty"`
 	Violations []invariants.Violation     `json:"violations,omitempty"`
@@ -798,6 +808,7 @@ func newSyncDomainResult(landed bool, report *selfspec.SyncReport, diffHash stri
 		Added:      added,
 		Changed:    changed,
 		Entries:    report.Entries,
+		Reordered:  report.Reordered,
 		GateReport: gateReport,
 		Violations: violations,
 		Notes:      notes,

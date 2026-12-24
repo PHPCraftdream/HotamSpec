@@ -40,7 +40,14 @@ func checkAtomShapeStrict(g *ontology.Graph) (out []Violation) {
 		return []Violation{{Check: "check_atom_shape_strict", ID: root, Message: err.Error()}}
 	}
 	reported := map[gate.ShapeIssue]bool{} // a helper reached by several atoms is reported once
+	narrated := narratedConditions(g)
 	for _, v := range verdicts {
+		if v.exampleAsLaw && !narrated[v.id] {
+			out = append(out, Violation{Check: "check_atom_shape_strict", ID: v.id, Message: fmt.Sprintf(
+				"%s reads as a law, but it is proven only on objects its bare examples built and the text does not show "+
+					"them — make the examples rule cases (hotamspec.WithCase with WithInput), narrate the condition (a "+
+					"scenario with Given), or mark the method %s if it holds for every object", v.link, gate.InvariantDirective)})
+		}
 		for _, issue := range v.verdict.Issues {
 			if reported[issue] {
 				continue
@@ -55,10 +62,29 @@ func checkAtomShapeStrict(g *ontology.Graph) (out []Violation) {
 	return out
 }
 
+// narratedConditions lists the requirements a recorded narrative gives a
+// condition for.
+func narratedConditions(g *ontology.Graph) map[string]bool {
+	out := map[string]bool{}
+	_, snapshot, err := InvocationExecutionSnapshot(g)
+	if err != nil || snapshot == nil {
+		return out
+	}
+	for _, run := range snapshot.PackageRuns {
+		for _, raw := range run.Artifacts {
+			if id, ok := gate.NarratedCondition(raw.RawJSON); ok {
+				out[id] = true
+			}
+		}
+	}
+	return out
+}
+
 type atomShapeVerdict struct {
-	id      string // the requirement the atom proves
-	link    string // its implemented_by ref
-	verdict gate.ShapeVerdict
+	exampleAsLaw bool
+	id           string // the requirement the atom proves
+	link         string // its implemented_by ref
+	verdict      gate.ShapeVerdict
 }
 
 // strictShapeVerdicts reads the shape of every distinct atom subject that a
@@ -66,6 +92,7 @@ type atomShapeVerdict struct {
 func strictShapeVerdicts(root string, g *ontology.Graph, index *gate.AtomSourceIndex) ([]atomShapeVerdict, error) {
 	packages := map[string]*gate.PackageFuncs{}
 	done := map[string]bool{}
+	lawDone := map[string]bool{}
 	var out []atomShapeVerdict
 	var firstErr error
 	// The recorded subjects are the atoms; a documented method no test records
@@ -79,6 +106,18 @@ func strictShapeVerdicts(root string, g *ontology.Graph, index *gate.AtomSourceI
 		}
 	})
 	atomArtifacts(g, func(id string, a gate.AtomArtifact) {
+		// The first step is the requirement's own atom; the rest are evidence.
+		if a.Mode != "rule" && len(a.Steps) > 0 && !lawDone[id] {
+			if source, err := index.Resolve(a.Steps[0].Subject); err == nil {
+				dir := filepath.Dir(filepath.Join(root, filepath.FromSlash(source.File)))
+				if pkg, err := gate.LoadPackageFuncs(root, dir); err == nil {
+					if start := pkg.Lookup(source.Symbol); start != nil && pkg.ExampleAsLaw(start) {
+						lawDone[id] = true
+						out = append(out, atomShapeVerdict{id: id, link: source.Link(), exampleAsLaw: true})
+					}
+				}
+			}
+		}
 		for _, step := range a.Steps {
 			source, err := index.Resolve(step.Subject)
 			if err != nil || done[source.Link()] {
@@ -130,11 +169,13 @@ var _ = All.MustRegister("check_atom_shape_strict", Invariant{
 	Claim: "in a domain that declares atom_shape:\"strict\", every proven atom and every helper it reaches has at most " +
 		fmt.Sprintf("%d statements (nested included) and %d branching level, ", gate.StrictAtomMaxStatements, gate.StrictAtomMaxBranchDepth) +
 		"no loop, goroutine, defer or select, no write to its receiver, and calls only atoms, helpers of the same shape " +
-		"or the standard library — unless marked `//hotam:composite <reason>`, which is shape debt, not a violation",
+		"or the standard library — unless marked `//hotam:composite <reason>`, which is shape debt, not a violation; " +
+		"and no bare example of an object with state stands for a law",
 	Rule: "RULE: honest no-op unless the domain is self_executing_atoms AND its manifest declares atom_shape:\"strict\". " +
 		"Otherwise resolve each recorded atom subject (gate.AtomSourceIndex), load its package (gate.LoadPackageFuncs) " +
 		"and apply gate.StrictShape to the atom and the helpers it reaches; one violation per issue, naming the atom or " +
-		"helper, the line and the way out.",
+		"helper, the line and the way out. A fact or holds atom whose method reads a receiver with state is also a " +
+		"violation unless a narrated Given states its condition or it is marked `//hotam:invariant`.",
 	Why: "An analyst's requirement is trustworthy only if a reader can see at a glance that the method does what its " +
 		"generated sentence says. Branching rules stay allowed for conformance, so shortness is a separate, opt-in " +
 		"obligation (R-opt-in-trigger-owns-its-own-obligations), with an escape for an atom that is composite on " +

@@ -154,6 +154,8 @@ stay in the technical evidence it links to. For a domain with
   result, and — only for a failed case — what the code returned;
 - a `true`/`false` result reads yes/no in the page's language; a constant with a
   translated doc comment reads as its translation;
+- object and field doc comments take the same `>>>>> lang=` blocks; an unmarked one
+  is shown on the default-language page only;
 - a scenario sharing the rule's ID follows the table as a short narrative
   without per-step "held" marks; a failed step still shows what went wrong.
 
@@ -259,6 +261,7 @@ the examples of a fresh run on one screen, then the hints:
 | `enum-unseen` | the atom decides on an enumeration (its result, or a field of its object, whose constants it reads) and some value appears in no example |
 | `no-input` | a `WithCase` example without `WithInput`: the generated text shows the answer but not what went in |
 | `no-examples` | the verifying tests never call the atom through `Fact` or `Holds` |
+| `example-as-law` | the method reads its object, and the object was only built by bare `Fact`/`Holds` examples: the claim reads as a law while its condition is shown nowhere. Make the examples rule cases (`WithCase` with `WithInput`), narrate the condition (a scenario with `Given`), or mark the method `//hotam:invariant` if it holds for every object. Under `atom_shape: "strict"` this is a violation |
 
 A law that holds for every input has no "no" case to show. Mark it, and
 `one-answer` and `boundary` stop asking:
@@ -372,7 +375,8 @@ run `gen-spec` first, it stops and names the `sync-domain` command to run.
 `hotam mirror show <id>` prints the claim, the `implemented_by` source and the
 `verified_by` source with one **pair hash**. A reviewer — a person or a model —
 reads them, records a verdict, and the reading goes **STALE** the moment the
-claim or either source changes. The engine never issues a verdict itself.
+claim, either source or a declaration the atom depends on changes. The engine
+never issues a verdict itself.
 
 For an atom, the pair also shows the helpers it calls: the package functions
 and methods its body reaches, followed through further helpers but never into
@@ -380,6 +384,23 @@ another requirement's atom (that atom has its own phrase and its own pair). A
 documented method that no requirement implements is a helper too. A change in
 a helper marks the reading stale. The walk is syntactic: a method call counts
 every method of that name declared in the package.
+
+The pair also covers the **declarations** the atom depends on, shown as `DECL`:
+package-level consts, vars (rate tables included, with the `init` functions
+that fill them), types, and functions of other packages of the domain module,
+followed transitively and again never into another atom. So changing the VAT
+rate marks every rule that reaches it, and changing an unrelated const marks
+none. In an `iota` group a const changes only when its own value can. Comments,
+layout, line endings and file order do not count.
+
+Not covered, so reread by hand when these change: code and values outside the
+domain module (the standard library, other modules), data read from files
+(`go:embed` included), methods called only implicitly (a `String` method used
+by `fmt`), and package-level data that only the test uses.
+
+The fingerprint has a version. A reading or acceptance recorded with an earlier
+one cannot be checked: `mirror todo` lists it as stale or changed since
+accepted and says why. Read it, or show the rule, again.
 
 `hotam mirror todo` says where reading is owed: the atoms nobody has read,
 the readings that went stale, and the current readings whose verdict is not
@@ -434,8 +455,9 @@ hotam mirror accept R-parcel-too-heavy --by analyst \
   the type has no `String` method; a type with unexported fields or a
   `String`/`Format`/`Error` method is shown through that method or `%v`.
 - An expected error matches a returned error when `errors.Is` holds, so a
-  wrapped sentinel passes; otherwise errors compare by message. A nil slice
-  and an empty slice are equal. Put what matters into a comparable scalar (a
+  wrapped sentinel passes (not in a rule case, which compares exact typed
+  values); otherwise errors compare by message. Values compare by their data,
+  not their printed text; a nil slice and an empty slice are equal. Put what matters into a comparable scalar (a
   string, a count, a state) when the difference is the point of the
   requirement.
 - Floats compare exactly unless the `Fact` carries

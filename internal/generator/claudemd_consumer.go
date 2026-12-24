@@ -224,8 +224,10 @@ func renderConsumerRequirements(g *ontology.Graph, domainName string) string {
 	}
 	if len(notEnforced) == 0 {
 		out = append(out, serviceText(g, "DRAFT or not ENFORCED: none."))
-	} else {
+	} else if len(notEnforced) <= consumerNotEnforcedCap {
 		out = append(out, serviceText(g, "DRAFT or not ENFORCED (%d): %s.", len(notEnforced), strings.Join(notEnforced, ", ")))
+	} else {
+		out = append(out, serviceText(g, "DRAFT or not ENFORCED (%d): %s, … and %d more (`hotam req list --domain domains/%s`).", len(notEnforced), strings.Join(notEnforced[:consumerNotEnforcedCap], ", "), len(notEnforced)-consumerNotEnforcedCap, domainName))
 	}
 	return strings.Join(out, "\n")
 }
@@ -267,6 +269,9 @@ func renderConsumerStatus(g *ontology.Graph, violations []invariants.Violation) 
 // consumerTensionCap bounds each list of the TENSIONS block: the crystal stays
 // small and points at `hotam what-now` for the rest.
 const consumerTensionCap = 6
+
+// consumerNotEnforcedCap bounds the DRAFT/not-ENFORCED id list.
+const consumerNotEnforcedCap = 20
 
 // renderConsumerTensions renders what a reader must not miss at boot: the
 // conflicts nobody has decided yet and the assumptions that are uncertain or

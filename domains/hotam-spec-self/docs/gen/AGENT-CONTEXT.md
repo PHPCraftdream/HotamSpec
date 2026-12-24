@@ -53,7 +53,7 @@ SETTLED 280 · DRAFT 6 · REJECTED 47
 
 ## docs/gen/ file index (which files do I actually need to read?)
 
-MANDATORY (named directly in this domain's CLAUDE.md boot text — read essentially every session):
+PRIMARY (named directly in this domain's CLAUDE.md boot text — open when a task needs it):
 - `domains/hotam-spec-self/docs/gen/AGENT-CONTEXT.md` (this file) — compact boot digest.
 - `domains/hotam-spec-self/docs/gen/REQUIREMENTS.md` — full requirement roster (LOCATE step).
 - `domains/hotam-spec-self/docs/gen/TENSIONS.md` — conflict clusters (LOCATE step).
@@ -72,4 +72,4 @@ REFERENCE (load on demand for a specific task, not at boot):
 
 ARCHIVAL (historical/self-contained — read only when investigating past decisions, never at boot):
 - `domains/hotam-spec-self/docs/gen/HISTORY.md` — REJECTED + DECIDED change-log; anti-relitigation lookup only.
-- `domains/hotam-spec-self/graph.json` — read-only regenerated snapshot of this domain's graph.json, kept byte-identical by R-drift-structurally-impossible for archival/portability; no tool reads it back.
+- `domains/hotam-spec-self/docs/gen/graph.json` — regenerated copy of the live graph `domains/hotam-spec-self/graph.json`, for archival/portability; tools read the live graph, not this copy.

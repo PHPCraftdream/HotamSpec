@@ -108,7 +108,12 @@ func BuildUnenforced(g *ontology.Graph) string {
 
 	lines = append(lines, serviceText(g, "## Closeable debt — feature-blocked (honest roadmap, not neglected)"))
 	lines = append(lines, "")
-	lines = append(lines, serviceText(g, "These ENFORCEABLE requirements stay PROSE because the feature they describe does not exist yet — a real enforcement test is impossible until the blocking feature is built (the build itself is frozen by R-speculative-aspects-frozen). The per-item `blocked_on` column names the specific Planned tool or absent package. See docs/reviews/2026-07-13-c1-roadmap-debt-triage.md for the full cluster analysis."))
+	// The engine's own anchors and review paths are not shown to a consumer.
+	if g.SelfHosting {
+		lines = append(lines, serviceText(g, "These ENFORCEABLE requirements stay PROSE because the feature they describe does not exist yet — a real enforcement test is impossible until the blocking feature is built (the build itself is frozen by R-speculative-aspects-frozen). The per-item `blocked_on` column names the specific Planned tool or absent package. See docs/reviews/2026-07-13-c1-roadmap-debt-triage.md for the full cluster analysis."))
+	} else {
+		lines = append(lines, serviceText(g, "These ENFORCEABLE requirements stay PROSE because the feature they describe does not exist yet — a real enforcement test is impossible until the blocking feature is built. The per-item `blocked_on` column names the specific Planned tool or absent package."))
+	}
 	lines = append(lines, "")
 	if len(featureBlocked) == 0 {
 		lines = append(lines, serviceText(g, "_None — no closeable-debt requirement is feature-blocked._"))

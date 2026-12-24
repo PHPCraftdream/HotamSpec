@@ -26,6 +26,30 @@ History predating this file is not backfilled — see `git log` and
 - `scripts/affected` selects more: methods the standard library calls implicitly (`MarshalJSON`,
   `String`, `Error`, ...) reach their type, renames count under both names, and a document-only change
   runs the tests that read it, or the whole reader package when none names it.
+- The mirror pair covers the consts, tables, types and functions of the domain module that an atom
+  reaches, not only its helpers: changing a rate no longer leaves a reading or an acceptance current.
+  The fingerprint is now version 2, so **every reading and acceptance recorded before reads STALE /
+  "changed since accepted" once**, with the reason; record them again. Acceptance evidence is now
+  `mirror-pair:v2:<hash>`.
+- A new rule at the start of a domain no longer marks every later requirement as changed: a move in
+  `DeclOrder` updates graph.json without a History line, and `sync-self` / `sync-domain` report it in
+  one `[REORDERED]` line (`reordered` in `--json`).
+- Short forms no longer cut a rule at an abbreviation ("Штраф, руб. в день — 100."): a sentence ends
+  only before a capitalized word, a line break or a CJK terminator; in doubt the whole text is shown.
+- The "Technical verification evidence" link is printed only when evidence pages are written.
+- Type and field descriptions on the rule page follow the page language (`>>>>> lang=` blocks); an
+  unmarked comment in a multilingual domain appears on the default-language page only.
+- Consumers no longer see engine internals in the feature-blocked advisory; `AGENT-CONTEXT.md` no
+  longer calls the live graph an archive; the crystal's not-ENFORCED list is capped at 20; the
+  multilingual `PIPELINE.md` keeps `gate_stage_order`; generated files are written 32 at a time.
+- `Eq`, `Fact` and `Observe` compare values, not their printed text: `[]string{""}` no longer equals
+  `[]string{}`. A nil slice or map still equals an empty one. Run `hotam upgrade` to re-vendor the recorder.
+- A rule case (`WithCase`) that got a wrapped error fails in `go test`, as the audit already refused it.
+- A bare `Fact`/`Holds` of a method that reads its object is flagged (`hotam gaps`: `example-as-law`;
+  a violation under `atom_shape: "strict"`): use rule cases, a `Given` narrative or `//hotam:invariant`.
+- `hotam gaps` reads rules that are not synced yet.
+- Atoms on generic types resolve. `atom_shape: "strict"` checks closure bodies and generic calls, and
+  no longer refuses local closures and conversions to types declared apart from functions.
 - The CLI no longer does something other than what was typed. Extra positional arguments are
   refused before any work (`land a.json b.json` applied only the first; `all-violations domains/foo`
   checked another domain: pass `--domain <path>`); `confront` takes its text as one quoted argument.

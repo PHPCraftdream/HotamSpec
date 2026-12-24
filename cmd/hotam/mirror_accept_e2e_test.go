@@ -66,12 +66,12 @@ func TestExternal_MirrorAcceptBindsToThePair(t *testing.T) {
 	if err != nil || !strings.Contains(out, "accepted: "+atom+" by analyst on 2026-12-14") || !strings.Contains(out, "landed:") {
 		t.Fatalf("the acceptance must land: %v\n%s", err, out)
 	}
-	shown := regexp.MustCompile(`mirror-pair:([0-9a-f]{64})`).FindStringSubmatch(out)
+	shown := regexp.MustCompile(`mirror-pair:v2:([0-9a-f]{64})`).FindStringSubmatch(out)
 	if shown == nil {
 		t.Fatalf("the acceptance names no pair:\n%s", out)
 	}
 	graph, _ := os.ReadFile(filepath.Join(h.domain, "graph.json"))
-	for _, want := range []string{`"stage": "acceptance"`, "mirror-pair:" + shown[1], "nothing over 30 kg ships"} {
+	for _, want := range []string{`"stage": "acceptance"`, "mirror-pair:v2:" + shown[1], "nothing over 30 kg ships"} {
 		if !strings.Contains(string(graph), want) {
 			t.Errorf("graph.json lacks %q after the acceptance", want)
 		}
@@ -101,7 +101,7 @@ func TestExternal_MirrorAcceptBindsToThePair(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.land()
-	if graph, _ := os.ReadFile(filepath.Join(h.domain, "graph.json")); !strings.Contains(string(graph), "mirror-pair:"+shown[1]) {
+	if graph, _ := os.ReadFile(filepath.Join(h.domain, "graph.json")); !strings.Contains(string(graph), "mirror-pair:v2:"+shown[1]) {
 		t.Fatal("sync-domain dropped the acceptance")
 	}
 	if out := todo(); !strings.Contains(out, "1 changed since accepted") || !strings.Contains(out, "changed since accepted — the phrase, the code or the examples changed") {
