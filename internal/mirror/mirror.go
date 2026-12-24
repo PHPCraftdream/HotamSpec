@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
+	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
@@ -285,11 +286,8 @@ func Append(domainDir string, m Mark) error {
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(domainDir, filepath.FromSlash(MarksFile))
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(path, append(data, '\n'), 0o644)
+	// Atomic: a killed writer must not truncate the whole reading history.
+	return loader.WriteFileAtomic(filepath.Join(domainDir, filepath.FromSlash(MarksFile)), append(data, '\n'))
 }
 
 // AtomRefs is every implemented_by ref of a requirement that is not rejected:
