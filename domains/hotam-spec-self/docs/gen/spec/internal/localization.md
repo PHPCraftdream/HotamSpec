@@ -19,6 +19,11 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ### `internal/localization/atoms_test.go:TestAtomCatalogSupported`
 
+**The catalog covers the language**
+
+- Given a catalog for ru and a catalog for de (covered=ru, not covered=de)
+- Then the catalog does not cover de — **held**
+
 - Then The catalog covers the language. — **held**
 
 ## `R-catalog-translated`
@@ -29,6 +34,10 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ### `internal/localization/atoms_test.go:TestAtomCatalogTranslated`
 
+**The template has an authored translation**
+
+- Given a ru catalog and the template it translates (language=ru, template=## Status)
+
 - Then The template has an authored translation. — **held**
 
 ## `R-missing-translation-message`
@@ -38,6 +47,10 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 **Status:** SETTLED · **Enforcement:** ENFORCED
 
 ### `internal/localization/atoms_test.go:TestAtomMissingTranslationMessage`
+
+**The missing-translation error names the locale and template**
+
+- Given a missing translation (locale=de, template=## Status)
 
 - Then The missing-translation error names the locale and template — missing authored translation for locale "de" and template "## Status". — **held**
 
