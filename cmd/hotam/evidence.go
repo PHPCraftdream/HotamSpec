@@ -167,11 +167,21 @@ func buildEvidenceDocuments(graph *ontology.Graph, report evidence.Report) (map[
 	return documents, defaultDocument, nil
 }
 
-func writeEvidenceBundle(domainDir string, documents map[string]string, machine []byte) error {
+func writeEvidenceBundle(domainDir string, documents map[string]string, machine []byte) (err error) {
 	genDir := filepath.Join(domainDir, "docs", "gen")
 	if err := validateEvidenceDocumentTargets(domainDir, documents); err != nil {
 		return err
 	}
+	// A half-written bundle mixes two reports.
+	snapshot, err := snapshotFiles(nil, snapshotTree{root: genDir})
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			err = snapshot.undo(err)
+		}
+	}()
 	paths := make([]string, 0, len(documents)+1)
 	for relative := range documents {
 		paths = append(paths, filepath.Join(domainDir, filepath.FromSlash(relative)))

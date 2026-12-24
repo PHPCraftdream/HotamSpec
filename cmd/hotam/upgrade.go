@@ -96,12 +96,21 @@ func cmdUpgrade(args []string) error {
 // runUpgradeSteps performs the refresh and returns human-readable per-step
 // summary lines ("refreshed: <path>", "skipped: <path> (<reason>)", ...) so
 // tests can assert behavior without parsing stdout.
-func runUpgradeSteps(domainDir, claudeMDPath, today string) ([]string, error) {
+func runUpgradeSteps(domainDir, claudeMDPath, today string) (lines []string, err error) {
 	specDir := filepath.Join(domainDir, "spec")
 	_, specGoModErr := os.Stat(filepath.Join(specDir, "go.mod"))
 	hasSpecModule := specGoModErr == nil
 
-	var lines []string
+	// A failed step must not leave the earlier ones applied.
+	snapshot, err := snapshotDomain(domainDir, claudeMDPath, snapshotTree{root: specDir, suffix: ".go"})
+	if err != nil {
+		return nil, fmt.Errorf("upgrade: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			err = snapshot.undo(err)
+		}
+	}()
 
 	// Recorder re-vendor: only when the domain already vendors it.
 	recorderTarget := filepath.Join(specDir, "hotamspec", "hotamspec.go")

@@ -88,16 +88,21 @@ func vendorOntology(domainDir string) ([]string, error) {
 	targetDir := filepath.Join(specDir, "hotamontology")
 	reqTarget := filepath.Join(targetDir, "requirement.go")
 	regTarget := filepath.Join(targetDir, "registry.go")
+	stkTarget := filepath.Join(targetDir, "stakeholder.go")
+	// The three files are one mirror: all or none.
+	snapshot, err := snapshotFiles([]string{reqTarget, regTarget, stkTarget})
+	if err != nil {
+		return nil, fmt.Errorf("vendor-ontology: %w", err)
+	}
 
 	if err := writeFileMkdir(reqTarget, []byte(ontologyvendor.RequirementSource())); err != nil {
-		return nil, fmt.Errorf("vendor-ontology: %w", err)
+		return nil, snapshot.undo(fmt.Errorf("vendor-ontology: %w", err))
 	}
 	if err := writeFileMkdir(regTarget, []byte(ontologyvendor.RegistrySource())); err != nil {
-		return nil, fmt.Errorf("vendor-ontology: %w", err)
+		return nil, snapshot.undo(fmt.Errorf("vendor-ontology: %w", err))
 	}
-	stkTarget := filepath.Join(targetDir, "stakeholder.go")
 	if err := writeFileMkdir(stkTarget, []byte(ontologyvendor.StakeholderSource())); err != nil {
-		return nil, fmt.Errorf("vendor-ontology: %w", err)
+		return nil, snapshot.undo(fmt.Errorf("vendor-ontology: %w", err))
 	}
 	return []string{reqTarget, regTarget, stkTarget}, nil
 }
