@@ -183,6 +183,28 @@ func TestCheckSettledRequiresScenario_GreenWithEnforcedBy(t *testing.T) {
 	}
 }
 
+// Only a resolvable enforcer is a carrier: any other enforced_by text, or a
+// stub check, does not exempt from the scenario demand.
+func TestCheckSettledRequiresScenario_EnforcedByMustResolve(t *testing.T) {
+	t.Parallel()
+	domainDir := writeScenarioDisciplineFixture(t, authoredRiskTestGoodSrc, "full")
+	for entry, carried := range map[string]bool{
+		"the team reviews this weekly":                           false,
+		"check_no_such_thing":                                    false,
+		"check_domain_manifest_exists_and_importable":            false, // Stub
+		"TestCheckSettledRequiresScenario_EnforcedByMustResolve": true,
+		"check_enforced_names_invariant":                         true,
+	} {
+		r := settledReq("R-1", "sa")
+		r.EnforcedBy = []string{entry}
+		g := graphForDiscipline(t, domainDir, []ontology.Requirement{r})
+		vs := runCheck(t, "check_settled_requires_scenario", g)
+		if hasViolationFor(vs, "R-1") == carried {
+			t.Errorf("enforced_by %q: want carried=%v, got %v", entry, carried, vs)
+		}
+	}
+}
+
 // TestCheckSettledRequiresScenario_GreenWithAuthoredScenario is the
 // authored-path GREEN case: discipline:full, implemented_by + verified_by
 // both set, and the verified_by test's body genuinely calls
