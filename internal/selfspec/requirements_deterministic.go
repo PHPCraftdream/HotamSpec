@@ -103,7 +103,7 @@ var _ = Requirements.MustRegister("R-drift-structurally-impossible", ontology.Re
 	Assumptions:    []string{"A-python-stack"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestGenerator_GraphJSONDoubleRegenerateIsIdentical"},
+	EnforcedBy:     []string{"TestGenerator_GraphJSONDoubleRegenerateIsIdentical", "check_gen_docs_current"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",

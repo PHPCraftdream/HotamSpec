@@ -762,13 +762,10 @@ func renderAgentMapBlock(language string) string {
 
 func renderConceptMapBlock(language string, consumer bool) string {
 	text := strings.Replace(conceptMapText, generatedHeaderComment, localization.Text(language, generatedHeaderComment), 1)
-	text = strings.Replace(text, "### Concept Map (§-anchors → defined / enforced / tested)", localization.Text(language, "### Concept Map (§-anchors → defined / enforced / tested)"), 1)
-	text = strings.Replace(text, "| § | defined | enforced | tested |", localization.Text(language, "| § | defined | enforced | tested |"), 1)
+	text = strings.Replace(text, "### Concept Map (§-anchors → defined)", localization.Text(language, "### Concept Map (§-anchors → defined)"), 1)
+	text = strings.Replace(text, "| § | defined |", localization.Text(language, "| § | defined |"), 1)
 	text = strings.ReplaceAll(text, "_(not yet mapped)_", localization.Text(language, "_(not yet mapped)_"))
 	text = strings.ReplaceAll(text, "_(not yet implemented)_", localization.Text(language, "_(not yet implemented)_"))
-	text = strings.ReplaceAll(text, "_(none)_", localization.Text(language, "_(none)_"))
-	text = strings.ReplaceAll(text, " checks", " "+localization.Text(language, "checks"))
-	text = strings.ReplaceAll(text, " tests", " "+localization.Text(language, "tests"))
 	return text
 }
 

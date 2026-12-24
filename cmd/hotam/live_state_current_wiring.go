@@ -10,7 +10,6 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
-	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
@@ -125,19 +124,12 @@ func checkLiveStateMDCurrentReal(g *ontology.Graph, priorViolations []invariants
 		today = date
 	}
 
-	publication := invariants.PublicationViolationsFromPhaseOne(priorViolations)
-
-	domainName := domainNameFromDir(g.DomainDir)
-	repoRoot := repoRootForDomain(g.DomainDir)
-	domainGraphs := map[string]*ontology.Graph{domainName: g}
-	consumer := loader.ResolveGenProfile(graphPathForDomain(g.DomainDir)) == loader.GenProfileConsumer
 	claudeMDPath := resolveClaudeMDPath(g.DomainDir, "")
-
-	// Same charCount fixpoint genSpec embeds (mirrors
-	// checkAgentContextMDCurrentReal's identical call shape), so the
-	// budget-line number matches what genSpec wrote into the committed file.
-	override := &generator.ViolationsOverride{For: g, Violations: publication}
-	charCount, err := generator.ComputeCrystalCharCountFixpointWithViolations(g, domainName, repoRoot, domainGraphs, today, consumer, override, claudeMDPath)
+	pr, err := publishedProjection(g, claudeMDPath, today, priorViolations)
+	var charCount int
+	if err == nil {
+		charCount, err = pr.charCount()
+	}
 	if err != nil {
 		return []invariants.Violation{{
 			Check:   "check_live_state_md_current",
@@ -145,7 +137,7 @@ func checkLiveStateMDCurrentReal(g *ontology.Graph, priorViolations []invariants
 			Message: fmt.Sprintf("could not compute a fresh render of %s to compare against: %v", liveStatePath, err),
 		}}
 	}
-	fresh := generator.BuildStandaloneLiveStateRoot(g, domainName, charCount, today, publication, repoRoot)
+	fresh := pr.liveStateText(charCount)
 
 	if string(committed) != fresh {
 		return []invariants.Violation{{

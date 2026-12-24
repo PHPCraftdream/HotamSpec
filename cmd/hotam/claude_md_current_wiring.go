@@ -8,7 +8,6 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
-	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
@@ -142,27 +141,13 @@ func checkDomainClaudeMDCurrentReal(g *ontology.Graph, priorViolations []invaria
 		today = date
 	}
 
-	domainName := domainNameFromDir(g.DomainDir)
-	repoRoot := repoRootForDomain(g.DomainDir)
-	domainGraphs := map[string]*ontology.Graph{domainName: g}
-	consumer := loader.ResolveGenProfile(graphPathForDomain(g.DomainDir)) == loader.GenProfileConsumer
-	publication := invariants.PublicationViolationsFromPhaseOne(priorViolations)
-
-	// selfCrystalPath == claudeMDPath: this check just confirmed a real file
-	// exists at claudeMDPath (the os.ReadFile above succeeded), so the
-	// SELF-ENTRY SPECIAL CASE's tautology genuinely holds here too — see
-	// renderDomainMapBlockWithViolations's doc comment. Without this, the
-	// fresh render's DOMAIN-MAP self-entry would fall through to a real
-	// os.Stat on claudeMDPath, which — since the committed file DOES exist
-	// on disk right now — would actually agree with the committed content in
-	// THIS specific call ordering; the mismatch this fixes is about
-	// determinism across DIFFERENT render call sites (this check's render
-	// vs genSpec's own write-time render, which runs its os.Stat BEFORE the
-	// file exists), not about this one call site in isolation — passing it
-	// here keeps every RenderClaudeMDFromTemplateWithViolations call site in
-	// this codebase using the same deterministic rule.
-	override := &generator.ViolationsOverride{For: g, Violations: publication}
-	charCount, err := generator.ComputeCrystalCharCountFixpointWithViolations(g, domainName, repoRoot, domainGraphs, today, consumer, override, claudeMDPath)
+	// claudeMDPath exists, so DOMAIN-MAP's self-entry is rendered as written
+	// by gen-spec (see renderDomainMapBlockWithViolations).
+	pr, err := publishedProjection(g, claudeMDPath, today, priorViolations)
+	var fresh string
+	if err == nil {
+		fresh, err = pr.crystalText("", claudeMDPath)
+	}
 	if err != nil {
 		return []invariants.Violation{{
 			Check:   "check_domain_claude_md_current",
@@ -170,7 +155,6 @@ func checkDomainClaudeMDCurrentReal(g *ontology.Graph, priorViolations []invaria
 			Message: fmt.Sprintf("could not compute a fresh render of %s to compare against: %v", claudeMDPath, err),
 		}}
 	}
-	fresh := generator.RenderClaudeMDFromTemplateWithViolations(g, domainName, repoRoot, charCount, domainGraphs, today, consumer, override, claudeMDPath)
 	freshGenerated, _, freshOK := generator.SplitAtDurableNotesMarker(fresh)
 	if !freshOK {
 		// Should be unreachable -- every template this package renders

@@ -134,6 +134,15 @@ func cleanupStaleLocalizedCrystals(directory string, written []string) ([]string
 // refreshed by this run (such as the current SPEC bundle on a non---spec run)
 // or owned by another command (the evidence views and shared evidence.json).
 func cleanupStaleGenFiles(genDir string, written []string, exemptRelativePaths []string, layout docbundle.Layout) ([]string, error) {
+	stale, err := staleGenFiles(genDir, written, exemptRelativePaths, layout)
+	if err != nil {
+		return nil, err
+	}
+	return removeFiles(stale, "stale gen file")
+}
+
+// staleGenFiles lists the generated docs/gen/ files that must disappear.
+func staleGenFiles(genDir string, written []string, exemptRelativePaths []string, layout docbundle.Layout) ([]string, error) {
 	candidates, err := docbundle.DomainCandidates(genDir)
 	if err != nil {
 		return nil, err
@@ -195,17 +204,25 @@ func cleanupStaleGenFiles(genDir string, written []string, exemptRelativePaths [
 		ownedCandidates = append(ownedCandidates, path)
 	}
 	candidates = ownedCandidates
-	stale := docbundle.StalePaths(candidates, written, exempt)
-	var removed []string
-	for _, path := range stale {
+	var stale []string
+	for _, path := range docbundle.StalePaths(candidates, written, exempt) {
 		if _, err := os.Stat(path); err != nil {
 			if os.IsNotExist(err) {
 				continue
 			}
 			return nil, fmt.Errorf("stat stale gen file %s: %w", path, err)
 		}
+		stale = append(stale, path)
+	}
+	return stale, nil
+}
+
+// removeFiles removes paths, returning those removed; kind names them in errors.
+func removeFiles(paths []string, kind string) ([]string, error) {
+	var removed []string
+	for _, path := range paths {
 		if err := os.Remove(path); err != nil {
-			return nil, fmt.Errorf("remove stale gen file %s: %w", path, err)
+			return nil, fmt.Errorf("remove %s %s: %w", kind, path, err)
 		}
 		removed = append(removed, path)
 	}
@@ -250,6 +267,15 @@ func validateSpecOutputTargets(genDir string, documents map[string]string) error
 }
 
 func cleanupStaleEvidenceLocaleViews(genDir string, layout docbundle.Layout, written []string) ([]string, error) {
+	stale, err := staleEvidenceLocaleViews(genDir, layout, written)
+	if err != nil {
+		return nil, err
+	}
+	return removeFiles(stale, "obsolete evidence locale view")
+}
+
+// staleEvidenceLocaleViews lists the generated report views that must disappear.
+func staleEvidenceLocaleViews(genDir string, layout docbundle.Layout, written []string) ([]string, error) {
 	current := append([]string(nil), written...)
 	for _, language := range layout.LanguagesForViews() {
 		for _, base := range []string{"docs/gen/EVIDENCE.md", "docs/gen/FINDINGS.md"} {
@@ -272,7 +298,7 @@ func cleanupStaleEvidenceLocaleViews(genDir string, layout docbundle.Layout, wri
 		candidates = append(candidates, path)
 	}
 	stale := docbundle.StalePaths(candidates, current, nil)
-	var removed []string
+	var owned []string
 	for _, path := range stale {
 		relative, err := filepath.Rel(genDir, path)
 		if err != nil {
@@ -289,12 +315,9 @@ func cleanupStaleEvidenceLocaleViews(genDir string, layout docbundle.Layout, wri
 		if !exists || !generated {
 			continue
 		}
-		if err := os.Remove(path); err != nil {
-			return nil, fmt.Errorf("remove obsolete evidence locale view %s: %w", path, err)
-		}
-		removed = append(removed, path)
+		owned = append(owned, path)
 	}
-	return removed, nil
+	return owned, nil
 }
 
 // projectUsesFullProfile reports whether any domain under repoRoot/domains

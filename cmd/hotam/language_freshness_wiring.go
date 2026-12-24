@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -51,14 +52,6 @@ func checkLanguageOutputsCurrentStaged(g *ontology.Graph, prior []invariants.Vio
 	if g == nil || len(g.Languages) == 0 || g.DomainDir == "" {
 		return nil
 	}
-	// Every comparative render below (the localized document bundle and the
-	// localized boot crystals) must be fed the SAME publication flavor genSpec
-	// writes with — invariants.PublicationViolationsFromPhaseOne of the phase-1
-	// list, THE one shared flavor selector (review finding P3-13). Feeding the
-	// unfiltered prior would report false staleness whenever an unrelated
-	// on-disk projection (e.g. a tampered ENGINE-VERSION stamp) is transiently
-	// stale, even though a re-run rewrites every file byte-identically.
-	publication := invariants.PublicationViolationsFromPhaseOne(prior)
 	layout, err := docbundle.NewLayout(g.Languages, g.DefaultLanguage)
 	if err != nil {
 		return []invariants.Violation{{Check: "check_language_outputs_current", ID: g.DomainDir, Message: fmt.Sprintf("invalid language output layout: %v", err)}}
@@ -128,10 +121,15 @@ func checkLanguageOutputsCurrentStaged(g *ontology.Graph, prior []invariants.Vio
 		}
 	}
 
-	crystalPaths := localizedCrystalPaths(layout, resolveClaudeMDPath(g.DomainDir, ""))
-	localized, err := generator.BuildLocalizedDocumentsWithSnapshotAndCrystalPathsForProfile(
-		graphView, filepath.Base(graphView.DomainDir), repoRoot, today, publication, specDocs, crystalPaths, loader.ResolveGenProfile(graphPathForDomain(graphView.DomainDir)),
-	)
+	pr, err := publishedProjection(graphView, resolveClaudeMDPath(g.DomainDir, ""), today, prior)
+	var localized []projectedFile
+	if err == nil {
+		localized, err = pr.localizedDocuments(specDocs)
+	}
+	var unowned unownedOutputError
+	if errors.As(err, &unowned) {
+		return []invariants.Violation{{Check: "check_language_outputs_current", ID: unowned.key, Message: fmt.Sprintf("localized renderer returned an unowned output path: %v", unowned.err)}}
+	}
 	if err != nil {
 		return []invariants.Violation{{Check: "check_language_outputs_current", ID: g.DomainDir, Message: fmt.Sprintf("render complete localized document bundle: %v", err)}}
 	}
@@ -145,17 +143,13 @@ func checkLanguageOutputsCurrentStaged(g *ontology.Graph, prior []invariants.Vio
 		expected[clean] = content
 		return nil
 	}
-	for relative, content := range localized {
-		path, err := docbundle.ResolveOutputPath(repoRoot, g.DomainDir, relative)
-		if err != nil {
-			return []invariants.Violation{{Check: "check_language_outputs_current", ID: relative, Message: fmt.Sprintf("localized renderer returned an unowned output path: %v", err)}}
-		}
+	for _, file := range localized {
 		// gen-spec leaves a hand-written framework/ file alone.
-		if isAuthoredFrameworkFile(filepath.Join(repoRoot, "framework"), path) {
+		if isAuthoredFrameworkFile(pr.frameworkDir(), file.path) {
 			continue
 		}
-		if err := add(path, content); err != nil {
-			return []invariants.Violation{{Check: "check_language_outputs_current", ID: path, Message: err.Error()}}
+		if err := add(file.path, string(file.content)); err != nil {
+			return []invariants.Violation{{Check: "check_language_outputs_current", ID: file.path, Message: err.Error()}}
 		}
 	}
 	if includeSpec {
@@ -168,20 +162,20 @@ func checkLanguageOutputsCurrentStaged(g *ontology.Graph, prior []invariants.Vio
 	}
 
 	if reportPresent || invariants.ConformanceAuditRequired(g) {
-		documents, _, err := buildEvidenceDocuments(graphView, reportSnapshot)
+		files, _, err := pr.evidenceFiles(reportSnapshot)
 		if err != nil {
 			return []invariants.Violation{{Check: "check_language_outputs_current", ID: genDir, Message: fmt.Sprintf("render shared evidence bundle: %v", err)}}
 		}
-		for relative, contents := range documents {
-			if err := add(filepath.Join(g.DomainDir, filepath.FromSlash(relative)), contents); err != nil {
-				return []invariants.Violation{{Check: "check_language_outputs_current", ID: relative, Message: err.Error()}}
+		for _, file := range files {
+			if err := add(file.path, string(file.content)); err != nil {
+				return []invariants.Violation{{Check: "check_language_outputs_current", ID: file.path, Message: err.Error()}}
 			}
 		}
 	}
 	violations = append(violations, compareLanguageOutputs(expected)...)
 	violations = append(violations, obsoleteLanguageOutputs(genDir, expected, layout)...)
-	violations = append(violations, checkLocalizedCrystalsCurrent(graphView, layout, repoRoot, publication, today)...)
-	if !hasOtherFullFrameworkOwner(repoRoot, g.DomainDir) {
+	violations = append(violations, checkLocalizedCrystalsCurrent(pr)...)
+	if !projectHasOtherFullProfile(repoRoot, g.DomainDir) {
 		violations = append(violations, obsoleteProjectLanguageOutputs(filepath.Join(repoRoot, "framework"), expected, layout)...)
 	}
 	sort.Slice(violations, func(i, j int) bool {
@@ -300,140 +294,43 @@ func compareLanguageOutputs(expected map[string]string) []invariants.Violation {
 }
 
 func obsoleteLanguageOutputs(genDir string, expected map[string]string, layout docbundle.Layout) []invariants.Violation {
-	candidates, err := docbundle.DomainCandidates(genDir)
+	current := make([]string, 0, len(expected))
+	for path := range expected {
+		current = append(current, path)
+	}
+	stale, err := staleGenFiles(genDir, current, []string{"graph.json", "evidence.json"}, layout)
+	var views []string
+	if err == nil {
+		views, err = staleEvidenceLocaleViews(genDir, layout, current)
+	}
 	if err != nil {
 		return []invariants.Violation{{Check: "check_language_outputs_current", ID: genDir, Message: fmt.Sprintf("inspect owned localized output inventory: %v", err)}}
 	}
 	var violations []invariants.Violation
-	for _, path := range candidates {
-		if filepath.Base(path) == "graph.json" || filepath.Base(path) == "evidence.json" {
-			continue
-		}
-		if _, current := expected[filepath.Clean(path)]; current {
-			continue
-		}
-		relative, err := filepath.Rel(genDir, path)
-		if err != nil {
-			violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: fmt.Sprintf("classify owned localized output: %v", err)})
-			continue
-		}
-		relative = filepath.ToSlash(relative)
-		if docbundle.UnknownLocaleSuffixedMarkdown(relative) {
-			continue
-		}
-		var owns func(string) bool
-		if docbundle.IsSpecOutputPath(relative) {
-			owns = gate.IsGeneratedSpecDocument
-		} else if reportPredicate := generatedReportDocumentPredicate(relative); reportPredicate != nil {
-			owns = reportPredicate
-		} else if language, localized := docbundle.LocalizedOutputLanguage(relative); localized {
-			owns = func(content string) bool { return generator.IsGeneratedLocalizedDocument(language, content) }
-		} else if language, localized := localizedLayoutBaseLanguage(layout); localized && filepath.Dir(relative) == "." && filepath.Ext(relative) == ".md" {
-			owns = func(content string) bool { return generator.IsGeneratedLocalizedDocument(language, content) }
-		}
-		if owns != nil {
-			exists, generated, err := inspectGeneratedOutput(path, owns)
-			if err != nil {
-				violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: fmt.Sprintf("inspect owned localized output: %v", err)})
-				continue
-			}
-			if !exists || !generated {
-				continue
-			}
-		} else if _, err := os.Stat(path); err != nil {
-			if os.IsNotExist(err) {
-				continue
-			}
-			violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: fmt.Sprintf("inspect owned localized output: %v", err)})
-			continue
-		}
+	for _, path := range append(stale, views...) {
 		violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: "obsolete owned localized output remains; run `hotam gen-spec` or `hotam evidence --write`"})
 	}
 	return violations
 }
 
 func obsoleteProjectLanguageOutputs(frameworkDir string, expected map[string]string, layout docbundle.Layout) []invariants.Violation {
-	candidates, err := docbundle.ProjectCandidates(frameworkDir)
+	current := make([]string, 0, len(expected))
+	for path := range expected {
+		current = append(current, path)
+	}
+	stale, err := staleProjectFrameworkFiles(frameworkDir, current, layout)
 	if err != nil {
 		return []invariants.Violation{{Check: "check_language_outputs_current", ID: frameworkDir, Message: fmt.Sprintf("inspect owned project language outputs: %v", err)}}
 	}
 	var violations []invariants.Violation
-	for _, path := range candidates {
-		if _, current := expected[filepath.Clean(path)]; current {
-			continue
-		}
-		relative, err := filepath.Rel(filepath.Dir(frameworkDir), path)
-		if err != nil {
-			violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: fmt.Sprintf("classify project language output: %v", err)})
-			continue
-		}
-		relative = filepath.ToSlash(relative)
-		if docbundle.UnknownLocaleSuffixedMarkdown(relative) {
-			continue
-		}
-		if language, localized := docbundle.LocalizedOutputLanguage(relative); localized {
-			exists, owned, err := inspectGeneratedOutput(path, func(content string) bool {
-				return generator.IsGeneratedLocalizedDocument(language, content)
-			})
-			if err != nil {
-				violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: fmt.Sprintf("inspect owned project language output: %v", err)})
-				continue
-			}
-			if !exists || !owned {
-				continue
-			}
-		} else if relative == "framework/GLOSSARY.md" {
-			if language, localized := localizedLayoutBaseLanguage(layout); localized {
-				exists, owned, err := inspectGeneratedOutput(path, func(content string) bool {
-					return generator.IsGeneratedLocalizedDocument(language, content)
-				})
-				if err != nil {
-					violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: fmt.Sprintf("inspect owned project language output: %v", err)})
-					continue
-				}
-				if !exists || !owned {
-					continue
-				}
-			}
-		}
-		exists, owned, err := inspectGeneratedOutput(path, generator.IsEngineGenerated)
-		if err != nil {
-			violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: fmt.Sprintf("inspect owned project language output: %v", err)})
-			continue
-		}
-		if !exists || !owned {
-			continue
-		}
+	for _, path := range stale {
 		violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: "obsolete owned project language output remains; run `hotam gen-spec`"})
 	}
 	return violations
 }
 
-func hasOtherFullFrameworkOwner(repoRoot, activeDomainDir string) bool {
-	entries, err := os.ReadDir(filepath.Join(repoRoot, "domains"))
-	if err != nil {
-		return false
-	}
-	active := filepath.Clean(activeDomainDir)
-	for _, entry := range entries {
-		if !entry.IsDir() || strings.HasPrefix(entry.Name(), "_") {
-			continue
-		}
-		domainDir := filepath.Join(repoRoot, "domains", entry.Name())
-		if filepath.Clean(domainDir) == active {
-			continue
-		}
-		if loader.ResolveGenProfile(filepath.Join(domainDir, "graph.json")) == loader.GenProfileFull {
-			return true
-		}
-	}
-	return false
-}
-
-func checkLocalizedCrystalsCurrent(g *ontology.Graph, layout docbundle.Layout, repoRoot string, publication []invariants.Violation, today string) []invariants.Violation {
-	// publication (not the raw phase-one list) feeds every comparative crystal
-	// render — see checkLanguageOutputsCurrentStaged's flavor-selector comment.
-	consumer := loader.ResolveGenProfile(graphPathForDomain(g.DomainDir)) == loader.GenProfileConsumer
+func checkLocalizedCrystalsCurrent(pr projection) []invariants.Violation {
+	g, layout := pr.g, pr.layout
 	basePath := resolveClaudeMDPath(g.DomainDir, "")
 	if basePath == "" {
 		return nil
@@ -460,16 +357,11 @@ func checkLocalizedCrystalsCurrent(g *ontology.Graph, layout docbundle.Layout, r
 			}
 			path = filepath.Join(filepath.Dir(basePath), name)
 		}
-		view := *g
-		view.RenderLanguage = language
-		viewGraphs := map[string]*ontology.Graph{domainNameFromDir(g.DomainDir): &view}
-		override := &generator.ViolationsOverride{For: &view, Violations: publication}
-		charCount, err := generator.ComputeCrystalCharCountFixpointWithViolations(&view, domainNameFromDir(g.DomainDir), repoRoot, viewGraphs, today, consumer, override, path)
+		fresh, err := pr.crystalText(language, path)
 		if err != nil {
 			violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: fmt.Sprintf("compute localized boot crystal: %v", err)})
 			continue
 		}
-		fresh := generator.RenderClaudeMDFromTemplateWithViolations(&view, domainNameFromDir(g.DomainDir), repoRoot, charCount, viewGraphs, today, consumer, override, path)
 		freshGenerated, _, freshOK := generator.SplitAtDurableNotesMarker(fresh)
 		actual, err := fsio.ReadText(path)
 		if err != nil {
