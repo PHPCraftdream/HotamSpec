@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
@@ -350,30 +351,71 @@ func shortForm(text, summary string) string {
 	return firstWholeSentence(text)
 }
 
-// firstWholeSentence returns the leading sentence of text: everything up to
-// and including the first sentence terminator ('.', '!', '?') that is
-// followed by whitespace or the end of the string. When no such boundary
-// exists the whole trimmed text is returned unchanged. This replaces the
-// mechanical rune-count truncation (mid-word "..." stubs) that
-// R-crystal-carries-short-form prohibits.
+// firstWholeSentence returns the leading sentence of text: a '.', '!' or '?'
+// followed by whitespace and an uppercase letter (or a line break, or the end),
+// or a CJK terminator. In doubt (abbreviation, number, caseless script) the
+// whole trimmed text is returned: a short form never loses meaning.
 func firstWholeSentence(text string) string {
-	text = strings.TrimSpace(text)
-	if text == "" {
-		return ""
-	}
-	runes := []rune(text)
+	runes := []rune(strings.TrimSpace(text))
 	for i := 0; i < len(runes); i++ {
 		switch runes[i] {
-		case '.', '!', '?':
-			if i == len(runes)-1 {
-				return text
+		case '。', '！', '？':
+			end := i + 1
+			for end < len(runes) && strings.ContainsRune(sentenceClosers, runes[end]) {
+				end++
 			}
-			if next := runes[i+1]; next == ' ' || next == '\t' || next == '\n' || next == '\r' {
-				return string(runes[:i+1])
+			return string(runes[:end])
+		case '.', '!', '?':
+			end := i + 1
+			for end < len(runes) && strings.ContainsRune(sentenceClosers, runes[end]) {
+				end++
+			}
+			if end == len(runes) || !unicode.IsSpace(runes[end]) {
+				continue
+			}
+			if runes[i] == '.' && abbreviationBefore(runes[:i]) {
+				continue
+			}
+			next, newline := end, false
+			for next < len(runes) && unicode.IsSpace(runes[next]) {
+				newline = newline || runes[next] == '\n'
+				next++
+			}
+			for next < len(runes) && strings.ContainsRune(sentenceOpeners, runes[next]) {
+				next++
+			}
+			if newline || (next < len(runes) && unicode.IsUpper(runes[next])) {
+				return string(runes[:end])
 			}
 		}
 	}
-	return text
+	return string(runes)
+}
+
+const (
+	sentenceClosers = ")]}\"'»”’`*_」』）】"
+	sentenceOpeners = "([{\"'«“‘„`*_§"
+)
+
+// longAbbreviations: abbreviations longer than two letters that often precede
+// a capitalized word.
+var longAbbreviations = map[string]bool{
+	"approx": true, "art": true, "cf": true, "etc": true, "fig": true, "inc": true, "ltd": true,
+	"prof": true, "sec": true, "напр": true, "прим": true, "просп": true, "рис": true, "руб": true,
+	"коп": true, "тыс": true, "млн": true, "млрд": true, "стр": true, "таб": true, "пер": true,
+	"обл": true, "пос": true, "наб": true, "тел": true, "доп": true, "мин": true, "макс": true,
+}
+
+// abbreviationBefore reports whether the word ending at a period looks like an
+// abbreviation: one or two letters, dotted letters ("т.е", "U.S") or listed.
+func abbreviationBefore(runes []rune) bool {
+	start := len(runes)
+	for start > 0 && (unicode.IsLetter(runes[start-1]) || runes[start-1] == '.') {
+		start--
+	}
+	word := string(runes[start:])
+	n := utf8.RuneCountInString(word)
+	return n > 0 && (n <= 2 || strings.Contains(word, ".") || longAbbreviations[strings.ToLower(word)])
 }
 
 // summaryForTarget returns the Summary of the Requirement whose ID equals

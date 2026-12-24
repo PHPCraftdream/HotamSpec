@@ -154,6 +154,8 @@ stay in the technical evidence it links to. For a domain with
   result, and — only for a failed case — what the code returned;
 - a `true`/`false` result reads yes/no in the page's language; a constant with a
   translated doc comment reads as its translation;
+- object and field doc comments take the same `>>>>> lang=` blocks; an unmarked one
+  is shown on the default-language page only;
 - a scenario sharing the rule's ID follows the table as a short narrative
   without per-step "held" marks; a failed step still shows what went wrong.
 

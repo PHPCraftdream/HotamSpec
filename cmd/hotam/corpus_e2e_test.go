@@ -14,6 +14,27 @@ import (
 // hard form of requirement (see its README.md for what each one covers).
 const corpusRoot = "testdata/corpus"
 
+// Every corpus domain teaches by example, so its cases show what went in.
+func TestCorpusDomainsShowExampleInput(t *testing.T) {
+	t.Parallel()
+	entries, err := os.ReadDir(corpusRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		shows := false
+		for name, content := range corpusSpecFiles(t, filepath.Join(corpusRoot, entry.Name(), "spec")) {
+			shows = shows || strings.HasSuffix(name, "_test.go") && strings.Contains(content, "hotamspec.WithInput(")
+		}
+		if !shows {
+			t.Errorf("corpus domain %s shows no example input (hotamspec.WithInput)", entry.Name())
+		}
+	}
+}
+
 // corpusCase is testdata/corpus/<domain>/corpus.json.
 type corpusCase struct {
 	// Covers says, in one line, which form of requirement the domain keeps

@@ -27,7 +27,7 @@ func WriteFileMkdir(path string, data []byte) error {
 }
 
 // WriteFilesParallel writes each (path, content) pair in paths[i]/contents[i]
-// to disk concurrently — one goroutine per file, each touching only its own
+// to disk concurrently, at most writeLimit at once — each goroutine touches only its own
 // path, so there is no write collision to guard against. It mirrors
 // invariants.AllViolations' indexed-slice-then-merge shape: results land in
 // a pre-sized slot per index (never via append from a goroutine, which would
@@ -41,19 +41,31 @@ func WriteFileMkdir(path string, data []byte) error {
 // concurrent.
 func WriteFilesParallel(paths []string, contents [][]byte) error {
 	errs := make([]error, len(paths))
-	var wg sync.WaitGroup
-	for i := range paths {
-		wg.Add(1)
-		go func(idx int, p string, data []byte) {
-			defer wg.Done()
-			errs[idx] = WriteFileMkdir(p, data)
-		}(i, paths[i], contents[i])
-	}
-	wg.Wait()
+	forEachLimited(len(paths), writeLimit, func(i int) {
+		errs[i] = WriteFileMkdir(paths[i], contents[i])
+	})
 	for _, err := range errs {
 		if err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// writeLimit bounds open files (and OS threads blocked in them).
+const writeLimit = 32
+
+// forEachLimited runs fn(0..n-1) concurrently, at most limit at once.
+func forEachLimited(n, limit int, fn func(int)) {
+	slots := make(chan struct{}, limit)
+	var wg sync.WaitGroup
+	for i := range n {
+		slots <- struct{}{}
+		wg.Add(1)
+		go func() {
+			defer func() { <-slots; wg.Done() }()
+			fn(i)
+		}()
+	}
+	wg.Wait()
 }

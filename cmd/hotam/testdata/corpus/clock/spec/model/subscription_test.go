@@ -22,16 +22,16 @@ func at(now time.Time) Subscription {
 }
 
 func TestSubscriptionEnd(t *testing.T) {
-	hotamspec.Fact(t, january.End, day(2026, time.February, 1), c("end-after-31-days"))
-	hotamspec.Fact(t, Subscription{Start: day(2028, time.February, 1), Days: 29}.End, day(2028, time.March, 1), c("end-leap-february"))
+	hotamspec.Fact(t, january.End, day(2026, time.February, 1), c("end-after-31-days"), hotamspec.WithInput(january))
+	hotamspec.Fact(t, Subscription{Start: day(2028, time.February, 1), Days: 29}.End, day(2028, time.March, 1), c("end-leap-february"), hotamspec.WithInput(Subscription{Start: day(2028, time.February, 1), Days: 29}))
 }
 
 func TestSubscriptionExpired(t *testing.T) {
-	hotamspec.Holds(t, at(day(2026, time.February, 1)).Expired, c("expired-on-the-end-day"))
-	hotamspec.Holds(t, at(day(2026, time.January, 31)).Expired, hotamspec.Expect(false), c("active-the-day-before"))
+	hotamspec.Holds(t, at(day(2026, time.February, 1)).Expired, c("expired-on-the-end-day"), hotamspec.WithInput(at(day(2026, time.February, 1))))
+	hotamspec.Holds(t, at(day(2026, time.January, 31)).Expired, hotamspec.Expect(false), c("active-the-day-before"), hotamspec.WithInput(at(day(2026, time.January, 31))))
 }
 
 func TestSubscriptionDaysLeft(t *testing.T) {
-	hotamspec.Fact(t, at(day(2026, time.January, 21)).DaysLeft, 11, c("days-left-eleven"))
-	hotamspec.Fact(t, at(day(2026, time.March, 1)).DaysLeft, 0, c("days-left-never-negative"))
+	hotamspec.Fact(t, at(day(2026, time.January, 21)).DaysLeft, 11, c("days-left-eleven"), hotamspec.WithInput(at(day(2026, time.January, 21))))
+	hotamspec.Fact(t, at(day(2026, time.March, 1)).DaysLeft, 0, c("days-left-never-negative"), hotamspec.WithInput(at(day(2026, time.March, 1))))
 }

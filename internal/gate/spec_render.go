@@ -308,7 +308,7 @@ func renderSpecFromRows(g *ontology.Graph, rows map[string]SpecRow, language str
 		}
 		seenNormativeText := make(map[string]string)
 		for _, group := range analystGroups(withScenario, models) {
-			heading, err := renderAnalystObject(group, language)
+			heading, err := renderAnalystObject(g, group, language)
 			if err != nil {
 				return "", err
 			}
