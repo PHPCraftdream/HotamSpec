@@ -85,7 +85,8 @@ type StatusReport struct {
 // consistency proof that guards against this ever drifting from those
 // commands' own logic.
 func buildStatusReport(g *ontology.Graph, today string) StatusReport {
-	signals := diagnose.DiagnoseSignals(g, today)
+	violations := invariants.AllViolations(g)
+	signals := diagnose.DiagnoseSignalsWithViolations(g, today, violations)
 	topAction := "none — graph clean"
 	if len(signals) > 0 {
 		topAction = formatSingleSignal(signals[0])
@@ -115,8 +116,6 @@ func buildStatusReport(g *ontology.Graph, today string) StatusReport {
 			neverReviewedCount++
 		}
 	}
-
-	violations := invariants.AllViolations(g)
 
 	nodeCount := len(g.Requirements) + len(g.Conflicts) + len(g.Assumptions)
 

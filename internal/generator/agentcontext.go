@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
-	"github.com/PHPCraftdream/HotamSpec/internal/freshness"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
@@ -13,7 +12,7 @@ import (
 // digest (R-constitution-is-index's sibling for the docs/gen/ side): a
 // single file under ~15KB that gives an agent the live-state pulse, the
 // top-N what-now actions, an id+flag-only constitution index, and
-// SETTLED/DRAFT/REJECTED/OVERDUE counters, with a pointer to `hotam req
+// SETTLED/DRAFT/REJECTED counters, with a pointer to `hotam req
 // show <id>` for full detail and to the existing full REQUIREMENTS.md /
 // TENSIONS.md / etc. as reference-only. It deliberately reuses the exact
 // building blocks the full docs already use (BuildLiveState from
@@ -89,10 +88,10 @@ func buildAgentContext(g *ontology.Graph, domainName string, claudeMDCharCount i
 	lines = append(lines, BuildLiveStateWithViolations(g, domainName, claudeMDCharCount, today, violations))
 	lines = append(lines, "")
 
-	lines = append(lines, renderAgentContextWhatNow(g, today, violations)...)
+	lines = append(lines, renderAgentContextWhatNow(g, violations)...)
 	lines = append(lines, "")
 
-	lines = append(lines, renderAgentContextCounters(g, today)...)
+	lines = append(lines, renderAgentContextCounters(g)...)
 	lines = append(lines, "")
 
 	lines = append(lines, renderAgentContextConstitutionIndex(g, consumer)...)
@@ -123,9 +122,9 @@ func localizedDomainDocPath(g *ontology.Graph, domainName, filename string) stri
 // agentContextWhatNowLimit signals from diagnose.DiagnoseSignals, the same
 // ranked list `hotam what-now` prints, reused verbatim rather than
 // re-deriving priority ordering here.
-func renderAgentContextWhatNow(g *ontology.Graph, today string, violations []invariants.Violation) []string {
+func renderAgentContextWhatNow(g *ontology.Graph, violations []invariants.Violation) []string {
 	out := []string{serviceText(g, "## Top actions (what-now, top %d)", agentContextWhatNowLimit), ""}
-	signals := diagnose.DiagnoseSignalsWithViolations(g, today, violations)
+	signals := diagnose.DiagnoseSignalsWithViolations(g, diagnose.NoCalendar, violations)
 	if len(signals) == 0 {
 		out = append(out, serviceText(g, "_(none — graph clean)_"))
 		return out
@@ -144,10 +143,9 @@ func renderAgentContextWhatNow(g *ontology.Graph, today string, violations []inv
 }
 
 // renderAgentContextCounters renders the "## Status counters" section:
-// SETTLED / DRAFT / REJECTED status totals plus OVERDUE (via
-// internal/freshness — the same classifier `hotam due` uses, not a
-// hand-rolled recount).
-func renderAgentContextCounters(g *ontology.Graph, today string) []string {
+// SETTLED / DRAFT / REJECTED status totals. No OVERDUE count: it depends on the
+// calendar day (`hotam due` answers it).
+func renderAgentContextCounters(g *ontology.Graph) []string {
 	var settled, draft, rejected int
 	for _, r := range g.Requirements {
 		switch r.Status {
@@ -160,18 +158,10 @@ func renderAgentContextCounters(g *ontology.Graph, today string) []string {
 		}
 	}
 
-	classified := freshness.ClassifyGraph(g, today)
-	overdue := 0
-	for _, c := range classified {
-		if c.Status == freshness.Overdue {
-			overdue++
-		}
-	}
-
 	return []string{
 		serviceText(g, "## Status counters"),
 		"",
-		serviceText(g, "SETTLED %d · DRAFT %d · REJECTED %d · OVERDUE %d (as of %s)", settled, draft, rejected, overdue, today),
+		serviceText(g, "SETTLED %d · DRAFT %d · REJECTED %d", settled, draft, rejected),
 	}
 }
 

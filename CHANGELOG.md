@@ -36,6 +36,12 @@ History predating this file is not backfilled — see `git log` and
   compares the registry with the command table.
 - The glossary is checked against the engine sources: `§Generator` and `§Harness` were added,
   `Target state` renamed to `target_state`.
+- `all-violations` no longer calls a `requirements_authority: "code"` domain clean while its code
+  is ahead of graph.json: `check_domain_requirements_match_registry` names each unsynced requirement
+  and `hotam sync-domain`; a spec/ that cannot be read is a violation too.
+- Committed projections (CLAUDE.md/AGENTS.md/GEMINI.md, live-state.md, AGENT-CONTEXT.md) no longer
+  depend on the calendar day. Overdue reviews and aged IMPLEMENTS assumptions show in the live
+  commands (`what-now`, `status`, `due`); AGENT-CONTEXT.md lost its OVERDUE counter.
 
 ### Changed
 - The repository's crystals are English for now (owner, 2026-12-15): the meta-language example

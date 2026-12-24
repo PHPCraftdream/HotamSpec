@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
@@ -50,21 +49,6 @@ func withCheckAgentContextMDCurrent(inv invariants.Invariant) *invariants.Invari
 	// withCheckDomainClaudeMDCurrent's identical rationale.
 	inv.PostProcessCheckAsOf = checkAgentContextMDCurrentReal
 	return &inv
-}
-
-var (
-	agentContextAsOfRE  = regexp.MustCompile(`\(as of (\d{4}-\d{2}-\d{2})\)`)
-	agentContextTodayRE = regexp.MustCompile(`--today (\d{4}-\d{2}-\d{2})`)
-)
-
-// agentContextStampedDate returns the generation date a committed AGENT-CONTEXT.md carries.
-func agentContextStampedDate(committed []byte) (string, bool) {
-	for _, re := range []*regexp.Regexp{agentContextAsOfRE, agentContextTodayRE} {
-		if m := re.FindSubmatch(committed); m != nil {
-			return string(m[1]), true
-		}
-	}
-	return "", false
 }
 
 // checkAgentContextMDCurrentReal is the real check_agent_context_md_current
@@ -114,11 +98,9 @@ func checkAgentContextMDCurrentReal(g *ontology.Graph, priorViolations []invaria
 		}}
 	}
 
-	// The file stamps its own generation date (the unconditional counters line
-	// "... (as of <date>)", and the freshness advisory's `--today <date>`), so
-	// judging it as of the calendar day would flag a content-identical file
-	// every midnight. Compare as of the date the file itself carries.
-	if date, ok := agentContextStampedDate(committed); ok {
+	// The file carries its generation date in the publication marker; judged as
+	// of the calendar day it would be flagged stale every midnight.
+	if date, ok := publicationStampedDate(committed); ok {
 		today = date
 	}
 

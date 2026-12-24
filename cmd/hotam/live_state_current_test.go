@@ -189,10 +189,8 @@ func TestLiveStateCurrent_LocalizedDomainHonestNoOp(t *testing.T) {
 	}
 }
 
-// The crystal depends on `today` through the freshness pulse (a review_after
-// crossing changes DOMAIN-MAP's open-actions count). Judged as of the
-// calendar day it would turn red on an unchanged tree; it is judged as of the
-// date its own gen-spec run stamped instead.
+// A review_after crossing between the generation date and a later day must not
+// turn an unchanged crystal stale.
 func TestCrystalCurrent_PinnedToGenerationDate(t *testing.T) {
 	_, domainDir, crystalPath, _ := p3_12Fixture(t, "p2-8-crystal-pin")
 	graphPath := filepath.Join(domainDir, "graph.json")

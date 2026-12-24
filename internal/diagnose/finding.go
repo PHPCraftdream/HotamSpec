@@ -192,10 +192,13 @@ func ReflectDerivedButUnbuilt(g *ontology.Graph) []Finding {
 	return out
 }
 
-func ReflectImplementsDecay(g *ontology.Graph) []Finding {
-	now := time.Now()
-	todayY, todayM, todayD := now.Date()
-	today := time.Date(todayY, todayM, todayD, 0, 0, 0, 0, time.UTC)
+// ReflectImplementsDecay judges ages as of todayStr (YYYY-MM-DD); NoCalendar
+// (or any unparseable date) yields nothing.
+func ReflectImplementsDecay(g *ontology.Graph, todayStr string) []Finding {
+	today, err := time.Parse("2006-01-02", todayStr)
+	if err != nil {
+		return nil
+	}
 	var out []Finding
 	for _, a := range g.Assumptions {
 		if a.Status != ontology.AssumptionIMPLEMENTS {
@@ -350,7 +353,7 @@ func ReflectOrphanEntityType(g *ontology.Graph) []Finding {
 	return out
 }
 
-func AllFindings(g *ontology.Graph) []Finding {
+func AllFindings(g *ontology.Graph, today string) []Finding {
 	var out []Finding
 	out = append(out, ReflectDraftOverhang(g)...)
 	out = append(out, ReflectUnenforcedSettled(g)...)
@@ -358,7 +361,7 @@ func AllFindings(g *ontology.Graph) []Finding {
 	out = append(out, ReflectOverBudgetOperators(g)...)
 	out = append(out, ReflectDeadAssumptionOnEnforcer(g)...)
 	out = append(out, ReflectDerivedButUnbuilt(g)...)
-	out = append(out, ReflectImplementsDecay(g)...)
+	out = append(out, ReflectImplementsDecay(g, today)...)
 	out = append(out, ReflectReplacesEdgeMigration(g)...)
 	out = append(out, ReflectAllMembersRejected(g)...)
 	out = append(out, ReflectOrphanEntityType(g)...)

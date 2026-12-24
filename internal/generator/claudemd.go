@@ -470,12 +470,12 @@ func (v *ViolationsOverride) forGraph(dg *ontology.Graph) *ViolationsOverride {
 // graph pointer), and so on without bound. A DOMAIN-MAP sibling pulse line
 // has never needed that specific signal anyway (it is a byte-comparison
 // staleness check against a generated file, not a "top action" headline).
-func domainPulse(dg *ontology.Graph, today string, violations *ViolationsOverride) (int, string) {
+func domainPulse(dg *ontology.Graph, _ string, violations *ViolationsOverride) (int, string) {
 	var signals []diagnose.Signal
 	if violations != nil {
-		signals = diagnose.DiagnoseSignalsWithViolations(dg, today, violations.Violations)
+		signals = diagnose.DiagnoseSignalsWithViolations(dg, diagnose.NoCalendar, violations.Violations)
 	} else {
-		signals = diagnose.DiagnoseSignalsExcludingDiskProjection(dg, today)
+		signals = diagnose.DiagnoseSignalsExcludingDiskProjection(dg, diagnose.NoCalendar)
 	}
 	if len(signals) == 0 {
 		return 0, ""

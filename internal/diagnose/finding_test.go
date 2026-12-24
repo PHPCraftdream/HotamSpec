@@ -419,7 +419,7 @@ func TestReflectImplementsDecay_Fires(t *testing.T) {
 			{ID: "A-old", Status: ontology.AssumptionIMPLEMENTS, CreatedAt: old},
 		},
 	}
-	fs := ReflectImplementsDecay(g)
+	fs := ReflectImplementsDecay(g, time.Now().Format("2006-01-02"))
 	if len(fs) != 1 {
 		t.Fatalf("1-year-old IMPLEMENTS should fire, got %d", len(fs))
 	}
@@ -436,7 +436,7 @@ func TestReflectImplementsDecay_DoesNotFireRecent(t *testing.T) {
 			{ID: "A-recent", Status: ontology.AssumptionIMPLEMENTS, CreatedAt: recent},
 		},
 	}
-	if fs := ReflectImplementsDecay(g); len(fs) != 0 {
+	if fs := ReflectImplementsDecay(g, time.Now().Format("2006-01-02")); len(fs) != 0 {
 		t.Errorf("3-day-old IMPLEMENTS should not fire, got %d", len(fs))
 	}
 }
@@ -448,7 +448,7 @@ func TestReflectImplementsDecay_NoDateSkipped(t *testing.T) {
 			{ID: "A-nodate", Status: ontology.AssumptionIMPLEMENTS},
 		},
 	}
-	if fs := ReflectImplementsDecay(g); len(fs) != 0 {
+	if fs := ReflectImplementsDecay(g, time.Now().Format("2006-01-02")); len(fs) != 0 {
 		t.Errorf("no-date IMPLEMENTS should be skipped, got %d", len(fs))
 	}
 }
@@ -460,7 +460,7 @@ func TestReflectImplementsDecay_NonImplementsSkipped(t *testing.T) {
 			{ID: "A-holds", Status: ontology.AssumptionHOLDS, CreatedAt: "2020-01-01"},
 		},
 	}
-	if fs := ReflectImplementsDecay(g); len(fs) != 0 {
+	if fs := ReflectImplementsDecay(g, time.Now().Format("2006-01-02")); len(fs) != 0 {
 		t.Errorf("HOLDS should be skipped, got %d", len(fs))
 	}
 }
@@ -474,7 +474,7 @@ func TestReflectImplementsDecay_DecidedAtPrecedence(t *testing.T) {
 			{ID: "A-dec", Status: ontology.AssumptionIMPLEMENTS, CreatedAt: veryOld, DecidedAt: recent},
 		},
 	}
-	if fs := ReflectImplementsDecay(g); len(fs) != 0 {
+	if fs := ReflectImplementsDecay(g, time.Now().Format("2006-01-02")); len(fs) != 0 {
 		t.Errorf("decided_at (recent) should take precedence over old created_at, got %d", len(fs))
 	}
 }
@@ -625,7 +625,7 @@ func TestAllFindings_OrderFollowsRegistry(t *testing.T) {
 			settledReq("R-7"),
 		},
 	}
-	fs := AllFindings(g)
+	fs := AllFindings(g, "2026-07-12")
 	if len(fs) != 1 {
 		t.Fatalf("expected only unenforced-settled finding, got %d", len(fs))
 	}

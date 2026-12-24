@@ -54,6 +54,6 @@ func TestAllFindings_RealGraphNoPanic(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadGraph: %v", err)
 	}
-	fs := AllFindings(g)
+	fs := AllFindings(g, "2026-07-12")
 	t.Logf("real graph findings: %d", len(fs))
 }

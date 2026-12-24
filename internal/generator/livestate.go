@@ -54,11 +54,9 @@ func BuildLiveStateWithViolationsRoot(g *ontology.Graph, domainName string, clau
 }
 
 // BuildStandaloneLiveStateRoot renders the standalone docs/gen/live-state.md:
-// BuildLiveStateWithViolationsRoot plus a `- **generated:** <today>` line. The
-// render depends on `today` (OVERDUE counts, the `--today` advisory), so the
-// file stamps its own generation date and its freshness check judges it as of
-// that date instead of flagging a content-identical file every midnight. The
-// crystal's embedded LIVE-STATE block and AGENT-CONTEXT use the unstamped
+// BuildLiveStateWithViolationsRoot plus a `- **generated:** <today>` line. Only
+// that stamp depends on `today`; its freshness check renders as of the stamped
+// date. The crystal's embedded LIVE-STATE block and AGENT-CONTEXT use the unstamped
 // builders: a date there would rewrite CLAUDE.md daily.
 func BuildStandaloneLiveStateRoot(g *ontology.Graph, domainName string, claudeMDCharCount int, today string, violations []invariants.Violation, repoRoot string) string {
 	return rewriteRepoAbsPaths(repoRoot, buildLiveStateWithViolations(g, domainName, claudeMDCharCount, today, violations, true))
@@ -89,7 +87,7 @@ func buildLiveStateWithViolations(g *ontology.Graph, domainName string, claudeMD
 	if domainName == "" {
 		domainName = "hotam-spec-self"
 	}
-	signals := diagnose.DiagnoseSignalsWithViolations(g, today, violations)
+	signals := diagnose.DiagnoseSignalsWithViolations(g, diagnose.NoCalendar, violations)
 	var topLine string
 	if len(signals) > 0 {
 		sig := signals[0]
