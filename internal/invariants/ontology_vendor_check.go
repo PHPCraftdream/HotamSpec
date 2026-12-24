@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	ontologyvendor "github.com/PHPCraftdream/HotamSpec/internal/ontology/vendor"
@@ -74,7 +75,7 @@ func checkOntologyVendorCurrent(g *ontology.Graph) []Violation {
 // read/banner-strip/hash-compare logic exists exactly once.
 func checkVendoredOntologyFile(domainDir, fileName, wantBody string) []Violation {
 	vendoredPath := filepath.Join(domainDir, filepath.FromSlash(vendoredOntologyDirRelPath), fileName)
-	data, err := os.ReadFile(vendoredPath)
+	data, err := fsio.ReadText(vendoredPath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			// This file never vendored into this domain -- opt-in, not a
@@ -102,7 +103,7 @@ func checkVendoredOntologyFile(domainDir, fileName, wantBody string) []Violation
 	}
 
 	gotHash := sha256Hex(body)
-	wantHash := sha256Hex(wantBody)
+	wantHash := fsio.TextSHA256([]byte(wantBody))
 	if gotHash != wantHash {
 		return []Violation{{
 			Check: "check_ontology_vendor_current",

@@ -1,6 +1,9 @@
 package main
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -101,6 +104,35 @@ func TestEverySelectionIsAGoPackagePattern(t *testing.T) {
 func TestPackageDataSelectsItsPackage(t *testing.T) {
 	got, _ := selectPackages(fixture(), "", []string{"internal/gate/testdata/corpus/parcels/corpus.json"})
 	if !contains(got, "./internal/gate") || contains(got, "./internal/invariants") {
+		t.Fatalf("got %v", got)
+	}
+}
+
+// Both sides of a rename are changes: the old name's users must re-run too.
+func TestRenameReportsBothNames(t *testing.T) {
+	dir := t.TempDir()
+	run := func(args ...string) {
+		cmd := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"}, args...)...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	run("init", "-q")
+	if err := os.WriteFile(filepath.Join(dir, "old.go"), []byte("package p\n\nfunc F() {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run("add", "old.go")
+	run("commit", "-qm", "base")
+	run("tag", "base")
+	run("mv", "old.go", "new.go")
+	run("commit", "-qm", "rename")
+	t.Chdir(dir)
+	got, err := changedFiles("base")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, []string{"new.go", "old.go"}) {
 		t.Fatalf("got %v", got)
 	}
 }

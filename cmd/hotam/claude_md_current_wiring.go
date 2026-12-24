@@ -5,6 +5,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
@@ -117,7 +118,7 @@ func checkDomainClaudeMDCurrentReal(g *ontology.Graph, priorViolations []invaria
 	if claudeMDPath == "" {
 		return nil
 	}
-	committed, err := os.ReadFile(claudeMDPath)
+	committed, err := fsio.ReadText(claudeMDPath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil

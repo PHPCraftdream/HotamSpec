@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
@@ -108,7 +109,7 @@ func checkSpecMDCurrent(g *ontology.Graph) (violations []Violation) {
 		return nil
 	}
 	specPath := filepath.Join(g.DomainDir, filepath.FromSlash(specMDRelPath))
-	committed, err := os.ReadFile(specPath)
+	committed, err := fsio.ReadText(specPath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			// F3 (task W7.2, @fx finding F3): a discipline:full domain that
@@ -182,7 +183,7 @@ func compareSpecDocuments(g *ontology.Graph, committed []byte, documents map[str
 		content := committed
 		var err error
 		if relative != "SPEC.md" {
-			content, err = os.ReadFile(path)
+			content, err = fsio.ReadText(path)
 		} else {
 			err = nil
 		}
@@ -210,7 +211,7 @@ func compareSpecDocuments(g *ontology.Graph, committed []byte, documents map[str
 			if _, exists := documents[filepath.ToSlash(relative)]; exists {
 				return nil
 			}
-			content, err := os.ReadFile(path)
+			content, err := fsio.ReadText(path)
 			if err != nil {
 				if os.IsNotExist(err) {
 					return nil

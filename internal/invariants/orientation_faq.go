@@ -41,6 +41,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -222,7 +223,7 @@ func checkOrientationFAQAnswered(g *ontology.Graph) []Violation {
 		}
 		return out
 	}
-	crystalBytes, err := os.ReadFile(crystalPath)
+	crystalBytes, err := fsio.ReadText(crystalPath)
 	if err != nil {
 		out = append(out, Violation{
 			Check:   "check_orientation_faq_answered",
@@ -320,7 +321,7 @@ func checkOrientationFAQAnswered(g *ontology.Graph) []Violation {
 			link := strings.TrimSpace(e.Link)
 			if strings.Contains(crystalText, strings.ToLower(link)) {
 				target := filepath.Join(repoRoot, filepath.FromSlash(link))
-				if linkBytes, statErr := os.ReadFile(target); statErr == nil {
+				if linkBytes, statErr := fsio.ReadText(target); statErr == nil {
 					candidateLinkText := strings.ToLower(string(linkBytes))
 					if strings.TrimSpace(candidateLinkText) != "" {
 						linkText = candidateLinkText
@@ -380,7 +381,7 @@ func checkOrientationFAQAnswered(g *ontology.Graph) []Violation {
 				case !strings.Contains(crystalText, strings.ToLower(link)):
 					missing = append(missing, fmt.Sprintf("the crystal contains no reference to link %q", link))
 				default:
-					linkBytes, statErr := os.ReadFile(target)
+					linkBytes, statErr := fsio.ReadText(target)
 					switch {
 					case statErr != nil:
 						missing = append(missing, fmt.Sprintf("link %q appears in the crystal but resolves to no real file at %s", link, target))

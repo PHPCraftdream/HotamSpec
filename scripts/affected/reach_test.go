@@ -168,3 +168,57 @@ func TestPlanFromSelection(t *testing.T) {
 		t.Fatalf("commands: %v", cmds)
 	}
 }
+
+// encoding/json, fmt, errors and sort call these methods without a call in the
+// module: a change to one reaches whoever can hold a value of the type.
+func TestImplicitlyCalledMethodReachesItsType(t *testing.T) {
+	for _, method := range []string{"MarshalJSON", "UnmarshalJSON", "MarshalText", "String", "Error", "Format", "Less"} {
+		src := "package model\n\ntype Money int\n\nfunc (m *Money) " + method + "() {}\n\ntype Bill struct{ Total Money }\n"
+		files := []goFile{
+			{pkg: "internal/model", file: "internal/model/money.go", text: []byte(src)},
+			{pkg: "internal/model", file: "internal/model/money_test.go", testFile: true, text: []byte(
+				"package model\n\nimport (\n\t\"encoding/json\"\n\t\"testing\"\n)\n\nfunc TestBill(t *testing.T) { _, _ = json.Marshal(Bill{}) }\n\nfunc TestOther(t *testing.T) {}\n")},
+		}
+		names := map[string]string{"internal/model": "model"}
+		sel := selectTests(buildIndex(files, names),
+			[]fileChange{{file: "internal/model/money.go", current: []lineRange{{5, 5}}}},
+			func(string) bool { return true }, func(string) string { return "internal/model" }, names)
+		if got := sel.tests["internal/model"]; !reflect.DeepEqual(got, []string{"TestBill"}) {
+			t.Errorf("%s: got %v", method, got)
+		}
+	}
+}
+
+// A constant of an iota block carries its type, so it is reached with it.
+func TestIotaConstantIsReachedThroughItsType(t *testing.T) {
+	files := []goFile{
+		{pkg: "p", file: "p/a.go", text: []byte("package p\n\ntype State int\n\nfunc (s State) String() string { return \"\" }\n\nconst (\n\tOpen State = iota\n\tClosed\n)\n")},
+		{pkg: "p", file: "p/a_test.go", testFile: true, text: []byte("package p\n\nimport \"testing\"\n\nfunc TestClosed(t *testing.T) { _ = Closed }\n")},
+	}
+	names := map[string]string{"p": "p"}
+	sel := selectTests(buildIndex(files, names), []fileChange{{file: "p/a.go", current: []lineRange{{5, 5}}}},
+		func(string) bool { return true }, func(string) string { return "p" }, names)
+	if got := sel.tests["p"]; !reflect.DeepEqual(got, []string{"TestClosed"}) {
+		t.Fatalf("got %v", got)
+	}
+}
+
+// A document no test ties to by path runs its reader packages whole; a tied
+// one leaves them narrowed.
+func TestUnlinkedDocumentRunsItsReadersWhole(t *testing.T) {
+	m := modulePath
+	pkgs := []pkg{{ImportPath: m + "/internal/gate"}, {ImportPath: m + "/internal/loader"}}
+	files, names := reachFixture()
+	idx := buildIndex(files, names)
+	for file, want := range map[string]map[string]bool{
+		"domains/self/graph.json": {"internal/loader": true},
+		"docs/notes.md":           {"internal/gate": true, "internal/loader": true},
+		"README.md":               {},
+	} {
+		sel := selection{whole: map[string]bool{}}
+		runUnlinkedWhole(idx, pkgs, []string{file}, sel)
+		if !reflect.DeepEqual(sel.whole, want) {
+			t.Errorf("%s: got %v, want %v", file, sel.whole, want)
+		}
+	}
+}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/conformance"
 	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
@@ -183,6 +184,7 @@ func (identity *EvidenceCaseIdentity) Stamp(report evidence.Report, item conform
 
 func readEvidenceCaseIntegrity(document string) (evidenceCaseIntegrity, error) {
 	var marker evidenceCaseIntegrity
+	document = string(fsio.Text([]byte(document)))
 	line, body, exists := strings.Cut(document, "\n")
 	if !exists || !strings.HasPrefix(line, evidenceCaseMarker) || !strings.HasSuffix(line, " -->") {
 		return marker, errors.New("missing or malformed case journal integrity marker")

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
@@ -106,7 +107,7 @@ func checkLiveStateMDCurrentReal(g *ontology.Graph, priorViolations []invariants
 	}
 
 	liveStatePath := filepath.Join(g.DomainDir, "docs", "gen", "live-state.md")
-	committed, err := os.ReadFile(liveStatePath)
+	committed, err := fsio.ReadText(liveStatePath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil

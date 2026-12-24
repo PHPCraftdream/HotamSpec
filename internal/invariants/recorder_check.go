@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	recordervendor "github.com/PHPCraftdream/HotamSpec/internal/recorder/vendor"
@@ -67,7 +68,7 @@ func checkRecorderCurrent(g *ontology.Graph) []Violation {
 		return nil
 	}
 	vendoredPath := filepath.Join(g.DomainDir, filepath.FromSlash(vendoredRecorderRelPath))
-	data, err := os.ReadFile(vendoredPath)
+	data, err := fsio.ReadText(vendoredPath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			// Recorder never vendored into this domain -- opt-in, not a
@@ -95,7 +96,7 @@ func checkRecorderCurrent(g *ontology.Graph) []Violation {
 	}
 
 	gotHash := sha256Hex(body)
-	wantHash := sha256Hex(recordervendor.BodyForHash())
+	wantHash := fsio.TextSHA256([]byte(recordervendor.BodyForHash()))
 	if gotHash != wantHash {
 		return []Violation{{
 			Check: "check_recorder_current",

@@ -397,6 +397,14 @@ func initProject(dir, domainName, today string, requireProvenance bool, discipli
 	}
 	written = append(written, markerPath)
 
+	attributes, err := ensureGitattributes(dir)
+	if err != nil {
+		return written, err
+	}
+	if attributes != "" {
+		written = append(written, attributes)
+	}
+
 	// (4) Generate the root crystal + all domain docs via the EXISTING genSpec.
 	// claudeMDPath points at <dir>/CLAUDE.md so the crystal (CLAUDE.md +
 	// AGENTS.md + GEMINI.md) lands at the project root and docs/gen/* lands

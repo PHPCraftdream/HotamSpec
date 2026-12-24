@@ -17,6 +17,15 @@ History predating this file is not backfilled — see `git log` and
 ## [Unreleased]
 
 ### Fixed
+- A Windows clone with `core.autocrlf=true` no longer looks hand-edited. Committed files are compared
+  as text (CRLF reads as LF; a lone CR and any other edit still count), so `graph.lock` holds, writes
+  are not refused, and vendored code, `SPEC.md`, crystals and `docs/gen` stay current. Existing locks
+  stay valid. A declared source `sha256` matches the file's own bytes, its LF form or its CRLF form.
+  `init` and `init-project` create `.gitattributes` with LF rules; an existing one is left alone and
+  the missing lines are printed.
+- `scripts/affected` selects more: methods the standard library calls implicitly (`MarshalJSON`,
+  `String`, `Error`, ...) reach their type, renames count under both names, and a document-only change
+  runs the tests that read it, or the whole reader package when none names it.
 - The mirror pair covers the consts, tables, types and functions of the domain module that an atom
   reaches, not only its helpers: changing a rate no longer leaves a reading or an acceptance current.
   The fingerprint is now version 2, so **every reading and acceptance recorded before reads STALE /
