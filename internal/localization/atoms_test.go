@@ -17,7 +17,9 @@ func TestAtomCatalogSupported(t *testing.T) {
 	ru, de := Catalog{Language: "ru", Template: "## Status"}, MissingSubject("de")
 	s := canon.NewScenario(t, "R-catalog-supported", "The catalog covers the language")
 	s.Given("a catalog for ru and a catalog for de", "covered", ru.Language, "not covered", de.Language)
-	s.Then("the catalog does not cover de", !de.Supported())
+	if !s.Then("the catalog does not cover de", !de.Supported()) {
+		t.Errorf("MissingSubject(%q).Supported() = true, want false", de.Language)
+	}
 	canon.Holds(t, ru.Supported)
 }
 

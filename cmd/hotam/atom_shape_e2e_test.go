@@ -81,9 +81,9 @@ type Shelf struct{ Books []Book }
 func (s Shelf) Copies() int { return len(s.Books) * 2 }
 `)
 	write("model/library_test.go", files["model/library_test.go"]+strings.Replace(shelfTest, `, c("shelf-two-books")`, "", 1))
-	dry, _ = h.runIn(h.proj, h.bin, "sync-domain", "--domain", h.domain)
-	if !strings.Contains(dry, "check_atom_shape_strict") || !strings.Contains(dry, "reads as a law") {
-		t.Fatalf("an example taken for a law must be refused under atom_shape strict:\n%s", dry)
+	// (The requirement already exists, so a write would carry it as old debt.)
+	if out, _ := h.runIn(h.proj, h.bin, "all-violations", "--domain", h.domain); !strings.Contains(out, "check_atom_shape_strict") || !strings.Contains(out, "reads as a law") {
+		t.Fatalf("an example taken for a law must be refused under atom_shape strict:\n%s", out)
 	}
 	write("model/library.go", files["model/library.go"]+marked)
 	write("model/library_test.go", files["model/library_test.go"]+shelfTest)
