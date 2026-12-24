@@ -8,7 +8,7 @@ A durable on-disk work item: frontmatter header + Markdown body, mutated only th
 
 ## Narrative
 
-A ticket lives at tickets/<status>/T-<n>.md with a frontmatter header and a Markdown body. It is mutated only through the ticket_* tools (create, edit, move, comment, show, list), which auto-maintain its status-and-text History so every transition and edit is recorded for anti-relitigation.
+A ticket lives at tickets/\<status>/T-\<n>.md with a frontmatter header and a Markdown body. It is mutated only through the ticket_* tools (create, edit, move, comment, show, list), which auto-maintain its status-and-text History so every transition and edit is recorded for anti-relitigation.
 
 ## Why
 

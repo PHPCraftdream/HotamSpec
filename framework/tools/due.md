@@ -12,4 +12,4 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 ## Purpose
 
-Usage: hotam due [--domain <path>] [--today YYYY-MM-DD] [--json]. Advisory report of OVERDUE and NEVER-REVIEWED SETTLED requirements (internal/freshness); never gates, exit code always 0.
+Usage: hotam due [--domain \<path>] [--today YYYY-MM-DD] [--json]. Advisory report of OVERDUE and NEVER-REVIEWED SETTLED requirements (internal/freshness); never gates, exit code always 0.

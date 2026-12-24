@@ -8,7 +8,7 @@ The requirement store (with its conflict bookkeeping) and its traversal helpers.
 
 ## Narrative
 
-The store IS the code: a frozen TensionGraph holding tuples of Axes, Stakeholders, Assumptions, Requirements and Conflicts; edges are tuple-of-id fields on those objects; traversal is the plain functions below. No database, no RDF — the graph instance the invariants, the generator and the harness all read is the one assembled by the loader. CONTENT-FREE FRAMEWORK: this module ships ZERO business data; real domains populate domains/<name>/graph.json, loaded by internal/loader into an internal/ontology.Graph.
+The store IS the code: a frozen TensionGraph holding tuples of Axes, Stakeholders, Assumptions, Requirements and Conflicts; edges are tuple-of-id fields on those objects; traversal is the plain functions below. No database, no RDF — the graph instance the invariants, the generator and the harness all read is the one assembled by the loader. CONTENT-FREE FRAMEWORK: this module ships ZERO business data; real domains populate domains/\<name>/graph.json, loaded by internal/loader into an internal/ontology.Graph.
 
 ## Why
 

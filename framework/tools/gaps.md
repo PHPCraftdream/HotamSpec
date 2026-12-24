@@ -12,4 +12,4 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 ## Purpose
 
-Usage: hotam gaps [<requirement-id>...] [--changed] [--model] [--json] [--domain <path>]. Advisory cards for atom domains: what the recorded examples leave out.
+Usage: hotam gaps [\<requirement-id>...] [--changed] [--model] [--json] [--domain \<path>]. Advisory cards for atom domains: what the recorded examples leave out.

@@ -12,4 +12,4 @@ Planned — methodology surface only; no Go command exists for it yet; invoking 
 
 ## Purpose
 
-Not implemented. Historically: scaffolds domains/<domain>/agents/<name>/ as a self-contained sub-operator directory with its own CLAUDE.md, scope, tools/, agents/, and README.md.
+Not implemented. Historically: scaffolds domains/\<domain>/agents/\<name>/ as a self-contained sub-operator directory with its own CLAUDE.md, scope, tools/, agents/, and README.md.

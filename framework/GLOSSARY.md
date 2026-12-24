@@ -28,7 +28,7 @@ listed in REQUIREMENTS.md / TENSIONS.md — not duplicated here.
 | `§Loop` | The closed loop: State→Diagnosis→Next-action→Action→regenerate→State. |
 | `§Glossary` | The methodology's controlled vocabulary (this module). |
 | `§Scope` | An operator's sub-domain as a PROJECTION (id-set view) over the shared graph, not a copy; overlaps with another operator's projection are computed and rendered, never hidden. |
-| `§Ticket` | A durable on-disk work item (tickets/<status>/T-<n>.md): frontmatter header + Markdown body, mutated only through the ticket_* tools which auto-maintain its status-and-text History. |
+| `§Ticket` | A durable on-disk work item (tickets/\<status>/T-\<n>.md): frontmatter header + Markdown body, mutated only through the ticket_* tools which auto-maintain its status-and-text History. |
 | `§Proposal` | Structured operator-→-resolver change proposals: the closed loop's ACT half. |
 | `§Closure` | Per-action verify: after apply-proposal writes + regens + tests-green, asserts the triggering diagnosis was actually removed. |
 | `§Tick` | The closed-loop diagnostic driver (advisory, M32 conservative): one cycle loads the graph, diagnoses, and emits a TickReport for resolver attention. |
@@ -39,8 +39,8 @@ listed in REQUIREMENTS.md / TENSIONS.md — not duplicated here.
 | `§Goal` | A first-class target-state type (M19): distinct from a static Requirement because it carries a MOVING TARGET that yields a Gap driving a Process. |
 | `§Context` | The operator's working-context fullness measurement — MEASURED from a runtime stamp, never guessed (R-measure-context-size). |
 | `§Atoms` | The atomized methodology docs generated under docs/methodology/atoms/ from SETTLED requirements grouped by topic. |
-| `§Agent` | A scoped sub-operator directory (domains/<domain>/agents/<name>/) with a scope definition, CLAUDE.md, tools/, agents/, and docs/ subdirectories. |
-| `§Domain` | A self-contained business domain directory (domains/<name>/) with manifest.json, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md. |
+| `§Agent` | A scoped sub-operator directory (domains/\<domain>/agents/\<name>/) with a scope definition, CLAUDE.md, tools/, agents/, and docs/ subdirectories. |
+| `§Domain` | A self-contained business domain directory (domains/\<name>/) with manifest.json, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md. |
 | `§Entity` | Domain-declared business concept with its own lifecycle (M12 opt-in aspect): EntityType + EntityField + EntityInstance; check_entity_* covers every declared type by iteration. |
 | `§Signoff` | The frozen provenance payload (decided_by + date + verbatim + instrument + chosen_variant) attached to a node a human resolver decided on; not a node type, a payload like Variant. |
 | `§Attention` | The agent-agnostic registry of attention-codes (ATTENTION_SOURCES): collect() runs the sources and returns typed AttentionSignals. Graph sources are deterministic (the diagnose subset the substrate consumes); runtime-fs sources are injected by the live consumer to form the agent superset. |

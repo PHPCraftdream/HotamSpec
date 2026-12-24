@@ -52,9 +52,9 @@ Projected from the tool registry, one entry per tool whose first doc line matche
 - **R-tool-confront** — *the CONFRONT step's tool: ranks a candidate claim's lexical overlap against SETTLED reality and REJECTED history before anything is written.* [STRUCTURAL·tool · §Loop] [enforcer: `test_tool_confront`]
 - **R-tool-context** — *the operator's working-context measurement (reader + CLI dispatcher).* [STRUCTURAL·tool · §Context] [enforcer: `test_tool_context`]
 - **R-tool-context-producer** — *the producer half of the context cipher, writing a runtime context.json snapshot.* [STRUCTURAL·tool · §Context] [enforcer: (none)]
-- **R-tool-create-agent** — *scaffolds domains/<name>/agents/<name>/ as a self-contained sub-operator directory with its own CLAUDE.md, scope definition, tools/, agents/, and README.md.* [STRUCTURAL·tool · §Agent] [enforcer: `test_tool_create_agent`]
+- **R-tool-create-agent** — *scaffolds domains/\<name>/agents/\<name>/ as a self-contained sub-operator directory with its own CLAUDE.md, scope definition, tools/, agents/, and README.md.* [STRUCTURAL·tool · §Agent] [enforcer: `test_tool_create_agent`]
 - **R-tool-create-axis** — *scaffolds a new Axis into the active domain's controlled-vocabulary* [STRUCTURAL·tool · §Axis] [enforcer: `test_tool_create_axis`]
-- **R-tool-create-domain** — *scaffolds domains/<name>/ as a self-contained business domain with manifest.json, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md.* [STRUCTURAL·tool · §Domain] [enforcer: `test_tool_create_domain`]
+- **R-tool-create-domain** — *scaffolds domains/\<name>/ as a self-contained business domain with manifest.json, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md.* [STRUCTURAL·tool · §Domain] [enforcer: `test_tool_create_domain`]
 - **R-tool-create-entity-type** — *scaffolds an EntityType declaration into the active domain's graph via apply_proposal.* [STRUCTURAL·tool · §Entity] [enforcer: `test_tool_create_entity_type`]
 - **R-tool-due** — *advisory report of OVERDUE and NEVER-REVIEWED SETTLED requirements; never gates, exit code always 0.* [STRUCTURAL·tool · §Requirement] [enforcer: (none)]
 - **R-tool-emit-cipher** — *emits the three-cipher pulse (top action / debt / context) directly from the active domain's graph.* [STRUCTURAL·tool · §Operator] [enforcer: (none)]
@@ -162,7 +162,7 @@ THE AI'S THREE ROLES + THE HARD BOUNDARY:
   asks. The decision and its recording stay with the human resolver — otherwise
   invisibility returns, now AI-created.
 
-STORAGE: the store is a JSON graph file (domains/<name>/graph.json), loaded into
+STORAGE: the store is a JSON graph file (domains/\<name>/graph.json), loaded into
 Go structs (internal/ontology). Objects are
 frozen dataclasses; edges are tuple-of-id fields; traversal is plain functions;
 invariants are boolean check_* functions; anti-drift is generator + meta-test.
@@ -184,7 +184,7 @@ Package structure (module = ontology section / methodology chapter):
   requirement — Requirement: the claim, its assumptions, owner, typed relations.
   conflict    — Conflict: the first-class connector NODE (axis, context, resolver).
   graph       — Graph container + content loader + traversal helpers
-                (no business data here; internal/loader reads domains/<name>/graph.json).
+                (no business data here; internal/loader reads domains/\<name>/graph.json).
   invariants  — structural graph invariants (check_* functions returning the
                 violation list): the form of the requirement graph that must always
                 hold (a resolverless conflict, a dangling member, an OPEN with no
@@ -195,7 +195,7 @@ CANON-SECTION SCHEME (every public object carries a `Canon: §<name>` label):
   §Invariants — the structural rules;
   §Graph — the store and its traversal;
   §Loop — the what_now operating procedure (documented, exercised by the harness);
-  §Ticket — a durable on-disk work item (tickets/<status>/T-<n>.md) mutated only
+  §Ticket — a durable on-disk work item (tickets/\<status>/T-\<n>.md) mutated only
             through the ticket_* tools, which auto-maintain its History;
   §Glossary — the controlled methodology vocabulary (internal/methodology Sections registry).
   §Constitution — the operator's boot sequence generated from the SETTLED laws;
@@ -265,7 +265,7 @@ WHY a node, not an edge: an edge conflicts_with holds nothing — remove it and 
 
 Canon: §Graph — The requirement store (with its conflict bookkeeping) and its traversal helpers.
 
-The store IS the code: a frozen TensionGraph holding tuples of Axes, Stakeholders, Assumptions, Requirements and Conflicts; edges are tuple-of-id fields on those objects; traversal is the plain functions below. No database, no RDF — the graph instance the invariants, the generator and the harness all read is the one assembled by the loader. CONTENT-FREE FRAMEWORK: this module ships ZERO business data; real domains populate domains/<name>/graph.json, loaded by internal/loader into an internal/ontology.Graph.
+The store IS the code: a frozen TensionGraph holding tuples of Axes, Stakeholders, Assumptions, Requirements and Conflicts; edges are tuple-of-id fields on those objects; traversal is the plain functions below. No database, no RDF — the graph instance the invariants, the generator and the harness all read is the one assembled by the loader. CONTENT-FREE FRAMEWORK: this module ships ZERO business data; real domains populate domains/\<name>/graph.json, loaded by internal/loader into an internal/ontology.Graph.
 
 WHY traversal lives here as functions (not methods on a graph class doing logic): keeps the ontology dataclasses pure data and the queries in one auditable place, mirroring dev-coin where chain logic is module functions over frozen dataclasses.
 

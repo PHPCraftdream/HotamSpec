@@ -4,11 +4,11 @@
 
 ## Canon
 
-A self-contained business domain directory (domains/<name>/) with a manifest, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md.
+A self-contained business domain directory (domains/\<name>/) with a manifest, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md.
 
 ## Narrative
 
-Exactly ONE function, resolve_active_domain(domains_root), implements the active-domain resolution order shared by every tool: (1) HOTAM_SPEC_ACTIVE_DOMAIN env var, (2) domains/.active-domain pin file (committed, version-controlled), (3) first domains/<name>/ alphabetically (deterministic fallback so a fresh repo is never 'lost'). It returns the domain NAME; callers compose their own paths.
+Exactly ONE function, resolve_active_domain(domains_root), implements the active-domain resolution order shared by every tool: (1) HOTAM_SPEC_ACTIVE_DOMAIN env var, (2) domains/.active-domain pin file (committed, version-controlled), (3) first domains/\<name>/ alphabetically (deterministic fallback so a fresh repo is never 'lost'). It returns the domain NAME; callers compose their own paths.
 
 ## Why
 

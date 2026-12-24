@@ -41,7 +41,7 @@ Anchors: R-agent-never-lost, R-deterministic-generation, R-drift-structurally-im
 
 **R-decided-needs-human-signoff** — A Conflict in DECIDED(...) or REVISIT_WHEN(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant.
 
-**R-open-states-question** — Every requirement whose status begins with 'OPEN' shall carry a non-empty question of the form OPEN(<question>).
+**R-open-states-question** — Every requirement whose status begins with 'OPEN' shall carry a non-empty question of the form OPEN(\<question>).
 
 **R-rejected-preserved-not-deleted** — Requirements that are rejected shall be marked REJECTED and kept in the graph for history, never deleted.
 
@@ -125,7 +125,7 @@ graph is malformed — investigate the root cause; do not edit by hand.
 | **Hard boundary** | | |
 | `R-ai-presents-not-decides` | STRUCTURAL | The AI agent shall NEVER close a Conflict silently -- it presents with justification and defers every resolution to the human resolver. |
 | `R-resolver-distinct-from-owners` | ENFORCED | Every Conflict's resolver shall be a Stakeholder who is NOT the owner of any of the conflict's members. |
-| `R-open-states-question` | ENFORCED | Every requirement whose status begins with 'OPEN' shall carry a non-empty question of the form OPEN(<question>). |
+| `R-open-states-question` | ENFORCED | Every requirement whose status begins with 'OPEN' shall carry a non-empty question of the form OPEN(\<question>). |
 | `R-rejected-preserved-not-deleted` | ENFORCED | Requirements that are rejected shall be marked REJECTED and kept in the graph for history, never deleted. |
 | `R-axis-controlled-vocab` | ENFORCED | Every Conflict.axis shall be the slug of an Axis declared in the graph's `axes` tuple. |
 | `R-stable-conflict-identity` | ENFORCED | A Conflict's id shall equal conflict_identity(axis, context) — the deterministic hash of its tension, not its members. |
@@ -175,4 +175,4 @@ This is verbatim from R-ai-presents-not-decides + R-operator-not-self-approve.
 
 Re-read this file. Then read CLAUDE.md (your crystal — the index).
 If a question remains, surface it to the resolver as a `ProposedRequirement`
-with status OPEN(<question>). That is how the methodology questions itself.
+with status OPEN(\<question>). That is how the methodology questions itself.

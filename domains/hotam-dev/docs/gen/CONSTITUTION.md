@@ -102,4 +102,4 @@ This is verbatim from R-ai-presents-not-decides + R-operator-not-self-approve.
 
 Re-read this file. Then read CLAUDE.md (your crystal — the index).
 If a question remains, surface it to the resolver as a `ProposedRequirement`
-with status OPEN(<question>). That is how the methodology questions itself.
+with status OPEN(\<question>). That is how the methodology questions itself.

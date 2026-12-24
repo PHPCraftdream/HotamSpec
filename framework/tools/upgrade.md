@@ -12,4 +12,4 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 ## Purpose
 
-Usage: hotam upgrade [--domain <path>] [--today YYYY-MM-DD]. After an engine upgrade: re-vendors the recorder and ontology mirror, refreshes an engine-generated registrydump, regenerates docs and crystal, then prints all violations.
+Usage: hotam upgrade [--domain \<path>] [--today YYYY-MM-DD]. After an engine upgrade: re-vendors the recorder and ontology mirror, refreshes an engine-generated registrydump, regenerates docs and crystal, then prints all violations.

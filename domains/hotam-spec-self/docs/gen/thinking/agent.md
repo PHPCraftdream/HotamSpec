@@ -4,7 +4,7 @@
 
 ## Canon
 
-A scoped sub-operator directory (domains/<domain>/agents/<name>/) with a scope declaration, CLAUDE.md, tools/, agents/, and docs/ subdirectories.
+A scoped sub-operator directory (domains/\<domain>/agents/\<name>/) with a scope declaration, CLAUDE.md, tools/, agents/, and docs/ subdirectories.
 
 ## Narrative
 

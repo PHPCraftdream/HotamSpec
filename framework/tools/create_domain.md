@@ -12,4 +12,4 @@ Planned — methodology surface only; no Go command exists for it yet; invoking 
 
 ## Purpose
 
-Not implemented. Historically: scaffolds domains/<name>/ as a self-contained business domain with a manifest, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md.
+Not implemented. Historically: scaffolds domains/\<name>/ as a self-contained business domain with a manifest, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md.
