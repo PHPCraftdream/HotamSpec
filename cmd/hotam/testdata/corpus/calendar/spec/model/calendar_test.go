@@ -21,7 +21,7 @@ func TestYearIsLeap(t *testing.T) {
 		1, 2, 3, 4, 8, 100, 200, 300, 400, 1600, 1700, 1800, 1900, 1996, 1997, 1998, 1999, 2000, 2001, 2002,
 		2003, 2004, 2008, 2012, 2016, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2028, 2100, 2200, 2300, 2400, 2500, 2800, 4000,
 	} {
-		hotamspec.Holds(t, Year{n}.IsLeap, hotamspec.Expect(leap[n]), c(fmt.Sprintf("year-%d", n)))
+		hotamspec.Holds(t, Year{n}.IsLeap, hotamspec.Expect(leap[n]), c(fmt.Sprintf("year-%d", n)), hotamspec.WithInput(Year{n}))
 	}
 }
 
@@ -29,10 +29,10 @@ func TestYearIsLeap(t *testing.T) {
 func TestMonthOfYearDays(t *testing.T) {
 	common := []int{31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
 	for i, want := range common {
-		hotamspec.Fact(t, MonthOfYear{Year{2026}, i + 1}.Days, want, c(fmt.Sprintf("2026-%02d", i+1)))
+		hotamspec.Fact(t, MonthOfYear{Year{2026}, i + 1}.Days, want, c(fmt.Sprintf("2026-%02d", i+1)), hotamspec.WithInput(MonthOfYear{Year{2026}, i + 1}))
 		if i == 1 {
 			want = 29
 		}
-		hotamspec.Fact(t, MonthOfYear{Year{2024}, i + 1}.Days, want, c(fmt.Sprintf("2024-%02d", i+1)))
+		hotamspec.Fact(t, MonthOfYear{Year{2024}, i + 1}.Days, want, c(fmt.Sprintf("2024-%02d", i+1)), hotamspec.WithInput(MonthOfYear{Year{2024}, i + 1}))
 	}
 }

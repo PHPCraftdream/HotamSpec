@@ -224,7 +224,11 @@ func renderLocalizedView(outputs map[string]string, g *ontology.Graph, layout do
 		repoMapDocs = append(repoMapDocs, GenDocEntry{Filename: localizedName("TENSIONS.md"), Content: tensionsMD})
 	}
 	if pipelineWritten {
-		pipelineMD = BuildPipeline(g, domainName, nil)
+		var gateOrder []string
+		if g.DomainDir != "" {
+			gateOrder = loader.ResolveGateStageOrder(filepath.Join(g.DomainDir, "graph.json"))
+		}
+		pipelineMD = BuildPipeline(g, domainName, gateOrder)
 		put("PIPELINE.md", pipelineMD)
 		repoMapDocs = append(repoMapDocs, GenDocEntry{Filename: localizedName("PIPELINE.md"), Content: pipelineMD})
 	}

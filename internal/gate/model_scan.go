@@ -65,6 +65,7 @@ type ModelObject struct {
 	Name    string
 	Kind    string // "struct" | "interface" | "type"
 	Doc     string
+	RawDoc  string // Doc with line breaks, for language blocks
 	Fields  []ModelField
 	Methods []ModelMethod
 	// InterfaceMethods holds this object's own method set when Kind ==
@@ -173,10 +174,11 @@ type ModelConst struct {
 // the field declaration), independent of the enclosing ModelObject's own
 // Doc.
 type ModelField struct {
-	Name string
-	Typ  string
-	Tag  string
-	Doc  string
+	Name   string
+	Typ    string
+	Tag    string
+	Doc    string
+	RawDoc string // Doc with line breaks, for language blocks
 }
 
 // ModelMethod is one method declared with a ModelObject's type as receiver
@@ -788,10 +790,11 @@ func extractModelFileImpl(astFile *ast.File, relPath string, includeUnexportedTy
 				if !ok || (!includeUnexportedTypes && !ts.Name.IsExported()) {
 					continue
 				}
-				obj := ModelObject{Name: ts.Name.Name, Doc: docText(gd.Doc)}
-				if obj.Doc == "" {
-					obj.Doc = docText(ts.Doc)
+				group := gd.Doc
+				if docText(group) == "" {
+					group = ts.Doc
 				}
+				obj := ModelObject{Name: ts.Name.Name, Doc: docText(group), RawDoc: group.Text()}
 				switch t := ts.Type.(type) {
 				case *ast.StructType:
 					obj.Kind = "struct"
@@ -1012,11 +1015,11 @@ func extractFields(t *ast.StructType) []ModelField {
 		doc := docText(field.Doc)
 		if len(field.Names) == 0 {
 			// Embedded field: name is the type's own base identifier.
-			fields = append(fields, ModelField{Name: typeStr, Typ: typeStr, Tag: tag, Doc: doc})
+			fields = append(fields, ModelField{Name: typeStr, Typ: typeStr, Tag: tag, Doc: doc, RawDoc: field.Doc.Text()})
 			continue
 		}
 		for _, n := range field.Names {
-			fields = append(fields, ModelField{Name: n.Name, Typ: typeStr, Tag: tag, Doc: doc})
+			fields = append(fields, ModelField{Name: n.Name, Typ: typeStr, Tag: tag, Doc: doc, RawDoc: field.Doc.Text()})
 		}
 	}
 	return fields

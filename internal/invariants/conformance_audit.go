@@ -11,7 +11,7 @@ import (
 )
 
 func checkConformanceAudit(g *ontology.Graph) []Violation {
-	if g == nil || !hasConformanceAuditTrigger(g) {
+	if g == nil || !g.DeclaresConformance() {
 		return nil
 	}
 	var violations []Violation
@@ -67,25 +67,12 @@ func conformanceIssueID(issue conformance.Issue) string {
 	return strings.Join(parts, ":")
 }
 
-func hasConformanceAuditTrigger(g *ontology.Graph) bool {
-	if config := g.Conformance; config != nil {
-		if config.RuleCases || len(config.Clauses) > 0 || len(config.Profiles) > 0 || len(config.Compositions) > 0 {
-			return true
-		}
-	}
-	for _, requirement := range g.Requirements {
-		if requirement.AtomKind != "" || len(requirement.Cases) > 0 || len(requirement.ClauseLinks) > 0 ||
-			requirement.Strength != "" || requirement.Applicability != nil || len(requirement.Precedence) > 0 {
-			return true
-		}
-	}
-	return false
-}
+func hasConformanceAuditTrigger(g *ontology.Graph) bool { return g.DeclaresConformance() }
 
 // ConformanceAuditRequired reports whether an explicit rule/case or
 // conformance-owned field activates check_conformance_audit.
 func ConformanceAuditRequired(g *ontology.Graph) bool {
-	return g != nil && hasConformanceAuditTrigger(g)
+	return g.DeclaresConformance()
 }
 
 var _ = All.MustRegister("check_conformance_audit", Invariant{

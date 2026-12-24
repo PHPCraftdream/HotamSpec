@@ -25,6 +25,14 @@ History predating this file is not backfilled — see `git log` and
 - A new rule at the start of a domain no longer marks every later requirement as changed: a move in
   `DeclOrder` updates graph.json without a History line, and `sync-self` / `sync-domain` report it in
   one `[REORDERED]` line (`reordered` in `--json`).
+- Short forms no longer cut a rule at an abbreviation ("Штраф, руб. в день — 100."): a sentence ends
+  only before a capitalized word, a line break or a CJK terminator; in doubt the whole text is shown.
+- The "Technical verification evidence" link is printed only when evidence pages are written.
+- Type and field descriptions on the rule page follow the page language (`>>>>> lang=` blocks); an
+  unmarked comment in a multilingual domain appears on the default-language page only.
+- Consumers no longer see engine internals in the feature-blocked advisory; `AGENT-CONTEXT.md` no
+  longer calls the live graph an archive; the crystal's not-ENFORCED list is capped at 20; the
+  multilingual `PIPELINE.md` keeps `gate_stage_order`; generated files are written 32 at a time.
 - A requirement is proven only by its test's own passing run: a renamed or skipped test, a timeout,
   or a subtest passing without its parent now reads as unverified (`req show`, `brief`, `evidence`),
   and a package that exits non-zero with no failing test (`TestMain`) is a violation.

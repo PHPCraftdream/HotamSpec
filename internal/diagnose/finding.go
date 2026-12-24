@@ -87,13 +87,19 @@ func ReflectFeatureBlockedDebt(g *ontology.Graph) []Finding {
 	if nFeatureBlocked == 0 {
 		return nil
 	}
+	// Engine anchors and review paths mean nothing to a consumer.
+	origin, roadmap := "", ""
+	if g.SelfHosting {
+		origin = ", frozen by R-speculative-aspects-frozen"
+		roadmap = " See docs/reviews/2026-07-13-c1-roadmap-debt-triage.md."
+	}
 	return []Finding{{
 		Condition: "reflect_feature_blocked_debt",
 		Target:    "feature-blocked-roadmap",
 		Advisory:  true,
 		Imperative: fmt.Sprintf(
-			"%d SETTLED requirements are feature-blocked debt (ENFORCEABLE, but the described feature does not exist yet — correctly PROSE, frozen by R-speculative-aspects-frozen). Honest roadmap, not neglected. See docs/reviews/2026-07-13-c1-roadmap-debt-triage.md.",
-			nFeatureBlocked,
+			"%d SETTLED requirements are feature-blocked debt (ENFORCEABLE, but the described feature does not exist yet — correctly PROSE%s). Honest roadmap, not neglected.%s",
+			nFeatureBlocked, origin, roadmap,
 		),
 	}}
 }
