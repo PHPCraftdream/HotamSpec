@@ -186,7 +186,7 @@ Sub-operator = THIS SAME seed, narrowed: same Role text + narrower scope line, s
 
 - **top action:** [P7] ADVISORY on `feature-blocked-roadmap` — 47 SETTLED requirements are feature-blocked debt (ENFORCEABLE, but the described feature does not exist yet — correctly PROSE, frozen by R-speculative-aspects-frozen). Honest roadmap, not neglected. See docs/reviews/2026-07-13-c1-roadmap-debt-triage.md.
 - **debt:** 195/280 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 49 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL)
-- **graph:** 358 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 24670 chars (headroom 125330)
+- **graph:** 358 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 24688 chars (headroom 125312)
 - **crystal:** OK — under 130000 char warn threshold (host cap 150000)
 - context: UNMEASURED — measuring working-context requires host cooperation the framework will not touch (R-work-within-launch-dir); it measures only if the local stdin payload honestly carries ctx_pct — R-unmeasured-cipher-names-host-boundary
 <!-- LIVE-STATE:END -->
@@ -202,7 +202,7 @@ Sub-operator = THIS SAME seed, narrowed: same Role text + narrower scope line, s
 - **path** — `domains/hotam-dev/`
 - **crystal** — `domains/hotam-dev/CLAUDE.md`
 - **atoms-count** — 9 SETTLED
-- **open actions** — 3 (top: [P5] A-runtime-logs-append-only: [HEURISTIC, for AI review] assumption(s) A-runtime-logs-append-only shared by 5 requirements (R-host-spawn-leaves-trace, R-land-leaves-trace, R-spawn-logged, R-t1-gate-is-default, R-wave-lands-atomically) with no mediating Conflict node — review the cluster as ONE item: consider splitting the assumption or materializing a connector (9 pair(s); detail: docs/gen/TENSIONS.md))
+- **open actions** — 3 (top: [P5] A-runtime-logs-append-only: [HEURISTIC, for AI review] assumption(s) A-runtime-logs-append-only shared by 5 requirements (R-host-spawn-leaves-trace, R-land-leaves-trace, R-spawn-logged, R-t1-gate-is-default, R-wave-lands-atomically) with no mediating Conflict node — review the cluster as ONE item: consider splitting the assumption or materializing a connector (9 pair(s); detail: domains/hotam-dev/docs/gen/TENSIONS.md))
 
 ### hotam-spec-self
 - **purpose** — Hotam-Spec describing itself — its own requirements written as executable code.

@@ -261,7 +261,7 @@ PackageFunc is one function or method declared in an authored package.
 
 ### `PackageFuncs` (struct)
 
-PackageFuncs indexes the non-test functions and methods of one authored package directory. It is a static, syntactic view: no type checking.
+PackageFuncs indexes the functions and methods of one authored package directory, without its tests (but see testView). It is a static, syntactic view: no type checking.
 
 **Fields:**
 
@@ -290,8 +290,12 @@ PackageFuncs indexes the non-test functions and methods of one authored package 
   LimitAtomsTo makes only the methods whose refs are in refs stand as atoms for Helpers and StrictShape. Atom-shaped means documented, no parameters and one result, which an ordinary documented method can also be; once the caller knows which methods requirements actually name (implemented_by, or the subjects recorded by tests), an atom-shaped method that none names is a helper like any other: its code joins the atom's pair and shape. Without a limit, every atom-shaped method stands as an atom.
 - `func (p *PackageFuncs) Lookup(symbol string) *PackageFunc`
   Lookup returns the function or method declared as symbol ("name" or "Type.name"), or nil.
+- `func (p *PackageFuncs) addFile(specRoot, path string, file *ast.File) error`
+  addFile indexes the functions of one parsed file.
 - `func (p *PackageFuncs) standsAsAtom(pf *PackageFunc) bool`
   standsAsAtom reports whether pf is an atom for the helper walk.
+- `func (p *PackageFuncs) testView(specRoot, dir, name string) (*PackageFuncs, error)`
+  testView is what the tests of package name in dir see: their own _test.go files and, unless name is the external test package, the package itself. The non-test files of p are shared, not parsed again.
 
 **Functions:**
 
@@ -506,8 +510,6 @@ package `invariants`
 
 - `func TestAuthoredLinkChecks_RealHotamDevGraph_ZeroViolations(t *testing.T)`
 - `func TestAuthoredLinkChecks_RealHotamSpecSelfGraph_ZeroViolations(t *testing.T)`
-- `func TestAuthoredLinkChecks_RealPratDomain_ZeroViolations_WithLegitimateLinks(t *testing.T)`
-  TestAuthoredLinkChecks_RealPratDomain_ZeroViolations_WithLegitimateLinks is the acceptance-level proof that the F2 scope gate does not regress the real pilot domain: loading ../PRAT-hotam/domains/prat's actual graph.json (which carries real "spec/model/*.go" implemented_by/verified_by entries) through the resolvable checks still yields zero violations from those two checks. Skips (does not fail) if the sibling repository checkout is not present in this environment.
 - `func TestAuthoredOnlyEnforcedRequirement_PassesFullAllViolations(t *testing.T)`
   TestAuthoredOnlyEnforcedRequirement_PassesFullAllViolations is the coordinator's acceptance test: build a domain fixture with a REAL authored-only ENFORCED requirement (implemented_by + verified_by pointing at real spec/model/*.go + *_test.go files written under g.DomainDir, enforced_by deliberately empty) and run the FULL invariants.AllViolations sweep against it -- not just the new gate, not just check_enforced_names_invariant in isolation, but every registered invariant. This proves an authored-only ENFORCED requirement is not merely tolerated by the disjunctive gate in isolation, but survives the entire mechanical checking pipeline (every registered invariant) with zero violations, which is exactly the guarantee the authored-spec pilot (#224) needs before it can land its first authored-only ENFORCED requirement. The fixture carries a real go.mod at domainDir (mirroring the authored-spec design's "prat-spec" module convention for an ordinary domain's spec/ tree) so check_verified_by_test_passes (internal/gate's RunVerifiedByTest, @fh finding F1) can actually compile and run TestNewRisk_RejectsMissingOwner via `go test`, not just resolve it by AST shape -- without a real module this check would report an infrastructure violation ("no go.mod found"), which would defeat the point of this being the FULL-sweep zero-violations acceptance test.
 - `func TestCheckEnforcedNamesInvariant_FiresWhenAuthoredPathAlsoEmpty(t *testing.T)`
@@ -898,7 +900,7 @@ State says how a recorded mark relates to the current pair.
 - `func Load(domainDir string) ([]Mark, error)`
   Load reads the mark store of domainDir; a missing file is no marks.
 - `func Pair(specRoot, claim string, implementedBy, verifiedBy []string, atomRefs map[string]bool) (string, []Part, error)`
-  Pair fingerprints a requirement's claim together with the code of every implemented_by symbol, every helper that code calls (the package functions and non-atom methods it reaches, gate.HelperRefs), every verified_by symbol, and every other declaration of the module the atom depends on — consts, tables, types, functions of other packages (gate.ReachedDecls). Code is hashed as tokens, so comments and layout do not count. A type-only entry has no function body to fingerprint; it is shown as such and contributes only its reference, which is the honest limit of the fingerprint. atomRefs are the refs that stand as atoms (AtomRefs of the graph): the helper walk stops there and nowhere else.
+  Pair fingerprints a requirement's claim together with the code of every implemented_by symbol, every helper that code calls (the package functions and non-atom methods it reaches, gate.HelperRefs), every verified_by symbol, and every other declaration of the module that the implemented_by functions or the verified_by tests depend on — consts, tables, types, further functions (gate.ReachedDecls; test-only ones are labelled "test_decl"). Code is hashed as tokens, so comments and layout do not count. A type-only entry has no function body to fingerprint; it is shown as such and contributes only its reference, which is the honest limit of the fingerprint. atomRefs are the refs that stand as atoms (AtomRefs of the graph): the helper walk stops there and nowhere else.
 - `func StateOf(marks []Mark, id, currentHash string) (State, *Mark)`
   StateOf reports how the latest mark for id relates to currentHash.
 - `func Validate(marks []Mark) []Problem`
@@ -920,6 +922,8 @@ package `mirror`
 **Functions:**
 
 - `func TestAppendKeepsHistoryAndRejectsInvalid(t *testing.T)`
+- `func TestAppendReplacesTheStoreAtomically(t *testing.T)`
+  A rename leaves the previous file whole; writing in place would not.
 - `func TestLatestMarkSupersedesEarlierByPosition(t *testing.T)`
 - `func TestMarkGoesStaleWhenCodeChanges(t *testing.T)`
 - `func TestPairChangesWhenImplementationOrClaimChanges(t *testing.T)`
@@ -1225,7 +1229,7 @@ package `proposal`
 
 ### `Baseline` (type, value)
 
-Baseline is the set of invariant violations a graph showed before a write, keyed by check and node id ("check\x00id"): what the write found and may leave in place, as opposed to what it would add (which the gate refuses).
+Baseline is the invariant violations a graph showed before a write: what the write found and may leave in place, as opposed to what it would add (which the gate refuses).
 
 ### `ConflictChecker` (type, value)
 
