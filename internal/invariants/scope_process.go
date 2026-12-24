@@ -139,6 +139,7 @@ var _ = All.MustRegister("check_scoped_node_has_single_presenter", Invariant{
 		"WHY lexicographic-first: id order is stable under source reformatting; graph position and parent-hierarchy " +
 		"are not guaranteed total orders across arbitrary Operator sets.",
 	Check: checkScopedNodeHasSinglePresenter,
+	Stub:  true,
 })
 
 func checkProcessLifecycleWellformed(g *ontology.Graph) []Violation {

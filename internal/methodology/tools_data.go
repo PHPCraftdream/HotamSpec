@@ -212,6 +212,42 @@ func init() {
 		Run:      nil,
 	})
 
+	Tools.MustRegister("mirror", Tool{
+		Command:  "mirror",
+		Canon:    "§Requirement",
+		Purpose:  "Usage: hotam mirror <show|record|accept|stale|todo> [args] [--domain <path>]. Records a human or LLM reading that a requirement's phrase matches its code and test; the engine never issues the verdict and reports a reading as stale when the pair changed.",
+		Status:   Implemented,
+		Claim:    "records readings and acceptances of a requirement's phrase against its code and test; the engine never issues the verdict.",
+		Enforcer: "",
+		Run:      nil,
+	})
+	Tools.MustRegister("gaps", Tool{
+		Command:  "gaps",
+		Canon:    "§Requirement",
+		Purpose:  "Usage: hotam gaps [<requirement-id>...] [--changed] [--model] [--json] [--domain <path>]. Advisory cards for atom domains: what the recorded examples leave out.",
+		Status:   Implemented,
+		Claim:    "shows, per atom, what the recorded examples leave out; advisory, never gates.",
+		Enforcer: "",
+		Run:      nil,
+	})
+	Tools.MustRegister("upgrade", Tool{
+		Command:  "upgrade",
+		Canon:    "§Generator",
+		Purpose:  "Usage: hotam upgrade [--domain <path>] [--today YYYY-MM-DD]. After an engine upgrade: re-vendors the recorder and ontology mirror, refreshes an engine-generated registrydump, regenerates docs and crystal, then prints all violations.",
+		Status:   Implemented,
+		Claim:    "brings a domain up to the current engine: re-vendors engine copies, regenerates docs, prints violations.",
+		Enforcer: "",
+		Run:      nil,
+	})
+	Tools.MustRegister("vendor_recorder", Tool{
+		Command:  "vendor_recorder",
+		Canon:    "§Requirement",
+		Purpose:  "Usage: hotam vendor-recorder [--domain <path>]. Copies the engine's canonical hotamspec scenario recorder into <domain>/spec/hotamspec/hotamspec.go, banner-stamped do-not-edit. Requires <domain>/spec/go.mod.",
+		Status:   Implemented,
+		Claim:    "vendors the engine's canonical scenario recorder into a consumer domain's own spec/ Go module.",
+		Enforcer: "",
+		Run:      nil,
+	})
 	// --- Planned: methodology surface not yet implemented as a
 	// Go command. Command below is the historical tool name, not a
 	// runnable invocation. See P1-6. ---

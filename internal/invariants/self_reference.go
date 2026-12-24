@@ -86,7 +86,7 @@ func checkBijectionRToEnforcer(g *ontology.Graph) []Violation {
 			if len(rids) != 0 {
 				continue
 			}
-			if inv, ok := All.Get(name); ok && inv.IsDelegator {
+			if inv, ok := All.Get(name); ok && (inv.IsDelegator || inv.Stub) {
 				continue
 			}
 			orphans = append(orphans, name)
@@ -113,7 +113,7 @@ var _ = All.MustRegister("check_bijection_r_to_enforcer", Invariant{
 		"starts with 'check_' MUST resolve to a function in the invariant registry (All.Get). Names starting with 'test_' " +
 		"or other prefixes are exempt (they reference test files, not invariant functions). An unresolvable check_* name " +
 		"is an unverifiable claim -- the named enforcer does not exist. " +
-		"(2) ORPHAN DETECTION -- every function in the registry MUST be named by at least one SETTLED/ENFORCED " +
+		"(2) ORPHAN DETECTION -- every function in the registry, except delegators and stubs, MUST be named by at least one SETTLED/ENFORCED " +
 		"requirement's enforced_by (when at least one such requirement exists). A check_* function that no SETTLED/ENFORCED " +
 		"requirement points to is an orphan -- it runs but is not anchored to a claim. SHARED enforcers (one check_* named " +
 		"by multiple requirements) are acceptable and are not violations. The registry is all-inclusive " +
@@ -150,6 +150,7 @@ var _ = All.MustRegister("check_method_matches_docstring", Invariant{
 		"registry_complete_test which asserts no Claim/Rule/Why is empty. " +
 		"References: R-method-matches-docstring.",
 	Check: checkMethodMatchesDocstring,
+	Stub:  true,
 })
 
 func checkRulesAsDataClassificationCoherent(g *ontology.Graph) []Violation {
@@ -176,4 +177,5 @@ var _ = All.MustRegister("check_rules_as_data_classification_coherent", Invarian
 		"unimplemented. If a future milestone reintroduces explicit classification metadata, this check should be revived " +
 		"to guard its coherence with the registry. References: R-rules-as-data, M22.",
 	Check: checkRulesAsDataClassificationCoherent,
+	Stub:  true,
 })

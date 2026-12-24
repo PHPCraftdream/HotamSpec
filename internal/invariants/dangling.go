@@ -291,4 +291,5 @@ var _ = All.MustRegister("check_doc_reader_resolves_to_stakeholder", Invariant{
 		"the prior design resolved a role hint by scanning stakeholder_ids(g) for any id containing a hint substring — a " +
 		"stakeholder id such as 'travel-agent' would silently capture operator-facing docs it has nothing to do with.",
 	Check: checkDocReaderResolvesToStakeholder,
+	Stub:  true,
 })

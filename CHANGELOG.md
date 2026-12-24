@@ -16,6 +16,17 @@ History predating this file is not backfilled — see `git log` and
 
 ## [Unreleased]
 
+### Fixed
+- A `check_*` whose body can never report (marked `Stub`) no longer counts as evidence for
+  ENFORCED: a requirement naming only such checks fails
+  `check_enforced_requires_enforcer_or_authored_link`. A consumer domain that names one in
+  `enforced_by` sees this violation. The framework demoted 16 of its own requirements and
+  `R-agent-map-generated` to PROSE with `blocked_on`.
+- `mirror`, `gaps`, `upgrade` and `vendor-recorder` are in the tool registry, and a test
+  compares the registry with the command table.
+- The glossary is checked against the engine sources: `§Generator` and `§Harness` were added,
+  `Target state` renamed to `target_state`.
+
 ### Changed
 - The repository's crystals are English for now (owner, 2026-12-15): the meta-language example
   in the TRANSLATE step is an English sentence, and `TestTrackedCrystalsHaveNoCyrillic` keeps

@@ -57,7 +57,7 @@ var glossaryTerms = []glossaryTerm{
 	{Slug: "§Goal", Kind: "SECTION", Definition: "A first-class target-state type (M19): distinct from a static Requirement because it carries a MOVING TARGET that yields a Gap driving a Process."},
 	{Slug: "Step", Kind: "CONCEPT", Definition: "One step in a Process — a verb requiring a declared role (requires_role must be in Process.roles_required)."},
 	{Slug: "Gap", Kind: "CONCEPT", Definition: "The distance between a Goal's target_state and the current state — drives Process execution and is the measurable work remaining."},
-	{Slug: "Target state", Kind: "CONCEPT", Definition: "The desired-state predicate carried by a Goal (kind in TARGET_KINDS: GRAPH_PROPERTY | BUSINESS_STATE | ENTITY_STATE)."},
+	{Slug: "target_state", Kind: "CONCEPT", Definition: "The desired-state predicate carried by a Goal (kind in TARGET_KINDS: GRAPH_PROPERTY | BUSINESS_STATE | ENTITY_STATE)."},
 	{Slug: "three-cipher pulse", Kind: "CONCEPT", Definition: "The operator's per-turn vital-signs: context % + top what_now action + unenforced-SETTLED+DRAFT debt count."},
 	{Slug: "boot ritual", Kind: "CONCEPT", Definition: "The per-turn sequence that re-loads the operator from the substrate (go test → what_now → tick → skim UNENFORCED/DECISIONS)."},
 	{Slug: "§Context", Kind: "SECTION", Definition: "The operator's working-context fullness measurement — MEASURED from a runtime stamp, never guessed (R-measure-context-size)."},
@@ -67,4 +67,6 @@ var glossaryTerms = []glossaryTerm{
 	{Slug: "§Entity", Kind: "SECTION", Definition: "Domain-declared business concept with its own lifecycle (M12 opt-in aspect): EntityType + EntityField + EntityInstance; check_entity_* covers every declared type by iteration."},
 	{Slug: "§Signoff", Kind: "SECTION", Definition: "The frozen provenance payload (decided_by + date + verbatim + instrument + chosen_variant) attached to a node a human resolver decided on; not a node type, a payload like Variant."},
 	{Slug: "§Attention", Kind: "SECTION", Definition: "The agent-agnostic registry of attention-codes (ATTENTION_SOURCES): collect() runs the sources and returns typed AttentionSignals. Graph sources are deterministic (the diagnose subset the substrate consumes); runtime-fs sources are injected by the live consumer to form the agent superset."},
+	{Slug: "§Generator", Kind: "SECTION", Definition: "The projection of the executable model into generated documents (gen-spec), which are never hand-edited."},
+	{Slug: "§Harness", Kind: "SECTION", Definition: "The diagnosis layer (what-now) that derives the prioritized next action from any graph state."},
 }
