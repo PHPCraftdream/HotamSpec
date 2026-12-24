@@ -51,6 +51,10 @@
 - `hotam sync-domain` — mirrors a consumer domain's own Go requirements registry onto its graph.json, generalizing hotam sync-self's mechanism to any domain that has adopted the Go-code-only authority path, gated by the same confirm-hash dry-run/confirm handshake plus confront/violation/append-only gates.
 - `hotam evidence` — collects fresh source-to-method-to-test evidence and preserves observed discrepancies alongside passing proof without changing the source graph.
 - `hotam findings` — lets a human inspect observed findings and record explicit review notes separately without inferring semantic blame or changing proof payloads.
+- `hotam mirror` — records readings and acceptances of a requirement's phrase against its code and test; the engine never issues the verdict.
+- `hotam gaps` — shows, per atom, what the recorded examples leave out; advisory, never gates.
+- `hotam upgrade` — brings a domain up to the current engine: re-vendors engine copies, regenerates docs, prints violations.
+- `hotam vendor-recorder` — vendors the engine's canonical scenario recorder into a consumer domain's own spec/ Go module.
 
 Registered in the methodology but not yet implemented as `hotam` subcommands: attention, attention_hook, audit_atomicity, audit_tensions, claude_md_diff_watch, closure, context, context_producer, create_agent, create_axis, create_domain, create_entity_type, emit_cipher, gate_status, invoke_agent, mark_revisit_evaluated, review, setup_context_hook, setup_hooks, spawn_agent, spawn_log_isolation_status, ticket_comment, ticket_create, ticket_edit, ticket_list, ticket_move, ticket_show.
 

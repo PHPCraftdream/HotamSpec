@@ -816,15 +816,13 @@
       "claim": "Every agent at domains/<name>/agents/<a>/ (including recursively-nested sub-agents) shall contain a docs/ subdirectory for the agent's private notes, separate from any generated content.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Agents accumulate private reasoning -- checkpoints, open questions, resolver notes -- that must not mix with generated content or the parent operator crystal. A dedicated docs/ directory provides a stable, predictable location that survives crystal regeneration. Enforcing check check_agent_has_docs_subdir is registered in internal/invariants but is an HONEST NO-OP: it checks the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Agents accumulate private reasoning -- checkpoints, open questions, resolver notes -- that must not mix with generated content or the parent operator crystal. A dedicated docs/ directory provides a stable, predictable location that survives crystal regeneration. Enforcing check check_agent_has_docs_subdir is registered in internal/invariants but is an HONEST NO-OP: it checks the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-python-stack"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_agent_has_docs_subdir"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -854,9 +852,15 @@
           "at": "2026-07-13",
           "summary": "why: Agents accumulate private reasoning -- checkpoints, open questions, resolver notes -- that must not mix with generated content or the parent operator …→Agents accumulate private reasoning -- checkpoints, open questions, resolver notes -- that must not mix with generated content or the parent operator …; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: Agents accumulate private reasoning -- checkpoints, open questions, resolver notes -- that must not mix with generated content or the parent operator crystal. A dedicated docs/ directory provides a stable, predictable location that survives crystal regeneration. Enforcing check check_agent_has_docs_subdir is registered in internal/invariants but is an HONEST NO-OP: it checks the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Agents accumulate private reasoning -- checkpoints, open questions, resolver notes -- that must not mix with generated content or the parent operator crystal. A dedicated docs/ directory provides a stable, predictable location that survives crystal regeneration. Enforcing check check_agent_has_docs_subdir is registered in internal/invariants but is an HONEST NO-OP: it checks the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_agent_has_docs_subdir\"] -> []; field BlockedOn:  -> blocked on a check of agent directories on disk; it does not exist yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 169
+      "decl_order": 169,
+      "blocked_on": "blocked on a check of agent directories on disk; it does not exist yet"
     },
     {
       "id": "R-agent-has-own-crystal",
@@ -888,15 +892,13 @@
       "claim": "Each domain-agent shall carry a `tools/` subdirectory holding its private tools.",
       "owner": "ai-agent",
       "status": "SETTLED",
-      "why": "Scoping the agent's available actions -- private tools are not exposed to other agents. Enforcing check check_agent_has_tools_subdir is registered in internal/invariants but is an HONEST NO-OP: it checks the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Scoping the agent's available actions -- private tools are not exposed to other agents. Enforcing check check_agent_has_tools_subdir is registered in internal/invariants but is an HONEST NO-OP: it checks the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-finite-context-operators"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_agent_has_tools_subdir"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -931,9 +933,15 @@
           "at": "2026-07-13",
           "summary": "why: Scoping the agent's available actions -- private tools are not exposed to other agents. Enforcing check check_agent_has_tools_subdir is registered in…→Scoping the agent's available actions -- private tools are not exposed to other agents. Enforcing check check_agent_has_tools_subdir is registered in…; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: Scoping the agent's available actions -- private tools are not exposed to other agents. Enforcing check check_agent_has_tools_subdir is registered in internal/invariants but is an HONEST NO-OP: it checks the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Scoping the agent's available actions -- private tools are not exposed to other agents. Enforcing check check_agent_has_tools_subdir is registered in internal/invariants but is an HONEST NO-OP: it checks the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_agent_has_tools_subdir\"] -> []; field BlockedOn:  -> blocked on a check of agent directories on disk; it does not exist yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 89
+      "decl_order": 89,
+      "blocked_on": "blocked on a check of agent directories on disk; it does not exist yet"
     },
     {
       "id": "R-agent-imports-framework",
@@ -964,16 +972,13 @@
       "claim": "A domain-agent shall be represented as a directory at `domains/<name>/agents/<agent>/`.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "An agent is a folder with its own logic, not a shell invocation -- the directory is the recursion slot for sub-agents and the boundary for private tools. Enforcing checks check_agent_has_agents_subdir and check_agent_has_docs_subdir are registered in internal/invariants but are HONEST NO-OPS: they check the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "An agent is a folder with its own logic, not a shell invocation -- the directory is the recursion slot for sub-agents and the boundary for private tools. Enforcing checks check_agent_has_agents_subdir and check_agent_has_docs_subdir are registered in internal/invariants but are HONEST NO-OPS: they check the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-finite-context-operators"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_agent_has_agents_subdir",
-        "check_agent_has_docs_subdir"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -1008,24 +1013,28 @@
           "at": "2026-07-13",
           "summary": "why: An agent is a folder with its own logic, not a shell invocation -- the directory is the recursion slot for sub-agents and the boundary for private to…→An agent is a folder with its own logic, not a shell invocation -- the directory is the recursion slot for sub-agents and the boundary for private to…; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: An agent is a folder with its own logic, not a shell invocation -- the directory is the recursion slot for sub-agents and the boundary for private tools. Enforcing checks check_agent_has_agents_subdir and check_agent_has_docs_subdir are registered in internal/invariants but are HONEST NO-OPS: they check the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> An agent is a folder with its own logic, not a shell invocation -- the directory is the recursion slot for sub-agents and the boundary for private tools. Enforcing checks check_agent_has_agents_subdir and check_agent_has_docs_subdir are registered in internal/invariants but are HONEST NO-OPS: they check the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_agent_has_agents_subdir\",\"check_agent_has_docs_subdir\"] -> []; field BlockedOn:  -> blocked on a check of agent directories on disk; it does not exist yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 87
+      "decl_order": 87,
+      "blocked_on": "blocked on a check of agent directories on disk; it does not exist yet"
     },
     {
       "id": "R-agent-is-recursive-director",
       "claim": "Every agent at `domains/<name>/agents/<a>/` shall be a director of its SCOPE containing its own `agents/` subdirectory, with the recursion terminating at an empty leaf `agents/` folder.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Recursive directory structure encodes the delegation hierarchy (R-delegation-conclusions-only, R-dependency-drives-parallelism): each agent can spawn sub-agents in its own agents/ without touching sibling or parent directories. The empty-leaf convention makes the recursion's base case structurally explicit -- a leaf agent is an agent that has no sub-agents, represented as an empty directory rather than a missing one. Enforcing check check_agent_has_agents_subdir is registered in internal/invariants but is an HONEST NO-OP: it checks the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Recursive directory structure encodes the delegation hierarchy (R-delegation-conclusions-only, R-dependency-drives-parallelism): each agent can spawn sub-agents in its own agents/ without touching sibling or parent directories. The empty-leaf convention makes the recursion's base case structurally explicit -- a leaf agent is an agent that has no sub-agents, represented as an empty directory rather than a missing one. Enforcing check check_agent_has_agents_subdir is registered in internal/invariants but is an HONEST NO-OP: it checks the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-python-stack"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_agent_has_agents_subdir"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -1055,24 +1064,28 @@
           "at": "2026-07-13",
           "summary": "why: Recursive directory structure encodes the delegation hierarchy (R-delegation-conclusions-only, R-dependency-drives-parallelism): each agent can spawn…→Recursive directory structure encodes the delegation hierarchy (R-delegation-conclusions-only, R-dependency-drives-parallelism): each agent can spawn…; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: Recursive directory structure encodes the delegation hierarchy (R-delegation-conclusions-only, R-dependency-drives-parallelism): each agent can spawn sub-agents in its own agents/ without touching sibling or parent directories. The empty-leaf convention makes the recursion's base case structurally explicit -- a leaf agent is an agent that has no sub-agents, represented as an empty directory rather than a missing one. Enforcing check check_agent_has_agents_subdir is registered in internal/invariants but is an HONEST NO-OP: it checks the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Recursive directory structure encodes the delegation hierarchy (R-delegation-conclusions-only, R-dependency-drives-parallelism): each agent can spawn sub-agents in its own agents/ without touching sibling or parent directories. The empty-leaf convention makes the recursion's base case structurally explicit -- a leaf agent is an agent that has no sub-agents, represented as an empty directory rather than a missing one. Enforcing check check_agent_has_agents_subdir is registered in internal/invariants but is an HONEST NO-OP: it checks the FILE SYSTEM STRUCTURE of agent directories on disk, which the in-memory-graph invariant contract has no access to (filesystem-coherence checks belong to a future agent-scaffolding layer), and no agent has been scaffolded yet. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_agent_has_agents_subdir\"] -> []; field BlockedOn:  -> blocked on a check of agent directories on disk; it does not exist yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 164
+      "decl_order": 164,
+      "blocked_on": "blocked on a check of agent directories on disk; it does not exist yet"
     },
     {
       "id": "R-agent-map-generated",
       "claim": "CLAUDE.md shall contain an AGENT-MAP block listing every scaffolded agent (domains/<name>/agents/<agent>/) with its PURPOSE, SCOPE prefixes, count of SETTLED atoms in scope, count of private and shared tools, and crystal path.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "The operator needs an automatic map of delegated authority -- who resolvers what. Hand-maintained agent registries drift. `hotam gen-spec` (internal/generator; RenderAgentMapBlock in claudemd.go) emits the AGENT-MAP block from the graph; today it renders '_(no sub-operators yet)_' because no agent has been scaffolded yet (the agents/ infrastructure -- create-agent, scope, private tools -- is Planned). The block materializes the moment a real sub-operator is scaffolded. ENFORCED 2026-07-13: TestRenderAgentMapBlock_EmptyMarkerWhenNoSubAgents in internal/generator/claudemd_coverage_test.go mechanically verifies this claim against the generated crystal on the fixture graph. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "The operator needs an automatic map of delegated authority -- who resolvers what. Hand-maintained agent registries drift. `hotam gen-spec` (internal/generator; RenderAgentMapBlock in claudemd.go) emits the AGENT-MAP block from the graph; today it renders '_(no sub-operators yet)_' because no agent has been scaffolded yet (the agents/ infrastructure -- create-agent, scope, private tools -- is Planned). The block materializes the moment a real sub-operator is scaffolded. ENFORCED 2026-07-13: TestRenderAgentMapBlock_EmptyMarkerWhenNoSubAgents in internal/generator/claudemd_coverage_test.go mechanically verifies this claim against the generated crystal on the fixture graph. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P1-3): the block is a fixed string, no test reads domains/<name>/agents/.",
       "assumptions": [
         "A-python-stack"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "TestRenderAgentMapBlock_EmptyMarkerWhenNoSubAgents"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -1115,9 +1128,15 @@
           "at": "2026-07-13",
           "summary": "why: The operator needs an automatic map of delegated authority -- who resolvers what. Hand-maintained agent registries drift. `hotam gen-spec` (internal/g…→The operator needs an automatic map of delegated authority -- who resolvers what. Hand-maintained agent registries drift. `hotam gen-spec` (internal/g…; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: The operator needs an automatic map of delegated authority -- who resolvers what. Hand-maintained agent registries drift. `hotam gen-spec` (internal/generator; RenderAgentMapBlock in claudemd.go) emits the AGENT-MAP block from the graph; today it renders '_(no sub-operators yet)_' because no agent has been scaffolded yet (the agents/ infrastructure -- create-agent, scope, private tools -- is Planned). The block materializes the moment a real sub-operator is scaffolded. ENFORCED 2026-07-13: TestRenderAgentMapBlock_EmptyMarkerWhenNoSubAgents in internal/generator/claudemd_coverage_test.go mechanically verifies this claim against the generated crystal on the fixture graph. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> The operator needs an automatic map of delegated authority -- who resolvers what. Hand-maintained agent registries drift. `hotam gen-spec` (internal/generator; RenderAgentMapBlock in claudemd.go) emits the AGENT-MAP block from the graph; today it renders '_(no sub-operators yet)_' because no agent has been scaffolded yet (the agents/ infrastructure -- create-agent, scope, private tools -- is Planned). The block materializes the moment a real sub-operator is scaffolded. ENFORCED 2026-07-13: TestRenderAgentMapBlock_EmptyMarkerWhenNoSubAgents in internal/generator/claudemd_coverage_test.go mechanically verifies this claim against the generated crystal on the fixture graph. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P1-3): the block is a fixed string, no test reads domains/<name>/agents/.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"TestRenderAgentMapBlock_EmptyMarkerWhenNoSubAgents\"] -> []; field BlockedOn:  -> blocked on agent scaffolding (create_agent, Planned); the block is a fixed empty-state text and lists no agents",
+          "decided_by": ""
         }
       ],
-      "decl_order": 153
+      "decl_order": 153,
+      "blocked_on": "blocked on agent scaffolding (create_agent, Planned); the block is a fixed empty-state text and lists no agents"
     },
     {
       "id": "R-agent-never-lost",
@@ -3799,16 +3818,14 @@
       "claim": "Domain content shall live in per-domain directories under domains/<name>/graph.json, with multi-domain federation implemented via the domains/ layout.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "M8 + M9. DECIDED 2026-06-30: the multi-domain layout (domains/<name>/graph.json + manifest.json + agents/director/) makes the 'one file or split?' question moot -- the answer is per-domain directories, each owning its own graph.json, with gen-spec discovering all of them. domains/<name>/graph.json is the graph source, internal/loader (LoadGraph) discovers it, and `hotam gen-spec` (internal/generator) regenerates docs/gen/*.md from it (superseding the earlier single-file content graph). ENFORCED by check_domain_manifest_exists_and_importable (internal/invariants/domain_structure.go). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "M8 + M9. DECIDED 2026-06-30: the multi-domain layout (domains/<name>/graph.json + manifest.json + agents/director/) makes the 'one file or split?' question moot -- the answer is per-domain directories, each owning its own graph.json, with gen-spec discovering all of them. domains/<name>/graph.json is the graph source, internal/loader (LoadGraph) discovers it, and `hotam gen-spec` (internal/generator) regenerates docs/gen/*.md from it (superseding the earlier single-file content graph). ENFORCED by check_domain_manifest_exists_and_importable (internal/invariants/domain_structure.go). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-bootstrap-self-applies",
         "A-graph-fits-memory"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_domain_manifest_exists_and_importable"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -3847,9 +3864,15 @@
           "at": "2026-07-13",
           "summary": "why: M8 + M9. DECIDED 2026-06-30: the multi-domain layout (domains/<name>/graph.json + manifest.json + agents/director/) makes the 'one file or split?' qu…→M8 + M9. DECIDED 2026-06-30: the multi-domain layout (domains/<name>/graph.json + manifest.json + agents/director/) makes the 'one file or split?' qu…; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: M8 + M9. DECIDED 2026-06-30: the multi-domain layout (domains/<name>/graph.json + manifest.json + agents/director/) makes the 'one file or split?' question moot -- the answer is per-domain directories, each owning its own graph.json, with gen-spec discovering all of them. domains/<name>/graph.json is the graph source, internal/loader (LoadGraph) discovers it, and `hotam gen-spec` (internal/generator) regenerates docs/gen/*.md from it (superseding the earlier single-file content graph). ENFORCED by check_domain_manifest_exists_and_importable (internal/invariants/domain_structure.go). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> M8 + M9. DECIDED 2026-06-30: the multi-domain layout (domains/<name>/graph.json + manifest.json + agents/director/) makes the 'one file or split?' question moot -- the answer is per-domain directories, each owning its own graph.json, with gen-spec discovering all of them. domains/<name>/graph.json is the graph source, internal/loader (LoadGraph) discovers it, and `hotam gen-spec` (internal/generator) regenerates docs/gen/*.md from it (superseding the earlier single-file content graph). ENFORCED by check_domain_manifest_exists_and_importable (internal/invariants/domain_structure.go). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_domain_manifest_exists_and_importable\"] -> []; field BlockedOn:  -> blocked on a check of the domains/ layout on disk; it does not exist yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 17
+      "decl_order": 17,
+      "blocked_on": "blocked on a check of the domains/ layout on disk; it does not exist yet"
     },
     {
       "id": "R-context-bounded-delegation",
@@ -5152,15 +5175,13 @@
       "claim": "Every domain must contain a `director` agent at `domains/<name>/agents/director/` as the entry point operator.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "The director is the domain's R-operator-acting-facet: it holds the crystal (CLAUDE.md), runs the boot sequence, and is the single entry point for any orchestrator. Without a director agent the domain has no defined operator and violates R-agent-never-lost. The name `director` is conventional, not arbitrary — it mirrors the OP-director role at the framework level.",
+      "why": "The director is the domain's R-operator-acting-facet: it holds the crystal (CLAUDE.md), runs the boot sequence, and is the single entry point for any orchestrator. Without a director agent the domain has no defined operator and violates R-agent-never-lost. The name `director` is conventional, not arbitrary — it mirrors the OP-director role at the framework level. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-python-stack"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_domain_director_exists"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -5180,16 +5201,22 @@
           "at": "2026-07-12",
           "summary": "enforced_by: [check_domain_director_exists, test_tool_create_domain.py::test_director_agent_created]→[check_domain_director_exists]; settled_at: 2026-06-30→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: The director is the domain's R-operator-acting-facet: it holds the crystal (CLAUDE.md), runs the boot sequence, and is the single entry point for any orchestrator. Without a director agent the domain has no defined operator and violates R-agent-never-lost. The name `director` is conventional, not arbitrary — it mirrors the OP-director role at the framework level. -> The director is the domain's R-operator-acting-facet: it holds the crystal (CLAUDE.md), runs the boot sequence, and is the single entry point for any orchestrator. Without a director agent the domain has no defined operator and violates R-agent-never-lost. The name `director` is conventional, not arbitrary — it mirrors the OP-director role at the framework level. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_domain_director_exists\"] -> []; field BlockedOn:  -> blocked on a check that the director agent directory exists; neither the check nor the directory exists yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 163
+      "decl_order": 163,
+      "blocked_on": "blocked on a check that the director agent directory exists; neither the check nor the directory exists yet"
     },
     {
       "id": "R-doc-names-reader",
       "claim": "Every generated doc shall name its reader as an existing Stakeholder id in its header.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Stage E: a generated doc with no named reader is an important-yet-invisible artifact -- nobody is accountable for reading it, so drift between the doc and its audience's actual needs goes unnoticed (the generative law applied to doc plumbing, not just graph nodes). generator.DocReaderRoles (internal/generator/common.go) maps each doc kind to a portable ROLE hint (operator / domain-resolver / framework-maintainer) and generator.ReaderHeaderLine resolves that hint against the DomainDocReaders binding (a code-level role->Stakeholder.id map: operator->ai-agent, domain-resolver->domain-user, framework-maintainer->framework-author), stamping a `reader: <id>` line into every generated doc header (called from each Build* doc renderer: constitution.go, requirements.go, tensions.go, atoms.go, etc.). Resolution NEVER scans stakeholder ids for a role-shaped substring (R-doc-readers-declared-not-guessed): ResolveReader checks the explicit binding table, not a substring guess. The per-domain DOC_READERS manifest field is Not yet implemented: a single hardcoded DomainDocReaders map in common.go is used rather than a per-domain manifest field, so all domains share the same role->stakeholder binding today. check_doc_reader_resolves_to_stakeholder (internal/invariants/dangling.go) is an HONEST NO-OP: it would verify the binding resolves against the graph's Stakeholders, but that check needs the manifest binding (filesystem) which the graph-only invariant contract cannot access — the structural guarantee lives in the generator's ReaderHeaderLine instead. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Stage E: a generated doc with no named reader is an important-yet-invisible artifact -- nobody is accountable for reading it, so drift between the doc and its audience's actual needs goes unnoticed (the generative law applied to doc plumbing, not just graph nodes). generator.DocReaderRoles (internal/generator/common.go) maps each doc kind to a portable ROLE hint (operator / domain-resolver / framework-maintainer) and generator.ReaderHeaderLine resolves that hint against the DomainDocReaders binding (a code-level role->Stakeholder.id map: operator->ai-agent, domain-resolver->domain-user, framework-maintainer->framework-author), stamping a `reader: <id>` line into every generated doc header (called from each Build* doc renderer: constitution.go, requirements.go, tensions.go, atoms.go, etc.). Resolution NEVER scans stakeholder ids for a role-shaped substring (R-doc-readers-declared-not-guessed): ResolveReader checks the explicit binding table, not a substring guess. The per-domain DOC_READERS manifest field is Not yet implemented: a single hardcoded DomainDocReaders map in common.go is used rather than a per-domain manifest field, so all domains share the same role->stakeholder binding today. check_doc_reader_resolves_to_stakeholder (internal/invariants/dangling.go) is an HONEST NO-OP: it would verify the binding resolves against the graph's Stakeholders, but that check needs the manifest binding (filesystem) which the graph-only invariant contract cannot access — the structural guarantee lives in the generator's ReaderHeaderLine instead. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [],
       "relations": [
         {
@@ -5201,10 +5228,8 @@
           "target": "R-drift-structurally-impossible"
         }
       ],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_doc_reader_resolves_to_stakeholder"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -5242,9 +5267,15 @@
           "at": "2026-07-13",
           "summary": "why: Stage E: a generated doc with no named reader is an important-yet-invisible artifact -- nobody is accountable for reading it, so drift between the do…→Stage E: a generated doc with no named reader is an important-yet-invisible artifact -- nobody is accountable for reading it, so drift between the do…; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: Stage E: a generated doc with no named reader is an important-yet-invisible artifact -- nobody is accountable for reading it, so drift between the doc and its audience's actual needs goes unnoticed (the generative law applied to doc plumbing, not just graph nodes). generator.DocReaderRoles (internal/generator/common.go) maps each doc kind to a portable ROLE hint (operator / domain-resolver / framework-maintainer) and generator.ReaderHeaderLine resolves that hint against the DomainDocReaders binding (a code-level role->Stakeholder.id map: operator->ai-agent, domain-resolver->domain-user, framework-maintainer->framework-author), stamping a `reader: <id>` line into every generated doc header (called from each Build* doc renderer: constitution.go, requirements.go, tensions.go, atoms.go, etc.). Resolution NEVER scans stakeholder ids for a role-shaped substring (R-doc-readers-declared-not-guessed): ResolveReader checks the explicit binding table, not a substring guess. The per-domain DOC_READERS manifest field is Not yet implemented: a single hardcoded DomainDocReaders map in common.go is used rather than a per-domain manifest field, so all domains share the same role->stakeholder binding today. check_doc_reader_resolves_to_stakeholder (internal/invariants/dangling.go) is an HONEST NO-OP: it would verify the binding resolves against the graph's Stakeholders, but that check needs the manifest binding (filesystem) which the graph-only invariant contract cannot access — the structural guarantee lives in the generator's ReaderHeaderLine instead. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Stage E: a generated doc with no named reader is an important-yet-invisible artifact -- nobody is accountable for reading it, so drift between the doc and its audience's actual needs goes unnoticed (the generative law applied to doc plumbing, not just graph nodes). generator.DocReaderRoles (internal/generator/common.go) maps each doc kind to a portable ROLE hint (operator / domain-resolver / framework-maintainer) and generator.ReaderHeaderLine resolves that hint against the DomainDocReaders binding (a code-level role->Stakeholder.id map: operator->ai-agent, domain-resolver->domain-user, framework-maintainer->framework-author), stamping a `reader: <id>` line into every generated doc header (called from each Build* doc renderer: constitution.go, requirements.go, tensions.go, atoms.go, etc.). Resolution NEVER scans stakeholder ids for a role-shaped substring (R-doc-readers-declared-not-guessed): ResolveReader checks the explicit binding table, not a substring guess. The per-domain DOC_READERS manifest field is Not yet implemented: a single hardcoded DomainDocReaders map in common.go is used rather than a per-domain manifest field, so all domains share the same role->stakeholder binding today. check_doc_reader_resolves_to_stakeholder (internal/invariants/dangling.go) is an HONEST NO-OP: it would verify the binding resolves against the graph's Stakeholders, but that check needs the manifest binding (filesystem) which the graph-only invariant contract cannot access — the structural guarantee lives in the generator's ReaderHeaderLine instead. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_doc_reader_resolves_to_stakeholder\"] -> []; field BlockedOn:  -> blocked on declared document-reader bindings and a check of them; neither exists yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 209
+      "decl_order": 209,
+      "blocked_on": "blocked on declared document-reader bindings and a check of them; neither exists yet"
     },
     {
       "id": "R-docs-generated-from-requirements",
@@ -5311,15 +5342,13 @@
       "claim": "Every domain's manifest shall declare a DIRECTOR agent that resolves to a real agent directory at `domains/<name>/agents/<DIRECTOR>/`.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "A domain without a reachable director is an orphaned subtree: no operator can be loaded (R-agent-never-lost violated). The structural check prevents dangling DIRECTOR references the same way check_dangling_ids prevents dangling assumption ids. ENFORCED via check_domain_director_exists, which is an HONEST NO-OP: the invariant contract (Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to the domain's directory path or manifest on disk, so it cannot verify that domains/<name>/agents/<DIRECTOR>/ exists (the historical Python invariant loaded manifest.py and checked scope.py on disk). The on-disk manifest.json (internal/loader) carries only self_hosting — the DIRECTOR field is not represented in the on-disk manifest; it lives in the graph's Operators/Goals and in the code-level knownDomainManifests map (internal/generator/claudemd.go). A future create_domain scaffolding layer (Planned, internal/methodology/tools_data.go) would carry filesystem-coherence checks of this kind. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "A domain without a reachable director is an orphaned subtree: no operator can be loaded (R-agent-never-lost violated). The structural check prevents dangling DIRECTOR references the same way check_dangling_ids prevents dangling assumption ids. ENFORCED via check_domain_director_exists, which is an HONEST NO-OP: the invariant contract (Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to the domain's directory path or manifest on disk, so it cannot verify that domains/<name>/agents/<DIRECTOR>/ exists (the historical Python invariant loaded manifest.py and checked scope.py on disk). The on-disk manifest.json (internal/loader) carries only self_hosting — the DIRECTOR field is not represented in the on-disk manifest; it lives in the graph's Operators/Goals and in the code-level knownDomainManifests map (internal/generator/claudemd.go). A future create_domain scaffolding layer (Planned, internal/methodology/tools_data.go) would carry filesystem-coherence checks of this kind. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-python-stack"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_domain_director_exists"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -5353,9 +5382,15 @@
           "at": "2026-07-13",
           "summary": "why: A domain without a reachable director is an orphaned subtree: no operator can be loaded (R-agent-never-lost violated). The structural check prevents …→A domain without a reachable director is an orphaned subtree: no operator can be loaded (R-agent-never-lost violated). The structural check prevents …; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: A domain without a reachable director is an orphaned subtree: no operator can be loaded (R-agent-never-lost violated). The structural check prevents dangling DIRECTOR references the same way check_dangling_ids prevents dangling assumption ids. ENFORCED via check_domain_director_exists, which is an HONEST NO-OP: the invariant contract (Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to the domain's directory path or manifest on disk, so it cannot verify that domains/<name>/agents/<DIRECTOR>/ exists (the historical Python invariant loaded manifest.py and checked scope.py on disk). The on-disk manifest.json (internal/loader) carries only self_hosting — the DIRECTOR field is not represented in the on-disk manifest; it lives in the graph's Operators/Goals and in the code-level knownDomainManifests map (internal/generator/claudemd.go). A future create_domain scaffolding layer (Planned, internal/methodology/tools_data.go) would carry filesystem-coherence checks of this kind. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> A domain without a reachable director is an orphaned subtree: no operator can be loaded (R-agent-never-lost violated). The structural check prevents dangling DIRECTOR references the same way check_dangling_ids prevents dangling assumption ids. ENFORCED via check_domain_director_exists, which is an HONEST NO-OP: the invariant contract (Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to the domain's directory path or manifest on disk, so it cannot verify that domains/<name>/agents/<DIRECTOR>/ exists (the historical Python invariant loaded manifest.py and checked scope.py on disk). The on-disk manifest.json (internal/loader) carries only self_hosting — the DIRECTOR field is not represented in the on-disk manifest; it lives in the graph's Operators/Goals and in the code-level knownDomainManifests map (internal/generator/claudemd.go). A future create_domain scaffolding layer (Planned, internal/methodology/tools_data.go) would carry filesystem-coherence checks of this kind. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_domain_director_exists\"] -> []; field BlockedOn:  -> blocked on a check that the declared director resolves to an agent directory; neither the check nor the directory exists yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 156
+      "decl_order": 156,
+      "blocked_on": "blocked on a check that the declared director resolves to an agent directory; neither the check nor the directory exists yet"
     },
     {
       "id": "R-domain-delegation-as-node",
@@ -5578,15 +5613,13 @@
       "claim": "A business domain is represented as a directory at `domains/<name>/`.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Separates framework code (internal/, cmd/, the shared immutable framework body) from business content (domains/<name>/, per-business). Enables a future create_domain tool to scaffold new businesses without touching the framework body. Builds on the agent-as-directory pattern: just as agents are directories with their own CLAUDE.md+tools+agents (in the full layout), domains are directories with their own graph.json+manifest.json+docs/gen/. ENFORCED via check_domain_manifest_exists_and_importable, which is an HONEST NO-OP (it cannot reach the filesystem from the graph-only invariant contract); the structural guarantee that a domain is a discoverable directory is upheld by the loader (internal/loader/loader.go LoadGraph expects domains/<name>/graph.json) and the DOMAIN-MAP renderer (internal/generator/claudemd.go RenderDomainMapBlock walks domains/ on disk). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Separates framework code (internal/, cmd/, the shared immutable framework body) from business content (domains/<name>/, per-business). Enables a future create_domain tool to scaffold new businesses without touching the framework body. Builds on the agent-as-directory pattern: just as agents are directories with their own CLAUDE.md+tools+agents (in the full layout), domains are directories with their own graph.json+manifest.json+docs/gen/. ENFORCED via check_domain_manifest_exists_and_importable, which is an HONEST NO-OP (it cannot reach the filesystem from the graph-only invariant contract); the structural guarantee that a domain is a discoverable directory is upheld by the loader (internal/loader/loader.go LoadGraph expects domains/<name>/graph.json) and the DOMAIN-MAP renderer (internal/generator/claudemd.go RenderDomainMapBlock walks domains/ on disk). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-python-stack"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_domain_manifest_exists_and_importable"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -5625,9 +5658,15 @@
           "at": "2026-07-13",
           "summary": "why: Separates framework code (internal/, cmd/, the shared immutable framework body) from business content (domains/<name>/, per-business). Enables a futu…→Separates framework code (internal/, cmd/, the shared immutable framework body) from business content (domains/<name>/, per-business). Enables a futu…; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: Separates framework code (internal/, cmd/, the shared immutable framework body) from business content (domains/<name>/, per-business). Enables a future create_domain tool to scaffold new businesses without touching the framework body. Builds on the agent-as-directory pattern: just as agents are directories with their own CLAUDE.md+tools+agents (in the full layout), domains are directories with their own graph.json+manifest.json+docs/gen/. ENFORCED via check_domain_manifest_exists_and_importable, which is an HONEST NO-OP (it cannot reach the filesystem from the graph-only invariant contract); the structural guarantee that a domain is a discoverable directory is upheld by the loader (internal/loader/loader.go LoadGraph expects domains/<name>/graph.json) and the DOMAIN-MAP renderer (internal/generator/claudemd.go RenderDomainMapBlock walks domains/ on disk). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Separates framework code (internal/, cmd/, the shared immutable framework body) from business content (domains/<name>/, per-business). Enables a future create_domain tool to scaffold new businesses without touching the framework body. Builds on the agent-as-directory pattern: just as agents are directories with their own CLAUDE.md+tools+agents (in the full layout), domains are directories with their own graph.json+manifest.json+docs/gen/. ENFORCED via check_domain_manifest_exists_and_importable, which is an HONEST NO-OP (it cannot reach the filesystem from the graph-only invariant contract); the structural guarantee that a domain is a discoverable directory is upheld by the loader (internal/loader/loader.go LoadGraph expects domains/<name>/graph.json) and the DOMAIN-MAP renderer (internal/generator/claudemd.go RenderDomainMapBlock walks domains/ on disk). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_domain_manifest_exists_and_importable\"] -> []; field BlockedOn:  -> blocked on a check of the domain directory on disk; it does not exist yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 154
+      "decl_order": 154,
+      "blocked_on": "blocked on a check of the domain directory on disk; it does not exist yet"
     },
     {
       "id": "R-domain-map-generated",
@@ -5844,7 +5883,7 @@
       "claim": "Each `domains/<name>/` owns its own graph store (`graph.json`) defining its requirement/conflict/assumption graph, loaded and written via the shared loader.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Isolates each domain's requirement graph from all others. The single-file convention is `graph.json` loaded by loader.LoadGraph / written by loader.WriteGraph (internal/loader/loader.go), with each domain carrying its own domains/<name>/graph.json; the loader (marshalCanonical/atomicWriteFile) provides canonical serialization and atomic writes. The domain tooling reuses the same loader with a path argument (graphPathForDomain in cmd/hotam/common.go). Cross-domain references are explicitly forbidden: a requirement is local or it is a shared framework node. NOTE: the requirement ID retains its historical '-graph-py' suffix (the graph store was once spec/content/graph.py; renaming the ID is a separate operation) — the substance it names is domain ownership of its own graph store, today realized as graph.json + internal/loader. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Isolates each domain's requirement graph from all others. The single-file convention is `graph.json` loaded by loader.LoadGraph / written by loader.WriteGraph (internal/loader/loader.go), with each domain carrying its own domains/<name>/graph.json; the loader (marshalCanonical/atomicWriteFile) provides canonical serialization and atomic writes. The domain tooling reuses the same loader with a path argument (graphPathForDomain in cmd/hotam/common.go). Cross-domain references are explicitly forbidden: a requirement is local or it is a shared framework node. NOTE: the requirement ID retains its historical '-graph-py' suffix (the graph store was once spec/content/graph.py; renaming the ID is a separate operation) — the substance it names is domain ownership of its own graph store, today realized as graph.json + internal/loader. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-python-stack"
       ],
@@ -5858,10 +5897,8 @@
           "target": "R-rdf-store"
         }
       ],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_domain_manifest_exists_and_importable"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -5899,9 +5936,15 @@
           "at": "2026-07-13",
           "summary": "why: Isolates each domain's requirement graph from all others. The single-file convention is `graph.json` loaded by loader.LoadGraph / written by loader.W…→Isolates each domain's requirement graph from all others. The single-file convention is `graph.json` loaded by loader.LoadGraph / written by loader.W…; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: Isolates each domain's requirement graph from all others. The single-file convention is `graph.json` loaded by loader.LoadGraph / written by loader.WriteGraph (internal/loader/loader.go), with each domain carrying its own domains/<name>/graph.json; the loader (marshalCanonical/atomicWriteFile) provides canonical serialization and atomic writes. The domain tooling reuses the same loader with a path argument (graphPathForDomain in cmd/hotam/common.go). Cross-domain references are explicitly forbidden: a requirement is local or it is a shared framework node. NOTE: the requirement ID retains its historical '-graph-py' suffix (the graph store was once spec/content/graph.py; renaming the ID is a separate operation) — the substance it names is domain ownership of its own graph store, today realized as graph.json + internal/loader. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Isolates each domain's requirement graph from all others. The single-file convention is `graph.json` loaded by loader.LoadGraph / written by loader.WriteGraph (internal/loader/loader.go), with each domain carrying its own domains/<name>/graph.json; the loader (marshalCanonical/atomicWriteFile) provides canonical serialization and atomic writes. The domain tooling reuses the same loader with a path argument (graphPathForDomain in cmd/hotam/common.go). Cross-domain references are explicitly forbidden: a requirement is local or it is a shared framework node. NOTE: the requirement ID retains its historical '-graph-py' suffix (the graph store was once spec/content/graph.py; renaming the ID is a separate operation) — the substance it names is domain ownership of its own graph store, today realized as graph.json + internal/loader. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_domain_manifest_exists_and_importable\"] -> []; field BlockedOn:  -> blocked on a check of the domain directory on disk; it does not exist yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 157
+      "decl_order": 157,
+      "blocked_on": "blocked on a check of the domain directory on disk; it does not exist yet"
     },
     {
       "id": "R-domain-owns-tools-and-agents",
@@ -6779,15 +6822,13 @@
       "claim": "domains/<name>/docs/gen/ENTITIES.md shall be generated from the domain's graph by gen-spec, listing every EntityType with its lifecycle Mermaid diagram, fields, covering check_entity_* invariants, and instances.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Substrate-generates-operator extended to the entity layer. ENTITIES.md is the per-domain entity registry; the generator writes it deterministically (LF, utf-8) from the in-memory graph. Implementation: BuildEntities in internal/generator/entities.go renders the EntityType sections (Mermaid lifecycle diagram, field table, covering enforcers, instances) and is called by gen-spec (cmd/hotam/gen_spec.go) which writes the file to domains/<name>/docs/gen/ENTITIES.md. The invariant check_entities_md_lists_all_types is registered but is a NO-OP (it is a filesystem-coherence check that does not fit the pure-graph Check signature; the structural guarantee is carried by the byte-identity test layer instead, internal/generator/byteidentical_test.go). Anti-drift is enforced by byte-identical regeneration tests. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Substrate-generates-operator extended to the entity layer. ENTITIES.md is the per-domain entity registry; the generator writes it deterministically (LF, utf-8) from the in-memory graph. Implementation: BuildEntities in internal/generator/entities.go renders the EntityType sections (Mermaid lifecycle diagram, field table, covering enforcers, instances) and is called by gen-spec (cmd/hotam/gen_spec.go) which writes the file to domains/<name>/docs/gen/ENTITIES.md. The invariant check_entities_md_lists_all_types is registered but is a NO-OP (it is a filesystem-coherence check that does not fit the pure-graph Check signature; the structural guarantee is carried by the byte-identity test layer instead, internal/generator/byteidentical_test.go). Anti-drift is enforced by byte-identical regeneration tests. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-python-stack"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_entities_md_lists_all_types"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -6820,9 +6861,15 @@
           "at": "2026-07-13",
           "summary": "why: Substrate-generates-operator extended to the entity layer. ENTITIES.md is the per-domain entity registry; the generator writes it deterministically (…→Substrate-generates-operator extended to the entity layer. ENTITIES.md is the per-domain entity registry; the generator writes it deterministically (…; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: Substrate-generates-operator extended to the entity layer. ENTITIES.md is the per-domain entity registry; the generator writes it deterministically (LF, utf-8) from the in-memory graph. Implementation: BuildEntities in internal/generator/entities.go renders the EntityType sections (Mermaid lifecycle diagram, field table, covering enforcers, instances) and is called by gen-spec (cmd/hotam/gen_spec.go) which writes the file to domains/<name>/docs/gen/ENTITIES.md. The invariant check_entities_md_lists_all_types is registered but is a NO-OP (it is a filesystem-coherence check that does not fit the pure-graph Check signature; the structural guarantee is carried by the byte-identity test layer instead, internal/generator/byteidentical_test.go). Anti-drift is enforced by byte-identical regeneration tests. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Substrate-generates-operator extended to the entity layer. ENTITIES.md is the per-domain entity registry; the generator writes it deterministically (LF, utf-8) from the in-memory graph. Implementation: BuildEntities in internal/generator/entities.go renders the EntityType sections (Mermaid lifecycle diagram, field table, covering enforcers, instances) and is called by gen-spec (cmd/hotam/gen_spec.go) which writes the file to domains/<name>/docs/gen/ENTITIES.md. The invariant check_entities_md_lists_all_types is registered but is a NO-OP (it is a filesystem-coherence check that does not fit the pure-graph Check signature; the structural guarantee is carried by the byte-identity test layer instead, internal/generator/byteidentical_test.go). Anti-drift is enforced by byte-identical regeneration tests. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_entities_md_lists_all_types\"] -> []; field BlockedOn:  -> blocked on a check that reads the generated ENTITIES.md from disk; it does not exist yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 174
+      "decl_order": 174,
+      "blocked_on": "blocked on a check that reads the generated ENTITIES.md from disk; it does not exist yet"
     },
     {
       "id": "R-entity-checks-by-iteration",
@@ -6883,15 +6930,13 @@
       "claim": "Each EntityType in the domain's graph shall be projected as R-entity-<slug> in the domain's FRAMEWORK-INVARIANTS.md, with enforced_by listing the check_entity_* family covering it.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Mirrors R-tool-is-its-own-requirement at the entity layer: an EntityType IS its own requirement; deleting it removes the R; changing its description changes the claim. Eliminates the prose gap between 'R about entity behavior' and 'EntityType implementing it'. renderEntityDerivedConstitutionSection (internal/generator/entities.go) projects each EntityType as a '- **R-entity-<slug>**' line into FRAMEWORK-INVARIANTS.md via BuildFrameworkInvariants (internal/generator/frameworkinvariants.go), listing the entityCoveringChecks family as enforced_by. The invariant check_entity_type_constitution_projection is registered but is a NO-OP (filesystem-coherence check that does not fit the pure-graph Check signature; the guarantee is carried by the byte-identity test layer instead). Dormant-but-real: 0 entity_types in the active domain today makes the projection section empty (rendered only when len(g.EntityTypes) > 0), not falsely enforced -- the guard is live and will project the moment a domain declares an EntityType. Wording precision (Wave 7 move 3a): entity-derived requirements are framework-plumbing, relocated out of CONSTITUTION.md into FRAMEWORK-INVARIANTS.md; the projection target is FRAMEWORK-INVARIANTS.md. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Mirrors R-tool-is-its-own-requirement at the entity layer: an EntityType IS its own requirement; deleting it removes the R; changing its description changes the claim. Eliminates the prose gap between 'R about entity behavior' and 'EntityType implementing it'. renderEntityDerivedConstitutionSection (internal/generator/entities.go) projects each EntityType as a '- **R-entity-<slug>**' line into FRAMEWORK-INVARIANTS.md via BuildFrameworkInvariants (internal/generator/frameworkinvariants.go), listing the entityCoveringChecks family as enforced_by. The invariant check_entity_type_constitution_projection is registered but is a NO-OP (filesystem-coherence check that does not fit the pure-graph Check signature; the guarantee is carried by the byte-identity test layer instead). Dormant-but-real: 0 entity_types in the active domain today makes the projection section empty (rendered only when len(g.EntityTypes) > 0), not falsely enforced -- the guard is live and will project the moment a domain declares an EntityType. Wording precision (Wave 7 move 3a): entity-derived requirements are framework-plumbing, relocated out of CONSTITUTION.md into FRAMEWORK-INVARIANTS.md; the projection target is FRAMEWORK-INVARIANTS.md. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-python-stack"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_entity_type_constitution_projection"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -6924,9 +6969,15 @@
           "at": "2026-07-13",
           "summary": "why: Mirrors R-tool-is-its-own-requirement at the entity layer: an EntityType IS its own requirement; deleting it removes the R; changing its description …→Mirrors R-tool-is-its-own-requirement at the entity layer: an EntityType IS its own requirement; deleting it removes the R; changing its description …; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: Mirrors R-tool-is-its-own-requirement at the entity layer: an EntityType IS its own requirement; deleting it removes the R; changing its description changes the claim. Eliminates the prose gap between 'R about entity behavior' and 'EntityType implementing it'. renderEntityDerivedConstitutionSection (internal/generator/entities.go) projects each EntityType as a '- **R-entity-<slug>**' line into FRAMEWORK-INVARIANTS.md via BuildFrameworkInvariants (internal/generator/frameworkinvariants.go), listing the entityCoveringChecks family as enforced_by. The invariant check_entity_type_constitution_projection is registered but is a NO-OP (filesystem-coherence check that does not fit the pure-graph Check signature; the guarantee is carried by the byte-identity test layer instead). Dormant-but-real: 0 entity_types in the active domain today makes the projection section empty (rendered only when len(g.EntityTypes) > 0), not falsely enforced -- the guard is live and will project the moment a domain declares an EntityType. Wording precision (Wave 7 move 3a): entity-derived requirements are framework-plumbing, relocated out of CONSTITUTION.md into FRAMEWORK-INVARIANTS.md; the projection target is FRAMEWORK-INVARIANTS.md. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Mirrors R-tool-is-its-own-requirement at the entity layer: an EntityType IS its own requirement; deleting it removes the R; changing its description changes the claim. Eliminates the prose gap between 'R about entity behavior' and 'EntityType implementing it'. renderEntityDerivedConstitutionSection (internal/generator/entities.go) projects each EntityType as a '- **R-entity-<slug>**' line into FRAMEWORK-INVARIANTS.md via BuildFrameworkInvariants (internal/generator/frameworkinvariants.go), listing the entityCoveringChecks family as enforced_by. The invariant check_entity_type_constitution_projection is registered but is a NO-OP (filesystem-coherence check that does not fit the pure-graph Check signature; the guarantee is carried by the byte-identity test layer instead). Dormant-but-real: 0 entity_types in the active domain today makes the projection section empty (rendered only when len(g.EntityTypes) > 0), not falsely enforced -- the guard is live and will project the moment a domain declares an EntityType. Wording precision (Wave 7 move 3a): entity-derived requirements are framework-plumbing, relocated out of CONSTITUTION.md into FRAMEWORK-INVARIANTS.md; the projection target is FRAMEWORK-INVARIANTS.md. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_entity_type_constitution_projection\"] -> []; field BlockedOn:  -> blocked on a check that reads the generated FRAMEWORK-INVARIANTS.md from disk; it does not exist yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 175
+      "decl_order": 175,
+      "blocked_on": "blocked on a check that reads the generated FRAMEWORK-INVARIANTS.md from disk; it does not exist yet"
     },
     {
       "id": "R-entity-field-kind-known",
@@ -7867,7 +7918,8 @@
       ],
       "enforcement": "ENFORCED",
       "enforced_by": [
-        "TestAuditGlossarySync_FlagsDeadTerms"
+        "TestAuditGlossarySync_FlagsDeadTerms",
+        "TestGlossarySync_RealRepository"
       ],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
@@ -7896,6 +7948,11 @@
           "at": "2026-07-13",
           "summary": "why: Atom of R-glossary-sync-test (dead-term concern). Dead terms accumulate noise and mislead operators.→Atom of R-glossary-sync-test (dead-term concern). Dead terms accumulate noise and mislead operators. ENFORCED 2026-07-13: TestAuditGlossarySync_Flags…; enforcement: PROSE→ENFORCED; enforced_by: []→[TestAuditGlossarySync_FlagsDeadTerms]; last_reviewed_at: 2026-06-30→2026-07-13; source_refs: []→[internal/generator/glossary_sync.go, internal/generator/glossary_terms_data.go]",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field EnforcedBy: [\"TestAuditGlossarySync_FlagsDeadTerms\"] -> [\"TestAuditGlossarySync_FlagsDeadTerms\",\"TestGlossarySync_RealRepository\"]",
+          "decided_by": ""
         }
       ],
       "decl_order": 113
@@ -7918,7 +7975,8 @@
       ],
       "enforcement": "ENFORCED",
       "enforced_by": [
-        "TestAuditGlossarySync_FlagsUndefinedRefs"
+        "TestAuditGlossarySync_FlagsUndefinedRefs",
+        "TestGlossarySync_RealRepository"
       ],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
@@ -7946,6 +8004,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: Atom of R-glossary-sync-test (undefined-term concern). An undefined section-anchor is an unresolved reference that breaks speak-by-reference.→Atom of R-glossary-sync-test (undefined-term concern). An undefined section-anchor is an unresolved reference that breaks speak-by-reference. ENFORCE…; enforcement: PROSE→ENFORCED; enforced_by: []→[TestAuditGlossarySync_FlagsUndefinedRefs]; last_reviewed_at: 2026-06-30→2026-07-13; source_refs: []→[internal/generator/glossary_sync.go, internal/generator/glossary_terms_data.go]",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field EnforcedBy: [\"TestAuditGlossarySync_FlagsUndefinedRefs\"] -> [\"TestAuditGlossarySync_FlagsUndefinedRefs\",\"TestGlossarySync_RealRepository\"]",
           "decided_by": ""
         }
       ],
@@ -9243,15 +9306,13 @@
       "claim": "Each check_* function registered in the invariant registry shall carry a Claim/Rule/Why text that shares non-trivial lexical overlap with its Violation messages.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "The audit principle 'description is the claim, body is the verification' applies here. The Invariant struct (internal/invariants/invariant.go) carries Claim, Rule, Why, and Check as FIELDS OF ONE STRUCTURE registered together via MustRegister -- the description and the logic are colocated in the same var block, authored and reviewed in the same diff, so the docstring-vs-body drift mode cannot arise. (Historically, in the Python implementation, each check_* function had a separately AST-parsed docstring whose RULE line was compared against Violation message string literals via Jaccard token overlap; the struct-colocation makes that drift mode architecturally inapplicable.) The registered check_method_matches_docstring (internal/invariants/self_reference.go) is therefore an HONEST NO-OP (returns nil): the drift mode it guarded against is inapplicable when description and logic are structurally bound in one struct literal. Coherence is instead enforced at code-review time and structurally by registry_complete_test (asserts no Claim/Rule/Why is empty). FOUND ISSUE (not fixed): enforcement is ENFORCED with a no-op enforcer -- the named check_method_matches_docstring cannot verify lexical overlap because it returns nil unconditionally. The enforcement/enforced_by are out of scope for this content batch. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "The audit principle 'description is the claim, body is the verification' applies here. The Invariant struct (internal/invariants/invariant.go) carries Claim, Rule, Why, and Check as FIELDS OF ONE STRUCTURE registered together via MustRegister -- the description and the logic are colocated in the same var block, authored and reviewed in the same diff, so the docstring-vs-body drift mode cannot arise. (Historically, in the Python implementation, each check_* function had a separately AST-parsed docstring whose RULE line was compared against Violation message string literals via Jaccard token overlap; the struct-colocation makes that drift mode architecturally inapplicable.) The registered check_method_matches_docstring (internal/invariants/self_reference.go) is therefore an HONEST NO-OP (returns nil): the drift mode it guarded against is inapplicable when description and logic are structurally bound in one struct literal. Coherence is instead enforced at code-review time and structurally by registry_complete_test (asserts no Claim/Rule/Why is empty). FOUND ISSUE (not fixed): enforcement is ENFORCED with a no-op enforcer -- the named check_method_matches_docstring cannot verify lexical overlap because it returns nil unconditionally. The enforcement/enforced_by are out of scope for this content batch. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-python-stack"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_method_matches_docstring"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -9284,9 +9345,15 @@
           "at": "2026-07-13",
           "summary": "why: The audit principle 'description is the claim, body is the verification' applies here. The Invariant struct (internal/invariants/invariant.go) carrie…→The audit principle 'description is the claim, body is the verification' applies here. The Invariant struct (internal/invariants/invariant.go) carrie…; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: The audit principle 'description is the claim, body is the verification' applies here. The Invariant struct (internal/invariants/invariant.go) carries Claim, Rule, Why, and Check as FIELDS OF ONE STRUCTURE registered together via MustRegister -- the description and the logic are colocated in the same var block, authored and reviewed in the same diff, so the docstring-vs-body drift mode cannot arise. (Historically, in the Python implementation, each check_* function had a separately AST-parsed docstring whose RULE line was compared against Violation message string literals via Jaccard token overlap; the struct-colocation makes that drift mode architecturally inapplicable.) The registered check_method_matches_docstring (internal/invariants/self_reference.go) is therefore an HONEST NO-OP (returns nil): the drift mode it guarded against is inapplicable when description and logic are structurally bound in one struct literal. Coherence is instead enforced at code-review time and structurally by registry_complete_test (asserts no Claim/Rule/Why is empty). FOUND ISSUE (not fixed): enforcement is ENFORCED with a no-op enforcer -- the named check_method_matches_docstring cannot verify lexical overlap because it returns nil unconditionally. The enforcement/enforced_by are out of scope for this content batch. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> The audit principle 'description is the claim, body is the verification' applies here. The Invariant struct (internal/invariants/invariant.go) carries Claim, Rule, Why, and Check as FIELDS OF ONE STRUCTURE registered together via MustRegister -- the description and the logic are colocated in the same var block, authored and reviewed in the same diff, so the docstring-vs-body drift mode cannot arise. (Historically, in the Python implementation, each check_* function had a separately AST-parsed docstring whose RULE line was compared against Violation message string literals via Jaccard token overlap; the struct-colocation makes that drift mode architecturally inapplicable.) The registered check_method_matches_docstring (internal/invariants/self_reference.go) is therefore an HONEST NO-OP (returns nil): the drift mode it guarded against is inapplicable when description and logic are structurally bound in one struct literal. Coherence is instead enforced at code-review time and structurally by registry_complete_test (asserts no Claim/Rule/Why is empty). FOUND ISSUE (not fixed): enforcement is ENFORCED with a no-op enforcer -- the named check_method_matches_docstring cannot verify lexical overlap because it returns nil unconditionally. The enforcement/enforced_by are out of scope for this content batch. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_method_matches_docstring\"] -> []; field BlockedOn:  -> blocked on a check that compares each check's text with its violation messages; it does not exist yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 172
+      "decl_order": 172,
+      "blocked_on": "blocked on a check that compares each check's text with its violation messages; it does not exist yet"
     },
     {
       "id": "R-mirror-mark-goes-stale",
@@ -9496,7 +9563,8 @@
       "enforced_by": [
         "TestNoHandEditGraph_RealDomainLocksPinCurrentGraph",
         "check_graph_lock_pins_graph_json",
-        "check_self_requirements_match_registry"
+        "check_self_requirements_match_registry",
+        "check_domain_requirements_match_registry"
       ],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
@@ -9562,6 +9630,11 @@
         {
           "at": "2026-07-24",
           "summary": "semantic conflict acknowledged — human decision recorded: RAC-B4 dogfood landing per @fm design consult + task #346 plan, approved by user in prior session turn",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field EnforcedBy: [\"TestNoHandEditGraph_RealDomainLocksPinCurrentGraph\",\"check_graph_lock_pins_graph_json\",\"check_self_requirements_match_registry\"] -> [\"TestNoHandEditGraph_RealDomainLocksPinCurrentGraph\",\"check_graph_lock_pins_graph_json\",\"check_self_requirements_match_registry\",\"check_domain_requirements_match_registry\"]",
           "decided_by": ""
         }
       ],
@@ -9889,7 +9962,7 @@
       "claim": "Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the thinking block), the operator's CLAUDE.md shall embed one RULE sentence per thinking topic (sourced from Section.Canon, guarded via shortForm) plus a path link to domains/<domain>/docs/gen/thinking/<slug>.md, not a multi-line RULE+WHY distillate.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "REPLACES the Tier-1 multi-paragraph RULE+WHY distillation approach: even compressed RULE+WHY pairs consumed ~19k chars across 22 topics. The implemented design embeds one real RULE sentence per §-section, sourced from Section.Canon (internal/methodology/sections_data.go) -- the same registry BuildThinkingDocs (internal/generator/thinkingdocs.go) reads from, so Canon is the single source of truth for both the inlined RULE and the full thinking-doc on disk (domains/<domain>/docs/gen/thinking/<slug>.md). The thinking/*.md docs are themselves generated FROM this registry's Canon/Narrative/Why, so sourcing the inlined rule from Canon adds no new source of truth. Each Canon is guarded through shortForm(canon, \"\") (firstWholeSentence) as future-proofing against multi-sentence Canon drift (R-crystal-carries-short-form); today's 29 Canon values are single standalone sentences (2694 chars total, min 44 / max 178 / avg 93), so no truncation occurs and the short-form guard is a pure regression hedge. The rendered '- **§X** — <Canon>' block costs ~3.3k chars; the resident crystal moved 16458 -> 19335 chars (+2877), far below the 150000-char host cap (R-context-budget-rule, ENFORCED via ComputeCrystalCharCountFixpoint) and nowhere near the ~200k the OLD full-text embedding reached. Claim path/name fixes landed in this same proposal: corrected the Python-era 'short_form' name to the Go identifier 'shortForm', and the stale 'spec/docs/thinking/<slug>.md' path to 'domains/<domain>/docs/gen/thinking/<slug>.md' (matching the generator's path convention). ENFORCED 2026-07-13 via three tests in internal/generator/claudemd_coverage_test.go: TestRenderEmbeddedThinkingBlock_DistillsCanonPerSection (every registered section's short-formed Canon appears in the rendered block, bullet shape verified), TestRenderEmbeddedThinkingBlock_NoMidWordTruncation (no mid-word '...' stub for any current Canon value -- regression guard mirroring TestShortForm_NoMidWordEllipsis), TestRenderEmbeddedThinkingBlock_CrystalWithinBudget (crystal char-count fixpoint converges and stays under the 130000 warn threshold).",
+      "why": "REPLACES the Tier-1 multi-paragraph RULE+WHY distillation approach: even compressed RULE+WHY pairs consumed ~19k chars across 22 topics. The implemented design embeds one real RULE sentence per §-section, sourced from Section.Canon (internal/methodology/sections_data.go) -- the same registry BuildThinkingDocs (internal/generator/thinkingdocs.go) reads from, so Canon is the single source of truth for both the inlined RULE and the full thinking-doc on disk (domains/<domain>/docs/gen/thinking/<slug>.md). The thinking/*.md docs are themselves generated FROM this registry's Canon/Narrative/Why, so sourcing the inlined rule from Canon adds no new source of truth. Each Canon is guarded through shortForm(canon, \"\") (firstWholeSentence) as future-proofing against multi-sentence Canon drift (R-crystal-carries-short-form); today's 29 Canon values are single standalone sentences (2694 chars total, min 44 / max 178 / avg 93), so no truncation occurs and the short-form guard is a pure regression hedge. The rendered '- **§<topic>** — <Canon>' block costs ~3.3k chars; the resident crystal moved 16458 -> 19335 chars (+2877), far below the 150000-char host cap (R-context-budget-rule, ENFORCED via ComputeCrystalCharCountFixpoint) and nowhere near the ~200k the OLD full-text embedding reached. Claim path/name fixes landed in this same proposal: corrected the Python-era 'short_form' name to the Go identifier 'shortForm', and the stale 'spec/docs/thinking/<slug>.md' path to 'domains/<domain>/docs/gen/thinking/<slug>.md' (matching the generator's path convention). ENFORCED 2026-07-13 via three tests in internal/generator/claudemd_coverage_test.go: TestRenderEmbeddedThinkingBlock_DistillsCanonPerSection (every registered section's short-formed Canon appears in the rendered block, bullet shape verified), TestRenderEmbeddedThinkingBlock_NoMidWordTruncation (no mid-word '...' stub for any current Canon value -- regression guard mirroring TestShortForm_NoMidWordEllipsis), TestRenderEmbeddedThinkingBlock_CrystalWithinBudget (crystal char-count fixpoint converges and stays under the 130000 warn threshold).",
       "assumptions": [
         "A-python-stack"
       ],
@@ -9941,6 +10014,11 @@
         {
           "at": "2026-10-01",
           "summary": "field Claim: The operator's CLAUDE.md shall embed one RULE sentence per thinking topic (sourced from Section.Canon, guarded via shortForm) plus a path link to domains/<domain>/docs/gen/thinking/<slug>.md, not a multi-line RULE+WHY distillate. -> Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the thinking block), the operator's CLAUDE.md shall embed one RULE sentence per thinking topic (sourced from Section.Canon, guarded via shortForm) plus a path link to domains/<domain>/docs/gen/thinking/<slug>.md, not a multi-line RULE+WHY distillate.",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: REPLACES the Tier-1 multi-paragraph RULE+WHY distillation approach: even compressed RULE+WHY pairs consumed ~19k chars across 22 topics. The implemented design embeds one real RULE sentence per §-section, sourced from Section.Canon (internal/methodology/sections_data.go) -- the same registry BuildThinkingDocs (internal/generator/thinkingdocs.go) reads from, so Canon is the single source of truth for both the inlined RULE and the full thinking-doc on disk (domains/<domain>/docs/gen/thinking/<slug>.md). The thinking/*.md docs are themselves generated FROM this registry's Canon/Narrative/Why, so sourcing the inlined rule from Canon adds no new source of truth. Each Canon is guarded through shortForm(canon, \"\") (firstWholeSentence) as future-proofing against multi-sentence Canon drift (R-crystal-carries-short-form); today's 29 Canon values are single standalone sentences (2694 chars total, min 44 / max 178 / avg 93), so no truncation occurs and the short-form guard is a pure regression hedge. The rendered '- **§X** — <Canon>' block costs ~3.3k chars; the resident crystal moved 16458 -> 19335 chars (+2877), far below the 150000-char host cap (R-context-budget-rule, ENFORCED via ComputeCrystalCharCountFixpoint) and nowhere near the ~200k the OLD full-text embedding reached. Claim path/name fixes landed in this same proposal: corrected the Python-era 'short_form' name to the Go identifier 'shortForm', and the stale 'spec/docs/thinking/<slug>.md' path to 'domains/<domain>/docs/gen/thinking/<slug>.md' (matching the generator's path convention). ENFORCED 2026-07-13 via three tests in internal/generator/claudemd_coverage_test.go: TestRenderEmbeddedThinkingBlock_DistillsCanonPerSection (every registered section's short-formed Canon appears in the rendered block, bullet shape verified), TestRenderEmbeddedThinkingBlock_NoMidWordTruncation (no mid-word '...' stub for any current Canon value -- regression guard mirroring TestShortForm_NoMidWordEllipsis), TestRenderEmbeddedThinkingBlock_CrystalWithinBudget (crystal char-count fixpoint converges and stays under the 130000 warn threshold). -> REPLACES the Tier-1 multi-paragraph RULE+WHY distillation approach: even compressed RULE+WHY pairs consumed ~19k chars across 22 topics. The implemented design embeds one real RULE sentence per §-section, sourced from Section.Canon (internal/methodology/sections_data.go) -- the same registry BuildThinkingDocs (internal/generator/thinkingdocs.go) reads from, so Canon is the single source of truth for both the inlined RULE and the full thinking-doc on disk (domains/<domain>/docs/gen/thinking/<slug>.md). The thinking/*.md docs are themselves generated FROM this registry's Canon/Narrative/Why, so sourcing the inlined rule from Canon adds no new source of truth. Each Canon is guarded through shortForm(canon, \"\") (firstWholeSentence) as future-proofing against multi-sentence Canon drift (R-crystal-carries-short-form); today's 29 Canon values are single standalone sentences (2694 chars total, min 44 / max 178 / avg 93), so no truncation occurs and the short-form guard is a pure regression hedge. The rendered '- **§<topic>** — <Canon>' block costs ~3.3k chars; the resident crystal moved 16458 -> 19335 chars (+2877), far below the 150000-char host cap (R-context-budget-rule, ENFORCED via ComputeCrystalCharCountFixpoint) and nowhere near the ~200k the OLD full-text embedding reached. Claim path/name fixes landed in this same proposal: corrected the Python-era 'short_form' name to the Go identifier 'shortForm', and the stale 'spec/docs/thinking/<slug>.md' path to 'domains/<domain>/docs/gen/thinking/<slug>.md' (matching the generator's path convention). ENFORCED 2026-07-13 via three tests in internal/generator/claudemd_coverage_test.go: TestRenderEmbeddedThinkingBlock_DistillsCanonPerSection (every registered section's short-formed Canon appears in the rendered block, bullet shape verified), TestRenderEmbeddedThinkingBlock_NoMidWordTruncation (no mid-word '...' stub for any current Canon value -- regression guard mirroring TestShortForm_NoMidWordEllipsis), TestRenderEmbeddedThinkingBlock_CrystalWithinBudget (crystal char-count fixpoint converges and stays under the 130000 warn threshold).",
           "decided_by": ""
         }
       ],
@@ -10919,15 +10997,13 @@
       "claim": "Tools available only to one agent shall live under that agent's tools/ subdirectory (domains/<domain>/agents/<name>/tools/).",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Counterpart to R-shared-tools-in-spec-tools -- private scope. The private/shared tool boundary is conceptual: no agents/ directories exist yet in any domain (R-claude-md-consolidates-when-single-agent: sub-agent crystals materialize only at real spawn time), so the constraint is vacuously satisfied. The registered enforcer check_agent_has_tools_subdir (internal/invariants/domain_structure.go) is an HONEST NO-OP (returns nil unconditionally): it checks a FILE SYSTEM STRUCTURE property (every agent directory carries a tools/ subdir), but the invariant contract (Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to the agents directory path on disk -- filesystem-coherence checks belong to a separate agent-scaffolding layer outside internal/invariants. FOUND ISSUE (not fixed): enforcement is ENFORCED with a no-op enforcer that cannot verify the claim because it operates on the in-memory graph, not the filesystem. The enforcement/enforced_by are out of scope for this content batch. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Counterpart to R-shared-tools-in-spec-tools -- private scope. The private/shared tool boundary is conceptual: no agents/ directories exist yet in any domain (R-claude-md-consolidates-when-single-agent: sub-agent crystals materialize only at real spawn time), so the constraint is vacuously satisfied. The registered enforcer check_agent_has_tools_subdir (internal/invariants/domain_structure.go) is an HONEST NO-OP (returns nil unconditionally): it checks a FILE SYSTEM STRUCTURE property (every agent directory carries a tools/ subdir), but the invariant contract (Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to the agents directory path on disk -- filesystem-coherence checks belong to a separate agent-scaffolding layer outside internal/invariants. FOUND ISSUE (not fixed): enforcement is ENFORCED with a no-op enforcer that cannot verify the claim because it operates on the in-memory graph, not the filesystem. The enforcement/enforced_by are out of scope for this content batch. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-python-stack"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_agent_has_tools_subdir"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -10959,9 +11035,15 @@
           "at": "2026-07-13",
           "summary": "why: Counterpart to R-shared-tools-in-spec-tools -- private scope. The private/shared tool boundary is conceptual: no agents/ directories exist yet in any…→Counterpart to R-shared-tools-in-spec-tools -- private scope. The private/shared tool boundary is conceptual: no agents/ directories exist yet in any…; settled_at: 2026-07-13→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: Counterpart to R-shared-tools-in-spec-tools -- private scope. The private/shared tool boundary is conceptual: no agents/ directories exist yet in any domain (R-claude-md-consolidates-when-single-agent: sub-agent crystals materialize only at real spawn time), so the constraint is vacuously satisfied. The registered enforcer check_agent_has_tools_subdir (internal/invariants/domain_structure.go) is an HONEST NO-OP (returns nil unconditionally): it checks a FILE SYSTEM STRUCTURE property (every agent directory carries a tools/ subdir), but the invariant contract (Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to the agents directory path on disk -- filesystem-coherence checks belong to a separate agent-scaffolding layer outside internal/invariants. FOUND ISSUE (not fixed): enforcement is ENFORCED with a no-op enforcer that cannot verify the claim because it operates on the in-memory graph, not the filesystem. The enforcement/enforced_by are out of scope for this content batch. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Counterpart to R-shared-tools-in-spec-tools -- private scope. The private/shared tool boundary is conceptual: no agents/ directories exist yet in any domain (R-claude-md-consolidates-when-single-agent: sub-agent crystals materialize only at real spawn time), so the constraint is vacuously satisfied. The registered enforcer check_agent_has_tools_subdir (internal/invariants/domain_structure.go) is an HONEST NO-OP (returns nil unconditionally): it checks a FILE SYSTEM STRUCTURE property (every agent directory carries a tools/ subdir), but the invariant contract (Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to the agents directory path on disk -- filesystem-coherence checks belong to a separate agent-scaffolding layer outside internal/invariants. FOUND ISSUE (not fixed): enforcement is ENFORCED with a no-op enforcer that cannot verify the claim because it operates on the in-memory graph, not the filesystem. The enforcement/enforced_by are out of scope for this content batch. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_agent_has_tools_subdir\"] -> []; field BlockedOn:  -> blocked on a check of where agent tools live on disk; it does not exist yet",
+          "decided_by": ""
         }
       ],
-      "decl_order": 95
+      "decl_order": 95,
+      "blocked_on": "blocked on a check of where agent tools live on disk; it does not exist yet"
     },
     {
       "id": "R-process-aspect-first",
@@ -12351,15 +12433,13 @@
       "claim": "Regular invariant families (homogeneous per-entity structural checks such as dangling-refs, typed-anchors, and lifecycle-membership) shall be CLASSIFIED as table-driven data distinct from irreducibly bespoke invariants (identity derivation, cross-entity bijections, docstring/body coherence, budget arithmetic) -- with derivation of check_* function bodies from any such table explicitly deferred.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "M22, decided 2026-07-02 by resolver verdict HYBRID (criterion: whatever is most convenient for the agents). Landed reality: there is no RULES_AS_DATA_TABLE metadata data structure -- the classification lives implicitly in the code structure (table-driven checks iterate g.EntityTypes or similar collections; bespoke checks walk specific graph topology), so there is no metadata table for an agent to read. check_rules_as_data_classification_coherent IS registered in the invariant registry (internal/invariants/self_reference.go) but is an HONEST NO-OP -- checkRulesAsDataClassificationCoherent returns nil unconditionally, because without a RULES_AS_DATA_TABLE there is nothing to drift-check against the registry; its Why field states this explicitly and notes that if a future milestone reintroduces explicit classification metadata the check should be revived. The body-derivation question is moot (there is no table to derive from). (Historical note: the original implementation carried a RULES_AS_DATA_TABLE with 31 TABLE_DRIVEN / 32 BESPOKE rows and deferred deriving check_* bodies from it behind an inspect.getsource blocker.) FOUND ISSUE (not fixed): this requirement is ENFORCED with check_rules_as_data_classification_coherent, but that enforcer is a structural no-op -- it cannot detect any violation because the classification table it would guard does not exist. The enforcement/enforced_by are out of scope for this content batch; documented as debt rather than reworded into a lie.",
+      "why": "M22, decided 2026-07-02 by resolver verdict HYBRID (criterion: whatever is most convenient for the agents). Landed reality: there is no RULES_AS_DATA_TABLE metadata data structure -- the classification lives implicitly in the code structure (table-driven checks iterate g.EntityTypes or similar collections; bespoke checks walk specific graph topology), so there is no metadata table for an agent to read. check_rules_as_data_classification_coherent IS registered in the invariant registry (internal/invariants/self_reference.go) but is an HONEST NO-OP -- checkRulesAsDataClassificationCoherent returns nil unconditionally, because without a RULES_AS_DATA_TABLE there is nothing to drift-check against the registry; its Why field states this explicitly and notes that if a future milestone reintroduces explicit classification metadata the check should be revived. The body-derivation question is moot (there is no table to derive from). (Historical note: the original implementation carried a RULES_AS_DATA_TABLE with 31 TABLE_DRIVEN / 32 BESPOKE rows and deferred deriving check_* bodies from it behind an inspect.getsource blocker.) FOUND ISSUE (not fixed): this requirement is ENFORCED with check_rules_as_data_classification_coherent, but that enforcer is a structural no-op -- it cannot detect any violation because the classification table it would guard does not exist. The enforcement/enforced_by are out of scope for this content batch; documented as debt rather than reworded into a lie. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
       "assumptions": [
         "A-bootstrap-self-applies"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_rules_as_data_classification_coherent"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -12387,9 +12467,15 @@
           "at": "2026-07-13",
           "summary": "why: M22, decided 2026-07-02 by resolver verdict HYBRID (criterion: whatever is most convenient for the agents). Landed reality in the Python original: RUL…→M22, decided 2026-07-02 by resolver verdict HYBRID (criterion: whatever is most convenient for the agents). Landed reality: there is no RULES_AS_DATA_…; last_reviewed_at: 2026-07-12→2026-07-13",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: M22, decided 2026-07-02 by resolver verdict HYBRID (criterion: whatever is most convenient for the agents). Landed reality: there is no RULES_AS_DATA_TABLE metadata data structure -- the classification lives implicitly in the code structure (table-driven checks iterate g.EntityTypes or similar collections; bespoke checks walk specific graph topology), so there is no metadata table for an agent to read. check_rules_as_data_classification_coherent IS registered in the invariant registry (internal/invariants/self_reference.go) but is an HONEST NO-OP -- checkRulesAsDataClassificationCoherent returns nil unconditionally, because without a RULES_AS_DATA_TABLE there is nothing to drift-check against the registry; its Why field states this explicitly and notes that if a future milestone reintroduces explicit classification metadata the check should be revived. The body-derivation question is moot (there is no table to derive from). (Historical note: the original implementation carried a RULES_AS_DATA_TABLE with 31 TABLE_DRIVEN / 32 BESPOKE rows and deferred deriving check_* bodies from it behind an inspect.getsource blocker.) FOUND ISSUE (not fixed): this requirement is ENFORCED with check_rules_as_data_classification_coherent, but that enforcer is a structural no-op -- it cannot detect any violation because the classification table it would guard does not exist. The enforcement/enforced_by are out of scope for this content batch; documented as debt rather than reworded into a lie. -> M22, decided 2026-07-02 by resolver verdict HYBRID (criterion: whatever is most convenient for the agents). Landed reality: there is no RULES_AS_DATA_TABLE metadata data structure -- the classification lives implicitly in the code structure (table-driven checks iterate g.EntityTypes or similar collections; bespoke checks walk specific graph topology), so there is no metadata table for an agent to read. check_rules_as_data_classification_coherent IS registered in the invariant registry (internal/invariants/self_reference.go) but is an HONEST NO-OP -- checkRulesAsDataClassificationCoherent returns nil unconditionally, because without a RULES_AS_DATA_TABLE there is nothing to drift-check against the registry; its Why field states this explicitly and notes that if a future milestone reintroduces explicit classification metadata the check should be revived. The body-derivation question is moot (there is no table to derive from). (Historical note: the original implementation carried a RULES_AS_DATA_TABLE with 31 TABLE_DRIVEN / 32 BESPOKE rows and deferred deriving check_* bodies from it behind an inspect.getsource blocker.) FOUND ISSUE (not fixed): this requirement is ENFORCED with check_rules_as_data_classification_coherent, but that enforcer is a structural no-op -- it cannot detect any violation because the classification table it would guard does not exist. The enforcement/enforced_by are out of scope for this content batch; documented as debt rather than reworded into a lie. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_rules_as_data_classification_coherent\"] -> []; field BlockedOn:  -> blocked on the rules-as-data classification table; it does not exist yet, so nothing can be compared",
+          "decided_by": ""
         }
       ],
-      "decl_order": 64
+      "decl_order": 64,
+      "blocked_on": "blocked on the rules-as-data classification table; it does not exist yet, so nothing can be compared"
     },
     {
       "id": "R-run-speed-guarded",
@@ -12870,7 +12956,7 @@
       "claim": "Each spec/docs/thinking/<topic-slug>.md shall be generated as the union of all framework docstrings carrying Canon: §<Topic> markers, never hand-written.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "The Canon: §Topic markers in framework docstrings are the authoritative source for each thinking topic; aggregating them into a single file makes cross-module rationale visible without repeating it. Hand-writing the thinking docs would immediately drift from the annotated code, violating R-drift-structurally-impossible. The generator collects all §Topic-marked docstrings in one pass, identical to how gen_spec collects CONSTITUTION sections.",
+      "why": "The Canon: §<topic> markers in framework docstrings are the authoritative source for each thinking topic; aggregating them into a single file makes cross-module rationale visible without repeating it. Hand-writing the thinking docs would immediately drift from the annotated code, violating R-drift-structurally-impossible. The generator collects all §<topic>-marked docstrings in one pass, identical to how gen_spec collects CONSTITUTION sections.",
       "assumptions": [
         "A-python-stack"
       ],
@@ -12897,6 +12983,11 @@
         {
           "at": "2026-07-12",
           "summary": "enforced_by: [test_domain_isolation_p17.py::test_shared_thinking_docs_content]→[TestBuildThinkingDocsSemanticCompleteness]; settled_at: 2026-06-30→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-24",
+          "summary": "field Why: The Canon: §Topic markers in framework docstrings are the authoritative source for each thinking topic; aggregating them into a single file makes cross-module rationale visible without repeating it. Hand-writing the thinking docs would immediately drift from the annotated code, violating R-drift-structurally-impossible. The generator collects all §Topic-marked docstrings in one pass, identical to how gen_spec collects CONSTITUTION sections. -> The Canon: §<topic> markers in framework docstrings are the authoritative source for each thinking topic; aggregating them into a single file makes cross-module rationale visible without repeating it. Hand-writing the thinking docs would immediately drift from the annotated code, violating R-drift-structurally-impossible. The generator collects all §<topic>-marked docstrings in one pass, identical to how gen_spec collects CONSTITUTION sections.",
           "decided_by": ""
         }
       ],
