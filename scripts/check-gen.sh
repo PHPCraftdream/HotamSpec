@@ -19,7 +19,7 @@ snapshot() {
 }
 
 pinned_date() {
-	{ grep -oE '\(as of [0-9]{4}-[0-9]{2}-[0-9]{2}\)' "$1/docs/gen/AGENT-CONTEXT.md" || true; } |
+	{ grep -oE '^- \*\*generated:\*\* [0-9]{4}-[0-9]{2}-[0-9]{2}' "$1/docs/gen/live-state.md" || true; } |
 		head -n 1 | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' || true
 }
 
@@ -37,7 +37,7 @@ regen() {
 
 self_date=$(pinned_date $self)
 if [ -z "$self_date" ]; then
-	echo "cannot read the committed today-date from $self/docs/gen/AGENT-CONTEXT.md" >&2
+	echo "cannot read the committed today-date from $self/docs/gen/live-state.md" >&2
 	exit 1
 fi
 dev_date=$(pinned_date $dev)

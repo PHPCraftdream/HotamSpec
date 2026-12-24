@@ -5,9 +5,10 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
-// The real Check is wired from cmd/hotam (requirements_synced_wiring.go),
-// which owns the `go run ./registrydump` bridge into the domain's spec/ module.
-func checkDomainRequirementsSyncedUnwired(*ontology.Graph) []Violation { return nil }
+// checkDomainRequirementsSyncedUnwired is the pre-wiring placeholder. The real
+// check is wired by cmd/hotam (requirements_synced_wiring.go), which owns the
+// `go run ./registrydump` bridge into the domain's spec/ module.
+func checkDomainRequirementsSyncedUnwired(*ontology.Graph, []Violation) []Violation { return nil }
 
 var _ = All.MustRegister("check_domain_requirements_match_registry", Invariant{
 	Name:  "check_domain_requirements_match_registry",
@@ -19,5 +20,5 @@ var _ = All.MustRegister("check_domain_requirements_match_registry", Invariant{
 	Why: "requirements authored in code but never synced are absent from graph.json, so every graph check passes over them and `all-violations` " +
 		"called the graph clean. The comparison is the one `hotam sync-domain` itself makes, so its dry run shows the same difference.",
 	ComparesOnDiskProjection: true,
-	Check:                    checkDomainRequirementsSyncedUnwired,
+	PostProcessCheck:         checkDomainRequirementsSyncedUnwired,
 })

@@ -19,7 +19,9 @@ const requirementsSyncedCheck = "check_domain_requirements_match_registry"
 
 func init() {
 	inv := mustGetInvariant(requirementsSyncedCheck)
-	inv.Check = checkDomainRequirementsSynced
+	inv.PostProcessCheck = func(g *ontology.Graph, _ []invariants.Violation) []invariants.Violation {
+		return checkDomainRequirementsSynced(g)
+	}
 	invariants.All.Update(requirementsSyncedCheck, inv)
 }
 

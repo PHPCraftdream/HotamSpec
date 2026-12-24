@@ -40,10 +40,5 @@ func domainGenerationDate(domainDir string) (string, bool) {
 			return date, true
 		}
 	}
-	if b, err := os.ReadFile(filepath.Join(genDir, "AGENT-CONTEXT.md")); err == nil {
-		if date, ok := agentContextStampedDate(b); ok {
-			return date, true
-		}
-	}
 	return "", false
 }

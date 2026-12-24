@@ -118,11 +118,8 @@ func checkLiveStateMDCurrentReal(g *ontology.Graph, priorViolations []invariants
 		}}
 	}
 
-	// The render depends on `today` (freshness signals: OVERDUE counts vs
-	// review_after, the `--today` advisory text), so judging as of the
-	// calendar day would flag a content-identical file every midnight. The
-	// file stamps its own generation date (`- **generated:** <date>`, added
-	// by this same review finding); compare as of the date the file carries.
+	// The file stamps its own generation date (`- **generated:** <date>`);
+	// judged as of the calendar day it would be flagged stale every midnight.
 	if date, ok := liveStateStampedDate(committed); ok {
 		today = date
 	}
