@@ -1,6 +1,6 @@
 // Package hotamspec is the CANONICAL source of the scenario-recorder API
 // authored verified_by tests use to narrate a requirement's proof in the
-// domain's own words (PLAN-scenario-generated-spec.md §1/§2 D1, task W1.1).
+// domain's own words (task W1.1).
 //
 // THIS FILE IS THE CANON. It is never imported directly by a consumer
 // domain's spec/ module (that would require a cross-module `replace`,
@@ -17,7 +17,7 @@
 // check_recorder_current invariant sha256-compares the vendored copy against
 // this canonical file (post banner-strip) and fires a violation on drift.
 //
-// API SHAPE (PLAN §2 D1 sketch, confirmed against the pilot's actual
+// API SHAPE (the scenario-spec design, confirmed against the pilot's actual
 // authored-test style -- domains/prat/spec/model/brd_package_test.go /
 // forecast_test.go -- both currently plain `func Test*(t *testing.T)` using
 // bare t.Fatalf/t.Errorf, NOT any assertion library):
@@ -132,8 +132,8 @@ const (
 // kv is one ordered key/value pair attached to a Step. A slice, never a map:
 // map iteration order is randomized per Go process (deliberately, since
 // Go 1), so ANY map-typed field on Step would make Render's output
-// non-deterministic run-to-run -- exactly the hazard PLAN-scenario-generated
-// -spec.md §5 names first ("Детерминизм записанных значений (map-order,
+// non-deterministic run-to-run -- exactly the hazard the scenario-spec
+// design names first ("Детерминизм записанных значений (map-order,
 // float-формат, адреса)"). Keeping kv as an explicit slice sidesteps the
 // hazard structurally: there is no map to accidentally range over.
 type kv struct {
@@ -704,7 +704,7 @@ func WithWhen(desc string) Option {
 
 // RecordDirEnv is the environment variable that switches Scenario into
 // record-mode: WRITTEN ONLY BY THE ENGINE (internal/gate/test_exec.go's
-// record-mode runner, PLAN-scenario-generated-spec.md §2 D1/§3 W1.2), never
+// record-mode runner, the scenario-spec design), never
 // by the author of a verified_by test and never by the test's own code. When
 // set to a non-empty directory path, every Scenario constructed via
 // NewScenario in that `go test` process registers a t.Cleanup that
@@ -762,8 +762,8 @@ type ArtifactFact struct {
 // an R-anchor (e.g. "R-brd-integrity-zero-blockers") matching the
 // requirement this test's verified_by entry is cited from, but this package
 // does not itself validate that shape or cross-check it against a graph --
-// that linkage is the mirror audit's job (PLAN-authored-spec-discipline.md
-// §6's HONESTY BOUNDARY), not a mechanical property this recorder enforces.
+// that linkage is the mirror audit's job (
+// the authored-spec design's HONESTY BOUNDARY), not a mechanical property this recorder enforces.
 //
 // Named NewScenario (not the shorter Scenario used in the package doc
 // comment's illustrative sketch) because Scenario is also this file's
@@ -1460,7 +1460,7 @@ func pairsToFacts(kvPairs []any) ([]ValueFact, bool) {
 }
 
 // renderValue canonically renders v to a deterministic string, closing the
-// three hazards PLAN-scenario-generated-spec.md §5 names by name
+// three hazards the scenario-spec design names by name
 // (map-order, float-format, addresses):
 //
 //   - map-order: a map[K]V value has its keys sorted (by their %v

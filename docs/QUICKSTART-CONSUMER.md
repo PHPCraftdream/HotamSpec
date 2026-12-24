@@ -4,36 +4,57 @@ This is the path for a team that wants to **use** Hotam-Spec to hold a shared, d
 
 ## Part 1 — the short path
 
-A complete, verified run from zero to a live requirement whose generated prose is derived from executed code. Every command and output below is real.
+A run from zero to a live requirement whose generated prose is derived from executed code. The blocks
+marked `quickstart:` in this file are executed by CI, in order (`cmd/hotam/quickstart_e2e_test.go`),
+so they cannot drift from the engine. Copy them as they are; replace only `<YYYY-MM-DD>` with today's
+date and `<hex>` with the diff-hash the previous command printed. Run everything from the directory
+each step leaves you in.
 
 ### 1. Build the CLI
 
-There is no published package or `go install` target yet — build from a clone of this repo:
+You need Go 1.25+. Install from a clone of this repo, then leave the clone:
 
+<!-- quickstart:skip clones and installs; the test builds the CLI from the checkout itself -->
 ```bash
 git clone <this-repo-url> HotamSpec
 cd HotamSpec
-go build -o bin/hotam ./cmd/hotam
+go install ./cmd/hotam
+cd ..
 ```
 
-or run it without a persistent binary (`go run ./cmd/hotam <command> ...`). The rest of this guide assumes `hotam` on your `PATH`.
+`go install` puts `hotam` in `$(go env GOPATH)/bin` (or `$GOBIN`); that directory must be on your
+`PATH`.
 
 ### 2. Scaffold the project
 
+Outside the clone:
+
+<!-- quickstart:run -->
 ```bash
-hotam init-project my-project && cd my-project
+hotam init-project my-project
+cd my-project
 ```
 
-This scaffolds a base domain `main` under `domains/main`: a manifest `{"profile": "atoms"}` (expanding at load to `discipline: "full"`, `requirements_authority: "code"`, `self_executing_atoms: true` and the consumer gen-spec profile), an EMPTY 0-node `graph.json`, a `spec/` Go module (vendored `hotamspec` recorder, `hotamontology` mirror, `registrydump` bridge, empty `requirements.go`), `docs/gen/SPEC.md`, and the root crystal `CLAUDE.md`/`AGENTS.md`/`GEMINI.md`. The command ends with `initialized project at my-project (base domain "main" under domains\main)` plus printed next steps.
+This scaffolds a base domain `main` under `domains/main`: a manifest with `"profile": "atoms"`
+(expanding at load to `discipline: "full"`, `requirements_authority: "code"`,
+`self_executing_atoms: true` and the consumer gen-spec profile), an EMPTY 0-node `graph.json`, a
+`spec/` Go module (vendored `hotamspec` recorder, `hotamontology` mirror, `registrydump` bridge,
+empty `requirements.go`), `docs/gen/SPEC.md`, and the root crystal
+`CLAUDE.md`/`AGENTS.md`/`GEMINI.md`.
 
-Two things the first `sync-domain` needs are seeded for you: `spec/stakeholders.go` declares a seed requirement owner (default id `owner`; customize with `hotam init-project my-project --owner alice`) and the manifest carries `"atom_defaults"` naming that owner — and because `stakeholders.go` exists at scaffold time, the `registrydump` bridge already prints the `{"requirements":[...],"stakeholders":[...]}` envelope `sync-domain` reads. No manual owner-registration step is required.
+It also seeds what the first `sync-domain` needs: `spec/stakeholders.go` registers a requirement
+owner (default id `owner`) and the manifest's `"atom_defaults"` names it. No manual registration step
+is required. To use another owner, pass `--owner alice` at init time, or later edit both
+`spec/stakeholders.go` and `atom_defaults.owner` in `domains/main/manifest.json`.
 
 ### 3. Write the first atom
 
-Two files — methods in `spec/model/`, the test in a `_test.go` file (go test only runs `_test.go`):
+Two files in the project: the method in `domains/main/spec/model/`, and its test in a `_test.go`
+file next to it (`go test` only runs `_test.go`). The doc comment is the phrase of the requirement.
 
-**`spec/model/human.go`**
+**`domains/main/spec/model/human.go`**
 
+<!-- quickstart:file domains/main/spec/model/human.go -->
 ```go
 package model
 
@@ -49,8 +70,9 @@ func Init() Human { return Human{Born: 1987} }
 func (h Human) BirthYear() BirthYear { return h.Born }
 ```
 
-**`spec/model/human_test.go`**
+**`domains/main/spec/model/human_test.go`**
 
+<!-- quickstart:file domains/main/spec/model/human_test.go -->
 ```go
 package model
 
@@ -65,67 +87,145 @@ func TestBirthYear(t *testing.T) {
 }
 ```
 
-### 4. (already done by init-project)
+### 4. Test, then look at what would be written
 
-There is no owner-registration step anymore: `init-project` already wrote
-`spec/stakeholders.go` (a seed stakeholder registered under the default id
-`owner`), added `"atom_defaults"` to the manifest, and scaffolded the
-`registrydump` bridge in envelope mode (`{"requirements":[...],"stakeholders":[...]}`) —
-so the first `sync-domain` passes `check_no_dangling_requirement_owner` with zero
-manual follow-up.
+`sync-domain` is a dry run by default. `-C` runs the tests inside the domain's own Go module without
+leaving the project root:
 
-To use a different owner, pass it at init time (`hotam init-project my-project --owner alice`) — or, for an existing project, edit the registration in `spec/stakeholders.go` and the `atom_defaults.owner` field in `domains/main/manifest.json` to the same id.
-
-### 5. Test and project onto the graph (dry-run by default)
-
-```
-$ cd domains/main/spec && go test ./...
-ok  	main-spec/model
-$ hotam sync-domain --domain domains/main
-hotam sync-domain — DRY RUN (default mode; pass --confirm-hash <hex> to write)
-
-[ADDED stakeholder] owner
-    name: owner
-    domain: main
-[ADDED] R-human-birth-year
-
-gate preview (7-9 — what a real --confirm-hash run would enforce):
-  [7 confront] clear — no unresolved formal conflict carriers
-  [8 pre/post-violations] clear — no new invariant violations
-  [9 append-only] clear
-
-diff-hash: 975fc7f03ce20c8772bd69ca9af85d69ebe1efc6a5034a44db24bbe69da5dd09
-```
-
-### 6. Land it and read the generated text
-
+<!-- quickstart:run -->
 ```bash
-hotam sync-domain --domain domains/main --today 2026-10-05 --confirm-hash <hex>
+go test -C domains/main/spec ./...
+hotam sync-domain --domain domains/main --today <YYYY-MM-DD>
 ```
 
+The report names the new nodes and ends with a diff-hash:
+
+<!-- quickstart:output -->
 ```
-synced 0 changed, 1 added requirement(s), 1 stakeholder(s) added into domains\main\graph.json
-regenerated 6 doc(s)
+DRY RUN
+[ADDED] R-human-birth-year
+diff-hash:
+```
+
+### 5. Write it
+
+Show the report to the owner. After approval, repeat the command with the hash:
+
+<!-- quickstart:run -->
+```bash
+hotam sync-domain --domain domains/main --today <YYYY-MM-DD> --confirm-hash <hex>
+```
+
+<!-- quickstart:output -->
+```
+1 added requirement(s), 1 stakeholder(s) added
 sync-domain landed: graph synced, docs regenerated, 0 violations
 ```
 
-`sync-domain` regenerates the docs; `hotam gen-spec --domain domains/main --claude-md CLAUDE.md --spec` re-renders them on demand (`--spec` requires a real passing test run). The claim is **derived, never hand-written**: the root `CLAUDE.md` now contains
+### 6. Read the generated text
 
+`sync-domain` has already regenerated the docs. To re-render them on demand (`--spec` requires a real
+passing test run):
+
+<!-- quickstart:run -->
+```bash
+hotam gen-spec --domain domains/main --claude-md CLAUDE.md --spec
+```
+
+The claim is **derived, never hand-written**. The root `CLAUDE.md` now contains:
+
+<!-- quickstart:contains CLAUDE.md -->
 ```
 - R-human-birth-year — Birth year — 1987. [E] ← TestBirthYear
 ```
 
-and `docs/gen/spec/model.md` shows `**Claim:** Birth year — 1987.` with the link to `spec/model/human_test.go:TestBirthYear`.
+and the page of the model package shows the rule with its recorded result:
+
+<!-- quickstart:contains domains/main/docs/gen/spec/model.md -->
+```
+### Birth year — 1987.
+```
 
 ### 7. Change the value and watch the text follow
 
-Set `Born: 1990` in `Init()` and `BirthYear(1990)` in the test, re-run `go test ./...`, then dry-run + confirm-hash again (the same two commands; a new diff-hash is printed). `CLAUDE.md` now reads:
+Change the value in both files:
 
+**`domains/main/spec/model/human.go`**
+
+<!-- quickstart:file domains/main/spec/model/human.go -->
+```go
+package model
+
+type BirthYear int
+
+type Human struct {
+	Born BirthYear
+}
+
+func Init() Human { return Human{Born: 1990} }
+
+// Birth year
+func (h Human) BirthYear() BirthYear { return h.Born }
+```
+
+**`domains/main/spec/model/human_test.go`**
+
+<!-- quickstart:file domains/main/spec/model/human_test.go -->
+```go
+package model
+
+import (
+	"testing"
+
+	"main-spec/hotamspec"
+)
+
+func TestBirthYear(t *testing.T) {
+	hotamspec.Fact(t, Init().BirthYear, BirthYear(1990))
+}
+```
+
+Then the same two commands as before (a new diff-hash is printed):
+
+<!-- quickstart:run -->
+```bash
+go test -C domains/main/spec ./...
+hotam sync-domain --domain domains/main --today <YYYY-MM-DD>
+```
+
+<!-- quickstart:run -->
+```bash
+hotam sync-domain --domain domains/main --today <YYYY-MM-DD> --confirm-hash <hex>
+```
+
+<!-- quickstart:contains CLAUDE.md -->
 ```
 - R-human-birth-year — Birth year — 1990. [E] ← TestBirthYear
 ```
 
-You never edited generated prose — the doc-phrase method plus the executed value ARE the requirement. Standalone health check: `hotam all-violations --domain domains/main` → `0 violations — graph clean`.
+You never edited generated prose — the doc-phrase method plus the executed value ARE the requirement.
+A standalone health check:
+
+<!-- quickstart:run -->
+```bash
+hotam all-violations --domain domains/main
+```
+
+<!-- quickstart:output -->
+```
+0 violations — graph clean
+```
+
+### What will stop you
+
+- A command takes exactly the positional arguments it documents; an extra one is refused. Name the
+  domain with `--domain <path>`, not as a bare argument.
+- `--today` must be a real `YYYY-MM-DD` date.
+- `graph.json` is never edited by hand: a write is refused when it does not match `graph.lock`. Keep
+  both under version control.
+- A hand-written `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` or `framework/` page is never overwritten:
+  `gen-spec` and `init-project` refuse.
+- Writing commands take a per-project lock; a second writer waits 5 seconds and then fails.
 
 ## Beyond the happy path
 
@@ -160,7 +260,9 @@ which fail closed on new invariant violations.
 Once your domain has requirements, `hotam req` gives you fast, graph-backed
 access without grepping generated docs:
 
+<!-- quickstart:run -->
 ```bash
+hotam what-now --domain domains/main
 hotam req list --domain domains/main --status SETTLED     # compact table: id / status / enforcement / owner
 hotam req show R-human-birth-year --domain domains/main           # full node details (add --json for machine output)
 hotam req search "birth" --domain domains/main            # case-insensitive search across id / claim / why
@@ -194,6 +296,7 @@ are `en`, `ru` and `zh`; a single explicit locale uses a one-code `languages`
 list and still accepts plain method comments. For a multilingual domain,
 merge into the manifest:
 
+<!-- quickstart:skip a manifest fragment to merge by hand -->
 ```json
 {"languages": ["en", "ru"], "default_language": "en"}
 ```
@@ -201,6 +304,7 @@ merge into the manifest:
 and write one translation block per declared language beside the method —
 one marker syntax, no aliases:
 
+<!-- quickstart:skip a doc-comment fragment -->
 ```go
 // >>>>> lang=en
 // Birth year is at least one.
@@ -232,9 +336,16 @@ for the full example and case-descriptor details.
 
 ### Evidence and findings
 
+<!-- quickstart:run -->
 ```bash
 hotam evidence --domain domains/main --json --write
 hotam findings list --domain domains/main --json
+```
+
+A finding, when there is one, is read and classified by its id:
+
+<!-- quickstart:skip needs the id of a real finding -->
+```bash
 hotam findings show <F-id> --domain domains/main --json
 hotam findings review <F-id> --domain domains/main \
   --kind needs_review --status open \
@@ -262,6 +373,7 @@ will start reporting staleness violations
 `spec/registrydump/main.go`, stale generated docs/`CLAUDE.md`). One command
 refreshes all of them:
 
+<!-- quickstart:run -->
 ```bash
 hotam upgrade --domain domains/main
 ```

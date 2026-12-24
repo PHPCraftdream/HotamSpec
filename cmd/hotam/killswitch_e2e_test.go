@@ -57,7 +57,7 @@ func killswitchFixtureDomain(t *testing.T, binPath, workDir string, env []string
 	run("init", domainDir, "--name", "ks")
 
 	// A real Go module under the domain dir, exactly what
-	// PLAN-authored-spec-discipline.md's "prat-spec" convention and
+	// the authored-spec design's "prat-spec" convention and
 	// internal/invariants' own authored_links_test.go fixtures use, so
 	// gate.RunVerifiedByTest can actually `go test` it.
 	if err := os.WriteFile(filepath.Join(domainDir, "go.mod"), []byte("module prat-spec\n\ngo 1.21\n"), 0o644); err != nil {

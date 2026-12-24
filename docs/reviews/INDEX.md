@@ -7,12 +7,20 @@ Pre-2026-07-08 entries with no live cross-references live under `archive/`; file
 | Date | File | Summary |
 |---|---|---|
 | 2026-12-24 | [2026-12-24-full-audit.md](2026-12-24-full-audit.md) | Полный аудит проекта — 2026-12-24 |
+| 2026-12-15 | [2026-12-15-analyst-plan-decisions.md](2026-12-15-analyst-plan-decisions.md) | Решения по плану «аналитик → агент → атомы» |
 | 2026-12-15 | [2026-12-15-test-speed-segmentation.md](2026-12-15-test-speed-segmentation.md) | Test-suite speed, 2026-12-15 — what was done, and why splitting by domain does not help |
 | 2026-12-14 | [2026-12-14-sprint-2.md](2026-12-14-sprint-2.md) | Спринт 2 (2026-12) — «Кандидат в релиз» |
 | 2026-12-14 | [2026-12-14-sprint.md](2026-12-14-sprint.md) | Спринт 2026-12 — «Зелёная база + слой смысла» |
 | 2026-12-14 | [2026-12-14-review-48ad71b.md](2026-12-14-review-48ad71b.md) | Ревью цикл 9 — коммит 48ad71b |
 | 2026-12-14 | [2026-12-14-mirror-mark-design.md](2026-12-14-mirror-mark-design.md) | Дизайн-заметка: запись сверки смысла («mirror mark») |
 | 2026-10-06 | [2026-10-06-self-debt-decisions.md](2026-10-06-self-debt-decisions.md) | Справка: решения по долгам самохостинга (P3-2) — конфликт и ревью |
+| 2026-10-05 | [2026-10-05-framework-review.md](2026-10-05-framework-review.md) | Ревью фреймворка: что улучшить, доработать, изменить |
+| 2026-07-31 | [2026-07-31-w0-w4-wave-result-review.md](2026-07-31-w0-w4-wave-result-review.md) | Independent result review of the code-authority-completion wave (W0–W4, tasks #388–#402, #404–#405) |
+| 2026-07-31 | [2026-07-31-life-methodology-acceptance.md](2026-07-31-life-methodology-acceptance.md) | Life domain methodology acceptance evaluation — 2026-07-31 |
+| 2026-07-30 | [2026-07-30-test-suite-speed-analysis.md](2026-07-30-test-suite-speed-analysis.md) | Test-suite speed analysis — 2026-07-30 |
+| 2026-07-30 | [2026-07-30-information-system-readiness.md](2026-07-30-information-system-readiness.md) | Готовность HotamSpec к описанию произвольной информационной системы |
+| 2026-07-14 | [2026-07-14-review8-response-plan.md](2026-07-14-review8-response-plan.md) | Review 8 response plan — consumer-готовность и смысловые противоречия (HEAD 58e1c5b) |
+| 2026-07-14 | [2026-07-14-review6-response-plan.md](2026-07-14-review6-response-plan.md) | Review 6 response plan — стабилизация к релизу (HEAD d66547f) |
 | 2026-07-13 | [2026-07-13-review5-response-plan.md](2026-07-13-review5-response-plan.md) | Review 5 response plan — sources of truth, domain UX, agent UX (HEAD 9a46847) |
 | 2026-07-13 | [2026-07-13-review4-response-plan.md](2026-07-13-review4-response-plan.md) | Review 4 response plan — push to 9/10 (HEAD 66e4af2) |
 | 2026-07-13 | [2026-07-13-review3-response-plan.md](2026-07-13-review3-response-plan.md) | Review 3 response plan (8.6/10, HEAD 93e0be8) |

@@ -11,7 +11,7 @@ import (
 )
 
 // checkSettledRequiresScenario is the ONE-WAY discipline gate
-// (PLAN-scenario-generated-spec.md §2 D4, task W2.1): in a domain whose
+// (task W2.1): in a domain whose
 // manifest.json declares discipline:"full" (loader.ResolveDiscipline ==
 // loader.DisciplineFull, surfaced on the loaded graph as g.Discipline), every
 // SETTLED requirement MUST carry a real embodiment via ONE of two mutually
@@ -38,7 +38,7 @@ import (
 // verified_by OR no verified_by entry narrates a scenario)) -- an
 // actionable diagnostic, not a generic "not compliant" message.
 //
-// INHERENTLY_PROSE EXEMPTION (PLAN-scenario-generated-spec.md §2 D4 + §5
+// INHERENTLY_PROSE EXEMPTION (the scenario-spec design
 // risks: "категория «inherently prose» сжимается при миграции
 // per-requirement; любое остаточное исключение видно в COVERAGE, не
 // прячется"): a SETTLED requirement whose Enforceability field equals
@@ -65,7 +65,7 @@ import (
 // this check does NOT ALSO demand a scenario on top of an enforced_by
 // requirement. This is what lets domains/hotam-spec-self (task instructions:
 // NOT flipped to discipline:full in THIS wave, but designed to tolerate it in
-// a future wave per PLAN-scenario-generated-spec.md §2 D4's own "Scope for
+// a future wave per the scenario-spec design's own "Scope for
 // hotam-spec-self" paragraph) keep its ~246 SETTLED requirements' existing
 // enforced_by-carried engine mechanisms exactly as they are, with the
 // scenario canvas only becoming mandatory for requirements that take the
@@ -79,7 +79,7 @@ import (
 // domain does opt in) -- contributes ZERO violations from this check,
 // regardless of how many SETTLED requirements it has or how bare their
 // implemented_by/verified_by/enforced_by fields are. This is the exact
-// mechanism that closes PLAN-scenario-generated-spec.md §0's "gpsm-sm with 0
+// mechanism that closes the scenario-spec design's "gpsm-sm with 0
 // models and 33 SETTLED requirements passes `hotam all-violations` clean"
 // finding -- WITHOUT breaking that domain's existing soft-discipline
 // behavior until its own resolver deliberately opts it in.
@@ -195,7 +195,7 @@ var _ = All.MustRegister("check_settled_requires_scenario", Invariant{
 		"convention that any ONE narrating verified_by entry is sufficient -- OR (3) the requirement's Enforceability " +
 		"field equals ontology.EnforceabilityINHERENTLY_PROSE (the residual category of architectural/temporal-order " +
 		"claims no snapshot gate could mechanically check, the same class as R-domain-founded-in-wave-order which was " +
-		"deliberately left honestly PROSE rather than forced onto a fake mechanism; PLAN-scenario-generated-spec.md §2 " +
+		"deliberately left honestly PROSE rather than forced onto a fake mechanism; the scenario-spec design " +
 		"D4 + §5 risks: «категория «inherently prose» сжимается при миграции per-requirement; любое остаточное " +
 		"исключение видно в COVERAGE, не прячется»). A requirement satisfying NONE of the three fires a violation " +
 		"naming exactly which half is missing. The INHERENTLY_PROSE exemption (branch 3) is intentionally NARROW: it " +
@@ -206,7 +206,7 @@ var _ = All.MustRegister("check_settled_requires_scenario", Invariant{
 		"is never folded silently into \"0 violations\". IF g.Discipline is NOT loader.DisciplineFull (empty, or any " +
 		"other value -- the default for every domain today), this check is a pure HONEST NO-OP: zero violations " +
 		"regardless of how bare a domain's implemented_by/verified_by/enforced_by fields are.",
-	Why: "PLAN-scenario-generated-spec.md §0/§2 D4 (resolver-directed remediation of the @fh audit finding): every prior " +
+	Why: "The scenario-spec design (resolver-directed remediation of the @fh audit finding): every prior " +
 		"authored-link check in authored_links.go is NO-OP for a requirement with empty implemented_by/verified_by " +
 		"(that file's own header comment, lines 32-36) -- so a domain with ZERO models and dozens of SETTLED " +
 		"requirements (the audit's concrete example: gpsm-sm, 0 models, 33 SETTLED) passes `hotam all-violations` " +

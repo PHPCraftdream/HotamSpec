@@ -8,8 +8,8 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
-// checkProjectParentDeclared is the manifest.parent gate (PLAN-scenario-
-// generated-spec.md §2 D6, task W6.1). D6 makes a domain's manifest.json
+// checkProjectParentDeclared is the manifest.parent gate
+// (task W6.1). D6 makes a domain's manifest.json
 // "parent" field MANDATORY for any domain that HAS a manifest.json -- sub-
 // project inheritance becomes machine-readable: manifest.parent names the
 // parent domain for a child, or is explicitly JSON null for a root domain,
@@ -149,7 +149,7 @@ func checkProjectParentDeclared(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_project_parent_declared", Invariant{
 	Name:  "check_project_parent_declared",
 	Canon: methodology.Domain,
-	Claim: "every domain that HAS a manifest.json declares a \"parent\" field in it (PLAN-scenario-generated-spec.md §2 D6): " +
+	Claim: "every domain that HAS a manifest.json declares a \"parent\" field in it: " +
 		"either JSON null (an explicit root-domain declaration -- this domain has no parent) or a non-empty string naming the " +
 		"parent domain (a child-domain declaration). A manifest.json that exists but has no \"parent\" key at all is a " +
 		"violation -- D6 makes the field mandatory once a manifest exists, not opt-in. A domain with NO manifest.json at all " +
@@ -172,7 +172,7 @@ var _ = All.MustRegister("check_project_parent_declared", Invariant{
 		"ResolveRequireProvenance) already follows. It is DOMAIN-LEVEL (fires once per all-violations run against g, asking a " +
 		"question about the manifest, not about any individual requirement), matching check_graph_lock_pins_graph_json's shape " +
 		"rather than the per-requirement shape.",
-	Why: "PLAN-scenario-generated-spec.md §2 D6 (task W6.1): sub-project inheritance becomes machine-readable. Before W6.1 " +
+	Why: "The scenario-spec design (task W6.1): sub-project inheritance becomes machine-readable. Before W6.1 " +
 		"the relationship between a domain and its parent (the recursion / sub-project hierarchy D6 is about) existed only " +
 		"implicitly -- a manifest.json either named no parent at all or named one informally, and nothing distinguished " +
 		"\"has no parent because it is a root\" from \"has no parent because no one bothered to declare it\". D6 collapses " +

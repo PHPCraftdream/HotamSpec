@@ -481,7 +481,8 @@ func ResolveRequireProvenance(graphPath string) bool {
 }
 
 // DisciplineFull is the one recognized non-empty value of manifest.json's
-// optional "discipline" field (PLAN-scenario-generated-spec.md §2 D4, task
+// optional "discipline" field
+// (task
 // W2.1). An empty/absent/unrecognized value means "soft discipline" — today's
 // long-standing behavior, unchanged: check_settled_requires_scenario
 // (internal/invariants/scenario_discipline.go) is an honest no-op for such a
@@ -489,7 +490,7 @@ func ResolveRequireProvenance(graphPath string) bool {
 // (ResolveGenProfile, ResolveRequireProvenance). Only "full" turns that same
 // check into a real, per-SETTLED-requirement gate.
 //
-// ONE-WAY SEMANTICS (resolver decision, PLAN-scenario-generated-spec.md §2 D4):
+// ONE-WAY SEMANTICS (resolver decision, the scenario-spec design):
 // flipping a domain's manifest.json from discipline:"" to discipline:"full"
 // is meant to be a ONE-WAY door — once a domain has migrated its SETTLED
 // requirements to carry real enforced_by / (implemented_by+verified_by+
@@ -502,7 +503,7 @@ func ResolveRequireProvenance(graphPath string) bool {
 // graph.json, has no graph.lock-style content pin today) — ResolveDiscipline
 // is a pure READER, deliberately as small and honest as ResolveGenProfile's
 // own precedent. The one-way discipline is, for now, a DOCUMENTED convention
-// (this comment + PLAN-scenario-generated-spec.md §2 D4) plus ordinary code
+// (this comment + the scenario-spec design) plus ordinary code
 // review / R-no-hand-edit-graph-adjacent scrutiny of manifest.json diffs —
 // the same honesty-over-mechanism boundary check_verified_by_test_has_teeth's
 // own doc comment draws between "the structural floor" and "the mirror
@@ -587,7 +588,7 @@ type ParentDeclaration struct {
 
 // ResolveParent reads the manifest.json "parent" field sitting next to
 // graph.json and resolves it into the ParentDeclaration D6 requires
-// (PLAN-scenario-generated-spec.md §2 D6, task W6.1).
+// (task W6.1).
 //
 // A plain *string field unmarshaled from a struct CANNOT distinguish "key
 // absent" from "key present with JSON null" (both decode to nil), so this

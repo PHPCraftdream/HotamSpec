@@ -1,0 +1,8 @@
+{
+  "kind": "Requirement",
+  "id": "R-land-leaves-trace",
+  "claim": "Every applied proposal shall leave a trace entry in the runtime land-log (.runtime/land-log.jsonl).",
+  "owner": "pipeline-operator",
+  "status": "SETTLED",
+  "blocked_on": "land-log writer and its reader gate_status (Planned): hotam land writes no .runtime/land-log.jsonl"
+}

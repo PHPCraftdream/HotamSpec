@@ -99,7 +99,7 @@ func sha256File(path string) (string, error) {
 // ratchet is ONE-WAY: if the EXISTING lock already has DisciplineFullObserved=
 // true, it stays true even if the live manifest's discipline is no longer "full"
 // (the resolver removed or downgraded the key) -- exactly the one-way-door
-// semantics PLAN-scenario-generated-spec.md §2 D4 specifies for discipline:full.
+// semantics the scenario-spec design specifies for discipline:full.
 // This means a domain that was EVER discipline:full and then silently regressed
 // will have lock.DisciplineFullObserved=true but live discipline!="" --
 // check_discipline_ratchet (internal/invariants) detects that mismatch and

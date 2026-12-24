@@ -8,7 +8,7 @@
     "internal/generator/constitution_entities_framework_repomap_test.go:TestBuildTraceability_ByteIdenticalToFixture"
   ],
   "evidence": [
-    "cd D:/ai_dev/prat/HotamSpec && go test ./internal/generator/... -run TestBuildTraceability_ByteIdenticalToFixture -v : PASS (task #236 self-example W2, 2026-07-16); BuildTraceability (internal/generator/traceability.go) is the function that assembles TRACEABILITY.md as a GENERATED projection from the graph plus the spec/ resolver, never hand-written -- exactly what this requirement claims; TestBuildTraceability_ByteIdenticalToFixture is the golden byte-identical test proving the generated output matches the checked-in fixture exactly, so any drift in the generator's output is mechanically caught"
+    "go test ./internal/generator/... -run TestBuildTraceability_ByteIdenticalToFixture -v : PASS (task #236 self-example W2, 2026-07-16); BuildTraceability (internal/generator/traceability.go) is the function that assembles TRACEABILITY.md as a GENERATED projection from the graph plus the spec/ resolver, never hand-written -- exactly what this requirement claims; TestBuildTraceability_ByteIdenticalToFixture is the golden byte-identical test proving the generated output matches the checked-in fixture exactly, so any drift in the generator's output is mechanically caught"
   ],
   "source_refs": [
     "internal/generator/traceability.go",

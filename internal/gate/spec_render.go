@@ -1,13 +1,13 @@
 // spec_build.go holds the data-collection AND rendering machinery behind
 // docs/gen/SPEC.md: the generated NORMATIVE TEXT projection
-// PLAN-scenario-generated-spec.md §2 D2/§3 W1.3 names — the successor stage
+// the scenario-spec design names — the successor stage
 // to the authored-spec discipline's own projections (traceability.go/
 // models.go/coverage.go, internal/generator): a requirement's claim (still
 // the short AUTHORED intent from graph.json, D2 — never invented here)
 // followed by the GENERATED prose narrative of its verified_by scenario(s),
 // rendered from the ACTUAL Given/When/Then/Value steps a real, passing
 // `go test` run just recorded via internal/recorder/canon's hotamspec API
-// (PLAN-scenario-generated-spec.md §1's "text incarnates the actually-run
+// (the scenario-spec design's "text incarnates the actually-run
 // test", never a second, independently-writable source of truth).
 //
 // LAYERING: collection and rendering live here so internal/invariants can
@@ -72,7 +72,7 @@ func IsGeneratedSpecDocument(content string) bool {
 
 const specEmptyNotice = "_No domain content loaded — no `domains/<name>/graph.json` found. Run `hotam init <dir>` to scaffold a new domain, then `hotam gen-spec --domain <dir>` to populate docs/gen/. The methodology narrative below is the framework itself and is always present._"
 
-const specIntro = "Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API (PLAN-scenario-generated-spec.md §1/§2 D1/D2, task W1.3): the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports."
+const specIntro = "Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API: the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports."
 
 func specText(language, template string, args ...any) (string, error) {
 	if language == "" {
@@ -330,7 +330,7 @@ func renderSpecFromRows(g *ontology.Graph, rows map[string]SpecRow, language str
 	if analyst && !sectioned && len(withScenario) > 0 {
 		// rendered above, object by object
 	} else if len(withScenario) == 0 {
-		none, err := specText(language, "_None in this domain yet — the scenario-generated-spec layer (PLAN-scenario-generated-spec.md §3 W1.3) has not been started for this domain._")
+		none, err := specText(language, "_None in this domain yet — the scenario-generated-spec layer has not been started for this domain._")
 		if err != nil {
 			return "", err
 		}

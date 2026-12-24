@@ -32,7 +32,7 @@ const defaultInitProjectDomain = "main"
 // brand-new adopter lands on a fully working project the instant the command
 // returns — "we say HOW, the business builds WHAT using our HOW".
 //
-// BORN FULLY OBLIGATED (PLAN-scenario-generated-spec.md §2 D6, task W6.2):
+// BORN FULLY OBLIGATED (task W6.2):
 // the scaffolded base domain is immediately (a) "parent": null in its
 // manifest.json (it is the root of the new external project, within the
 // framework's own hierarchy — see W6.1's manifest.parent mechanism), (b)
@@ -117,14 +117,15 @@ func cmdInitProject(args []string) error {
 	fmt.Printf("initialized project at %s (base domain %q under %s)\n", relPathForDisplay(dir), domainNameResolved, domainRel)
 	fmt.Println("next steps:")
 	fmt.Printf("  cd %s\n", rawDir)
-	fmt.Printf("  # found the domain skeleton-first (R-domain-founded-in-wave-order): land the\n")
-	fmt.Printf("  # skeleton (purpose/goals + a ProposedProcess naming stages and roles + Axes)\n")
-	fmt.Printf("  # BEFORE the first requirement — see %s/README.md \"Founding order\".\n", domainRel)
+	fmt.Printf("  # founding order (R-domain-founded-in-wave-order): %s/README.md \"Founding order\".\n", domainRel)
 	if *discipline == "full" {
-		fmt.Printf("  # requirements live in code: write the scenario test and the literal in\n")
-		fmt.Printf("  # %s/spec/requirements.go, then project it (dry-run first; show the diff to the owner):\n", domainRel)
+		fmt.Printf("  # requirements come from documented methods and executed values: write the\n")
+		fmt.Printf("  # method in %s/spec/model/ with its hotamspec.Fact test;\n", domainRel)
+		fmt.Printf("  # %s/spec/requirements.go keeps only REJECTED entries and overrides.\n", domainRel)
+		fmt.Printf("  # Then project it (dry-run first; show the diff to the owner):\n")
 		fmt.Printf("  hotam sync-domain --domain %s\n", domainRel)
 		fmt.Printf("  hotam sync-domain --domain %s --today %s --confirm-hash <hex>\n", domainRel, today)
+		fmt.Printf("  hotam gen-spec --domain %s --spec\n", domainRel)
 		fmt.Printf("  # conflicts/assumptions/other nodes: a Proposed* JSON (see PROPOSAL-REFERENCE.md), then:\n")
 	} else {
 		fmt.Printf("  # draft a ProposedRequirement JSON (see PROPOSAL-REFERENCE.md), then:\n")
@@ -259,7 +260,7 @@ func initProject(dir, domainName, today string, requireProvenance bool, discipli
 	// (2b) initDomain already writes "parent": null into the manifest (D6 —
 	// this base domain has no parent WITHIN the framework's own hierarchy,
 	// it IS the root of the new external project). When disciplineFull is
-	// true (the default — PLAN-scenario-generated-spec.md §2 D6, task W6.2:
+	// true (the default — the scenario-spec design, task W6.2:
 	// "init-project создаёт под-проект СРАЗУ с discipline: full ... у новых
 	// проектов нет миграционного окна, обязанность действует с рождения"),
 	// the composed write names the "atoms" profile instead of the scattered
@@ -300,8 +301,8 @@ func initProject(dir, domainName, today string, requireProvenance bool, discipli
 	}
 
 	// (2c) Scaffold the vendored hotamspec scenario recorder from birth —
-	// the second half of "born fully obligated" (PLAN-scenario-generated-
-	// spec.md §2 D6, task W6.2): a domain born discipline:"full" needs a
+	// the second half of "born fully obligated"
+	// (task W6.2): a domain born discipline:"full" needs a
 	// real spec/ Go module and a vendored recorder available immediately,
 	// not after a manual follow-up step. Two sub-steps, in order:
 	//

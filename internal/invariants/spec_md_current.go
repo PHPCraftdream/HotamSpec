@@ -1,5 +1,5 @@
-// spec_md_current.go holds check_spec_md_current
-// (PLAN-scenario-generated-spec.md §3 W2.3): the mechanical staleness gate
+// spec_md_current.go holds check_spec_md_current:
+// the mechanical staleness gate
 // for docs/gen/SPEC.md, closing the lifecycle gap W2.3 also fixed on the
 // write side (cmd/hotam/gen_spec.go's genSpec: a default `hotam gen-spec`
 // run, without --spec, no longer DELETES a committed SPEC.md as an orphan —
@@ -37,7 +37,7 @@ const specMDRelPath = "docs/gen/SPEC.md"
 // file: unlike checkRecorderCurrent (a sha256 compare against a fixed,
 // cheap-to-recompute canonical source), there is no cheaper honest substitute
 // here — SPEC.md's own content IS the record of a real `go test` execution
-// (PLAN-scenario-generated-spec.md §1: "text incarnates the actually-run
+// (the scenario-spec design: "text incarnates the actually-run
 // test"), so the only way to know whether it is CURRENT is to actually run
 // the verified_by tests again and compare the freshly rendered Markdown,
 // byte for byte, against what is committed. This check therefore calls
@@ -53,7 +53,7 @@ const specMDRelPath = "docs/gen/SPEC.md"
 // adopted scenarios is not lying about anything by not having a vendored
 // copy on disk") and every other authored-projection check's honest-no-op
 // convention. A domain that has never run `gen-spec --spec` (every domain in
-// this wave except the prat pilot per PLAN-scenario-generated-spec.md's own
+// this wave except the prat pilot per the scenario-spec design's own
 // wave ordering — gpsm-sm and hotam-spec-self have not adopted the
 // scenario-generated-spec layer yet) has no SPEC.md file to be stale, so
 // this check contributes zero violations for it, regardless of how bare its
@@ -114,7 +114,7 @@ func checkSpecMDCurrent(g *ontology.Graph) (violations []Violation) {
 			// F3 (task W7.2, @fx finding F3): a discipline:full domain that
 			// has no docs/gen/SPEC.md at all is NOT an honest no-op -- a
 			// discipline:full domain has made the explicit, one-way promise
-			// (PLAN-scenario-generated-spec.md §2 D4) that its normative text
+			// that its normative text
 			// is generated from real scenario test runs; a missing SPEC.md
 			// means that promise's artifact is entirely absent, which is a
 			// violation, not an "hasn't adopted yet" state. Before F3, this
@@ -242,7 +242,7 @@ var _ = All.MustRegister("check_spec_md_current", Invariant{
 		"domain with NO file at that path is an honest NO-OP -- adopting the scenario-generated-spec layer (via " +
 		"`hotam gen-spec --spec`) is opt-in, not mandatory for every domain unconditionally, mirroring " +
 		"check_recorder_current's identical opt-in shape for the vendored recorder.",
-	Why: "PLAN-scenario-generated-spec.md §3 W2.3 fixes a lifecycle bug this task's own predecessor left open: a default " +
+	Why: "The scenario-spec design fixes a lifecycle bug this task's own predecessor left open: a default " +
 		"`hotam gen-spec` (no --spec) used to treat a committed SPEC.md as an ORPHAN and DELETE it, because SPEC.md was only " +
 		"ever written under --spec and the default run's stale-file cleanup pass did not know SPEC.md was a first-class, " +
 		"KNOWN projection rather than leftover cruft (cmd/hotam/gen_spec.go's genSpec now exempts SPEC.md from that cleanup " +
@@ -254,7 +254,7 @@ var _ = All.MustRegister("check_spec_md_current", Invariant{
 		"recorder -- read the committed artifact, recompute what it SHOULD be right now, and fire if they diverge. " +
 		"COMPARISON METHOD is necessarily a full re-render (not a cheap hash-of-source check like " +
 		"check_recorder_current's) because SPEC.md's content is not a pure function of source text alone -- it is the " +
-		"recorded narrative of an ACTUALLY EXECUTED test run (PLAN §1's own framing), so proving it is current requires " +
+		"recorded narrative of an ACTUALLY EXECUTED test run (the scenario-spec framing), so proving it is current requires " +
 		"actually re-running that same execution, exactly the same cost check_scenario_executes_impl and " +
 		"check_verified_by_test_passes already accept elsewhere in this package. RELATION TO check_recorder_current: both " +
 		"are domain-wide, filesystem-aware, honest-no-op-when-absent invariants (methodology.Domain canon) that read " +

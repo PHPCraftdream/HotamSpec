@@ -17,15 +17,15 @@ import (
 // <domainDir>/spec/hotamspec/hotamspec.go, banner-stamped do-not-edit.
 //
 // This is a SEPARATE step from `hotam gen-spec`, not folded into it
-// (PLAN-scenario-generated-spec.md §2 D1, task W1.1), because vendoring only
-// makes sense for a domain that already has an authored spec/ Go module
-// (PLAN-authored-spec-discipline.md §3): gen-spec runs unconditionally for
+// (task W1.1), because vendoring only
+// makes sense for a domain that already has an authored spec/ Go module:
+// gen-spec runs unconditionally for
 // EVERY domain, including ones with no spec/ tree at all (a domain still at
 // the manifest/purpose stage of R-domain-founded-in-wave-order's 8 steps),
 // and it must never attempt to write a Go source file into a directory that
 // is not (yet, or ever going to be) a Go module. `hotam vendor-recorder`
 // requires the caller to have already created spec/ (with its own go.mod,
-// per PLAN-authored-spec-discipline.md's authored-tree convention) before
+// per the authored-spec design's authored-tree convention) before
 // it will write anything -- see the explicit go.mod existence check below.
 //
 // Re-running this command is always safe and idempotent: it overwrites
@@ -76,7 +76,7 @@ func vendorRecorder(domainDir string) (string, error) {
 	specGoMod := filepath.Join(specDir, "go.mod")
 	if _, err := os.Stat(specGoMod); err != nil {
 		if os.IsNotExist(err) {
-			return "", fmt.Errorf("vendor-recorder: %s does not exist -- the domain's spec/ tree must already be its own Go module (its own go.mod) before the recorder can be vendored into it; see PLAN-authored-spec-discipline.md §3", specGoMod)
+			return "", fmt.Errorf("vendor-recorder: %s does not exist -- the domain's spec/ tree must already be its own Go module (its own go.mod) before the recorder can be vendored into it", specGoMod)
 		}
 		return "", fmt.Errorf("vendor-recorder: stat %s: %w", specGoMod, err)
 	}
