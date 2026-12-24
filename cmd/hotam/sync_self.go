@@ -19,6 +19,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/registry"
 	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // cmdSyncSelf implements `hotam sync-self`: the RAC-B2 (task #349) CLI that
@@ -47,7 +48,7 @@ import (
 //     gen-spec, and re-verifies with all-violations. Any failure AFTER the
 //     write triggers a rollback to the pre-write snapshot (the exact same
 //     transactional machinery `hotam land` uses — see land.go's
-//     snapshotGraphFiles/rollbackLand).
+//     writeSnapshot, write_tx.go).
 //
 // Gate order before any write (task brief's point 10, strictly enforced):
 // stale-binary(1) -> confront(7) -> pre/post-violations(8) -> append-only(9).
@@ -67,13 +68,20 @@ func syncSelf(args []string, stdout, stderr io.Writer) error {
 	ackConflict := fs.String("ack-conflict", "", "cite an existing Conflict node (C-...) whose members cover a confront-gate hit — overrides the confront-gate refusal")
 	decisionRef := fs.String("decision-ref", "", "free-text reference to where a human decision was recorded — overrides the confront-gate refusal and is persisted as a HistoryEntry on each affected requirement")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 
 	domainDir, err := resolveDomain(*domain)
 	if err != nil {
 		return err
+	}
+	if *confirmHash != "" {
+		release, err := writelock.Acquire(domainDir)
+		if err != nil {
+			return err
+		}
+		defer release()
 	}
 
 	// --- Gate 0: this domain must genuinely be the self-hosting one. ---
@@ -580,37 +588,14 @@ func formatSyncViolations(vs []invariants.Violation) string {
 }
 
 // runSyncSelfWrite is the confirm-mode write path (task brief's point 11),
-// reached only after every gate has already passed. It reuses land.go's
-// exact transactional snapshot/rollback machinery (snapshotGraphFiles /
-// rollbackLand) so a failure at any step after the write restores the domain
-// to its pre-sync state, rather than inventing a parallel transaction
-// mechanism.
+// reached only after every gate has already passed, under the write lock the
+// command took. It shares land's writeSnapshot, so a failure at any step
+// after the write restores the domain to its pre-sync state.
 func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, diffHash, today, reason string, ackOpts landAckOptions, out, jsonOut io.Writer, asJSON bool, baseline map[string]struct{}) error {
 	claudeMDPath := resolveClaudeMDPath(domainDir, "")
-	snapshot, err := snapshotGraphFiles(domainDir)
+	snapshot, err := snapshotDomain(domainDir, claudeMDPath)
 	if err != nil {
 		return fmt.Errorf("sync-self: pre-write snapshot failed, nothing synced: %w", err)
-	}
-	// specSnapshot captures docs/gen/SPEC.md's PRE-sync bytes, taken before
-	// this function's own genSpec(..., includeSpec=true) call below can
-	// overwrite it. rollbackLand (land.go, shared with `hotam land`) restores
-	// graph.json/graph.lock and then re-renders every OTHER doc via a plain
-	// genSpec(..., false) call, which — per that flag's own contract in
-	// gen_spec.go — deliberately never touches an EXISTING SPEC.md (it only
-	// reads it for REPO-MAP.md's title). That is WRONG here once this
-	// function's own forward path has already written a NEW SPEC.md
-	// reflecting the post-sync graph: a rollback that restores graph.json to
-	// its pre-sync bytes but leaves the post-sync SPEC.md on disk would
-	// commit a SPEC.md whose narrative belongs to a graph state that no
-	// longer exists. restoreSpecSnapshot (below) is the local, sync-self-only
-	// fix — applied AFTER every rollbackLand call that can fire once genSpec
-	// has run with includeSpec=true — rather than widening rollbackLand's own
-	// shared signature for a concern only this caller has. (`hotam land`
-	// itself now opts into includeSpec via specRenderNeeded and shares this
-	// exact snapshot/restore pair through rollbackSyncSelf.)
-	specSnapshot, specPresent, err := snapshotSpecMD(domainDir)
-	if err != nil {
-		return fmt.Errorf("sync-self: pre-write SPEC.md snapshot failed, nothing synced: %w", err)
 	}
 
 	added, changed := countSyncKinds(report)
@@ -625,12 +610,8 @@ func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, repor
 	if reason != "" {
 		note += "; reason: " + reason
 	}
-	if err := loader.WriteGraph(gp, after); err != nil {
-		return fmt.Errorf("sync-self: write graph: %w", err)
-	}
-	if err := loader.WriteLock(gp, note); err != nil {
-		rerr := rollbackLand(domainDir, snapshot, claudeMDPath, today)
-		return rolledBackError("write lock failed", err, rerr)
+	if err := loader.WriteGraphWithNote(gp, after, note); err != nil {
+		return snapshot.abort("sync-self: write failed", err)
 	}
 	fmt.Fprintf(out, "synced %d changed, %d added requirement(s) into %s\n", changed, added, relPathForDisplay(gp))
 	if len(report.Reordered) > 0 {
@@ -643,8 +624,7 @@ func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, repor
 	// History entry appears in the freshly rendered docs.
 	if ackOpts.hasAck() {
 		if err := appendSyncAckHistory(gp, report, today, ackOpts); err != nil {
-			rerr := rollbackLand(domainDir, snapshot, claudeMDPath, today)
-			return rolledBackError("ack history append failed", err, rerr)
+			return snapshot.rollback("ack history append failed", err)
 		}
 	}
 
@@ -670,15 +650,13 @@ func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, repor
 	// invalidating it, mirroring why check_spec_md_current exists at all.
 	written, _, err := genSpec(domainDir, claudeMDPath, today, "", true)
 	if err != nil {
-		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
-		return rolledBackError("doc regeneration failed", err, rerr)
+		return snapshot.rollback("doc regeneration failed", err)
 	}
 	fmt.Fprintf(out, "regenerated %d doc(s)\n", len(written))
 
 	violations, err := allViolationsAsOf(domainDir, today)
 	if err != nil {
-		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
-		return rolledBackError("violation check failed to run", err, rerr)
+		return snapshot.rollback("violation check failed to run", err)
 	}
 	introduced, carried := splitCarried(violations, baseline)
 	if len(introduced) > 0 {
@@ -686,8 +664,7 @@ func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, repor
 			fmt.Fprintf(out, "[%s] %s: %s\n", v.Check, v.ID, v.Message)
 		}
 		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this sync (sync already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not the sync itself)", len(introduced))
-		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
-		return rolledBackError("graph invalid after gen-spec", cause, rerr)
+		return snapshot.rollback("graph invalid after gen-spec", cause)
 	}
 	printCarried(out, carried)
 
@@ -699,53 +676,9 @@ func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, repor
 }
 
 // specMDPath returns the absolute path to a domain's docs/gen/SPEC.md — the
-// same relative location spec_md_current.go's specMDRelPath names, duplicated
-// here (that constant is unexported in package invariants) so this file's own
-// snapshot/restore pair agrees with checkSpecMDCurrent about exactly which
-// file it is guarding.
+// same relative location spec_md_current.go's specMDRelPath names.
 func specMDPath(domainDir string) string {
 	return filepath.Join(domainDir, "docs", "gen", "SPEC.md")
-}
-
-// snapshotSpecMD reads a domain's current docs/gen/SPEC.md bytes (if any),
-// mirroring snapshotGraphFiles' present/absent shape so restoreSpecSnapshot
-// can distinguish "restore these bytes" from "this domain had no SPEC.md
-// before the write, remove whatever the write path created."
-func snapshotSpecMD(domainDir string) (data []byte, present bool, err error) {
-	data, err = os.ReadFile(specMDPath(domainDir))
-	switch {
-	case err == nil:
-		return data, true, nil
-	case os.IsNotExist(err):
-		return nil, false, nil
-	default:
-		return nil, false, fmt.Errorf("read pre-sync %s: %w", specMDPath(domainDir), err)
-	}
-}
-
-// rollbackSyncSelf wraps rollbackLand (land.go) with the SPEC.md-specific
-// restore this file's own runSyncSelfWrite doc comment explains is needed:
-// rollbackLand's own genSpec(..., includeSpec=false) call deliberately never
-// touches an on-disk SPEC.md (correct for `hotam land`, which renders SPEC.md
-// only when specRenderNeeded is true and shares THIS wrapper for its rollback,
-// so land's forward re-render is undone here too), so once runSyncSelfWrite's
-// forward path has rendered a NEW
-// SPEC.md (includeSpec=true, reflecting the post-sync graph), a bare
-// rollbackLand call would leave that new SPEC.md in place even after
-// graph.json is restored to its pre-sync bytes — a SPEC.md/graph mismatch
-// check_spec_md_current would then flag on the VERY NEXT all-violations run,
-// against a domain that is otherwise back to its pre-sync state. This restores
-// SPEC.md to its pre-sync bytes (or removes it, if it did not exist before)
-// AFTER rollbackLand's own graph+doc restore, so the two together return the
-// whole domain — graph, every other doc, and SPEC.md — to its pre-sync state.
-func rollbackSyncSelf(domainDir string, snap *graphSnapshot, specBytes []byte, specPresent bool, claudeMDPath, today string) error {
-	if err := rollbackLand(domainDir, snap, claudeMDPath, today); err != nil {
-		return err
-	}
-	if err := restoreGraphFile(specMDPath(domainDir), specPresent, specBytes); err != nil {
-		return fmt.Errorf("rollback SPEC.md restore: %w", err)
-	}
-	return nil
 }
 
 // appendSyncAckHistory persists a --ack-conflict / --decision-ref audit

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
@@ -226,7 +227,7 @@ func TestCmdLand_GenSpecFailure_RollsBackGraphJSON(t *testing.T) {
 	}
 
 	// graph.json must be byte-identical to the pre-land baseline — the core
-	// rollback guarantee. FAILS if rollbackLand does not restore the file.
+	// rollback guarantee. FAILS if the rollback does not restore the file.
 	after, err := os.ReadFile(gp)
 	if err != nil {
 		t.Fatalf("read post-land graph: %v", err)
@@ -260,15 +261,9 @@ func TestCmdLand_GenSpecFailure_RollsBackGraphJSON(t *testing.T) {
 	}
 }
 
-// TestRollbackLand_RestoresFilesAndRegeneratesDocs unit-tests the shared
-// rollback helper directly. It exercises the path where the rollback's own
-// genSpec re-render SUCCEEDS (complementing TestCmdLand_GenSpecFailure above,
-// where the broken --claude-md makes the re-render fail too) and mirrors the
-// step-(c) all-violations rollback trigger: apply succeeded, docs were already
-// regenerated from the new graph, then rollback fires and must restore both.
-//
-// This would FAIL if rollbackLand skipped the genSpec re-run: the docs would
-// still reflect the new graph (the direct genSpec below) instead of baseline.
+// TestRollbackLand_RestoresFilesAndRegeneratesDocs mirrors the rollback after
+// the all-violations step: apply succeeded, docs were already regenerated from
+// the new graph, and the snapshot must put both back.
 func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lands against a full domain with gen-spec regeneration; skipped in -short")
@@ -293,12 +288,11 @@ func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 		t.Fatalf("read baseline REQUIREMENTS.md: %v", err)
 	}
 
-	// Snapshot exactly what cmdLand would capture before step (a): graph.json
-	// present, graph.lock absent.
-	snap := &graphSnapshot{
-		graphBytes:   baselineGraph,
-		graphPresent: true,
-		lockPresent:  false,
+	// Snapshot what cmdLand captures before step (a): graph.json and the
+	// docs present, graph.lock absent.
+	snap, err := snapshotDomain(domainDir, "")
+	if err != nil {
+		t.Fatalf("snapshot: %v", err)
 	}
 
 	// Simulate step (a): apply directly (writes a NEW graph.json + graph.lock).
@@ -321,8 +315,8 @@ func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 	}
 
 	// Simulate step (b) having run too: regenerate docs from the NEW graph so
-	// the on-disk docs already mention the new node. This makes the genSpec
-	// re-run inside rollbackLand non-vacuous.
+	// the on-disk docs already mention the new node. This makes the docs
+	// restore non-vacuous.
 	if _, _, err := genSpec(domainDir, "", "2026-07-12", "", false); err != nil {
 		t.Fatalf("post-apply genSpec: %v", err)
 	}
@@ -331,9 +325,8 @@ func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 		t.Fatalf("precondition: post-apply docs should mention the new node before rollback")
 	}
 
-	// Roll back to the snapshot (clean --claude-md → re-genSpec succeeds).
-	if err := rollbackLand(domainDir, snap, "", "2026-07-13"); err != nil {
-		t.Fatalf("rollbackLand: %v", err)
+	if err := snap.restore(); err != nil {
+		t.Fatalf("restore: %v", err)
 	}
 
 	// graph.json restored to baseline bytes.
@@ -342,7 +335,7 @@ func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 		t.Fatalf("read post-rollback graph: %v", err)
 	}
 	if string(after) != string(baselineGraph) {
-		t.Fatal("rollbackLand did not restore graph.json to pre-land bytes")
+		t.Fatal("rollback did not restore graph.json to pre-land bytes")
 	}
 	if strings.Contains(string(after), "R-rollback-helper-target") {
 		t.Error("graph.json still contains the rolled-back node")
@@ -353,14 +346,13 @@ func TestRollbackLand_RestoresFilesAndRegeneratesDocs(t *testing.T) {
 		t.Errorf("graph.lock should be absent after rollback, stat=%v", err)
 	}
 
-	// docs regenerated from the restored graph → match baseline. FAILS if
-	// rollbackLand skipped the genSpec re-run (docs would still be "new").
+	// docs match baseline. FAILS if the snapshot left the regenerated docs.
 	regenReqs, err := os.ReadFile(filepath.Join(genDir, "REQUIREMENTS.md"))
 	if err != nil {
 		t.Fatalf("read post-rollback REQUIREMENTS.md: %v", err)
 	}
 	if string(regenReqs) != string(baselineReqs) {
-		t.Fatal("docs were not re-rendered to baseline by rollbackLand — genSpec re-run missing")
+		t.Fatal("docs were not restored to baseline")
 	}
 }
 
@@ -466,11 +458,26 @@ func TestResolveClaudeMDPath(t *testing.T) {
 			t.Fatal(err)
 		}
 		want := filepath.Join(root, "CLAUDE.md")
-		if err := os.WriteFile(want, []byte("existing crystal"), 0o644); err != nil {
+		if err := os.WriteFile(want, []byte("existing crystal\n"+generator.DurableNotesMarkerLine+"\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		if got := resolveClaudeMDPath(domainDir, ""); got != want {
 			t.Errorf("CLAUDE.md present: got %q, want %q", got, want)
+		}
+	})
+
+	t.Run("hand_written_claude_md_is_not_consent", func(t *testing.T) {
+		t.Parallel()
+		root := t.TempDir()
+		domainDir := filepath.Join(root, "domains", "d")
+		if err := os.MkdirAll(domainDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, "CLAUDE.md"), []byte("# my own notes\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := resolveClaudeMDPath(domainDir, ""); got != "" {
+			t.Errorf("hand-written CLAUDE.md: got %q, want \"\"", got)
 		}
 	})
 
@@ -571,7 +578,7 @@ func TestCmdLand_AutoCrystal_WhenProjectRootHasClaudeMD(t *testing.T) {
 
 	// Pre-create a STALE root crystal so (a) resolveClaudeMDPath detects the
 	// project-root convention and (b) we can prove land OVERWRITES it.
-	stale := []byte("STALE-CRYSTAL-BASELINE\n")
+	stale := []byte("STALE-CRYSTAL-BASELINE\n" + generator.DurableNotesMarkerLine + "\n")
 	for _, name := range []string{"CLAUDE.md", "AGENTS.md", "GEMINI.md"} {
 		if err := os.WriteFile(filepath.Join(projectRoot, name), stale, 0o644); err != nil {
 			t.Fatalf("write stale %s: %v", name, err)
@@ -695,7 +702,10 @@ func TestCmdLand_ExplicitClaudeMD_OverridesAutoDetect(t *testing.T) {
 	t.Parallel()
 	projectRoot, domainDir := copyNonSelfHostingDomainUnderRoot(t)
 
-	// Pre-create CLAUDE.md at projectRoot so auto-detect is armed.
+	// Marker + pre-existing CLAUDE.md arm auto-detect.
+	if err := os.WriteFile(filepath.Join(projectRoot, paths.MarkerFilename), []byte("{}"), 0o644); err != nil {
+		t.Fatalf("write marker: %v", err)
+	}
 	stale := []byte("STALE-AUTO-DETECT-TARGET\n")
 	if err := os.WriteFile(filepath.Join(projectRoot, "CLAUDE.md"), stale, 0o644); err != nil {
 		t.Fatalf("write stale CLAUDE.md: %v", err)
@@ -772,7 +782,7 @@ func TestCmdLand_AutoCrystal_IdempotentAcrossGenspec(t *testing.T) {
 	t.Parallel()
 	projectRoot, domainDir := copyNonSelfHostingDomainUnderRoot(t)
 	// Seed a crystal so resolveClaudeMDPath arms the auto-write.
-	if err := os.WriteFile(filepath.Join(projectRoot, "CLAUDE.md"), []byte("seed"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(projectRoot, "CLAUDE.md"), []byte("seed\n"+generator.DurableNotesMarkerLine+"\n"), 0o644); err != nil {
 		t.Fatalf("write seed CLAUDE.md: %v", err)
 	}
 
@@ -883,7 +893,7 @@ func TestCmdLand_NoAutoCrystal_WhenLandingDomainIsNotActive(t *testing.T) {
 
 	// Root crystal convention: a real CLAUDE.md, plus a marker recording
 	// hotam-spec-self (not "second") as the active domain.
-	baseline := []byte("BASELINE-ACTIVE-DOMAIN-IS-HOTAM-SPEC-SELF\n")
+	baseline := []byte("BASELINE-ACTIVE-DOMAIN-IS-HOTAM-SPEC-SELF\n" + generator.DurableNotesMarkerLine + "\n")
 	if err := os.WriteFile(filepath.Join(projectRoot, "CLAUDE.md"), baseline, 0o644); err != nil {
 		t.Fatalf("write baseline CLAUDE.md: %v", err)
 	}
@@ -974,7 +984,7 @@ func TestCmdLand_AutoCrystal_WhenLandingDomainIsActive(t *testing.T) {
 	projectRoot, activeDomainDir := copyNonSelfHostingDomainUnderRoot(t)
 	addSecondDomain(t, projectRoot, "second")
 
-	stale := []byte("STALE-CRYSTAL-BASELINE\n")
+	stale := []byte("STALE-CRYSTAL-BASELINE\n" + generator.DurableNotesMarkerLine + "\n")
 	if err := os.WriteFile(filepath.Join(projectRoot, "CLAUDE.md"), stale, 0o644); err != nil {
 		t.Fatalf("write stale CLAUDE.md: %v", err)
 	}
@@ -1027,7 +1037,7 @@ func TestCmdLand_AutoCrystal_SingleDomainNoMarker(t *testing.T) {
 	t.Parallel()
 	projectRoot, domainDir := copyNonSelfHostingDomainUnderRoot(t)
 
-	stale := []byte("STALE-SINGLE-DOMAIN-BASELINE\n")
+	stale := []byte("STALE-SINGLE-DOMAIN-BASELINE\n" + generator.DurableNotesMarkerLine + "\n")
 	if err := os.WriteFile(filepath.Join(projectRoot, "CLAUDE.md"), stale, 0o644); err != nil {
 		t.Fatalf("write stale CLAUDE.md: %v", err)
 	}
@@ -1120,7 +1130,7 @@ func TestCmdLand_AutoCrystal_RepoRootIsDomainDir(t *testing.T) {
 	// through to tier-3 (return domainDir itself, i.e. repoRoot == domainDir)
 	// now that tier-2 is guaranteed to fail by the isolation above.
 
-	stale := []byte("STALE-BARE-ROOT-BASELINE\n")
+	stale := []byte("STALE-BARE-ROOT-BASELINE\n" + generator.DurableNotesMarkerLine + "\n")
 	if err := os.WriteFile(filepath.Join(root, "CLAUDE.md"), stale, 0o644); err != nil {
 		t.Fatalf("write stale CLAUDE.md: %v", err)
 	}
@@ -1224,7 +1234,7 @@ func TestCmdLand_FreshDisciplineFullProject_DoesNotRollBack(t *testing.T) {
 // TestCmdLandBatch_FreshDisciplineFullProject_DoesNotRollBack is the batch
 // counterpart of TestCmdLand_FreshDisciplineFullProject_DoesNotRollBack: the
 // --batch path must re-render SPEC.md exactly like the single-file path does
-// (specRenderNeeded gating + rollbackSyncSelf rollback), so the very first
+// (specRenderNeeded gating + the snapshot rollback), so the very first
 // batch land on a fresh init-project scaffold (discipline "full" by default,
 // SPEC.md born with an empty-graph notice) succeeds instead of rolling back
 // on a check_spec_md_current violation.
@@ -1292,7 +1302,7 @@ func TestCmdLand_AutoCrystal_PinnedPastTodaySucceeds(t *testing.T) {
 	t.Parallel()
 	projectRoot, domainDir := copyNonSelfHostingDomainUnderRoot(t)
 
-	stale := []byte("STALE-PINNED-PAST-BASELINE\n")
+	stale := []byte("STALE-PINNED-PAST-BASELINE\n" + generator.DurableNotesMarkerLine + "\n")
 	for _, name := range []string{"CLAUDE.md", "AGENTS.md", "GEMINI.md"} {
 		if err := os.WriteFile(filepath.Join(projectRoot, name), stale, 0o644); err != nil {
 			t.Fatalf("write stale %s: %v", name, err)

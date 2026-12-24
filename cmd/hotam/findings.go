@@ -11,6 +11,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 const findingReviewFile = "docs/reviews/finding-reviews.json"
@@ -81,11 +82,8 @@ func cmdFindingsList(args []string) error {
 	fs := newFlagSet("findings list")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
-	}
-	if fs.NArg() != 0 {
-		return fmt.Errorf("usage: hotam findings list [--domain <path>] [--json]")
 	}
 	_, report, reviews, err := loadFindingState(*domain)
 	if err != nil {
@@ -116,7 +114,7 @@ func cmdFindingsShow(args []string) error {
 	fs := newFlagSet("findings show")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
@@ -146,7 +144,7 @@ func cmdFindingsReview(args []string) error {
 	rationale := fs.String("rationale", "", "human rationale for the classification")
 	decisionRef := fs.String("decision-ref", "", "reference to the human decision record (not a verified signoff)")
 	asJSON := fs.Bool("json", false, "emit the saved review note as JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
@@ -170,6 +168,16 @@ func cmdFindingsReview(args []string) error {
 			return fmt.Errorf("%s is required and must be non-empty", field.flagName)
 		}
 	}
+
+	lockedDir, err := resolveDomain(*domain)
+	if err != nil {
+		return err
+	}
+	release, err := writelock.Acquire(lockedDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	domainDir, report, reviews, err := loadFindingState(*domain)
 	if err != nil {

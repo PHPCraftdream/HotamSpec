@@ -98,11 +98,12 @@ func cleanupStaleProjectFrameworkFiles(projectFrameworkDir string, written []str
 				}
 			}
 		}
-		if _, err := os.Stat(path); err != nil {
-			if os.IsNotExist(err) {
-				continue
-			}
-			return nil, fmt.Errorf("stat stale framework file %s: %w", path, err)
+		exists, owned, err := inspectGeneratedOutput(path, generator.IsEngineGenerated)
+		if err != nil {
+			return nil, err
+		}
+		if !exists || !owned {
+			continue
 		}
 		if err := os.Remove(path); err != nil {
 			return nil, fmt.Errorf("remove stale framework file %s: %w", path, err)
@@ -139,11 +140,12 @@ func cleanupStaleDomainFrameworkDir(domainFrameworkDir string) ([]string, error)
 	var removed []string
 	for _, c := range candidates {
 		cp := filepath.Clean(c)
-		if _, err := os.Stat(cp); err != nil {
-			if os.IsNotExist(err) {
-				continue
-			}
-			return nil, fmt.Errorf("stat stale domain-framework file %s: %w", cp, err)
+		exists, owned, err := inspectGeneratedOutput(cp, generator.IsEngineGenerated)
+		if err != nil {
+			return nil, err
+		}
+		if !exists || !owned {
+			continue
 		}
 		if err := os.Remove(cp); err != nil {
 			return nil, fmt.Errorf("remove stale domain-framework file %s: %w", cp, err)

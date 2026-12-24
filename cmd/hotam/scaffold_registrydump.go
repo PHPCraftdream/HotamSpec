@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	registrydumpvendor "github.com/PHPCraftdream/HotamSpec/internal/registrydump/vendor"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // cmdScaffoldRegistrydump implements `hotam scaffold-registrydump --domain
@@ -40,7 +41,7 @@ import (
 func cmdScaffoldRegistrydump(args []string) error {
 	fs := newFlagSet("scaffold-registrydump")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 
@@ -48,6 +49,11 @@ func cmdScaffoldRegistrydump(args []string) error {
 	if err != nil {
 		return err
 	}
+	release, err := writelock.Acquire(domainDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	written, err := scaffoldRegistrydump(domainDir)
 	if err != nil {

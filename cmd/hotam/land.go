@@ -5,9 +5,11 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // cmdLand implements `hotam land`: the single-command pipeline that keeps
@@ -39,16 +41,9 @@ import (
 //     still exits non-zero so the caller cannot mistake "applied" for
 //     "graph is currently valid".
 //
-// The whole pipeline is TRANSACTIONAL with respect to graph.json + the
-// generated docs: before step 1 writes anything, land snapshots the current
-// on-disk graph.json + graph.lock. If step 2 or step 3 then fails AFTER step
-// 1 already wrote a new graph.json, land restores those two files from the
-// snapshot and re-runs genSpec — because genSpec is a pure function of
-// graph.json (it calls loadDomainGraph fresh every time and deterministically
-// regenerates every doc), restoring the graph and re-rendering restores the
-// docs too. The domain is therefore never left with a new graph.json next to
-// stale (pre-land) docs; a failure rolls back to a mutually-consistent
-// pre-land state instead (R-land-is-transactional).
+// The whole pipeline is TRANSACTIONAL (R-land-is-transactional): under the
+// domain's write lock, land snapshots the bytes of every file it may touch
+// before step 1, and any later failure copies them back (writeSnapshot).
 //
 // In batch mode step 1 applies N proposals to one in-memory graph and
 // regenerates docs exactly once (one gen-spec, one all-violations), not N
@@ -62,8 +57,13 @@ func cmdLand(args []string) error {
 	ackConflict := fs.String("ack-conflict", "", "cite an unresolved Conflict whose members include the candidate requirement and a blocked member — overrides that formal blocker")
 	decisionRef := fs.String("decision-ref", "", "record a human decision reference to override a matching unresolved Conflict carrier; persisted in requirement History")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
+	}
+	if *batchDir != "" {
+		if err := limitArgs(fs, 0); err != nil {
+			return err
+		}
 	}
 
 	if *today == "" {
@@ -74,6 +74,12 @@ func cmdLand(args []string) error {
 	if err != nil {
 		return err
 	}
+
+	release, err := writelock.Acquire(domainDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	if *batchDir != "" {
 		result, err := cmdLandBatch(*batchDir, domainDir, *today, *claudeMD, *asJSON)
@@ -128,14 +134,10 @@ func cmdLand(args []string) error {
 // advisory and are still included in the confront summary.
 func cmdLandBatch(batchDir, domainDir, today, claudeMDPath string, asJSON bool) (*LandResult, error) {
 	// Resolve the effective crystal path once (see landProposalValue for the
-	// rationale): the forward genSpec and every rollback re-render in this
-	// batch path must agree on whether the root crystal is in scope.
+	// rationale): the forward genSpec and the snapshot must agree on
+	// whether the root crystal is in scope.
 	claudeMDPath = resolveClaudeMDPath(domainDir, claudeMDPath)
-	specSnapshot, specPresent, err := snapshotSpecMD(domainDir)
-	if err != nil {
-		return nil, fmt.Errorf("pre-land SPEC.md snapshot failed, nothing landed: %w", err)
-	}
-	snapshot, err := snapshotGraphFiles(domainDir)
+	snapshot, err := snapshotDomain(domainDir, claudeMDPath)
 	if err != nil {
 		return nil, fmt.Errorf("pre-land snapshot failed, nothing landed: %w", err)
 	}
@@ -154,21 +156,19 @@ func cmdLandBatch(batchDir, domainDir, today, claudeMDPath string, asJSON bool) 
 	gp := graphPathForDomain(domainDir)
 	baseline, err := proposal.ApplyBatchWithBaseline(gp, today, proposals, batchConflictChecker, batchProvenanceChecker(domainDir))
 	if err != nil {
-		return nil, fmt.Errorf("apply step failed, nothing landed: %w", err)
+		return nil, snapshot.abort("apply step failed", err)
 	}
 	fmt.Fprintf(landOut(asJSON), "applied batch of %d proposals to %s\n", len(proposals), relPathForDisplay(gp))
 
 	written, _, err := genSpec(domainDir, claudeMDPath, today, "", specRenderNeeded(domainDir))
 	if err != nil {
-		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
-		return nil, rolledBackError("doc regeneration failed", err, rerr)
+		return nil, snapshot.rollback("doc regeneration failed", err)
 	}
 	fmt.Fprintf(landOut(asJSON), "regenerated %d doc(s)\n", len(written))
 
 	violations, err := allViolationsAsOf(domainDir, today)
 	if err != nil {
-		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
-		return nil, rolledBackError("violation check failed to run", err, rerr)
+		return nil, snapshot.rollback("violation check failed to run", err)
 	}
 	introduced, carried := splitCarried(violations, baseline)
 	if len(introduced) > 0 {
@@ -176,8 +176,7 @@ func cmdLandBatch(batchDir, domainDir, today, claudeMDPath string, asJSON bool) 
 			fmt.Fprintf(landOut(asJSON), "[%s] %s: %s\n", v.Check, v.ID, v.Message)
 		}
 		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this land (apply already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not a bad proposal)", len(introduced))
-		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
-		return nil, rolledBackError("graph invalid after gen-spec", cause, rerr)
+		return nil, snapshot.rollback("graph invalid after gen-spec", cause)
 	}
 	printCarried(landOut(asJSON), carried)
 
@@ -216,7 +215,7 @@ func landProposalFile(proposalFile, domainDir, claudeMDPath, today string, ackOp
 // resolveClaudeMDPath returns the effective crystal path a land/gen-spec
 // operation should regenerate. An explicit non-empty path always wins
 // (operator override). Otherwise two defaults apply, both GATED on the project
-// root already carrying a crystal convention (a root CLAUDE.md or a
+// root already carrying a crystal convention (a generated root CLAUDE.md or a
 // .hotam-spec-project marker) — the same conservative boundary the root
 // crystal always respected, so a bare test fixture or an un-adopted project
 // stays crystal-free:
@@ -266,13 +265,14 @@ func resolveClaudeMDPath(domainDir, explicit string) string {
 }
 
 // crystalConventionExists reports whether repoRoot already carries a root-
-// crystal convention: either a CLAUDE.md or a .hotam-spec-project marker. This
+// crystal convention: an engine-generated CLAUDE.md or a .hotam-spec-project
+// marker (a hand-written CLAUDE.md is not consent). This
 // is the shared gate for BOTH the root-crystal and the local-crystal defaults
 // in resolveClaudeMDPath — a project that has adopted the crystal convention
 // gets crystals (root for the active domain, local for consumer domains),
 // while a bare test fixture or an un-adopted project stays crystal-free.
 func crystalConventionExists(repoRoot string) bool {
-	if _, err := os.Stat(filepath.Join(repoRoot, "CLAUDE.md")); err == nil {
+	if content, err := os.ReadFile(filepath.Join(repoRoot, "CLAUDE.md")); err == nil && generator.IsEngineGenerated(string(content)) {
 		return true
 	}
 	if _, err := os.Stat(filepath.Join(repoRoot, paths.MarkerFilename)); err == nil {
@@ -349,24 +349,20 @@ func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today strin
 	}
 
 	// Resolve the effective crystal path ONCE so every downstream step — the
-	// forward genSpec AND any rollback re-render — agrees on whether the root
+	// forward genSpec AND the snapshot — agrees on whether the root
 	// crystal is in scope for this land. An explicit --claude-md wins; absent
 	// that, a domain linked to a real project root (CLAUDE.md or marker
 	// present) auto-regenerates the crystal so docs/gen and the boot crystal
 	// can never diverge again (see resolveClaudeMDPath).
 	claudeMDPath = resolveClaudeMDPath(domainDir, claudeMDPath)
-	specSnapshot, specPresent, err := snapshotSpecMD(domainDir)
-	if err != nil {
-		return nil, fmt.Errorf("pre-land SPEC.md snapshot failed, nothing landed: %w", err)
-	}
-	snapshot, err := snapshotGraphFiles(domainDir)
+	snapshot, err := snapshotDomain(domainDir, claudeMDPath)
 	if err != nil {
 		return nil, fmt.Errorf("pre-land snapshot failed, nothing landed: %w", err)
 	}
 
 	gp, baseline, err := applyProposalValueWithBaseline(p, domainDir, today)
 	if err != nil {
-		return nil, fmt.Errorf("apply step failed, nothing landed: %w", err)
+		return nil, snapshot.abort("apply step failed", err)
 	}
 	fmt.Fprintf(landOut(asJSON), "applied %s %s to %s\n", p.Kind(), p.TargetAnchor(), relPathForDisplay(gp))
 
@@ -378,22 +374,19 @@ func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today strin
 	// here triggers the same rollback as any other post-apply failure.
 	if hadConflict && ackOpts.hasAck() {
 		if err := appendAckHistory(gp, p, today, ackOpts); err != nil {
-			rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
-			return nil, rolledBackError("ack history append failed", err, rerr)
+			return nil, snapshot.rollback("ack history append failed", err)
 		}
 	}
 
 	written, _, err := genSpec(domainDir, claudeMDPath, today, "", specRenderNeeded(domainDir))
 	if err != nil {
-		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
-		return nil, rolledBackError("doc regeneration failed", err, rerr)
+		return nil, snapshot.rollback("doc regeneration failed", err)
 	}
 	fmt.Fprintf(landOut(asJSON), "regenerated %d doc(s)\n", len(written))
 
 	violations, err := allViolationsAsOf(domainDir, today)
 	if err != nil {
-		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
-		return nil, rolledBackError("violation check failed to run", err, rerr)
+		return nil, snapshot.rollback("violation check failed to run", err)
 	}
 	introduced, carried := splitCarried(violations, baseline)
 	if len(introduced) > 0 {
@@ -401,8 +394,7 @@ func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today strin
 			fmt.Fprintf(landOut(asJSON), "[%s] %s: %s\n", v.Check, v.ID, v.Message)
 		}
 		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this land (apply already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not a bad proposal)", len(introduced))
-		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
-		return nil, rolledBackError("graph invalid after gen-spec", cause, rerr)
+		return nil, snapshot.rollback("graph invalid after gen-spec", cause)
 	}
 	printCarried(landOut(asJSON), carried)
 
@@ -440,52 +432,6 @@ func landOut(asJSON bool) *os.File {
 	return os.Stdout
 }
 
-// graphSnapshot captures the pre-apply bytes of a domain's graph.json and
-// graph.lock so a failed land can be rolled back. The Present flags
-// distinguish "file did not exist before land" (rollback must REMOVE it) from
-// "file existed and was empty" — a first-ever land into a brand-new domain
-// has both absent, while copySelfDomain fixtures copy graph.json but no
-// graph.lock.
-type graphSnapshot struct {
-	graphBytes   []byte
-	graphPresent bool
-	lockBytes    []byte
-	lockPresent  bool
-}
-
-// snapshotGraphFiles reads the current on-disk bytes of the target domain's
-// graph.json + graph.lock via the same path helpers apply-proposal uses
-// (graphPathForDomain / loader.LockPath). A not-yet-existing file is recorded
-// as absent rather than an error; any other read failure is fatal so land
-// never starts mutating a domain it cannot later restore.
-func snapshotGraphFiles(domainDir string) (*graphSnapshot, error) {
-	gp := graphPathForDomain(domainDir)
-	lp := loader.LockPath(gp)
-	s := &graphSnapshot{}
-
-	switch gData, gErr := os.ReadFile(gp); {
-	case gErr == nil:
-		s.graphBytes = gData
-		s.graphPresent = true
-	case os.IsNotExist(gErr):
-		s.graphPresent = false
-	default:
-		return nil, fmt.Errorf("read pre-land graph %s: %w", gp, gErr)
-	}
-
-	switch lData, lErr := os.ReadFile(lp); {
-	case lErr == nil:
-		s.lockBytes = lData
-		s.lockPresent = true
-	case os.IsNotExist(lErr):
-		s.lockPresent = false
-	default:
-		return nil, fmt.Errorf("read pre-land lock %s: %w", lp, lErr)
-	}
-
-	return s, nil
-}
-
 // specRenderNeeded reports whether land's gen-spec pass must render SPEC.md
 // (includeSpec=true, the same decision sync-self/sync-domain make
 // unconditionally): check_spec_md_current fires when a committed SPEC.md
@@ -500,54 +446,11 @@ func specRenderNeeded(domainDir string) bool {
 	return loader.ResolveDiscipline(graphPathForDomain(domainDir)) == loader.DisciplineFull
 }
 
-// rollbackLand restores a domain's graph.json + graph.lock to the bytes held
-// in snap, then re-runs genSpec so the rendered docs match the restored
-// graph. Because genSpec deterministically regenerates every doc from
-// graph.json (it reloads it fresh every call), this is sufficient to return
-// the whole domain — graph AND docs — to its pre-land state. It returns nil
-// only when both the file restore AND the re-render succeed; a non-nil return
-// means the graph files WERE restored (restoreGraphFile runs before the
-// re-genSpec) but the doc re-render failed, so the caller must surface that
-// loudly alongside the original failure rather than swallow either.
-func rollbackLand(domainDir string, snap *graphSnapshot, claudeMDPath, today string) error {
-	gp := graphPathForDomain(domainDir)
-	lp := loader.LockPath(gp)
-
-	if err := restoreGraphFile(gp, snap.graphPresent, snap.graphBytes); err != nil {
-		return err
-	}
-	if err := restoreGraphFile(lp, snap.lockPresent, snap.lockBytes); err != nil {
-		return err
-	}
-
-	if _, _, err := genSpec(domainDir, claudeMDPath, today, "", false); err != nil {
-		return fmt.Errorf("rollback doc regen: %w", err)
-	}
-	return nil
-}
-
-// restoreGraphFile writes data back to path (0o644, matching
-// loader.atomicWriteFile's mode) or, when the pre-land state was absent,
-// removes path — ignoring an already-absent file so rollback is idempotent.
-func restoreGraphFile(path string, present bool, data []byte) error {
-	if !present {
-		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-			return fmt.Errorf("remove %s: %w", path, err)
-		}
-		return nil
-	}
-	return writeFileMkdir(path, data)
-}
-
-// rolledBackError reports that the land failed at stage and was rolled back
-// to the pre-land state. When rollbackErr != nil the rollback itself was
-// incomplete (graph.json + graph.lock were restored, but the doc re-render
-// failed), and both the original cause and the rollback failure are surfaced
-// so neither is swallowed — the caller still sees a "rolled back" message and
-// knows the graph files on disk are the pre-land ones.
+// rolledBackError reports that the command failed at stage and was rolled
+// back. A non-nil rollbackErr names the files that could not be restored.
 func rolledBackError(stage string, cause, rollbackErr error) error {
 	if rollbackErr != nil {
-		return fmt.Errorf("%s, rolled back to pre-land state but rollback incomplete (graph.json+lock restored, doc regen failed): %w; rollback error: %v",
+		return fmt.Errorf("%s, rolled back to pre-land state but rollback incomplete, restore these by hand: %w; rollback error: %v",
 			stage, cause, rollbackErr)
 	}
 	return fmt.Errorf("%s, rolled back to pre-land state: %w", stage, cause)

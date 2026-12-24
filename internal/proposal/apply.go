@@ -320,12 +320,9 @@ func ApplyWithBaseline(graphPath string, today string, p Proposal) (Baseline, er
 		return nil, err
 	}
 
-	if err := loader.WriteGraph(graphPath, g); err != nil {
-		return nil, fmt.Errorf("write graph: %w", err)
-	}
 	note := p.Kind() + " " + p.TargetAnchor() + " applied"
-	if err := loader.WriteLock(graphPath, note); err != nil {
-		return nil, fmt.Errorf("write lock: %w", err)
+	if err := loader.WriteGraphWithNote(graphPath, g, note); err != nil {
+		return nil, err
 	}
 	return baseline, nil
 }
@@ -419,12 +416,9 @@ func ApplyBatchWithBaseline(graphPath string, today string, ps []Proposal, check
 		}
 	}
 
-	if err := loader.WriteGraph(graphPath, g); err != nil {
-		return nil, fmt.Errorf("write graph: %w", err)
-	}
 	note := fmt.Sprintf("batch of %d proposals applied", len(ps))
-	if err := loader.WriteLock(graphPath, note); err != nil {
-		return nil, fmt.Errorf("write lock: %w", err)
+	if err := loader.WriteGraphWithNote(graphPath, g, note); err != nil {
+		return nil, err
 	}
 	return baseline, nil
 }

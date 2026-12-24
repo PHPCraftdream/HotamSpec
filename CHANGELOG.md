@@ -41,6 +41,28 @@ History predating this file is not backfilled — see `git log` and
 - `hotam gaps` reads rules that are not synced yet.
 - Atoms on generic types resolve. `atom_shape: "strict"` checks closure bodies and generic calls, and
   no longer refuses local closures and conversions to types declared apart from functions.
+- The CLI no longer does something other than what was typed. Extra positional arguments are
+  refused before any work (`land a.json b.json` applied only the first; `all-violations domains/foo`
+  checked another domain: pass `--domain <path>`); `confront` takes its text as one quoted argument.
+  `--today` must be a real `YYYY-MM-DD` date. A flag that takes a value no longer swallows the next
+  flag (`--claude-md --spec` wrote a file named `--spec`); write a value that looks like a flag as
+  `--flag=-value`.
+- Writing commands take a per-project lock (`.hotam-lock/`, ignored by git, released when the
+  process exits); a second writer waits 5 s and then fails instead of silently dropping an edit.
+- A write is refused when `graph.json` does not match `graph.lock` (hand edit, merge, line-ending
+  conversion) or changed since it was loaded. Restore both files from version control.
+- A failed `land`, `sync-self`, `sync-domain` or `gen-spec` puts back the exact previous bytes,
+  documents included, without rendering them again; a failed `graph.lock` write puts `graph.json`
+  back.
+- The engine no longer destroys hand-written text. `AGENTS.md` and `GEMINI.md` keep their own
+  notes under the marker line (they used to receive `CLAUDE.md`'s). A `CLAUDE.md`, `AGENTS.md` or
+  `GEMINI.md` without the generation marker is never overwritten: `gen-spec` and `init-project`
+  refuse before writing, `land` and the sync commands leave it and print a note. A hand-written
+  `CLAUDE.md` no longer counts as adopting the crystal convention. `init` keeps an existing
+  `README.md` and `manifest.json` (and refuses flags that would rewrite the latter). Cleanup of
+  `framework/` removes only files carrying the generated header. A hand-written
+  `framework/GLOSSARY.md` or `framework/tools/*.md` is treated like a hand-written crystal, and
+  `init-project` refuses to overwrite existing scaffold files, listing them.
 - A requirement is proven only by its test's own passing run: a renamed or skipped test, a timeout,
   or a subtest passing without its parent now reads as unverified (`req show`, `brief`, `evidence`),
   and a package that exits non-zero with no failing test (`TestMain`) is a violation.

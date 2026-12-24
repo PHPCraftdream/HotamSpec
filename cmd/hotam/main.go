@@ -34,6 +34,9 @@ func versionString() string {
 // switch below calls it directly for both the "version" and "--version"
 // spellings instead of duplicating the Println.
 func cmdVersion(args []string) error {
+	if err := parseCommandFlags(newFlagSet("version"), args, 0); err != nil {
+		return err
+	}
 	fmt.Println(versionString())
 	return nil
 }
@@ -89,6 +92,10 @@ func runCLI(argv []string) (code int) {
 		return 2
 	}
 	cmd := argv[0]
+	if err := checkFlagValues(argv[1:]); err != nil {
+		fmt.Fprintf(os.Stderr, "hotam %s: %v\n", cmd, err)
+		return 2
+	}
 	args := reorderFlagsFirst(argv[1:])
 	var err error
 	switch cmd {
@@ -398,6 +405,36 @@ var boolFlagNames = map[string]bool{
 	"help":               true,
 }
 
+// isFlagToken reports whether a raw argv token is a flag rather than a value: a
+// "-" followed by an ASCII letter or another "-". A negative number and a text
+// such as "- item" are values.
+func isFlagToken(token string) bool {
+	if len(token) < 2 || token[0] != '-' {
+		return false
+	}
+	c := token[1] | 0x20
+	return token[1] == '-' || c >= 'a' && c <= 'z'
+}
+
+// checkFlagValues refuses a value-taking flag followed by nothing or by another
+// flag. Tokens after "--" are not inspected.
+func checkFlagValues(args []string) error {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--" {
+			break
+		}
+		if !isFlagToken(a) || isBoolFlag(a) || strings.Contains(a, "=") {
+			continue
+		}
+		if i+1 >= len(args) || isFlagToken(args[i+1]) {
+			return fmt.Errorf("flag %s needs a value (write %s=<value> for a value that starts with \"-\")", a, a)
+		}
+		i++
+	}
+	return nil
+}
+
 // reorderFlagsFirst moves every token starting with "-" (and its value, if it
 // takes one) ahead of the positional args, because Go's stdlib flag package
 // stops parsing flags at the first non-flag token. A flag consumes the
@@ -415,7 +452,7 @@ func reorderFlagsFirst(args []string) []string {
 				i++
 				continue
 			}
-			if !strings.Contains(a, "=") && i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
+			if !strings.Contains(a, "=") && i+1 < len(args) && !isFlagToken(args[i+1]) {
 				flags = append(flags, args[i+1])
 				i += 2
 				continue

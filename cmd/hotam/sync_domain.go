@@ -22,6 +22,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/registry"
 	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // cmdSyncDomain implements `hotam sync-domain --domain <path>` (task #366,
@@ -34,7 +35,7 @@ import (
 // sync-domain's shape is deliberately modeled 1-in-1 on sync-self: same
 // dry-run-by-default / --confirm-hash handshake, same gate order (7 confront
 // -> 8 pre/post-violation-diff -> 9 append-only), same transactional
-// snapshot/rollback machinery (land.go's snapshotGraphFiles/rollbackLand).
+// snapshot/rollback machinery (writeSnapshot, write_tx.go).
 // It differs in exactly ONE structural way sync-self does not need: instead
 // of reading a package-global Go registry the ENGINE binary was compiled
 // with (selfspec.Requirements), sync-domain must reach ACROSS a Go module
@@ -82,13 +83,20 @@ func syncDomain(args []string, stdout, stderr io.Writer) error {
 	ackConflict := fs.String("ack-conflict", "", "cite an existing Conflict node (C-...) whose members cover a confront-gate hit — overrides the confront-gate refusal")
 	decisionRef := fs.String("decision-ref", "", "free-text reference to where a human decision was recorded — overrides the confront-gate refusal and is persisted as a HistoryEntry on each affected requirement")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 
 	domainDir, err := resolveDomain(*domain)
 	if err != nil {
 		return err
+	}
+	if *confirmHash != "" {
+		release, err := writelock.Acquire(domainDir)
+		if err != nil {
+			return err
+		}
+		defer release()
 	}
 
 	// --- Gate 0: registry dump. Everything downstream needs the domain's
@@ -595,26 +603,12 @@ func domainClaimForConfront(reg *registry.Registry[ontology.Requirement], entry 
 
 // runSyncDomainWrite is the confirm-mode write path, reached only after
 // every gate has already passed — the domain-generalized counterpart of
-// sync-self's runSyncSelfWrite (cmd/hotam/sync_self.go), reusing the exact
-// same land.go transactional snapshot/rollback machinery
-// (snapshotGraphFiles/rollbackLand) and the same SPEC.md-specific
-// snapshot/restore pair (snapshotSpecMD/rollbackSyncSelf) that function
-// already established — see runSyncSelfWrite's own doc comment for the full
-// rationale on why includeSpec=true and why SPEC.md needs its own
-// snapshot/restore alongside rollbackLand's graph-only restore. That
-// rationale is domain-agnostic (it follows from genSpec/check_spec_md_current's
-// own contracts, not from anything self-hosting-specific), so this function
-// reuses rollbackSyncSelf directly rather than duplicating it under a new
-// name.
+// runSyncSelfWrite, see its doc comment.
 func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, addedStk []ontology.Stakeholder, diffHash, today, reason string, ackOpts landAckOptions, out, jsonOut io.Writer, asJSON bool, claimNotes []string, baseline map[string]struct{}) error {
 	claudeMDPath := resolveClaudeMDPath(domainDir, "")
-	snapshot, err := snapshotGraphFiles(domainDir)
+	snapshot, err := snapshotDomain(domainDir, claudeMDPath)
 	if err != nil {
 		return fmt.Errorf("sync-domain: pre-write snapshot failed, nothing synced: %w", err)
-	}
-	specSnapshot, specPresent, err := snapshotSpecMD(domainDir)
-	if err != nil {
-		return fmt.Errorf("sync-domain: pre-write SPEC.md snapshot failed, nothing synced: %w", err)
 	}
 
 	added, changed := countSyncKinds(report)
@@ -632,12 +626,8 @@ func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, rep
 	if reason != "" {
 		note += "; reason: " + reason
 	}
-	if err := loader.WriteGraph(gp, after); err != nil {
-		return fmt.Errorf("sync-domain: write graph: %w", err)
-	}
-	if err := loader.WriteLock(gp, note); err != nil {
-		rerr := rollbackLand(domainDir, snapshot, claudeMDPath, today)
-		return rolledBackError("write lock failed", err, rerr)
+	if err := loader.WriteGraphWithNote(gp, after, note); err != nil {
+		return snapshot.abort("sync-domain: write failed", err)
 	}
 	for _, n := range claimNotes {
 		fmt.Fprintln(out, n)
@@ -649,22 +639,19 @@ func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, rep
 
 	if ackOpts.hasAck() {
 		if err := appendDomainSyncAckHistory(gp, report, today, ackOpts); err != nil {
-			rerr := rollbackLand(domainDir, snapshot, claudeMDPath, today)
-			return rolledBackError("ack history append failed", err, rerr)
+			return snapshot.rollback("ack history append failed", err)
 		}
 	}
 
 	written, _, err := genSpec(domainDir, claudeMDPath, today, "", true)
 	if err != nil {
-		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
-		return rolledBackError("doc regeneration failed", err, rerr)
+		return snapshot.rollback("doc regeneration failed", err)
 	}
 	fmt.Fprintf(out, "regenerated %d doc(s)\n", len(written))
 
 	violations, err := allViolationsAsOf(domainDir, today)
 	if err != nil {
-		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
-		return rolledBackError("violation check failed to run", err, rerr)
+		return snapshot.rollback("violation check failed to run", err)
 	}
 	introduced, carried := splitCarried(violations, baseline)
 	if len(introduced) > 0 {
@@ -672,8 +659,7 @@ func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, rep
 			fmt.Fprintf(out, "[%s] %s: %s\n", v.Check, v.ID, v.Message)
 		}
 		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this sync (sync already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not the sync itself)", len(introduced))
-		rerr := rollbackSyncSelf(domainDir, snapshot, specSnapshot, specPresent, claudeMDPath, today)
-		return rolledBackError("graph invalid after gen-spec", cause, rerr)
+		return snapshot.rollback("graph invalid after gen-spec", cause)
 	}
 	printCarried(out, carried)
 

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 
 	recordervendor "github.com/PHPCraftdream/HotamSpec/internal/recorder/vendor"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // cmdVendorRecorder implements `hotam vendor-recorder --domain <dir>`: it
@@ -35,7 +37,7 @@ import (
 func cmdVendorRecorder(args []string) error {
 	fs := newFlagSet("vendor-recorder")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 
@@ -43,6 +45,11 @@ func cmdVendorRecorder(args []string) error {
 	if err != nil {
 		return err
 	}
+	release, err := writelock.Acquire(domainDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	written, err := vendorRecorder(domainDir)
 	if err != nil {

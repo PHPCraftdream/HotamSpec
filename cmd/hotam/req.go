@@ -79,7 +79,7 @@ func splitSubcommand(args []string) (sub string, rest []string, ok bool) {
 		a := args[i]
 		if strings.HasPrefix(a, "-") && a != "-" {
 			_, isBool := reqBooleanFlags[a]
-			if !isBool && !strings.Contains(a, "=") && i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
+			if !isBool && !strings.Contains(a, "=") && i+1 < len(args) && !isFlagToken(args[i+1]) {
 				i++
 			}
 			continue
@@ -113,7 +113,7 @@ func cmdReqShow(args []string) error {
 	fs := newFlagSet("req show")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
 	}
 
@@ -148,7 +148,7 @@ func cmdReqList(args []string) error {
 	owner := fs.String("owner", "", "filter by exact Owner")
 	enforcement := fs.String("enforcement", "", "filter by exact Enforcement level")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 
@@ -172,7 +172,7 @@ func cmdReqSearch(args []string) error {
 	fs := newFlagSet("req search")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
 	}
 
@@ -197,7 +197,7 @@ func cmdReqContext(args []string) error {
 	fs := newFlagSet("req context")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
 	}
 
@@ -225,7 +225,7 @@ func cmdReqRelated(args []string) error {
 	fs := newFlagSet("req related")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
 	}
 

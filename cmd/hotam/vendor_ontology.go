@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 
 	ontologyvendor "github.com/PHPCraftdream/HotamSpec/internal/ontology/vendor"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // cmdVendorOntology implements `hotam vendor-ontology --domain <dir>`: it
@@ -41,7 +43,7 @@ import (
 func cmdVendorOntology(args []string) error {
 	fs := newFlagSet("vendor-ontology")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 
@@ -49,6 +51,11 @@ func cmdVendorOntology(args []string) error {
 	if err != nil {
 		return err
 	}
+	release, err := writelock.Acquire(domainDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	written, err := vendorOntology(domainDir)
 	if err != nil {

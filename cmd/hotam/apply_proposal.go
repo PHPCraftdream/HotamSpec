@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // cmdApplyProposal implements `hotam apply-proposal`: apply a single proposal
@@ -29,8 +30,13 @@ func cmdApplyProposal(args []string) error {
 	batchDir := fs.String("batch", "", "apply every *.json proposal file in <dir> atomically in filename order (alternative to a single positional proposal file)")
 	ackConflict := fs.String("ack-conflict", "", "cite an unresolved Conflict whose members include the candidate requirement and a blocked member — overrides that formal blocker")
 	decisionRef := fs.String("decision-ref", "", "record a human decision reference to override a matching unresolved Conflict carrier; persisted in requirement History")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
+	}
+	if *batchDir != "" {
+		if err := limitArgs(fs, 0); err != nil {
+			return err
+		}
 	}
 
 	if *today == "" {
@@ -41,6 +47,11 @@ func cmdApplyProposal(args []string) error {
 	if err != nil {
 		return err
 	}
+	release, err := writelock.Acquire(domainDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	if *batchDir != "" {
 		proposals, err := loadBatchDir(*batchDir)
@@ -93,20 +104,23 @@ func cmdApplyProposal(args []string) error {
 	if err := provenanceGate(domainDir, p); err != nil {
 		return err
 	}
-	gp, err := applyProposalValue(p, domainDir, *today)
+	snapshot, err := snapshotDomain(domainDir, "")
 	if err != nil {
 		return err
+	}
+	gp, err := applyProposalValue(p, domainDir, *today)
+	if err != nil {
+		return snapshot.abort("apply step failed", err)
 	}
 	// Persist the human-decision audit trail (--ack-conflict / --decision-ref)
 	// AFTER apply wrote the node. apply-proposal does not regen docs, but
 	// appendAckHistory writes directly to graph.json (no regen dependency), so
 	// it is safe to call here. Guarded on hadConflict AND ackOpts.hasAck(): ack
 	// flags without a real conflict must NOT write a false audit entry. A
-	// failure here is a bare error return — apply-proposal has no rollback
-	// machinery, consistent with how it handles every other error.
+	// failure here restores the pre-apply bytes.
 	if hadConflict && ackOpts.hasAck() {
 		if err := appendAckHistory(gp, p, *today, ackOpts); err != nil {
-			return err
+			return snapshot.abort("ack history append failed", err)
 		}
 	}
 	fmt.Printf("applied %s %s to %s\n", p.Kind(), p.TargetAnchor(), relPathForDisplay(gp))

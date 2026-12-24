@@ -26,7 +26,7 @@ func cmdConfront(args []string) error {
 	file := fs.String("file", "", "read candidate text from this file (use \"-\" for stdin)")
 	proposalPath := fs.String("proposal", "", "confront proposal metadata, formal Conflict carriers and shared-assumption/axis signals")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
 	}
 
@@ -173,10 +173,8 @@ func writeStructuralCandidate(b *strings.Builder, c *diagnose.Candidate) {
 
 // readConfrontCandidate resolves the candidate text from either --file <path>
 // or the positional args (joined with spaces). Exactly one source must be
-// non-empty; a mix or a total absence is a usage error. (- as a stdin marker is
-// deliberately NOT supported: the project's reorderFlagsFirst heuristic treats
-// a lone "-" as a positional, so "hotam confront --file -" would silently split
-// the "-" away from its flag and misparse. Long drafts go to a real file path.)
+// non-empty; a mix or a total absence is a usage error. "-" is not a stdin
+// marker: long drafts go to a real file path.
 func readConfrontCandidate(file string, positional []string) (string, error) {
 	if file != "" {
 		if len(positional) > 0 {

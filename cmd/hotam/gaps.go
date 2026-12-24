@@ -63,7 +63,7 @@ func cmdGaps(args []string) error {
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
 	var ids []string
 	for {
-		if err := parseCommandFlags(fs, args); err != nil {
+		if err := parseCommandFlags(fs, args, anyArgs); err != nil {
 			return err
 		}
 		if fs.NArg() == 0 {
@@ -71,6 +71,11 @@ func cmdGaps(args []string) error {
 		}
 		ids = append(ids, fs.Arg(0))
 		args = fs.Args()[1:]
+	}
+	for _, id := range ids {
+		if strings.ContainsAny(id, "/\\") {
+			return fmt.Errorf("unexpected argument %q: a requirement id has no path separator; to choose a domain pass --domain <path>", id)
+		}
 	}
 	if *changed && len(ids) > 0 {
 		return fmt.Errorf("hotam gaps: pass requirement ids or --changed, not both")

@@ -14,6 +14,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 func cmdEvidence(args []string) error {
@@ -21,16 +22,20 @@ func cmdEvidence(args []string) error {
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
 	asJSON := fs.Bool("json", false, "emit one machine-readable report document")
 	write := fs.Bool("write", false, "write the generated report bundle under docs/gen")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
-	}
-	if fs.NArg() != 0 {
-		return fmt.Errorf("usage: hotam evidence [--domain <path>] [--json] [--write]")
 	}
 
 	domainDir, err := resolveDomain(*domain)
 	if err != nil {
 		return err
+	}
+	if *write {
+		release, err := writelock.Acquire(domainDir)
+		if err != nil {
+			return err
+		}
+		defer release()
 	}
 	graph, err := loadDomainGraph(domainDir)
 	if err != nil {

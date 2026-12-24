@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	ontologyvendor "github.com/PHPCraftdream/HotamSpec/internal/ontology/vendor"
 	paths "github.com/PHPCraftdream/HotamSpec/internal/paths"
 	recordervendor "github.com/PHPCraftdream/HotamSpec/internal/recorder/vendor"
@@ -254,7 +255,7 @@ func TestUpgrade_DisciplineFull_ConvergesInOnePass(t *testing.T) {
 		t.Fatal("resolveClaudeMDPath returned empty — fixture did not adopt the crystal convention")
 	}
 	// A pre-existing (stale) crystal, as after any engine upgrade.
-	if err := os.WriteFile(claudeMDPath, []byte("# stale crystal\n"), 0o644); err != nil {
+	if err := os.WriteFile(claudeMDPath, []byte("# stale crystal\n"+generator.DurableNotesMarkerLine+"\n"), 0o644); err != nil {
 		t.Fatalf("write stale crystal: %v", err)
 	}
 

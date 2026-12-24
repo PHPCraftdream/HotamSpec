@@ -9,6 +9,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/mirror"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // acceptance is one person's answer to rules shown to them: who, in their
@@ -35,7 +36,7 @@ func cmdMirrorAccept(args []string) error {
 	instrument := fs.String("instrument", ontology.SignoffInstrumentPersonal, "personal (their own words) | DEL (given under a delegation)")
 	today := fs.String("today", "", "date YYYY-MM-DD (default: system date)")
 	claudeMD := fs.String("claude-md", "", "path to CLAUDE.md (passed through to gen-spec)")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, anyArgs); err != nil {
 		return err
 	}
 	if fs.NArg() == 0 {
@@ -45,6 +46,11 @@ func cmdMirrorAccept(args []string) error {
 	if err != nil {
 		return err
 	}
+	release, err := writelock.Acquire(domainDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 	g, err := loadDomainGraph(domainDir)
 	if err != nil {
 		return err

@@ -11,6 +11,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/mirror"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 func printMirrorUsage() {
@@ -110,7 +111,7 @@ func cmdMirrorShow(args []string, stdout io.Writer) error {
 	}
 	fs := newFlagSet("mirror show")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
-	if err := parseCommandFlags(fs, rest); err != nil {
+	if err := parseCommandFlags(fs, rest, 0); err != nil {
 		return err
 	}
 	domainDir, err := resolveDomain(*domain)
@@ -173,13 +174,18 @@ func cmdMirrorRecord(args []string, stdout io.Writer) error {
 	rationale := fs.String("rationale", "", "what was read and why the verdict follows")
 	decisionRef := fs.String("decision-ref", "", "optional reference to where the decision is recorded")
 	today := fs.String("today", "", "date YYYY-MM-DD (default: system date)")
-	if err := parseCommandFlags(fs, rest); err != nil {
+	if err := parseCommandFlags(fs, rest, 0); err != nil {
 		return err
 	}
 	domainDir, err := resolveDomain(*domain)
 	if err != nil {
 		return err
 	}
+	release, err := writelock.Acquire(domainDir)
+	if err != nil {
+		return err
+	}
+	defer release()
 	g, err := loadDomainGraph(domainDir)
 	if err != nil {
 		return err
@@ -214,7 +220,7 @@ func cmdMirrorRecord(args []string, stdout io.Writer) error {
 func cmdMirrorStale(args []string, stdout io.Writer) error {
 	fs := newFlagSet("mirror stale")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 	domainDir, err := resolveDomain(*domain)
@@ -270,7 +276,7 @@ func cmdMirrorTodo(args []string, stdout io.Writer) error {
 	fs := newFlagSet("mirror todo")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 	domainDir, err := resolveDomain(*domain)
