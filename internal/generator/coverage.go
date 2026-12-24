@@ -1,5 +1,5 @@
 // coverage.go renders docs/gen/COVERAGE.md: the generated projection
-// PLAN-authored-spec-discipline.md §7 names as the honest picture of
+// the authored-spec design names as the honest picture of
 // authored-spec discipline for a domain -- which SETTLED+ENFORCEABLE
 // requirements have a real implemented_by+verified_by (or enforced_by)
 // carrier versus roadmap debt, and which LAYER (models -> fields -> methods
@@ -41,9 +41,9 @@ import (
 // re-resolved against gate.SpecRootForGraph(g); or engine enforced_by) versus
 // roadmap debt (SETTLED, ENFORCEABLE, no carrier yet) versus permanent
 // discipline (SETTLED, INHERENTLY_PROSE) -- plus the domain's current
-// authored-spec layer per PLAN-authored-spec-discipline.md §4/§8 step 3-6,
+// authored-spec layer per the authored-spec design,
 // read from the same go/ast scan models.go performs, EXTENDED
-// (PLAN-scenario-generated-spec.md §3 W1.4) with a fifth rung on that same
+// with a fifth rung on that same
 // ladder -- objects -> fields -> methods -> tests -> SCENARIOS -- and a
 // ratchet counter of how many SETTLED+verified_by requirements still lack a
 // scenario narrative. Both additions are CHEAP (AST-only, gate.ResolveSpecTest's
@@ -51,7 +51,7 @@ import (
 // verdict, so BuildCoverage renders byte-identically on every `gen-spec`
 // run regardless of --spec.
 //
-// DISCIPLINE-EXEMPT SECTION (PLAN-scenario-generated-spec.md §2 D4/§5): for
+// DISCIPLINE-EXEMPT SECTION: for
 // a discipline:full domain only (g.Discipline == loader.DisciplineFull), the
 // doc additionally renders a "Discipline-exempt (inherently prose, no
 // carrier)" section naming the SETTLED subset tagged
@@ -81,7 +81,7 @@ func BuildCoverage(g *ontology.Graph) string {
 	lines = append(lines, serviceText(g, "# COVERAGE.md — authored-spec discipline coverage (Hotam-Spec)"))
 	lines = append(lines, "")
 	lines = append(lines,
-		serviceText(g, "Generated from this domain's `graph.json` plus its authored `spec/` tree (PLAN-authored-spec-discipline.md §4/§7): which SETTLED requirements have a real carrier (authored `implemented_by`+`verified_by`, re-resolved here the same way TRACEABILITY.md does; or engine `enforced_by`) versus honest roadmap debt versus permanent discipline, and which LAYER (models -> fields -> methods -> tests, §4/§8 step 3-6) this domain's authored spec/ tree currently sits at, read from the same `go/ast` scan MODELS.md performs."),
+		serviceText(g, "Generated from this domain's `graph.json` plus its authored `spec/` tree: which SETTLED requirements have a real carrier (authored `implemented_by`+`verified_by`, re-resolved here the same way TRACEABILITY.md does; or engine `enforced_by`) versus honest roadmap debt versus permanent discipline, and which LAYER (models -> fields -> methods -> tests, §4/§8 step 3-6) this domain's authored spec/ tree currently sits at, read from the same `go/ast` scan MODELS.md performs."),
 		serviceText(g, "Not an enforcement gate itself — `internal/invariants/authored_links.go` is the actual mechanical floor; this doc only reports its verdict for orientation (R-authored-spec-projections-are-derived)."),
 		serviceText(g, "Every scenario signal below (the Layer table's scenarios column, the scenario ratchet) is the CHEAP, AST-only `hotamspec.NewScenario(...)` detection — never a real executed verdict — so this document stays byte-identical regardless of mode."),
 		serviceText(g, "The REAL, executed narrative lives in `docs/gen/SPEC.md` (`hotam gen-spec --spec` only); its freshness is separately enforced by `check_spec_md_current`."),
@@ -138,13 +138,13 @@ func BuildCoverage(g *ontology.Graph) string {
 
 	lines = append(lines, serviceText(g, "## Layer — where this domain's authored spec/ tree currently sits"))
 	lines = append(lines, "")
-	lines = append(lines, serviceText(g, "Per PLAN-authored-spec-discipline.md §4 (refined by R-authored-spec-layer-progression, §8 step 3-6), extended by PLAN-scenario-generated-spec.md §1 with a fifth rung: a domain is founded general-before-specific — ALL models before any one model's fields, ALL fields before any one model's methods, ALL methods before tests, ALL tests before scenario narratives. The first five columns are read from the same `go/ast` scan MODELS.md performs (`ScanModelLayerCounts`); the `scenarios` column is the CHEAP AST-only count of verified_by tests whose body calls `hotamspec.NewScenario(...)` (gate.ResolveSpecTest's HasScenario, no test execution) — see the ratchet counter below for the honest remaining tail."))
+	lines = append(lines, serviceText(g, "Per R-authored-spec-layer-progression, extended with a fifth rung: a domain is founded general-before-specific — ALL models before any one model's fields, ALL fields before any one model's methods, ALL methods before tests, ALL tests before scenario narratives. The first five columns are read from the same `go/ast` scan MODELS.md performs (`ScanModelLayerCounts`); the `scenarios` column is the CHEAP AST-only count of verified_by tests whose body calls `hotamspec.NewScenario(...)` (gate.ResolveSpecTest's HasScenario, no test execution) — see the ratchet counter below for the honest remaining tail."))
 	lines = append(lines, "")
 	if layerErr != nil {
 		lines = append(lines, serviceText(g, "_Layer could not be determined: %s_", layerErr.Error()))
 		lines = append(lines, "")
 	} else if layer.Files == 0 && ratchet.total == 0 {
-		lines = append(lines, serviceText(g, "**Layer 0 — no authored spec/ yet.** No authored model file was found (ordinary domain: nothing under `spec/`; self-hosting domain: no requirement names an engine file via `implemented_by`/`verified_by` yet). PLAN-authored-spec-discipline.md §8 step 3 has not started."))
+		lines = append(lines, serviceText(g, "**Layer 0 — no authored spec/ yet.** No authored model file was found (ordinary domain: nothing under `spec/`; self-hosting domain: no requirement names an engine file via `implemented_by`/`verified_by` yet). Layer 1 (authoring the models) has not started."))
 		lines = append(lines, "")
 	} else {
 		lines = append(lines, serviceText(g, "| files scanned | objects (models) | fields | methods | typed errors | scenarios |"))
@@ -159,7 +159,7 @@ func BuildCoverage(g *ontology.Graph) string {
 
 	lines = append(lines, serviceText(g, "## Scenario ratchet — SETTLED requirements still without a narrative"))
 	lines = append(lines, "")
-	lines = append(lines, serviceText(g, "PLAN-scenario-generated-spec.md §2 D4/§5: the honest remaining tail of SETTLED requirements that carry at least one `verified_by` entry but no test body yet calls `hotamspec.NewScenario(...)` — a RATCHET, not a promise: this count is reported so it is visible and trending down, never silently hidden. A requirement with NO `verified_by` at all is roadmap debt already reported above (and in TRACEABILITY.md's prose/roadmap-debt section), not counted again here — this ratchet only tracks requirements that DO have a test but that test does not yet narrate."))
+	lines = append(lines, serviceText(g, "The honest remaining tail of SETTLED requirements that carry at least one `verified_by` entry but no test body yet calls `hotamspec.NewScenario(...)` — a RATCHET, not a promise: this count is reported so it is visible and trending down, never silently hidden. A requirement with NO `verified_by` at all is roadmap debt already reported above (and in TRACEABILITY.md's prose/roadmap-debt section), not counted again here — this ratchet only tracks requirements that DO have a test but that test does not yet narrate."))
 	lines = append(lines, "")
 	lines = append(lines, serviceText(g, "**%d/%d SETTLED requirement(s) with `verified_by` carry a scenario narrative; %d remain in the ratchet tail.**", ratchet.withScenario, ratchet.total, ratchet.withoutScenario))
 	lines = append(lines, "")
@@ -203,7 +203,7 @@ func BuildCoverage(g *ontology.Graph) string {
 
 	lines = append(lines, serviceText(g, "## Roadmap debt (SETTLED, ENFORCEABLE, no carrier yet)"))
 	lines = append(lines, "")
-	lines = append(lines, serviceText(g, "Honest debt, not a silent gap (PLAN-authored-spec-discipline.md §5): a requirement may be SETTLED without code, but neither an authored link nor an engine enforcer proves it yet. A stale/orphaned `implemented_by` or `verified_by` entry (symbol renamed or deleted after the link was made) also lands here, not in the authored-carrier table above."))
+	lines = append(lines, serviceText(g, "Honest debt, not a silent gap: a requirement may be SETTLED without code, but neither an authored link nor an engine enforcer proves it yet. A stale/orphaned `implemented_by` or `verified_by` entry (symbol renamed or deleted after the link was made) also lands here, not in the authored-carrier table above."))
 	lines = append(lines, "")
 	if len(roadmapDebt) == 0 {
 		lines = append(lines, serviceText(g, "_None — every SETTLED+ENFORCEABLE requirement in this domain has a carrier._"))
@@ -261,7 +261,7 @@ func BuildCoverage(g *ontology.Graph) string {
 		}
 		lines = append(lines, serviceText(g, "## Discipline-exempt (inherently prose, no carrier)"))
 		lines = append(lines, "")
-		lines = append(lines, serviceText(g, "ONLY for a discipline:full domain (PLAN-scenario-generated-spec.md §2 D4 / §5 risks: «категория «inherently prose» сжимается при миграции per-requirement; любое остаточное исключение видно в COVERAGE, не прячется»): the residual subset of SETTLED requirements tagged `enforceability=INHERENTLY_PROSE` that lack ANY carrier (no `enforced_by` engine mechanism, no `implemented_by`+`verified_by`+scenario authored path) — exactly the set `check_settled_requires_scenario` exempts from its carrier demand so a domain can reach a clean 0 violations without bolting an architectural/temporal-order claim onto a fake mechanism (the same class as R-domain-founded-in-wave-order, deliberately left honestly PROSE). The exemption is surfaced HERE so it is visible, never folded silently into \"0 violations\". A member of this set MAY also appear in the permanent-discipline table above; this section exists specifically to name the discipline:full gate's actively-exempted subset, distinct from the broader INHERENTLY_PROSE roster. This section never appears for a non-discipline:full domain — the exemption is dormant there."))
+		lines = append(lines, serviceText(g, "ONLY for a discipline:full domain (risk: «категория «inherently prose» сжимается при миграции per-requirement; любое остаточное исключение видно в COVERAGE, не прячется»): the residual subset of SETTLED requirements tagged `enforceability=INHERENTLY_PROSE` that lack ANY carrier (no `enforced_by` engine mechanism, no `implemented_by`+`verified_by`+scenario authored path) — exactly the set `check_settled_requires_scenario` exempts from its carrier demand so a domain can reach a clean 0 violations without bolting an architectural/temporal-order claim onto a fake mechanism (the same class as R-domain-founded-in-wave-order, deliberately left honestly PROSE). The exemption is surfaced HERE so it is visible, never folded silently into \"0 violations\". A member of this set MAY also appear in the permanent-discipline table above; this section exists specifically to name the discipline:full gate's actively-exempted subset, distinct from the broader INHERENTLY_PROSE roster. This section never appears for a non-discipline:full domain — the exemption is dormant there."))
 		lines = append(lines, "")
 		if len(disciplineExempt) == 0 {
 			lines = append(lines, serviceText(g, "_None — no INHERENTLY_PROSE SETTLED requirement in this discipline:full domain lacks a carrier (the exemption is dormant)._"))
@@ -361,7 +361,7 @@ func authoredLinksAllResolve(specRoot string, r ontology.Requirement) bool {
 // TRACEABILITY.md's.
 func renderCoverageAuthoredTable(g *ontology.Graph, specRoot string, rows []ontology.Requirement) string {
 	if len(rows) == 0 {
-		return serviceText(g, "_None yet — no SETTLED requirement in this domain carries a fully-resolving `implemented_by`+`verified_by` pair (PLAN-authored-spec-discipline.md §3 has not been completed for any requirement)._") + "\n"
+		return serviceText(g, "_None yet — no SETTLED requirement in this domain carries a fully-resolving `implemented_by`+`verified_by` pair (no requirement has completed that step)._") + "\n"
 	}
 	var b strings.Builder
 	b.WriteString(serviceText(g, "| id | implemented_by | verified_by | claim |") + "\n")
@@ -375,8 +375,8 @@ func renderCoverageAuthoredTable(g *ontology.Graph, specRoot string, rows []onto
 }
 
 // layerVerdict renders a one-line plain-English summary of which layer
-// PLAN-authored-spec-discipline.md §4 (extended by PLAN-scenario-generated-
-// spec.md §1's fifth rung) considers this domain "at": models exist but no
+// the authored-spec design (extended by
+// the scenario-spec design's fifth rung) considers this domain "at": models exist but no
 // fields yet is layer 1, fields but no methods is layer 2, methods but
 // nothing further (tests are counted separately, via verified_by presence
 // on SETTLED requirements above, not here — a method count alone cannot

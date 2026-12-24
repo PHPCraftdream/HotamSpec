@@ -47,7 +47,7 @@ var _ = All.MustRegister("check_enforced_names_invariant", Invariant{
 		"misconfiguration. When enforcement == ENFORCED, AT LEAST ONE of two mechanisms MUST name a real enforcer: (1) " +
 		"enforced_by is a non-empty tuple (the engine mechanism -- a check_* registry name or a repo-wide Test* function), " +
 		"or (2) implemented_by AND verified_by are BOTH non-empty (the authored mechanism -- path-qualified references into " +
-		"the domain's own spec/ tree; see PLAN-authored-spec-discipline.md §5/§12 and check_enforced_requires_enforcer_or_authored_link, " +
+		"the domain's own spec/ tree and check_enforced_requires_enforcer_or_authored_link, " +
 		"internal/invariants/authored_links.go, which restates this same disjunction as its own atomic check). An ENFORCED " +
 		"requirement with NEITHER mechanism present is an unverifiable claim -- the guarantee cannot be audited.",
 	Why: "naming the enforcer is what makes \"ENFORCED\" mean something beyond PROSE; without the anchor the audit trail " +

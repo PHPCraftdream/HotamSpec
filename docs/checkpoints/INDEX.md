@@ -10,6 +10,13 @@ Pre-2026-07-08 entries with no live cross-references live under `archive/`; file
 | 2026-12-14 | [2026-12-14-2330.md](2026-12-14-2330.md) | framework-any-spec-pass |
 | 2026-12-14 | [2026-12-14-2057.md](2026-12-14-2057.md) | sprint-2-done |
 | 2026-12-14 | [2026-12-14-1954.md](2026-12-14-1954.md) | sprint-2026-12-done |
+| 2026-10-06 | [2026-10-06-0649.md](2026-10-06-0649.md) | Review → fix → review cycle over the 2026-10-05 framework review |
+| 2026-10-01 | [2026-10-01-1659.md](2026-10-01-1659.md) | Finished waves merged into `master` and pushed |
+| 2026-10-01 | [2026-10-01-1229.md](2026-10-01-1229.md) | Repository moved into `HotamSpec/`, consumer app `apps/Human` built |
+| 2026-07-31 | [2026-07-31-2200.md](2026-07-31-2200.md) | wave-code-authority-completion-done |
+| 2026-07-15 | [2026-07-15-1103-framework.md](2026-07-15-1103-framework.md) | framework: HotamSpec waves 10-12 + corpusCommonTokens fix |
+| 2026-07-14 | [2026-07-14-1716.md](2026-07-14-1716.md) | wave-8-in-progress |
+| 2026-07-14 | [2026-07-14-0611.md](2026-07-14-0611.md) | review6-wave-started |
 | 2026-07-13 | [2026-07-13-review3-planned.md](2026-07-13-review3-planned.md) | review3-planned |
 | 2026-07-13 | [2026-07-13-1910.md](2026-07-13-1910.md) | review5-planned |
 | 2026-07-13 | [2026-07-13-0930.md](2026-07-13-0930.md) | external-review-response-wave |

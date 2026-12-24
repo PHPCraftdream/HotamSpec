@@ -515,7 +515,7 @@ func TestNewScenario_RecordMode_VerdictFailWhenThenFails(t *testing.T) {
 }
 
 // TestNewScenario_RecordMode_DeterministicAcrossRuns proves the byte-identical
-// contract PLAN-scenario-generated-spec.md §2 D1 demands: running the
+// contract the scenario-spec design demands: running the
 // identical scenario twice (two separate record dirs, two separate fakeRecordT
 // instances sharing the same test Name()) must produce byte-identical
 // artifact content.

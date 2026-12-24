@@ -150,7 +150,7 @@ func BuildUnenforced(g *ontology.Graph) string {
 			case len(r.EnforcedBy) > 0:
 				by = strings.Join(r.EnforcedBy, ", ")
 			case len(r.ImplementedBy) > 0 || len(r.VerifiedBy) > 0:
-				// Authored path (PLAN-authored-spec-discipline.md §5/§12): no
+				// Authored path: no
 				// enforced_by, but the disjunctive ENFORCED gate
 				// (check_enforced_requires_enforcer_or_authored_link) accepts
 				// implemented_by + verified_by instead -- show that carrier

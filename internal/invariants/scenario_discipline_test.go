@@ -292,7 +292,7 @@ func TestCheckSettledRequiresScenario_MUTATION_FlipDisciplineFullRoundTrip(t *te
 // enforced_by/implemented_by/verified_by in a discipline:full domain produces
 // NO violation the moment its Enforceability field is honestly tagged
 // INHERENTLY_PROSE -- the residual category no snapshot gate could
-// mechanically check (PLAN-scenario-generated-spec.md §2 D4 + §5 risks).
+// mechanically check (the scenario-spec design).
 func TestCheckSettledRequiresScenario_GreenWithInherentlyProse(t *testing.T) {
 	t.Parallel()
 	domainDir := writeScenarioDisciplineFixture(t, authoredRiskTestGoodSrc, "full")

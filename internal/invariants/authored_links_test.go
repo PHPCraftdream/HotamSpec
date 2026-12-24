@@ -617,7 +617,7 @@ func TestCheckEnforcedNamesInvariant_FiresWhenAuthoredPathAlsoEmpty(t *testing.T
 // zero violations, which is exactly the guarantee the authored-spec pilot
 // (#224) needs before it can land its first authored-only ENFORCED
 // requirement. The fixture carries a real go.mod at domainDir (mirroring
-// PLAN-authored-spec-discipline.md's "prat-spec" module convention for an
+// the authored-spec design's "prat-spec" module convention for an
 // ordinary domain's spec/ tree) so check_verified_by_test_passes
 // (internal/gate's RunVerifiedByTest, @fh finding F1) can actually compile
 // and run TestNewRisk_RejectsMissingOwner via `go test`, not just resolve it
@@ -672,7 +672,7 @@ func TestAuthoredOnlyEnforcedRequirement_PassesFullAllViolations(t *testing.T) {
 // not t.Skip -- that proves something true but has NOTHING to do with Risk
 // OWNERSHIP VALIDATION SEMANTICS: it calls NewRisk (so a real coverage-proof
 // run genuinely executes the symbol's lines -- check_scenario_executes_impl,
-// task W2.2, PLAN-scenario-generated-spec.md §2 D3, closes exactly the
+// task W2.2, the scenario-spec design, closes exactly the
 // narrower case where a cited test never touches the implemented_by symbol
 // AT ALL) but then asserts a completely unrelated arithmetic fact instead of
 // anything about the returned Risk or its owner. It exists to demonstrate
@@ -827,7 +827,7 @@ func TestStructuralFloorDoesNotCatchSemanticMismatch(t *testing.T) {
 	}
 }
 
-// --- self-hosting recursion (PLAN-authored-spec-discipline.md §9) ---------
+// --- self-hosting recursion ---------
 
 const selfHostingEngineFooSrc = `package internal
 

@@ -51,7 +51,7 @@ import (
 //     consistent (R8-e: --profile full overrides this to the heavier
 //     full-profile output set for a domain that needs
 //     framework-self-hosting-style docs). "parent": null is initDomain's
-//     own unconditional default (PLAN-scenario-generated-spec.md §2 D6,
+//     own unconditional default (the scenario-spec design,
 //     task W6.1/W6.2): a domain scaffolded via bare `hotam init` with no
 //     wrapping project and no --parent flag is, by definition, a ROOT domain
 //     unless told otherwise, so it satisfies check_project_parent_declared
@@ -88,7 +88,7 @@ func cmdInit(args []string) error {
 	profile := fs.String("profile", "", "gen-spec profile: consumer|full (default: consumer, matching init-project; full produces the heavier framework-self-hosting doc set)")
 	todayFlag := fs.String("today", "", "date in YYYY-MM-DD format (default: system date) — reserved for reproducible/byte-identical scaffolding (currently unused: task #364 removed the seed Requirement this flag used to date-stamp)")
 	requireProvenance := fs.Bool("require-provenance", false, "require source_refs/last_reviewed_at/review_after on every SETTLED requirement landed into this domain (writes require_provenance: true into manifest.json; see internal/loader.ResolveRequireProvenance)")
-	parentFlag := fs.String("parent", "", "name of this domain's parent domain (default: none — this is a root domain, written as \"parent\": null; PLAN-scenario-generated-spec.md §2 D6). Not validated against a live filesystem lookup.")
+	parentFlag := fs.String("parent", "", "name of this domain's parent domain (default: none — this is a root domain, written as \"parent\": null; the scenario-spec design). Not validated against a live filesystem lookup.")
 	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
 	}

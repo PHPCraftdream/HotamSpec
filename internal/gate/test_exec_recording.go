@@ -25,7 +25,7 @@ type RecordedArtifact struct {
 	// RawJSON is the exact bytes read back from disk -- the canonical
 	// encoding hotamspec.Scenario.writeArtifact produced, byte-identical
 	// across repeated runs of the same scenario (see
-	// PLAN-scenario-generated-spec.md §2 D1's determinism requirement).
+	// the scenario-spec design's determinism requirement).
 	RawJSON []byte
 }
 
@@ -40,8 +40,8 @@ type TestVerdict struct {
 // TestRunResult already reports (the test's own pass/fail verdict), plus the
 // canonical scenario artifact(s) the test wrote in record-mode and the raw
 // coverage profile bytes proving which lines of the implemented_by symbol's
-// package this SAME test run actually executed (PLAN-scenario-generated-
-// spec.md §2 D3 -- consumed by W2.2's coverage-proof gate, but collected
+// package this SAME test run actually executed (
+// the scenario-spec design -- consumed by W2.2's coverage-proof gate, but collected
 // here, in this one `go test` invocation, per the task's "one run gives
 // asserts + artifact + coverprofile" contract).
 type RecordingResult struct {
@@ -73,13 +73,13 @@ type RecordingResult struct {
 }
 
 // RunVerifiedByTestRecording is the RECORD-MODE sibling of RunVerifiedByTest
-// (PLAN-scenario-generated-spec.md §2 D1/D3, task W1.2): ONE `go test`
+// (task W1.2): ONE `go test`
 // invocation that simultaneously (a) asserts normally (Then still calls
 // t.Errorf exactly as plain mode), (b) writes a canonical hotamspec.Scenario
-// JSON artifact per PLAN §2 D1 (via internal/recorder/canon's env-gated
+// JSON artifact per the scenario-spec design (via internal/recorder/canon's env-gated
 // t.Cleanup -- see that package's RecordDirEnv), and (c) collects a Go
 // coverage profile over coverPkgFile's OWN package (the implemented_by
-// symbol's package -- PLAN §2 D3's coverage-proof input, consumed by a later
+// symbol's package -- the scenario-spec design's coverage-proof input, consumed by a later
 // gate, W2.2, but the profile is captured here because it can only ever be
 // produced by actually re-running the test, and re-running it a SECOND time
 // just to add -coverprofile would defeat the whole "one run proves

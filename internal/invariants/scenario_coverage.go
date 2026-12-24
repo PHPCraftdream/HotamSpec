@@ -1,5 +1,5 @@
 // scenario_coverage.go holds check_scenario_executes_impl
-// (PLAN-scenario-generated-spec.md §2 D3, task W2.2): the COVERAGE-PROOF
+// (task W2.2): the COVERAGE-PROOF
 // gate that closes the one hole every other authored-link check
 // (authored_links.go, scenario_discipline.go) deliberately leaves open --
 // none of them ever confirm the verified_by test's run actually touched the
@@ -189,7 +189,7 @@ func checkScenarioExecutesImpl(g *ontology.Graph) (out []Violation) {
 			// for an ordinary (non-self-hosting) domain, specRoot is domainDir
 			// (e.g. "domains/prat"), but the actual go.mod authored spec/ lives
 			// under (e.g. "domains/prat/spec/go.mod", module "prat-spec" per
-			// PLAN-authored-spec-discipline.md §8) is one level DEEPER --
+			// the authored-spec design) is one level DEEPER --
 			// gate.ModuleRoot walks up from the resolved file itself to find the
 			// nearest go.mod, which is the only reliable way to find it (a
 			// self-hosting domain's specRoot IS already the engine's own module
@@ -582,7 +582,7 @@ var _ = All.MustRegister("check_scenario_executes_impl", Invariant{
 		"AT LEAST ONE of those runs produced a covered (count>0) block overlapping the symbol's own [StartLine,EndLine] " +
 		"(gate.SymbolRangeCoveredByProfile). If NONE of the requirement's eligible verified_by tests cover ANY line of this " +
 		"implemented_by symbol, this check fires a violation naming the symbol, its line range, and every test tried.",
-	Why: "PLAN-scenario-generated-spec.md §2 D3: every other authored-link check (authored_links.go, scenario_discipline.go) " +
+	Why: "The scenario-spec design: every other authored-link check (authored_links.go, scenario_discipline.go) " +
 		"is AST-only or, at most, proves the test PASSES (check_verified_by_test_passes) -- none of them ever confirm the " +
 		"passing test actually touched the implemented_by symbol's own lines. A verified_by test that asserts a tautology, " +
 		"exercises a completely different symbol, or calls a stub that never reaches the real implementation stays green " +

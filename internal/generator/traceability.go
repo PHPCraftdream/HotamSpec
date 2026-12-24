@@ -1,5 +1,5 @@
 // traceability.go renders docs/gen/TRACEABILITY.md: the generated projection
-// PLAN-authored-spec-discipline.md §7 names as the navigation/trace surface
+// the authored-spec design names as the navigation/trace surface
 // for the authored-spec discipline (§4's requirement -> implemented_by
 // (file:symbol) -> verified_by (file:test) schema). It exists so an agent or
 // human can find, for any requirement carrying authored links, WHERE that
@@ -41,8 +41,8 @@ type traceabilityLink struct {
 	resolved bool
 	detail   string // short reason when not resolved (parse error / not found)
 	// hasScenario is set only for a verified_by entry: whether the AST-only
-	// scan (gate.ResolveSpecTest's HasScenario, PLAN-scenario-generated-
-	// spec.md §3 W1.4) found a `hotamspec.NewScenario(...)` call in the
+	// scan (gate.ResolveSpecTest's HasScenario,
+	// the scenario-spec design) found a `hotamspec.NewScenario(...)` call in the
 	// test body -- a CHEAP, always-on signal (no `go test` execution). This
 	// is the ONLY scenario signal this document renders: BuildTraceability
 	// is a pure, mode-independent function of the graph plus a read-only AST
@@ -71,7 +71,7 @@ type traceabilityLink struct {
 // full partition of the roster, not just a spotlight on the authored-linked
 // minority.
 //
-// Scenario column (PLAN-scenario-generated-spec.md §3 W1.4): every
+// Scenario column: every
 // verified_by entry additionally reports whether it carries a
 // hotamspec-recorder scenario -- CHEAPLY, via gate.ResolveSpecTest's
 // AST-only HasScenario detection (a `hotamspec.NewScenario(...)` call in
@@ -106,9 +106,9 @@ func BuildTraceability(g *ontology.Graph) string {
 	lines = append(lines, serviceText(g, "# TRACEABILITY.md — requirement -> implemented_by -> verified_by (Hotam-Spec)"))
 	lines = append(lines, "")
 	lines = append(lines,
-		serviceText(g, "Generated from `implemented_by`/`verified_by` on each requirement in this domain's `graph.json` (PLAN-authored-spec-discipline.md §4/§7).")+" "+
+		serviceText(g, "Generated from `implemented_by`/`verified_by` on each requirement in this domain's `graph.json`.")+" "+
 			serviceText(g, "Each authored link is RE-RESOLVED here (same resolver the mechanical gate uses — internal/gate/spec_resolver.go) purely for display: `resolves` means the named file:symbol / file:test was found by parsing that file; `ORPHANED` means it was not (stale reference, typo, or renamed/deleted symbol) — the mechanical gate (internal/invariants/authored_links.go) is the actual enforcement point, this doc only reports its verdict for navigation.")+" "+
-			serviceText(g, "The `scenario` column (PLAN-scenario-generated-spec.md §3 W1.4) is a CHEAP, AST-only signal (no test execution) that a verified_by test's body calls `hotamspec.NewScenario(...)` — this is the only scenario signal this document ever renders, so it stays byte-identical on every `gen-spec` run.")+" "+
+			serviceText(g, "The `scenario` column is a CHEAP, AST-only signal (no test execution) that a verified_by test's body calls `hotamspec.NewScenario(...)` — this is the only scenario signal this document ever renders, so it stays byte-identical on every `gen-spec` run.")+" "+
 			serviceText(g, "The REAL, executed narrative — Given/When/Then/Value steps from an actually-passing `go test` run — lives in `docs/gen/SPEC.md`, generated only by `hotam gen-spec --spec` (real, but expensive: a full compile+run per verified_by entry); that file's own freshness is separately enforced by `check_spec_md_current`, so this document does not need to (and must not) overlay its outcome here."),
 	)
 	lines = append(lines, "")
@@ -154,7 +154,7 @@ func BuildTraceability(g *ontology.Graph) string {
 	lines = append(lines, serviceText(g, "## Authored-linked requirements"))
 	lines = append(lines, "")
 	if len(linked) == 0 {
-		lines = append(lines, serviceText(g, "_No requirement in this domain carries an `implemented_by` or `verified_by` entry yet — the authored-spec layer (PLAN-authored-spec-discipline.md §3) has not been started for this domain._"))
+		lines = append(lines, serviceText(g, "_No requirement in this domain carries an `implemented_by` or `verified_by` entry yet — the authored-spec layer has not been started for this domain._"))
 		lines = append(lines, "")
 	} else {
 		lines = append(lines, serviceText(g, "| id | status | implemented_by | verified_by | claim |"))
@@ -185,7 +185,7 @@ func BuildTraceability(g *ontology.Graph) string {
 
 	lines = append(lines, serviceText(g, "## Prose / roadmap-debt (no code carrier yet)"))
 	lines = append(lines, "")
-	lines = append(lines, serviceText(g, "Requirements with no `implemented_by`/`verified_by` AND no `enforced_by` — honest discipline/roadmap-debt per PLAN-authored-spec-discipline.md §5: a requirement may be SETTLED without code, but is not yet traceable to a real carrier."))
+	lines = append(lines, serviceText(g, "Requirements with no `implemented_by`/`verified_by` AND no `enforced_by` — honest discipline/roadmap-debt: a requirement may be SETTLED without code, but is not yet traceable to a real carrier."))
 	lines = append(lines, "")
 	if len(prose) == 0 {
 		lines = append(lines, serviceText(g, "_None in this domain._"))

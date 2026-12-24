@@ -394,7 +394,7 @@ func TestBar(t *testing.T) {
 `
 
 // TestSpecRoot_SelfHosting_ResolvesAgainstEngineRoot proves the self-hosting
-// recursion (PLAN-authored-spec-discipline.md §9): implemented_by
+// recursion: implemented_by
 // "internal/foo.go:Bar" and verified_by "internal/foo_test.go:TestBar"
 // resolve when SpecRoot is given selfHosting=true and a domainDir nested
 // under the engine root, because SpecRoot walks UP from domainDir to the
@@ -660,8 +660,8 @@ func TestEntryWithinSpecScope_NonSelfHosting_OutsideSpecPrefix_Rejected(t *testi
 
 // TestEntryWithinSpecScope_SelfHosting_LegitimateEnginePath_OK proves the
 // self-hosting legitimate case is not broken: an "internal/..." path (the
-// real hotam-spec-self recursion shape, PLAN-authored-spec-discipline.md
-// §9) is accepted when selfHosting=true, even though it does NOT start with
+// real hotam-spec-self recursion shape,
+// the authored-spec design) is accepted when selfHosting=true, even though it does NOT start with
 // "spec/" -- the spec/ prefix requirement is only for non-self-hosting
 // domains.
 func TestEntryWithinSpecScope_SelfHosting_LegitimateEnginePath_OK(t *testing.T) {
@@ -907,7 +907,7 @@ func TestNewRisk_RejectsMissingOwner(t *testing.T) {
 
 // TestResolveSpecTest_ScenarioThenCountsAsTeeth proves a verified_by test
 // written entirely against the hotamspec scenario recorder (s.Given/s.When/
-// s.Then/s.Value, PLAN-scenario-generated-spec.md §2 D1) -- with NO literal
+// s.Then/s.Value, the scenario-spec design) -- with NO literal
 // t.Error/t.Fatal/require/assert call anywhere in its own body -- is still
 // recognized as having real teeth, because s.Then(...) is exactly the shape
 // isTeethCall now also matches (a method literally named "Then"). Without

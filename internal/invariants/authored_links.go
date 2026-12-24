@@ -12,8 +12,8 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
-// This file holds the MECHANICAL checks for the authored-spec discipline
-// (PLAN-authored-spec-discipline.md §6): implemented_by / verified_by are
+// This file holds the MECHANICAL checks for the authored-spec discipline:
+// implemented_by / verified_by are
 // path-qualified references INTO A DOMAIN'S OWN authored spec/ tree (never
 // HotamSpec's own internal/ or cmd/ -- that is the enforced_by/EnforcedBy
 // mechanism in enforcement.go). Unlike EnforcedBy's engine-wide scan, every
@@ -122,9 +122,9 @@ var _ = All.MustRegister("check_implemented_by_symbol_resolvable", Invariant{
 	Rule: "each Requirement.implemented_by entry MUST be shaped \"file:symbol\" and the symbol MUST be a real declaration -- a top-level " +
 		"function, a method (bare name matches any receiver; \"Type.Method\" qualifies the receiver's base type), or a type -- found by " +
 		"parsing exactly the named file under the domain's spec root (gate.SpecRootForGraph(g): g.DomainDir joined with the entry's " +
-		"file path, which is already spec/-prefixed per PLAN-authored-spec-discipline.md §4 -- OR, for a self-hosting domain " +
+		"file path, which is already spec/-prefixed per the authored-spec design -- OR, for a self-hosting domain " +
 		"(g.SelfHosting, e.g. domains/hotam-spec-self), the engine repository root found by walking up from g.DomainDir to the nearest " +
-		"go.mod, per PLAN-authored-spec-discipline.md §9's recursion: engine-facing requirements name paths like " +
+		"go.mod, per the authored-spec design's recursion: engine-facing requirements name paths like " +
 		"\"internal/ontology/lifecycle.go:Lifecycle\" relative to the engine root, not to domainDir). Applies to EVERY requirement with a " +
 		"non-empty implemented_by, independent of enforcement or status: a stale symbol reference is false the moment it is written.",
 	Why: "implemented_by claims \"this requirement is embodied HERE\"; if the named symbol does not exist the claim is unverifiable -- " +
@@ -208,7 +208,7 @@ var _ = All.MustRegister("check_verified_by_test_resolvable", Invariant{
 	Rule: "each Requirement.verified_by entry MUST be shaped \"file:test\", the test name MUST be Test*-prefixed, and it MUST be a real top-level " +
 		"declaration `func TestXxx(t *testing.T)` found by parsing exactly the named file under the domain's spec root " +
 		"(gate.SpecRootForGraph(g) -- domainDir for an ordinary domain, or the engine repository root for a self-hosting domain per " +
-		"PLAN-authored-spec-discipline.md §9). Applies to EVERY requirement with a non-empty verified_by, independent of enforcement or status.",
+		"The authored-spec design). Applies to EVERY requirement with a non-empty verified_by, independent of enforcement or status.",
 	Why: "verified_by claims \"this requirement is PROVEN here\"; if the named test does not exist, is not Test*-shaped, or does not have the " +
 		"real go-test signature, the claim is unverifiable -- go test would never even run it. This is the authored-spec counterpart of " +
 		"check_enforced_by_resolvable's Test*-name half, scoped to a single named file via gate.ResolveSpecTest instead of a repo-wide scan.",
@@ -272,7 +272,7 @@ var _ = All.MustRegister("check_verified_by_test_has_teeth", Invariant{
 		"body no longer counts as \"teeth\" merely by shape.",
 	Why: "this is the authored-spec ENFORCEMENT successor to enforcement.go's checkEnforcedByTestHasTeeth, which was an honest no-op because " +
 		"engine-side Test* enforcers are repo-wide and running under `go test` anyway -- vacuous failure there shows up at CI time regardless. " +
-		"Authored verified_by tests are different: PLAN-authored-spec-discipline.md §1 documents that under the OLD generator, " +
+		"Authored verified_by tests are different: the authored-spec design documents that under the OLD generator, " +
 		"\"t.Log('no structural atom') in 10 of 22 requirements\" was exactly this failure mode wearing an honest-looking always-green test. " +
 		"Since a domain's spec/ tree is not necessarily wired into any CI `go test ./...` HotamSpec itself runs, this check is the only " +
 		"mechanical backstop against a vacuous verified_by claim -- it MUST be a real prohibition, not a no-op, for ENFORCED to mean anything " +
@@ -339,7 +339,7 @@ var _ = All.MustRegister("check_verified_by_test_no_skip", Invariant{
 })
 
 // checkVerifiedByTestPasses is the EXECUTION half of the verified_by
-// discipline (@fh finding F1, Probe C; PLAN-authored-spec-discipline.md §6's
+// discipline (@fh finding F1, Probe C; the authored-spec design's
 // "verified_by тест существует и РЕАЛЬНО ЗАПУСКАЕТСЯ"): every other
 // verified_by check above (resolvable / has-teeth / no-skip) is AST-only --
 // none of them ever actually COMPILES or RUNS the named test. That let a
@@ -366,7 +366,7 @@ var _ = All.MustRegister("check_verified_by_test_no_skip", Invariant{
 // output, so the failure is diagnosable from the violation message alone
 // without re-running anything by hand.
 //
-// PERFORMANCE (design decision A, PLAN-authored-spec-discipline.md §6):
+// PERFORMANCE (design decision A, the authored-spec design):
 // gate.RunVerifiedByTest memoizes results in a process-lifetime cache keyed
 // by (package directory, test name) with content-hash invalidation over
 // go.mod/go.sum plus every *.go file in the test's own package directory
@@ -882,7 +882,7 @@ var _ = All.MustRegister("check_verified_by_no_unrelated_reuse", Invariant{
 		"between them -- every citing requirement fires a violation naming the shared entry and the sibling IDs.",
 	Why: "an authored test formally attached to several requirements' verified_by with NO recorded relationship between those requirements is a " +
 		"red flag that the test is being stretched thin, or that requirements were mechanically bulk-tagged rather than individually proven -- the " +
-		"exact failure mode PLAN-authored-spec-discipline.md §1 documents from the old generator era (t.Log placeholders masquerading as coverage " +
+		"exact failure mode the authored-spec design documents from the old generator era (t.Log placeholders masquerading as coverage " +
 		"for many requirements at once). The Relations-based \"related\" definition is deliberately narrow and structural (no claim-text guessing) " +
 		"so this stays a mechanical check, not a semantic one -- genuinely related requirements (e.g. a refines-chain that legitimately shares one " +
 		"proof) are exempted by explicitly recording that relation in the graph, which is itself an auditable, typed edge; an UNRELATED pair with " +
@@ -901,7 +901,7 @@ func namesRealEnforcer(enforcedBy []string) bool {
 }
 
 // checkEnforcedRequiresEnforcerOrAuthoredLink is the DISJUNCTIVE ENFORCED
-// gate (PLAN-authored-spec-discipline.md §5/§12): a SETTLED requirement with
+// gate: a SETTLED requirement with
 // enforcement == ENFORCED is valid iff EITHER the engine-mechanism path
 // (enforced_by non-empty) OR the authored-spec path (implemented_by AND
 // verified_by both non-empty) holds. Neither path present -> violation, same
@@ -940,7 +940,7 @@ var _ = All.MustRegister("check_enforced_requires_enforcer_or_authored_link", In
 		"symbol reference into the domain's spec/ tree plus a path-qualified test reference -- see check_implemented_by_symbol_resolvable / " +
 		"check_verified_by_test_resolvable). Having implemented_by without verified_by (or vice versa) does NOT satisfy the authored path -- " +
 		"\"embodied somewhere\" without \"proven somewhere\" (or vice versa) is not a real guarantee.",
-	Why: "PLAN-authored-spec-discipline.md §5 (resolver decision 2026-07-16): a requirement may be SETTLED without code as honest roadmap debt, " +
+	Why: "The authored-spec design (resolver decision 2026-07-16): a requirement may be SETTLED without code as honest roadmap debt, " +
 		"but ENFORCED requires a real noun -- EITHER path is acceptable so a requirement enforced by the engine's own check_*/Test* machinery " +
 		"(self-domain requirements about the engine itself) is not forced to fabricate a redundant authored spec/ reference, while a business " +
 		"domain's authored-spec requirement is not forced to invent a fake engine-side enforcer. check_enforced_names_invariant alone only " +

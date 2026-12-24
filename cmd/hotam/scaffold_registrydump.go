@@ -78,7 +78,7 @@ func scaffoldRegistrydump(domainDir string) (string, error) {
 	modulePath, err := readGoModModulePath(specGoMod)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return "", fmt.Errorf("scaffold-registrydump: %s does not exist -- the domain's spec/ tree must already be its own Go module (its own go.mod) before registrydump can be scaffolded into it; see PLAN-authored-spec-discipline.md §3", specGoMod)
+			return "", fmt.Errorf("scaffold-registrydump: %s does not exist -- the domain's spec/ tree must already be its own Go module (its own go.mod) before registrydump can be scaffolded into it", specGoMod)
 		}
 		return "", fmt.Errorf("scaffold-registrydump: %w", err)
 	}

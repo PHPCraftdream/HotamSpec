@@ -466,8 +466,8 @@ func TestHashPackageInputs_ConcurrentCallsSameModuleRoot_NoRace(t *testing.T) {
 }
 
 // writeModelPolicyFixture builds a two-PACKAGE module (model/ and policy/,
-// both siblings under the same go.mod, mirroring PLAN-authored-spec-
-// discipline.md §8's own prescribed spec/model + spec/application + spec/
+// both siblings under the same go.mod, mirroring
+// the authored-spec design's own prescribed spec/model + spec/application + spec/
 // policy layout): policy/ exports Validate(fields int) bool, and model/
 // imports policy and its own test (TestRequireComplete_UsesPolicy) asserts
 // Validate's real verdict. Returns the module root, the model package dir,
@@ -541,7 +541,7 @@ func TestRequireComplete_UsesPolicy(t *testing.T) {
 // TestRunVerifiedByTest_MUTATION_NEW2_SiblingPackageChangeInvalidatesCache is
 // @fh's NEW-2 finding reproduced at unit-test granularity: a verified_by test
 // lives in model/, but the requirement it proves transitively depends on a
-// SIBLING package (policy/) per PLAN-authored-spec-discipline.md §8's own
+// SIBLING package (policy/) per the authored-spec design's own
 // model/application/policy split. The ORIGINAL hashPackageInputs hashed only
 // the named test's OWN package directory (model/) -- a behavioral mutation to
 // policy/'s source (a different directory) never touched that hash, so the
@@ -966,7 +966,7 @@ func TestRecordDirEnvName_MatchesCanonLiteral(t *testing.T) {
 
 // writeRecordingFixture builds a standalone temp Go module that mirrors
 // EXACTLY what a real consumer domain's spec/ tree looks like once the
-// recorder has been vendored (PLAN-scenario-generated-spec.md §2 D1): a
+// recorder has been vendored: a
 // go.mod, an implementation package (implPkgRelDir/impl.go, the
 // implemented_by symbol's home), and a model package
 // (modelPkgRelDir/impl_test.go) that imports "<modulePath>/hotamspec" -- a
@@ -1198,7 +1198,7 @@ func hasNonZeroCoverageCount(cover string) bool {
 }
 
 // TestRunVerifiedByTestRecording_Deterministic_TwoRunsByteIdentical is the
-// hard determinism proof PLAN-scenario-generated-spec.md §2 D1/the task's own
+// hard determinism proof the scenario-spec design/the task's own
 // verification step demands: running the identical scenario test TWICE via
 // RunVerifiedByTestRecording (two separate calls, two separate per-run tmp
 // dirs, exactly as two independent `hotam` invocations would each get their

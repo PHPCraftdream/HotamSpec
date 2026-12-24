@@ -138,7 +138,7 @@ type Graph struct {
 	// round-trips through this struct's own JSON encoding. "" (the zero
 	// value) is the long-standing soft-discipline default; loader.DisciplineFull
 	// ("full") opts a domain into check_settled_requires_scenario's real gate
-	// (PLAN-scenario-generated-spec.md §2 D4, task W2.1). A graph built
+	// (task W2.1). A graph built
 	// in-memory by a test fixture (never through loader.LoadGraph) leaves
 	// this "" -- an honest no-op, the same convention DomainDir/SelfHosting
 	// already establish for synthetic graphs.
@@ -158,7 +158,7 @@ type Graph struct {
 	// unserialized (json:"-"): parent lives in manifest.json, not graph.json,
 	// so it never round-trips through this struct's own JSON encoding.
 	//
-	// D6 (PLAN-scenario-generated-spec.md §2 D6) makes "parent" MANDATORY for
+	// D6 makes "parent" MANDATORY for
 	// any domain that HAS a manifest.json -- but a domain with NO
 	// manifest.json at all (the shape of countless synthetic test-fixture
 	// graphs across this codebase that build an ontology.Graph{DomainDir:

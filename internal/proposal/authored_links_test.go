@@ -4,7 +4,7 @@ package proposal
 // implemented_by (file:symbol, where a requirement is EMBODIED in authored
 // code) and verified_by (file:test, where it is PROVEN) — mirroring the
 // established EnforcedBy proposal-layer contract exactly (see
-// PLAN-authored-spec-discipline.md §4/§12): explicit value replaces, empty
+// the authored-spec design): explicit value replaces, empty
 // preserves (patch semantics), single-element ["<clear>"] empties, sentinel
 // mixed with real entries is rejected by validate().
 

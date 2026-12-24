@@ -115,7 +115,7 @@ type Requirement struct {
 	// points into the domain's own authored spec/ layer. Purely additive and
 	// optional (omitempty) — the same zero-migration pattern BlockedOn used —
 	// resolution/verification of these entries is a separate concern (see
-	// PLAN-authored-spec-discipline.md §4/§12).
+	// the authored-spec design).
 	ImplementedBy []string `json:"implemented_by,omitempty"`
 	// VerifiedBy names WHERE this requirement is PROVEN, as path-qualified
 	// `file:test` entries (e.g. "spec/tests/risk_test.go:TestNewRisk_RejectsMissingOwner").
@@ -123,7 +123,7 @@ type Requirement struct {
 	// engine-mechanism enforcers (registry check_* names, repo-wide Test*
 	// scan); VerifiedBy carries explicit file-qualified authored tests.
 	// Purely additive and optional (omitempty) — see
-	// PLAN-authored-spec-discipline.md §4/§12.
+	// the authored-spec design.
 	VerifiedBy []string `json:"verified_by,omitempty"`
 	// GateSignoffs carries this requirement's per-stage gate-passage facts
 	// (see GateSignoff in gate_signoff.go) — the single typed carrier for
