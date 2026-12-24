@@ -289,8 +289,8 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 	out = append(out, AtomShapeDebtSignals(g)...)
 
 	sort.SliceStable(out, func(i, j int) bool {
-		if out[i].Priority != out[j].Priority {
-			return out[i].Priority < out[j].Priority
+		if a, b := bandRank(out[i].Priority), bandRank(out[j].Priority); a != b {
+			return a < b
 		}
 		if out[i].Target != out[j].Target {
 			return out[i].Target < out[j].Target
@@ -299,6 +299,15 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 	})
 
 	return out
+}
+
+// bandRank orders the bands: a violation (a broken proof included) outranks
+// the soft debt of PReflection; the rest follow their numbers.
+func bandRank(priority int) int {
+	if priority == PStructure {
+		return PReflection - 1
+	}
+	return priority
 }
 
 func TopAction(g *ontology.Graph, today string) string {

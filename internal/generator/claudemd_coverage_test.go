@@ -550,17 +550,26 @@ func TestSummaryForTarget(t *testing.T) {
 func TestDomainPulse_SummaryPreferredWhenTargetResolves(t *testing.T) {
 	t.Parallel()
 	today := "2026-07-13"
+	// Violation-free: any violation would outrank the reflection.
 	g := &ontology.Graph{
+		Stakeholders: []ontology.Stakeholder{{ID: "sa", Name: "A", Domain: "x"}},
 		Requirements: []ontology.Requirement{{
-			ID:          "R-enforced-target",
-			Status:      ontology.StatusSETTLED,
-			Enforcement: ontology.EnforcementENFORCED,
-			Assumptions: []string{"A-dead-one"},
-			Summary:     "INJECTED_SUMMARY_MARKER",
+			ID:             "R-enforced-target",
+			Claim:          "claim",
+			Why:            "why",
+			Owner:          "sa",
+			Status:         ontology.StatusSETTLED,
+			Enforcement:    ontology.EnforcementENFORCED,
+			Enforceability: ontology.EnforceabilityENFORCEABLE,
+			EnforcedBy:     []string{"check_enforced_names_invariant"},
+			Assumptions:    []string{"A-dead-one"},
+			Summary:        "INJECTED_SUMMARY_MARKER",
 		}},
 		Assumptions: []ontology.Assumption{{
-			ID:     "A-dead-one",
-			Status: ontology.AssumptionDEAD,
+			ID:        "A-dead-one",
+			Statement: "dead",
+			Owner:     "sa",
+			Status:    ontology.AssumptionDEAD,
 		}},
 	}
 	signals := diagnose.DiagnoseSignals(g, today)
@@ -594,12 +603,15 @@ func TestDomainPulse_LongMessageUsesFirstSentence(t *testing.T) {
 	for i := 0; i < 6; i++ {
 		reqs = append(reqs, ontology.Requirement{
 			ID:             fmt.Sprintf("R-debt-%d", i),
+			Claim:          fmt.Sprintf("claim %d", i),
+			Why:            "why",
+			Owner:          "sa",
 			Status:         ontology.StatusSETTLED,
 			Enforcement:    ontology.EnforcementSTRUCTURAL,
 			Enforceability: ontology.EnforceabilityENFORCEABLE,
 		})
 	}
-	g := &ontology.Graph{Requirements: reqs}
+	g := &ontology.Graph{Stakeholders: []ontology.Stakeholder{{ID: "sa", Name: "A", Domain: "x"}}, Requirements: reqs}
 	signals := diagnose.DiagnoseSignals(g, today)
 	if len(signals) == 0 {
 		t.Fatal("synthetic graph should yield at least one signal")
