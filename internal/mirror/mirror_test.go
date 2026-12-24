@@ -52,6 +52,16 @@ func TestPairIgnoresUnrelatedCodeAndLineEndings(t *testing.T) {
 	}
 }
 
+// A lone \r is not a line break to the Go parser: folding it shifted the
+// excerpt off the symbol.
+func TestPairLoneCarriageReturnKeepsTheSymbol(t *testing.T) {
+	body := strings.Replace(src, "func Add", "// one\rtwo\nfunc Add", 1)
+	base := hashOf(t, writeSrc(t, body), "adds")
+	if got := hashOf(t, writeSrc(t, strings.Replace(body, "a + b", "a - b", 1)), "adds"); got == base {
+		t.Fatal("changing the implementing function must change the pair hash")
+	}
+}
+
 func TestMarkGoesStaleWhenCodeChanges(t *testing.T) {
 	root := writeSrc(t, src)
 	marks := []Mark{{RequirementID: "R-x", PairHash: hashOf(t, root, "adds")}}

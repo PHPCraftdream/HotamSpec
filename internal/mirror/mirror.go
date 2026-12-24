@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -107,7 +108,7 @@ func pairIn(specRoot, claim string, implementedBy, verifiedBy []string, atomRefs
 	if err != nil {
 		return "", nil, fmt.Errorf("helpers of %v: %w", implementedBy, err)
 	}
-	parts := []Part{{Label: "claim", Text: normalize(claim)}}
+	parts := []Part{{Label: "claim", Text: string(fsio.Text([]byte(claim)))}}
 	for _, group := range []struct {
 		label string
 		refs  []string
@@ -167,16 +168,11 @@ func symbolSource(specRoot, ref string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	lines := strings.Split(normalize(string(data)), "\n")
+	lines := strings.Split(string(fsio.Text(data)), "\n")
 	if rng.StartLine < 1 || rng.EndLine > len(lines) || rng.StartLine > rng.EndLine {
 		return "", fmt.Errorf("symbol range %d-%d outside %s", rng.StartLine, rng.EndLine, rng.File)
 	}
 	return strings.Join(lines[rng.StartLine-1:rng.EndLine], "\n"), nil
-}
-
-// normalize makes the fingerprint identical across line-ending conventions.
-func normalize(s string) string {
-	return strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\r", "\n")
 }
 
 // Latest returns the most recently recorded mark for id, or nil.
