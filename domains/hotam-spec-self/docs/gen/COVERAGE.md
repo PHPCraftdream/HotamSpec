@@ -18,7 +18,7 @@ Per PLAN-authored-spec-discipline.md §4 (refined by R-authored-spec-layer-progr
 
 | files scanned | objects (models) | fields | methods | typed errors | scenarios |
 |---|---|---|---|---|---|
-| 55 | 55 | 290 | 45 | 0 | 2 |
+| 55 | 55 | 290 | 46 | 0 | 2 |
 
 **Layer 5-in-progress — at least one SETTLED requirement narrates a scenario, and the ratchet tail above names the rest still to migrate.**
 

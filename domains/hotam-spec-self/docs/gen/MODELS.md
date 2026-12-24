@@ -171,7 +171,8 @@ Report is the result of one Collect call.
 | `CodeBoundary` |  | `"boundary"` | Hint codes. |
 | `CodeEnumUnseen` |  | `"enum-unseen"` | Hint codes. |
 | `CodeNoInput` |  | `"no-input"` | Hint codes. |
-| `InvariantDirective` |  | `"//hotam:invariant"` | InvariantDirective marks a yes/no atom that states a law: it holds for every input, so no example can answer false and none is asked for. It is a Go directive (no space after //), so it never becomes part of the phrase. |
+| `CodeExampleLaw` |  | `"example-as-law"` | Hint codes. |
+| `InvariantDirective` |  | `gate.InvariantDirective` | InvariantDirective marks a law: no example can answer false, and none is asked for. |
 
 ## `internal/gaps/gaps_test.go`
 
@@ -1673,6 +1674,10 @@ ObservedValue wraps a method's return value together with comparisons made durin
 | `Value` | `V` |  |  |
 | `Observations` | `[]Observation` |  |  |
 
+**Methods:**
+
+- `func (o ObservedValue[V]) hotamObservation() (any, []Observation)`
+
 ### `Option` (type, value)
 
 Option configures NewScenario.
@@ -1700,7 +1705,7 @@ Scenario narrates one verified_by test's proof, in Given/When/Then/Value steps, 
 **Methods:**
 
 - `func (s *Scenario) Eq(label string, got, want any) bool`
-  Eq asserts got == want and records the outcome with the VALUE taken from execution, not from the author's hand: the recorded StepThen's Desc is `label + " " + renderValue(got)`, so the narrated number/string is whatever the code actually produced -- an author cannot write "born 1990" in the text while the code asserts 1987.  EQUALITY RULE (strict on type, canonical on value): after dereferencing non-nil pointers on both sides, got and want must have the SAME dynamic type AND the same canonical rendering (renderValue: float shortest form, maps key-sorted, errors via Error()). So Eq("x", 1, 1.0) FAILS (int vs float64), as do two distinct struct types that happen to render alike. ERRORS: a want that is a non-nil error also matches any got error that wraps it (errors.Is), so a sentinel matches itself returned with added context; otherwise errors compare by type and Error() text like any value. A nil slice and an empty slice of the same type are equal: both mean "no items". CONVENIENCE FOR CONSTANTS: Go erases "untyped constant" at runtime, so a want whose type is a predeclared default constant type (bool, int, rune/ int32, float64, string) is converted to got's type when got's basic kind is in the same family (bool; any int/uint kind; float32/float64; string) and the conversion is lossless (round-trips; no overflow/truncation). Hence Eq("year", BirthYear(1987), 1987) and Eq("kind", Kind("a"), "a") pass, while int vs float never converts across families. On mismatch it reports via t.Errorf (non-fatal, like Then) including label, both renderings and types. A comparison involving a TypedValue instead uses exact structural identity, so byte payloads, scalar kinds, diagnostic-field presence, and float bits remain distinct without changing ordinary Fact behavior. Prefer Eq for value facts ("blocker_count is 0"), Then for boolean predicates ("sign-off is rejected").
+  Eq asserts got == want and records the outcome with the VALUE taken from execution, not from the author's hand: the recorded StepThen's Desc is `label + " " + renderValue(got)`, so the narrated number/string is whatever the code actually produced -- an author cannot write "born 1990" in the text while the code asserts 1987.  EQUALITY RULE (strict on type and on value): after dereferencing non-nil pointers on both sides, got and want must have the SAME dynamic type AND hold the same data (sameData), never merely print alike: []string{""} differs from []string{}. Floats compare by their bits; a struct with unexported fields that writes its own text (time.Time) compares by that text. So Eq("x", 1, 1.0) FAILS (int vs float64). ERRORS: a want that is a non-nil error also matches any got error that wraps it (errors.Is), so a sentinel matches itself returned with added context; otherwise errors compare by type and Error() text like any value. A nil slice and an empty slice of the same type are equal: both mean "no items". CONVENIENCE FOR CONSTANTS: Go erases "untyped constant" at runtime, so a want whose type is a predeclared default constant type (bool, int, rune/ int32, float64, string) is converted to got's type when got's basic kind is in the same family (bool; any int/uint kind; float32/float64; string) and the conversion is lossless (round-trips; no overflow/truncation). Hence Eq("year", BirthYear(1987), 1987) and Eq("kind", Kind("a"), "a") pass, while int vs float never converts across families. On mismatch it reports via t.Errorf (non-fatal, like Then) including label, both renderings and types. A comparison involving a TypedValue instead uses exact structural identity, so byte payloads, scalar kinds, diagnostic-field presence, and float bits remain distinct without changing ordinary Fact behavior. Prefer Eq for value facts ("blocker_count is 0"), Then for boolean predicates ("sign-off is rejected").
 - `func (s *Scenario) Given(desc string, kvPairs ...any)`
   Given records a precondition the scenario starts from. kv is an optional, even-length list of alternating key, value, key, value, ... pairs (the same convention log/slog uses) -- e.g. s.Given("a BRD package with one outstanding blocker", "rule_id", "ac-orphan"). An odd-length kv is a caller bug: Given reports it via t.Fatalf immediately (fail loudly at the call site, not silently drop the dangling key) rather than guessing which half of the pair was meant.
 - `func (s *Scenario) ReqID() string`
