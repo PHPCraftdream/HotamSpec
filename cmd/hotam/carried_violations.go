@@ -14,11 +14,11 @@ import (
 // a violation, so whatever else remains is debt the domain already carried: a
 // write never has to clear unrelated debt first, and never adds to it. A nil
 // baseline carries nothing over, so the check stays as strict as before.
-func splitCarried(after []invariants.Violation, baseline map[string]struct{}) (introduced, carried []invariants.Violation) {
+func splitCarried(after []invariants.Violation, baseline invariants.Baseline) (introduced, carried []invariants.Violation) {
 	for _, v := range after {
 		// Code ahead of graph.json is never a write's doing, and the pre-write
 		// gates cannot see it (it is a disk comparison), so it is always carried.
-		if _, ok := baseline[v.Check+"\x00"+v.ID]; ok || v.Check == requirementsSyncedCheck {
+		if v.Check == requirementsSyncedCheck || baseline.Carries(v) {
 			carried = append(carried, v)
 		} else {
 			introduced = append(introduced, v)

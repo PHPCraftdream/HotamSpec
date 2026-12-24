@@ -52,31 +52,25 @@ func checkGraphLockPinsGraphJSON(g *ontology.Graph) []Violation {
 		// all. Honest no-op, not a false positive.
 		return nil
 	}
-	if _, statErr := os.Stat(loader.LockPath(graphPath)); statErr != nil {
-		// graph.json exists but graph.lock does not -- a domain that has
-		// never yet gone through hotam apply-proposal/hotam land (a freshly
-		// scaffolded/copied fixture, or a domain still in its bootstrap
-		// window before its first landed proposal). R-no-hand-edit-graph's
-		// own claim text carves this out explicitly ("...prohibited outside
-		// of bootstrap events"): WriteGraph/WriteLock always write the lock
-		// alongside graph.json from the very first land, so an ABSENT lock
-		// means "not yet under lock discipline", a materially different
-		// signal from a PRESENT lock whose hash no longer matches (which can
-		// only mean graph.json changed via some path OTHER than
-		// WriteGraph -- the real hand-edit signal). Conflating the two would
-		// falsely flag every test/bootstrap fixture that legitimately copies
-		// a bare graph.json onto disk without ever calling WriteGraph
-		// (cmd/hotam's own copySelfDomainUnderRoot test helper, used across
-		// 100+ existing cmd/hotam tests, is exactly this shape) -- an honest
-		// no-op here, not a false positive.
-		return nil
+	if _, statErr := os.Stat(loader.LockPath(graphPath)); os.IsNotExist(statErr) {
+		// Judged on the file, not on g: the gate of a new domain's first write
+		// sees nodes in memory that graph.json does not have yet.
+		data, err := os.ReadFile(graphPath)
+		if err != nil || loader.GraphHasNoNodes(data) {
+			return nil
+		}
+		return []Violation{{
+			Check:   "check_graph_lock_pins_graph_json",
+			ID:      g.DomainDir,
+			Message: fmt.Sprintf("graph.lock is missing for %s: %s", graphPath, loader.MissingLockAdvice(graphPath, data)),
+		}}
 	}
 	ok, err := loader.VerifyLock(graphPath)
 	if err != nil {
 		return []Violation{{
 			Check:   "check_graph_lock_pins_graph_json",
 			ID:      g.DomainDir,
-			Message: fmt.Sprintf("graph.lock could not be verified for %s: %v -- run `hotam apply-proposal`/`hotam land` to (re)create a consistent graph.json + graph.lock pair", graphPath, err),
+			Message: fmt.Sprintf("graph.lock could not be verified for %s: %v -- restore graph.json and graph.lock from version control", graphPath, err),
 		}}
 	}
 	if !ok {
@@ -98,13 +92,10 @@ var _ = All.MustRegister("check_graph_lock_pins_graph_json", Invariant{
 		"in that graph.lock. loader.WriteGraph (the sole writer hotam apply-proposal / hotam land use) always rewrites " +
 		"graph.lock in the same call as graph.json, so a legitimate land leaves the pair in sync; a mismatch on an EXISTING " +
 		"lock can only mean graph.json was edited by some OTHER path -- a hand-edit, a restored backup, a manual merge -- " +
-		"while graph.lock was left stale (R-no-hand-edit-graph). Two cases are honest no-ops, not false positives: (1) no " +
-		"on-disk graph.json at g.DomainDir at all (g.DomainDir empty, or a synthetic fixture graph built purely in-memory and " +
-		"pointed at an unrelated temp dir -- e.g. authored_links_test.go's writeAuthoredSpecFixture, which writes only spec/ " +
-		"files, never a graph.json/graph.lock pair); (2) graph.json exists but graph.lock does not -- R-no-hand-edit-graph's " +
-		"own claim text carves out this exact case ('...prohibited outside of bootstrap events'): a domain that has never yet " +
-		"gone through its first hotam apply-proposal/hotam land (a freshly scaffolded or test-copied graph.json) is not yet " +
-		"under lock discipline at all, a materially different signal from a PRESENT lock that no longer matches.",
+		"while graph.lock was left stale (R-no-hand-edit-graph). A missing graph.lock next to a graph.json that holds any node " +
+		"is a violation too: deleting the lock would open every one-way door recorded in it. Two cases are honest no-ops: (1) " +
+		"no on-disk graph.json at g.DomainDir at all (g.DomainDir empty, or a synthetic fixture graph); (2) graph.json holds " +
+		"no node and has no graph.lock -- a new domain before its first write.",
 	Why: "R-no-hand-edit-graph's OWN runtime enforcement previously existed only as internal/loader/lock_real_domains_test.go, a " +
 		"test whose realDomains list names exactly this repo's own two domains (hotam-spec-self, hotam-dev) -- so it protects " +
 		"HotamSpec's own graphs but is structurally blind to any domain outside this repo (an adopting consumer's domains/prat, " +

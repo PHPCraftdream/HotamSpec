@@ -119,3 +119,28 @@ func TestAppendKeepsHistoryAndRejectsInvalid(t *testing.T) {
 		t.Fatal("invalid mark must not be appended")
 	}
 }
+
+// A rename leaves the previous file whole; writing in place would not.
+func TestAppendReplacesTheStoreAtomically(t *testing.T) {
+	root := t.TempDir()
+	mark := Mark{RequirementID: "R-a", PairHash: strings.Repeat("a", 64), Verdict: Verdicts[0],
+		ReviewerKind: ReviewerKinds[0], Reviewer: "me", Date: "2026-12-15", Rationale: "read"}
+	if err := Append(root, mark); err != nil {
+		t.Fatal(err)
+	}
+	store := filepath.Join(root, filepath.FromSlash(MarksFile))
+	previous := filepath.Join(root, "previous.json")
+	if err := os.Link(store, previous); err != nil {
+		t.Skipf("no hard links: %v", err)
+	}
+	before, err := os.ReadFile(previous)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Append(root, mark); err != nil {
+		t.Fatal(err)
+	}
+	if after, _ := os.ReadFile(previous); string(after) != string(before) {
+		t.Fatal("the store was rewritten in place")
+	}
+}

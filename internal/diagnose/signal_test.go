@@ -80,7 +80,7 @@ func TestDiagnoseSignals_SameTodayIsByteIdentical(t *testing.T) {
 	}
 }
 
-func TestDiagnoseSignals_ReflectionBeatsStructure(t *testing.T) {
+func TestDiagnoseSignals_StructureBeatsReflection(t *testing.T) {
 	t.Parallel()
 	g := &ontology.Graph{
 		Requirements: []ontology.Requirement{
@@ -100,8 +100,8 @@ func TestDiagnoseSignals_ReflectionBeatsStructure(t *testing.T) {
 	if len(signals) == 0 {
 		t.Fatal("expected signals, got none")
 	}
-	if signals[0].Priority != PReflection {
-		t.Errorf("top priority: got P%d, want P%d (REFLECTION)", signals[0].Priority, PReflection)
+	if signals[0].Priority != PStructure {
+		t.Errorf("top priority: got P%d, want P%d (STRUCTURE): a violation outranks soft debt", signals[0].Priority, PStructure)
 	}
 }
 
@@ -135,7 +135,7 @@ func TestDiagnoseSignals_PriorityOrder(t *testing.T) {
 	}
 	signals := DiagnoseSignals(g, "2026-07-12")
 	for i := 1; i < len(signals); i++ {
-		if signals[i].Priority < signals[i-1].Priority {
+		if bandRank(signals[i].Priority) < bandRank(signals[i-1].Priority) {
 			t.Errorf("signal %d (P%d) out of order after signal %d (P%d)",
 				i, signals[i].Priority, i-1, signals[i-1].Priority)
 		}
@@ -220,7 +220,7 @@ func TestDiagnoseSignals_AdvisoryRoutedLowest(t *testing.T) {
 		t.Error("conflict stalled should produce PConflictStalled signal")
 	}
 	for i := 1; i < len(signals); i++ {
-		if signals[i].Priority < signals[i-1].Priority {
+		if bandRank(signals[i].Priority) < bandRank(signals[i-1].Priority) {
 			t.Errorf("signal %d (P%d) out of order after signal %d (P%d)",
 				i, signals[i].Priority, i-1, signals[i-1].Priority)
 			break

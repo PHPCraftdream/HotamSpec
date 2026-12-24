@@ -135,9 +135,15 @@ func cmdInit(args []string) error {
 		}
 	}
 
+	graphPath := graphPathForDomain(domainDir)
+	snapshot, err := snapshotFiles([]string{graphPath, loader.LockPath(graphPath),
+		filepath.Join(domainDir, "manifest.json"), filepath.Join(domainDir, "README.md")})
+	if err != nil {
+		return fmt.Errorf("init: %w", err)
+	}
 	written, err := initDomain(domainDir, domainName, today)
 	if err != nil {
-		return err
+		return snapshot.undo(err)
 	}
 
 	// initDomain defaults to the consumer gen-spec profile (matching
@@ -168,7 +174,7 @@ func cmdInit(args []string) error {
 
 		manifestPath := filepath.Join(domainDir, "manifest.json")
 		if err := writeFileMkdir(manifestPath, []byte(manifest)); err != nil {
-			return err
+			return snapshot.undo(err)
 		}
 	}
 

@@ -435,6 +435,8 @@ hotam mirror accept R-parcel-too-heavy --by analyst \
   the rules and owns none of them, so declare them beside the business owners.
 - Pass `--pair-hash` (from `hotam mirror show`) to be sure the rule did not
   change between showing it and recording the answer; a moved pair is refused.
+  Without it the acceptance is still recorded, the command says so, and the
+  entry carries `shown-pair:unconfirmed` next to the pair hash.
 - From the first acceptance on, `hotam mirror todo` and the `what-now` band
   list the atoms **not accepted** and those **changed since accepted** — the
   phrase, the code or the examples changed after the analyst said yes. Show

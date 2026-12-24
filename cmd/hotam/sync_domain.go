@@ -236,7 +236,7 @@ func syncDomain(args []string, stdout, stderr io.Writer) error {
 		return fmt.Errorf("sync-domain: refusing to write, nothing changed: the domain already breaks a one-way door that a sync cannot clear:\n%s", formatSyncViolations(ratchets))
 	}
 
-	var baseline map[string]struct{}
+	var baseline invariants.Baseline
 	if gateReport != nil {
 		baseline = gateReport.baseline
 	}
@@ -491,7 +491,7 @@ type domainSyncGateReport struct {
 	// baseline is the graph's violations before the sync (gate 8's "before"),
 	// handed to the write so its post-regeneration check fails only on what
 	// the sync introduced.
-	baseline          map[string]struct{}
+	baseline          invariants.Baseline
 	AppendOnlyChecked bool `json:"append_only_checked"`
 	// RatchetViolations are one-way-door violations the domain already has on
 	// disk (see domainRatchetViolations): a sync cannot clear them, so a write
@@ -554,7 +554,7 @@ func runDomainSyncGates(domainDir string, reg *registry.Registry[ontology.Requir
 	}
 
 	// Gate 8: pre/post violation diff.
-	beforeViolations := indexSyncViolations(invariants.AllViolationsForProposalGate(before))
+	beforeViolations := invariants.NewBaseline(invariants.AllViolationsForProposalGate(before))
 	afterViolations := invariants.AllViolationsForProposalGate(after)
 	newViolations := newSyncViolationsSince(beforeViolations, afterViolations)
 	gr.NewViolations = newViolations
@@ -604,7 +604,7 @@ func domainClaimForConfront(reg *registry.Registry[ontology.Requirement], entry 
 // runSyncDomainWrite is the confirm-mode write path, reached only after
 // every gate has already passed — the domain-generalized counterpart of
 // runSyncSelfWrite, see its doc comment.
-func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, addedStk []ontology.Stakeholder, diffHash, today, reason string, ackOpts landAckOptions, out, jsonOut io.Writer, asJSON bool, claimNotes []string, baseline map[string]struct{}) error {
+func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, addedStk []ontology.Stakeholder, diffHash, today, reason string, ackOpts landAckOptions, out, jsonOut io.Writer, asJSON bool, claimNotes []string, baseline invariants.Baseline) error {
 	claudeMDPath := resolveClaudeMDPath(domainDir, "")
 	snapshot, err := snapshotDomain(domainDir, claudeMDPath)
 	if err != nil {

@@ -26,6 +26,22 @@ History predating this file is not backfilled — see `git log` and
   a trailing newline; `evidence` shows no `pass` for a package that failed as a whole (`TestMain`).
 - `evidence --json --write` records an input fingerprint, and `findings` reports the packet as
   `current`, `stale` or `unknown` (older packets); `findings --json` entries carry `report_status`.
+- A second breakage under the same check and node id is no longer carried over as old debt.
+- A graph with nodes and no `graph.lock` is refused on write and reported by `all-violations`
+  (restore the file from version control). The one-way-door messages no longer advise a reset that
+  did nothing.
+- In `discipline:"full"` only an `enforced_by` naming a real check_* or Test* exempts from the scenario.
+- A duplicate id in any node kind fails the load, not only a duplicate requirement id.
+- `what-now` and `status` rank violations (a broken proof included) above P0 soft debt.
+- Reading marks and finding reviews are written atomically.
+- `mirror accept` without `--pair-hash` says so and marks the entry `shown-pair:unconfirmed`.
+- `gen-spec` refuses a domain directory that does not exist.
+- `--created-at`, `--last-reviewed-at`, `--review-after` and dates in proposal JSON must be calendar dates.
+- `req search help` searches.
+- A write killed midway is reported by the next writer and by `all-violations`
+  (`.hotam-lock/writing`; delete it once checked).
+- `init`, `init-project`, `upgrade`, `vendor-ontology` and `evidence --write` undo a half-done write.
+- A history append no longer erases the note in `graph.lock`.
 - The mirror pair covers the consts, tables, types and functions of the domain module that an atom
   reaches, not only its helpers: changing a rate no longer leaves a reading or an acceptance current.
   The fingerprint is now version 2, so **every reading and acceptance recorded before reads STALE /

@@ -67,6 +67,7 @@ func copySelfDomainUnderRoot(t *testing.T) (projectRoot, domainDir string) {
 	copyFile(t, selfDomainGraph, filepath.Join(domainDir, "graph.json"))
 	copySelfDomainManifestSansLocalOptIns(t, filepath.Join(domainDir, "manifest.json"))
 	stripSelfAtomRequirements(t, domainDir)
+	lockFixture(t, graphPathForDomain(domainDir))
 	return projectRoot, domainDir
 }
 
@@ -160,6 +161,7 @@ func makeNonSelfHosting(t *testing.T, domainDir string) {
 	forceSelfHostingFalse(t, filepath.Join(domainDir, "manifest.json"))
 
 	gp := graphPathForDomain(domainDir)
+	lockFixture(t, gp)
 	g, err := loader.LoadGraph(gp)
 	if err != nil {
 		t.Fatalf("load graph %s: %v", gp, err)
@@ -178,17 +180,14 @@ func makeNonSelfHosting(t *testing.T, domainDir string) {
 	if err := loader.WriteGraph(gp, g); err != nil {
 		t.Fatalf("write graph %s: %v", gp, err)
 	}
-	// loader.WriteGraph always ALSO writes graph.lock as a side effect (see
-	// that function's own body) — but copySelfDomain's contract (main_test.go
-	// doc comment) is that the fixture starts with NO graph.lock, matching a
-	// freshly copied domain that has never been apply/land'ed. Several tests
-	// (e.g. TestCmdLand_GenSpecFailure_RollsBackGraphJSON) assert this
-	// pre-land absence as an explicit precondition, so this write-then-clean
-	// step keeps makeNonSelfHosting's own graph.json rewrite from leaving a
-	// stray lock behind — it is purely a content fixup, not a "this domain
-	// was landed into" signal.
-	if err := os.Remove(loader.LockPath(gp)); err != nil && !os.IsNotExist(err) {
-		t.Fatalf("remove stray graph.lock %s: %v", loader.LockPath(gp), err)
+}
+
+// lockFixture pins the fixture graph as it stands: a graph with nodes and no
+// graph.lock refuses writes.
+func lockFixture(t *testing.T, graphPath string) {
+	t.Helper()
+	if err := loader.WriteLock(graphPath, "test fixture"); err != nil {
+		t.Fatalf("lock fixture %s: %v", graphPath, err)
 	}
 }
 
@@ -295,8 +294,7 @@ func copySelfDomainManifestSansLocalOptIns(t *testing.T, dst string) {
 // R-missing-translation-message) verify against internal/localization
 // symbols resolvable only in the real repo, so invariants like
 // check_self_requirements_match_registry would fire against a copy that kept
-// them while the manifest no longer opts in. Mirrors makeNonSelfHosting's
-// write-then-clean step: the fixture's contract is to start with NO graph.lock.
+// them while the manifest no longer opts in.
 func stripSelfAtomRequirements(t *testing.T, domainDir string) {
 	t.Helper()
 	manifest, err := loader.LoadManifest(selfDomainManifest)
@@ -311,6 +309,7 @@ func stripSelfAtomRequirements(t *testing.T, domainDir string) {
 		pkgs = append(pkgs, strings.TrimSuffix(pkg, "/"))
 	}
 	gp := filepath.Join(domainDir, "graph.json")
+	lockFixture(t, gp)
 	g, err := loader.LoadGraph(gp)
 	if err != nil {
 		t.Fatalf("load graph %s: %v", gp, err)
@@ -337,9 +336,6 @@ func stripSelfAtomRequirements(t *testing.T, domainDir string) {
 	g.Requirements = kept
 	if err := loader.WriteGraph(gp, g); err != nil {
 		t.Fatalf("write graph %s: %v", gp, err)
-	}
-	if err := os.Remove(loader.LockPath(gp)); err != nil && !os.IsNotExist(err) {
-		t.Fatalf("remove stray graph.lock %s: %v", loader.LockPath(gp), err)
 	}
 }
 

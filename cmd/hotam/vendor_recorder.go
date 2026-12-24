@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	recordervendor "github.com/PHPCraftdream/HotamSpec/internal/recorder/vendor"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
@@ -83,7 +84,7 @@ func vendorRecorder(domainDir string) (string, error) {
 
 	target := filepath.Join(specDir, "hotamspec", "hotamspec.go")
 	content := []byte(recordervendor.Source())
-	if err := writeFileMkdir(target, content); err != nil {
+	if err := loader.WriteFileAtomic(target, content); err != nil {
 		return "", fmt.Errorf("vendor-recorder: %w", err)
 	}
 	return target, nil

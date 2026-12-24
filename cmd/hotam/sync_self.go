@@ -187,7 +187,7 @@ func syncSelf(args []string, stdout, stderr io.Writer) error {
 		return fmt.Errorf("sync-self: refusing to write: %w", gateErr)
 	}
 
-	var baseline map[string]struct{}
+	var baseline invariants.Baseline
 	if gateReport != nil {
 		baseline = gateReport.baseline
 	}
@@ -327,7 +327,7 @@ type syncGateReport struct {
 	NewViolations    []invariants.Violation  `json:"new_violations,omitempty"`
 	// baseline: see syncDomain's gate report — the graph's violations before
 	// the sync, so the post-regeneration check fails only on what it introduced.
-	baseline          map[string]struct{}
+	baseline          invariants.Baseline
 	AppendOnlyChecked bool `json:"append_only_checked"`
 }
 
@@ -409,7 +409,7 @@ func runSyncGates(domainDir string, before, after *ontology.Graph, report *selfs
 	}
 
 	// Gate 8: pre/post violation diff.
-	beforeViolations := indexSyncViolations(invariants.AllViolationsForProposalGate(before))
+	beforeViolations := invariants.NewBaseline(invariants.AllViolationsForProposalGate(before))
 	afterViolations := invariants.AllViolationsForProposalGate(after)
 	newViolations := newSyncViolationsSince(beforeViolations, afterViolations)
 	gr.NewViolations = newViolations
@@ -561,18 +561,10 @@ func formatConfrontBlockersError(blockers []confrontBlockerDigest) error {
 	return fmt.Errorf("%s", b.String())
 }
 
-func indexSyncViolations(vs []invariants.Violation) map[string]struct{} {
-	out := make(map[string]struct{}, len(vs))
-	for _, v := range vs {
-		out[v.Check+"\x00"+v.ID] = struct{}{}
-	}
-	return out
-}
-
-func newSyncViolationsSince(before map[string]struct{}, after []invariants.Violation) []invariants.Violation {
+func newSyncViolationsSince(before invariants.Baseline, after []invariants.Violation) []invariants.Violation {
 	var fresh []invariants.Violation
 	for _, v := range after {
-		if _, ok := before[v.Check+"\x00"+v.ID]; !ok {
+		if !before.Carries(v) {
 			fresh = append(fresh, v)
 		}
 	}
@@ -591,7 +583,7 @@ func formatSyncViolations(vs []invariants.Violation) string {
 // reached only after every gate has already passed, under the write lock the
 // command took. It shares land's writeSnapshot, so a failure at any step
 // after the write restores the domain to its pre-sync state.
-func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, diffHash, today, reason string, ackOpts landAckOptions, out, jsonOut io.Writer, asJSON bool, baseline map[string]struct{}) error {
+func runSyncSelfWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, diffHash, today, reason string, ackOpts landAckOptions, out, jsonOut io.Writer, asJSON bool, baseline invariants.Baseline) error {
 	claudeMDPath := resolveClaudeMDPath(domainDir, "")
 	snapshot, err := snapshotDomain(domainDir, claudeMDPath)
 	if err != nil {

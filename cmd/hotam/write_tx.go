@@ -29,7 +29,7 @@ type snapshotTree struct {
 	suffix string // "" takes every file
 }
 
-func snapshotDomain(domainDir, claudeMDPath string) (*writeSnapshot, error) {
+func snapshotDomain(domainDir, claudeMDPath string, extra ...snapshotTree) (*writeSnapshot, error) {
 	gp := graphPathForDomain(domainDir)
 	repoRoot := repoRootForDomain(domainDir)
 	s := &writeSnapshot{
@@ -51,6 +51,16 @@ func snapshotDomain(domainDir, claudeMDPath string) (*writeSnapshot, error) {
 		}
 		s.explicit = append(s.explicit, docbundle.CrystalCandidates(dir)...)
 	}
+	s.trees = append(s.trees, extra...)
+	return s.take()
+}
+
+// snapshotFiles snapshots exactly the named files and trees.
+func snapshotFiles(explicit []string, trees ...snapshotTree) (*writeSnapshot, error) {
+	return (&writeSnapshot{explicit: explicit, trees: trees}).take()
+}
+
+func (s *writeSnapshot) take() (*writeSnapshot, error) {
 	var err error
 	if s.files, s.dirs, err = s.scan(); err != nil {
 		return nil, fmt.Errorf("snapshot: %w", err)
@@ -102,6 +112,11 @@ func (s *writeSnapshot) scan() (map[string][]byte, map[string]bool, error) {
 		}
 	}
 	return files, dirs, nil
+}
+
+// undo restores the snapshot and returns why the command failed.
+func (s *writeSnapshot) undo(cause error) error {
+	return errors.Join(cause, s.restore())
 }
 
 // restore puts every snapshotted file back and removes what appeared since.

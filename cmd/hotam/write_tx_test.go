@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
@@ -141,7 +140,45 @@ func TestWritingCommandsRefuseWhileAnotherWriterHoldsTheLock(t *testing.T) {
 		t.Fatalf("apply-proposal: want ErrBusy, got %v", err)
 	}
 	assertSameTree(t, before, treeBytes(t, domainDir))
-	if _, err := os.Stat(loader.LockPath(graphPathForDomain(domainDir))); !os.IsNotExist(err) {
-		t.Errorf("graph.lock appeared: %v", err)
+}
+
+// A scaffold that fails halfway leaves the target as it was.
+func TestScaffoldCommandsUndoAHalfDoneWrite(t *testing.T) {
+	t.Parallel()
+	// block puts a file (or directory) where a later write needs the other.
+	blockFile := func(parts ...string) func(*testing.T, string) {
+		return func(t *testing.T, root string) {
+			if err := writeFileMkdir(filepath.Join(append([]string{root}, parts...)...), []byte("in the way\n")); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	cases := map[string]struct {
+		block func(*testing.T, string)
+		run   func(root string) error
+	}{
+		"init": {blockFile("docs"), func(root string) error {
+			return cmdInit([]string{"--name", "d", "--today", "2026-07-13", root})
+		}},
+		"init-project": {blockFile("domains", "main", "docs"), func(root string) error {
+			return cmdInitProject([]string{"--today", "2026-07-13", root})
+		}},
+		"vendor-ontology": {func(t *testing.T, root string) {
+			blockFile("spec", "go.mod")(t, root)
+			blockFile("spec", "hotamontology", "stakeholder.go", "x")(t, root)
+		}, func(root string) error {
+			_, err := vendorOntology(root)
+			return err
+		}},
+	}
+	for name, c := range cases {
+		root := t.TempDir()
+		c.block(t, root)
+		before := treeBytes(t, root)
+		if err := c.run(root); err == nil {
+			t.Errorf("%s: expected the blocked write to fail", name)
+			continue
+		}
+		assertSameTree(t, before, treeBytes(t, root))
 	}
 }

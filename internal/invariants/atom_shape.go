@@ -159,8 +159,8 @@ func checkAtomShapeRatchet(g *ontology.Graph) []Violation {
 	}
 	return []Violation{{Check: "check_atom_shape_ratchet", ID: g.DomainDir, Message: fmt.Sprintf(
 		"atom_shape regression for %s: graph.lock pins atom_shape:\"strict\" as observed, but manifest.json no longer "+
-			"declares it; restore \"atom_shape\": \"strict\", or if dropping it is intended, land it explicitly via "+
-			"`hotam apply-proposal` (which rewrites graph.lock)", g.DomainDir)}}
+			"declares it; restore \"atom_shape\": \"strict\", or if dropping it is intended, delete the "+
+			"\"atom_shape_strict_observed\" line from graph.lock by hand in a reviewed commit (no command resets the pin)", g.DomainDir)}}
 }
 
 var _ = All.MustRegister("check_atom_shape_strict", Invariant{

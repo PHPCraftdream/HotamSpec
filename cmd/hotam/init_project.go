@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
@@ -219,6 +220,15 @@ func scaffoldTargets(domainDir string, requireProvenance, disciplineFull bool) [
 	return targets
 }
 
+// rootCrystals are the crystal files init-project may write at the root.
+func rootCrystals(dir string) []string {
+	files := docbundle.CrystalCandidates(dir)
+	for _, name := range []string{"CLAUDE.md", "AGENTS.md", "GEMINI.md"} {
+		files = append(files, filepath.Join(dir, name))
+	}
+	return files
+}
+
 // initProject performs the full project bootstrap and returns every path it
 // wrote, in write order, so cmdInitProject and the init-project tests can both
 // assert on exactly what landed on disk (mirroring initDomain's return-list-of-
@@ -231,7 +241,7 @@ func scaffoldTargets(domainDir string, requireProvenance, disciplineFull bool) [
 // Both checks mirror initDomain's own "refusing to init: %s already exists"
 // discipline for graph.json — same spirit (never silently destroy existing
 // work), new guard points appropriate to a project-root scaffold.
-func initProject(dir, domainName, today string, requireProvenance bool, disciplineFull bool, owner string) ([]string, error) {
+func initProject(dir, domainName, today string, requireProvenance bool, disciplineFull bool, owner string) (written []string, retErr error) {
 	// (1) Refuse to overwrite an existing project. Check both guard points
 	// BEFORE writing anything, so a refusal leaves the target untouched.
 	markerPath := filepath.Join(dir, paths.MarkerFilename)
@@ -249,9 +259,22 @@ func initProject(dir, domainName, today string, requireProvenance bool, discipli
 	}
 
 	// (2) Scaffold the base domain at <dir>/domains/<name> via the EXISTING
-	// initDomain — do not reimplement domain scaffolding.
+	// initDomain — do not reimplement domain scaffolding. Any failure from
+	// here on removes what was written, so the command can simply be re-run.
 	domainDir := filepath.Join(dir, "domains", domainName)
-	written, err := initDomain(domainDir, domainName, today)
+	snapshot, err := snapshotFiles(
+		append([]string{markerPath}, rootCrystals(dir)...),
+		snapshotTree{root: domainDir}, snapshotTree{root: filepath.Join(dir, "framework"), suffix: ".md"})
+	if err != nil {
+		return nil, fmt.Errorf("init-project: %w", err)
+	}
+	defer func() {
+		if retErr != nil {
+			retErr = snapshot.undo(retErr)
+			written = nil
+		}
+	}()
+	written, err = initDomain(domainDir, domainName, today)
 	if err != nil {
 		return nil, err
 	}

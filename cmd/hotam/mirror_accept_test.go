@@ -50,7 +50,7 @@ func TestAcceptanceBatchBindsWordsToThePair(t *testing.T) {
 	e := batch.Entries[0]
 	if e.RequirementID != "R-heavy" || e.Stage != ontology.GateStageAcceptance || e.State != ontology.GateSignoffStateSigned ||
 		e.DecidedBy != "analyst" || e.Verbatim != words || e.Instrument != "personal" || e.Date != "2026-12-15" ||
-		e.PipelineRun != "acceptance-2026-12-15" || len(e.Evidence) != 1 || e.Evidence[0] != mirror.PairEvidencePrefix+heavy {
+		e.PipelineRun != "acceptance-2026-12-15" || len(e.Evidence) != 2 || e.Evidence[0] != mirror.PairEvidencePrefix+heavy || e.Evidence[1] != pairNotShownEvidence {
 		t.Errorf("entry %+v, want R-heavy SIGNED at acceptance by analyst with the words and pair %s", e, heavy)
 	}
 
@@ -72,8 +72,13 @@ func TestAcceptanceBatchBindsWordsToThePair(t *testing.T) {
 	}
 
 	// The hash shown before is accepted while the pair has not moved.
-	if _, err := acceptanceBatch(g, []string{"R-heavy"}, acceptance{By: "analyst", Words: words, Instrument: "personal", Date: "2026-12-15", PairHash: heavy}); err != nil {
-		t.Errorf("the current shown hash must be accepted: %v", err)
+	// With the hash, the entry carries no "unconfirmed" mark.
+	confirmed, err := acceptanceBatch(g, []string{"R-heavy"}, acceptance{By: "analyst", Words: words, Instrument: "personal", Date: "2026-12-15", PairHash: heavy})
+	if err != nil {
+		t.Fatalf("the current shown hash must be accepted: %v", err)
+	}
+	if got := confirmed.Entries[0].Evidence; len(got) != 1 {
+		t.Errorf("evidence with a shown hash = %v, want the pair only", got)
 	}
 }
 

@@ -92,6 +92,7 @@ func newSyncSelfFixture(t *testing.T, mutateGraph func(m map[string]any)) *syncS
 
 	copySelfDomainManifestSansLocalOptIns(t, filepath.Join(domainDir, "manifest.json"))
 	stripSelfAtomRequirements(t, domainDir)
+	lockFixture(t, graphPath)
 
 	// Mirror the real internal/selfspec/*.go sources so the stale-binary
 	// guard (checkSelfspecBinaryFresh) finds byte-identical files.
@@ -197,6 +198,10 @@ func TestCmdSyncSelf_DryRunNeverWrites(t *testing.T) {
 	}
 	t.Parallel()
 	fx := newSyncSelfFixture(t, mutateSummary(syncSelfSummaryTargetID, "diverged placeholder summary"))
+	beforeLock, err := os.ReadFile(loader.LockPath(fx.graphPath))
+	if err != nil {
+		t.Fatalf("read pre-run graph.lock: %v", err)
+	}
 	before, err := os.ReadFile(fx.graphPath)
 	if err != nil {
 		t.Fatalf("read pre-run graph: %v", err)
@@ -224,8 +229,8 @@ func TestCmdSyncSelf_DryRunNeverWrites(t *testing.T) {
 	if string(before) != string(after) {
 		t.Fatal("graph.json was modified by a dry-run — dry-run must NEVER write to disk")
 	}
-	if _, err := os.Stat(loader.LockPath(fx.graphPath)); !os.IsNotExist(err) {
-		t.Errorf("graph.lock should not exist after a dry-run, stat err=%v", err)
+	if afterLock, err := os.ReadFile(loader.LockPath(fx.graphPath)); err != nil || string(afterLock) != string(beforeLock) {
+		t.Errorf("graph.lock was touched by a dry-run (err=%v)", err)
 	}
 }
 
@@ -461,8 +466,9 @@ func TestCmdSyncSelf_RollbackOnPostWriteFailure(t *testing.T) {
 		t.Fatalf("read pre-run graph: %v", err)
 	}
 	lockPath := loader.LockPath(fx.graphPath)
-	if _, err := os.Stat(lockPath); !os.IsNotExist(err) {
-		t.Fatalf("precondition: graph.lock should be absent, stat=%v", err)
+	beforeLock, err := os.ReadFile(lockPath)
+	if err != nil {
+		t.Fatalf("read pre-run graph.lock: %v", err)
 	}
 
 	// resolveClaudeMDPath needs crystalConventionExists(repoRoot) to be true
@@ -494,8 +500,8 @@ func TestCmdSyncSelf_RollbackOnPostWriteFailure(t *testing.T) {
 	if string(beforeGraph) != string(afterGraph) {
 		t.Fatal("graph.json was NOT restored to its pre-sync bytes after a rolled-back sync-self")
 	}
-	if _, err := os.Stat(lockPath); !os.IsNotExist(err) {
-		t.Errorf("graph.lock should be absent again after rollback (pre-sync state was absent), stat=%v", err)
+	if afterLock, err := os.ReadFile(lockPath); err != nil || string(afterLock) != string(beforeLock) {
+		t.Errorf("graph.lock was not restored to its pre-sync bytes (err=%v)", err)
 	}
 }
 

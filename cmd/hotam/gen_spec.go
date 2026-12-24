@@ -54,6 +54,12 @@ func genSpecCommand(args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
+	// Rendering creates directories, so a mistyped name would become a domain.
+	if info, err := os.Stat(domainDir); os.IsNotExist(err) || (err == nil && !info.IsDir()) {
+		return fmt.Errorf("gen-spec: no domain directory at %s; check the --domain path, or create one with `hotam init`", domainDir)
+	} else if err != nil {
+		return fmt.Errorf("gen-spec: %w", err)
+	}
 	release, err := writelock.Acquire(domainDir)
 	if err != nil {
 		return err

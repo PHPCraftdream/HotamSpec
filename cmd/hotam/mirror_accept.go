@@ -12,6 +12,10 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
+// pairNotShownEvidence marks an acceptance recorded without --pair-hash: the
+// pair was current at recording, not checked against what the person saw.
+const pairNotShownEvidence = "shown-pair:unconfirmed"
+
 // acceptance is one person's answer to rules shown to them: who, in their
 // own words, for which pair, on which date.
 type acceptance struct {
@@ -64,6 +68,12 @@ func cmdMirrorAccept(args []string) error {
 	if err != nil {
 		return fmt.Errorf("hotam mirror accept: %w", err)
 	}
+	if *pairHash == "" {
+		for _, e := range batch.Entries {
+			fmt.Printf("note: %s — no --pair-hash: recording the current pair %s as %q, not checked against what was shown; pass the hash `hotam mirror show` printed\n",
+				e.RequirementID, strings.TrimPrefix(e.Evidence[0], mirror.PairEvidencePrefix), pairNotShownEvidence)
+		}
+	}
 	if _, err := landProposalValue(batch, domainDir, *claudeMD, date, landAckOptions{}, false); err != nil {
 		return err
 	}
@@ -112,11 +122,15 @@ func acceptanceBatch(g *ontology.Graph, ids []string, a acceptance) (proposal.Pr
 		if a.PairHash != "" && a.PairHash != current {
 			return batch, fmt.Errorf("the pair of %s changed since it was shown (shown %s, current %s) — show the rule again before recording", id, a.PairHash, current)
 		}
+		evidence := []string{mirror.PairEvidencePrefix + current}
+		if a.PairHash == "" {
+			evidence = append(evidence, pairNotShownEvidence)
+		}
 		batch.Entries = append(batch.Entries, proposal.GateSignoffEntry{
 			RequirementID: id,
 			Stage:         ontology.GateStageAcceptance,
 			State:         ontology.GateSignoffStateSigned,
-			Evidence:      []string{mirror.PairEvidencePrefix + current},
+			Evidence:      evidence,
 			PipelineRun:   run,
 			DecidedBy:     a.By,
 			Date:          a.Date,

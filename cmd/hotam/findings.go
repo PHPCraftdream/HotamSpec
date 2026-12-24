@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
+	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
@@ -309,7 +310,7 @@ func writeFindingReviews(domainDir string, reviews []findingReview) error {
 	if err != nil {
 		return fmt.Errorf("encode review notes: %w", err)
 	}
-	return writeFileMkdir(filepath.Join(domainDir, filepath.FromSlash(findingReviewFile)), data)
+	return loader.WriteFileAtomic(filepath.Join(domainDir, filepath.FromSlash(findingReviewFile)), data)
 }
 
 func marshalJSON(value any) ([]byte, error) {

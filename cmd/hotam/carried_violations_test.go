@@ -98,12 +98,16 @@ func TestCmdLand_CarriesDebtItDidNotIntroduce(t *testing.T) {
 func TestSplitCarried(t *testing.T) {
 	old := invariants.Violation{Check: "check_a", ID: "x", Message: "old"}
 	fresh := invariants.Violation{Check: "check_a", ID: "y", Message: "new"}
-	introduced, carried := splitCarried([]invariants.Violation{old, fresh}, map[string]struct{}{"check_a\x00x": {}})
+	introduced, carried := splitCarried([]invariants.Violation{old, fresh}, invariants.NewBaseline([]invariants.Violation{old}))
 	if len(introduced) != 1 || introduced[0].ID != "y" || len(carried) != 1 || carried[0].ID != "x" {
 		t.Fatalf("introduced=%v carried=%v", introduced, carried)
 	}
 	if introduced, carried = splitCarried([]invariants.Violation{old}, nil); len(introduced) != 1 || len(carried) != 0 {
 		t.Fatalf("a nil baseline must carry nothing: introduced=%v carried=%v", introduced, carried)
+	}
+	second := invariants.Violation{Check: "check_a", ID: "x", Message: "broke elsewhere"}
+	if introduced, _ = splitCarried([]invariants.Violation{second}, invariants.NewBaseline([]invariants.Violation{old})); len(introduced) != 1 {
+		t.Fatalf("a new violation under an old key must not be carried: %v", introduced)
 	}
 	if got := landedTail(nil); got != "0 violations" {
 		t.Fatalf("clean tail = %q", got)

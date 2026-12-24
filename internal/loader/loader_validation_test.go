@@ -280,3 +280,29 @@ func TestVerifyLock_GraphFileGone(t *testing.T) {
 		t.Errorf("expected hash error, got: %v", err)
 	}
 }
+
+func TestValidateGraph_DuplicateIDsOfEveryNodeKind(t *testing.T) {
+	t.Parallel()
+	g := &ontology.Graph{
+		Axes:         []ontology.Axis{{Slug: "x"}, {Slug: "x"}},
+		Stakeholders: []ontology.Stakeholder{{ID: "x"}, {ID: "x"}},
+		Assumptions:  []ontology.Assumption{{ID: "x"}, {ID: "x"}},
+		Requirements: []ontology.Requirement{{ID: "x"}, {ID: "x"}},
+		Conflicts:    []ontology.Conflict{{ID: "x", Axis: "x"}, {ID: "x", Axis: "x"}},
+		Operators:    []ontology.Operator{{ID: "x"}, {ID: "x"}},
+		Processes:    []ontology.Process{{ID: "x"}, {ID: "x"}},
+		Goals:        []ontology.Goal{{ID: "x"}, {ID: "x"}},
+		EntityTypes:  []ontology.EntityType{{Slug: "x"}, {Slug: "x"}},
+		Entities:     []ontology.EntityInstance{{ID: "x", EntityType: "x"}, {ID: "x", EntityType: "x"}},
+	}
+	err := ValidateGraph(g)
+	if err == nil {
+		t.Fatal("duplicate ids passed validation")
+	}
+	for _, kind := range []string{"axes", "stakeholders", "assumptions", "requirements", "conflicts",
+		"operators", "processes", "goals", "entity_types", "entities"} {
+		if !strings.Contains(err.Error(), kind+"[1]: duplicate") {
+			t.Errorf("%s duplicate not reported:\n%v", kind, err)
+		}
+	}
+}

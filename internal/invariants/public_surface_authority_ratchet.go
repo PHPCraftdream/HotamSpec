@@ -96,8 +96,8 @@ func checkPublicSurfaceAuthorityRatchet(g *ontology.Graph) []Violation {
 				"public_surface_authority:\"linked\" -- task #396 (W1.4) makes the public_surface_authority:\"linked\" "+
 				"flip a ONE-WAY door, symmetric with discipline:\"full\"'s own F2 ratchet (check_discipline_ratchet) and "+
 				"claim_authority:\"scenario\"'s own ratchet (check_claim_authority_ratchet); restore "+
-				"\"public_surface_authority\": \"linked\" in manifest.json, or if the downgrade is intentional, land it "+
-				"explicitly via `hotam apply-proposal` (which rewrites graph.lock and resets the pin)",
+				"\"public_surface_authority\": \"linked\" in manifest.json, or if the downgrade is intentional, delete the \"public_surface_authority_linked_observed\" line "+
+				"from graph.lock by hand in a reviewed commit (no command resets the pin)",
 			g.DomainDir),
 	}}
 }

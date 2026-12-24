@@ -3,6 +3,7 @@ package loader
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -14,6 +15,8 @@ import (
 var (
 	// ErrGraphLockMismatch: graph.json was changed outside the writer.
 	ErrGraphLockMismatch = errors.New("graph.json does not match graph.lock")
+	// ErrGraphLockMissing: a graph with content has no graph.lock.
+	ErrGraphLockMissing = errors.New("graph.lock is missing")
 	// ErrGraphChanged: graph.json changed between load and write.
 	ErrGraphChanged = errors.New("graph.json changed since it was loaded")
 	// ErrPartialWrite: graph.json was replaced and could not be put back.
@@ -73,12 +76,35 @@ func WriteGraphWithNote(path string, g *ontology.Graph, note string) error {
 	return nil
 }
 
+// GraphHasNoNodes reports graph.json bytes that hold no node at all: the only
+// graph that may lack a graph.lock (a new domain before its first write).
+func GraphHasNoNodes(graph []byte) bool {
+	var dto graphDTO
+	if err := json.Unmarshal(graph, &dto); err != nil {
+		return false
+	}
+	return len(dto.Axes)+len(dto.Stakeholders)+len(dto.Assumptions)+len(dto.Requirements)+len(dto.Conflicts)+
+		len(dto.Operators)+len(dto.Processes)+len(dto.Goals)+len(dto.EntityTypes)+len(dto.Entities) == 0
+}
+
+// MissingLockAdvice says how to get back a lost graph.lock.
+func MissingLockAdvice(graphPath string, graph []byte) string {
+	lockPath := LockPath(graphPath)
+	return fmt.Sprintf("the pin of graph.json and the one-way doors recorded in it are gone. "+
+		"Restore it from version control (git restore %s; if the deletion was committed, git checkout <commit> -- %s). "+
+		"Only if this graph never had one: review graph.json, then create %s containing {\"sha256\": \"%s\"}",
+		lockPath, lockPath, lockPath, sha256Hex(graph))
+}
+
 // checkLockPins refuses a graph.json that differs from the one graph.lock
-// pins. No lock yet means the domain's first write.
+// pins. Only a graph without nodes may have no lock yet.
 func checkLockPins(graphPath string, graph []byte) error {
 	lock, err := readLockData(graphPath)
 	if os.IsNotExist(err) {
-		return nil
+		if GraphHasNoNodes(graph) {
+			return nil
+		}
+		return fmt.Errorf("%w: %s; nothing was written", ErrGraphLockMissing, MissingLockAdvice(graphPath, graph))
 	}
 	if err == nil && lock.SHA256 == sha256Hex(graph) {
 		return nil

@@ -63,8 +63,7 @@ func TestRewriteRepoAbsPaths_EmptyRootOrText(t *testing.T) {
 }
 
 // fixtureWithoutAgingAspiration loads the fixture graph and drops its
-// aging IMPLEMENTS aspiration, whose P0 reflection otherwise outranks every
-// P1 STRUCTURE violation regardless of `today` — LIVE-STATE and DOMAIN-MAP
+// aging IMPLEMENTS aspiration, so no reflection depends on `today`. LIVE-STATE and DOMAIN-MAP
 // render only the single TOP action, so the injected violation must sit at
 // signals[0] to appear on the page at all.
 func fixtureWithoutAgingAspiration(t *testing.T) *ontology.Graph {
@@ -107,9 +106,8 @@ func TestRenderBusinessContentWithViolations_RelativizesAbsPaths(t *testing.T) {
 
 // Same contract for the standalone docs/gen/live-state.md projection
 // (LIVE-STATE prints only the single top action, so the injected violation
-// must be the top signal: drop the fixture's aging IMPLEMENTS aspiration,
-// whose P0 reflection otherwise outranks every P1 STRUCTURE violation
-// regardless of `today`.)
+// must be the top signal; the fixture's aging IMPLEMENTS aspiration is
+// dropped so nothing depends on `today`.)
 func TestBuildLiveStateWithViolationsRoot_RelativizesAbsPaths(t *testing.T) {
 	g := fixtureWithoutAgingAspiration(t)
 	repoRoot := `D:\dev\fakeproj`

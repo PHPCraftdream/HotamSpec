@@ -239,3 +239,16 @@ func TestGenSpec_PlainRunAcknowledgesEverySpecShardOnDisk(t *testing.T) {
 		t.Errorf("REPO-MAP.md after a plain run must list the spec shard still on disk; got:\n%s", repoMap)
 	}
 }
+
+// A typo in the domain name must not create a ghost domain.
+func TestCmdGenSpec_RefusesMissingDomain(t *testing.T) {
+	t.Parallel()
+	domainDir := filepath.Join(t.TempDir(), "domains", "tpyo")
+	err := cmdGenSpec([]string{"--domain", domainDir, "--today", "2026-07-12"})
+	if err == nil || !strings.Contains(err.Error(), "no domain directory") {
+		t.Fatalf("want a refusal, got %v", err)
+	}
+	if _, err := os.Stat(domainDir); !os.IsNotExist(err) {
+		t.Errorf("a ghost domain was created: %v", err)
+	}
+}

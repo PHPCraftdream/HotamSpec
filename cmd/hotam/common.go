@@ -66,13 +66,18 @@ func limitArgs(fs *flag.FlagSet, maxArgs int) error {
 	return errors.New(msg)
 }
 
+// dateFlags are the flags that take a date, on whichever command has them.
+var dateFlags = []string{"today", "created-at", "last-reviewed-at", "review-after"}
+
 func checkTodayFlag(fs *flag.FlagSet) error {
-	f := fs.Lookup("today")
-	if f == nil || f.Value.String() == "" {
-		return nil
-	}
-	if _, err := time.Parse("2006-01-02", f.Value.String()); err != nil {
-		return fmt.Errorf("--today %q is not a calendar date in YYYY-MM-DD form", f.Value.String())
+	for _, name := range dateFlags {
+		f := fs.Lookup(name)
+		if f == nil || f.Value.String() == "" {
+			continue
+		}
+		if _, err := time.Parse("2006-01-02", f.Value.String()); err != nil {
+			return fmt.Errorf("--%s %q is not a calendar date in YYYY-MM-DD form", name, f.Value.String())
+		}
 	}
 	return nil
 }

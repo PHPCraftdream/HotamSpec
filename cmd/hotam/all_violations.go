@@ -6,6 +6,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 func cmdAllViolations(args []string) error {
@@ -21,6 +22,9 @@ func cmdAllViolations(args []string) error {
 	domainDir, err := resolveDomain(*domain)
 	if err != nil {
 		return err
+	}
+	if notice := writelock.Interrupted(domainDir); notice != "" {
+		fmt.Fprintln(os.Stderr, notice)
 	}
 	violations, err := allViolations(domainDir)
 	if err != nil {

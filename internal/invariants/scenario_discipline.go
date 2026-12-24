@@ -95,7 +95,7 @@ func checkSettledRequiresScenario(g *ontology.Graph) []Violation {
 		if r.Status != ontology.StatusSETTLED {
 			continue
 		}
-		if len(r.EnforcedBy) > 0 {
+		if namesResolvableEnforcer(g, r.EnforcedBy) {
 			// Engine path: already a real, structurally-checked executable
 			// mechanism (check_enforced_by_resolvable et al. police its
 			// resolvability elsewhere) -- exempt from the scenario demand,
@@ -128,7 +128,7 @@ func checkSettledRequiresScenario(g *ontology.Graph) []Violation {
 				ID:    r.ID,
 				Message: fmt.Sprintf(
 					"discipline:full requires a real carrier for every SETTLED requirement: %s has neither "+
-						"enforced_by (engine path) nor both implemented_by and verified_by (authored path) -- "+
+						"enforced_by naming a real check_* or Test* (engine path) nor both implemented_by and verified_by (authored path) -- "+
 						"implemented_by=%d entries, verified_by=%d entries, enforced_by=%d entries",
 					r.ID, len(r.ImplementedBy), len(r.VerifiedBy), len(r.EnforcedBy)),
 			})
@@ -149,6 +149,29 @@ func checkSettledRequiresScenario(g *ontology.Graph) []Violation {
 		}
 	}
 	return out
+}
+
+// namesResolvableEnforcer reports an enforced_by entry that resolves to a
+// registered non-stub check_* or to a real Test* function. Free text is not one.
+func namesResolvableEnforcer(g *ontology.Graph, enforcedBy []string) bool {
+	var tests map[string]struct{}
+	for _, entry := range enforcedBy {
+		entry = strings.TrimSpace(entry)
+		if strings.HasPrefix(entry, "check_") {
+			if inv, ok := All.Get(entry); ok && !inv.Stub {
+				return true
+			}
+			continue
+		}
+		if tests == nil {
+			// An unavailable resolver proves nothing, so nothing is exempted.
+			tests, _ = testFuncNamesForGraph(g, g.DomainDir)
+		}
+		if _, ok := tests[entry]; ok {
+			return true
+		}
+	}
+	return false
 }
 
 // anyVerifiedByEntryHasScenario mirrors
@@ -187,8 +210,8 @@ var _ = All.MustRegister("check_settled_requires_scenario", Invariant{
 		"mechanically check); a domain without discipline:full is an honest no-op.",
 	Rule: "IF g.Discipline == loader.DisciplineFull (the domain's manifest.json declares \"discipline\": \"full\"), THEN " +
 		"for EVERY Requirement with status == SETTLED, AT LEAST ONE of the following MUST hold: (1) enforced_by is " +
-		"non-empty (the engine mechanism -- already structurally checked by check_enforced_by_resolvable/" +
-		"check_enforced_names_invariant elsewhere, so this check does not re-demand a scenario on top of it), OR (2) " +
+		"names a registered non-stub check_* or an existing Test* function (the engine mechanism; any other text is not a " +
+		"carrier, so this check does not re-demand a scenario on top of a real one), OR (2) " +
 		"implemented_by is non-empty AND verified_by is non-empty AND at least one verified_by entry resolves " +
 		"(gate.ResolveSpecTest) to a real Test* function whose body calls hotamspec.NewScenario(...) anywhere " +
 		"(gate.SpecTestResult.HasScenario) -- mirroring internal/generator/coverage.go's computeScenarioRatchet " +
