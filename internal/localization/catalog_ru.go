@@ -162,7 +162,7 @@ var catalogRU = map[string]string{
 	"6. **LAND**":      "6. **ВНЕСИ**",
 	"| Case | Atom | Test | Profile | Operation | Target | Producer | Sides | Fixtures | Status | Qualification | Input (typed) | Expected (typed) |": "| Случай | Атом | Тест | Профиль | Операция | Цель | Производитель | Стороны | Фикстуры | Статус | Квалификация | Вход (типизированный) | Ожидание (типизированное) |",
 	"### Domain Map": "### Карта доменов",
-	"_(no domains yet — domains/ directory absent)_":            "_(пока нет доменов — каталог domains/ отсутствует)_",
+	"_(no domains yet — domains/ directory absent)_": "_(пока нет доменов — каталог domains/ отсутствует)_",
 	"_(no domains yet)_":                                        "_(пока нет доменов)_",
 	"- **purpose** — %s":                                        "- **назначение** — %s",
 	"- **goals** — %s":                                          "- **цели** — %s",
