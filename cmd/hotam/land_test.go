@@ -711,8 +711,11 @@ func TestCmdLand_ExplicitClaudeMD_OverridesAutoDetect(t *testing.T) {
 	t.Parallel()
 	projectRoot, domainDir := copyNonSelfHostingDomainUnderRoot(t)
 
-	// Pre-create CLAUDE.md at projectRoot so auto-detect is armed.
-	stale := []byte("STALE-AUTO-DETECT-TARGET\n" + generator.DurableNotesMarkerLine + "\n")
+	// Marker + pre-existing CLAUDE.md arm auto-detect.
+	if err := os.WriteFile(filepath.Join(projectRoot, paths.MarkerFilename), []byte("{}"), 0o644); err != nil {
+		t.Fatalf("write marker: %v", err)
+	}
+	stale := []byte("STALE-AUTO-DETECT-TARGET\n")
 	if err := os.WriteFile(filepath.Join(projectRoot, "CLAUDE.md"), stale, 0o644); err != nil {
 		t.Fatalf("write stale CLAUDE.md: %v", err)
 	}
@@ -1308,7 +1311,7 @@ func TestCmdLand_AutoCrystal_PinnedPastTodaySucceeds(t *testing.T) {
 	t.Parallel()
 	projectRoot, domainDir := copyNonSelfHostingDomainUnderRoot(t)
 
-	stale := []byte("STALE-PINNED-PAST-BASELINE\n")
+	stale := []byte("STALE-PINNED-PAST-BASELINE\n" + generator.DurableNotesMarkerLine + "\n")
 	for _, name := range []string{"CLAUDE.md", "AGENTS.md", "GEMINI.md"} {
 		if err := os.WriteFile(filepath.Join(projectRoot, name), stale, 0o644); err != nil {
 			t.Fatalf("write stale %s: %v", name, err)
