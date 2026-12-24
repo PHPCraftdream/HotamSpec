@@ -35,20 +35,8 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
-// The scan-inventory types are thin aliases over gate's exported types so
-// BuildModels's rendering body (and any in-package caller) reads the exact
-// same shape the scan produces, with zero conversion at the call site. They
-// stay lowercase to preserve this file's pre-move public surface (no
-// external package referenced them; only BuildModels/ScanModelLayerCounts
-// are part of generator's public API).
+// modelObject aliases gate's scan-inventory type for BuildModels.
 type modelObject = gate.ModelObject
-type modelField = gate.ModelField
-type modelMethod = gate.ModelMethod
-type modelInterfaceMethod = gate.ModelInterfaceMethod
-type modelConst = gate.ModelConst
-type modelError = gate.ModelError
-type modelFunc = gate.ModelFunc
-type modelFile = gate.ModelFile
 
 // isVendoredRecorderFile re-exports gate.IsGeneratedOrVendoredFile under the
 // lowercase name internal/generator/models_vendor_exclusion_test.go already

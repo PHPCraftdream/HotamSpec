@@ -13,18 +13,6 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/source"
 )
 
-// BuildEvidence renders the current, freshly collected evidence packet. It is
-// deliberately descriptive: coverage declarations, executed verdicts, and
-// structural source checks remain separate so none can be mistaken for
-// another.
-func BuildEvidence(g *ontology.Graph, report evidence.Report) string {
-	contents, err := BuildEvidenceLocalized(g, report, selectedReportLanguage(g, ""))
-	if err != nil {
-		panic(err)
-	}
-	return contents
-}
-
 // BuildEvidenceLocalized renders one view of the shared evidence snapshot.
 // It returns before any caller writes output if a fixed translation is absent.
 func BuildEvidenceLocalized(g *ontology.Graph, report evidence.Report, language string) (string, error) {

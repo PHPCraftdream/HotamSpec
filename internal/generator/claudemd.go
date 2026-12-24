@@ -760,20 +760,6 @@ func renderAgentMapBlock(language string) string {
 	return strings.Replace(text, "_(no sub-operators yet)_", localization.Text(language, "_(no sub-operators yet)_"), 1)
 }
 
-// RenderConceptMapBlock renders the CONCEPT-MAP block content (without
-// sentinels). Static: the concept map projects glossary §-section terms
-// against the framework's source tree, with no live AST scan wired up (see
-// claudemd_static.go doc comment); the function carries no graph dependency.
-//
-// consumer is accepted for API symmetry; the consumer-profile omission (the
-// entire CONCEPT-MAP block maps framework SOURCE FILE paths like
-// internal/ontology/*.go that do not exist in an external consumer's project)
-// is gated at the call site in RenderBusinessContent, which skips the
-// WrapBlock entirely under consumer.
-func RenderConceptMapBlock(consumer bool) string {
-	return renderConceptMapBlock("", consumer)
-}
-
 func renderConceptMapBlock(language string, consumer bool) string {
 	text := strings.Replace(conceptMapText, generatedHeaderComment, localization.Text(language, generatedHeaderComment), 1)
 	text = strings.Replace(text, "### Concept Map (§-anchors → defined / enforced / tested)", localization.Text(language, "### Concept Map (§-anchors → defined / enforced / tested)"), 1)
@@ -932,90 +918,6 @@ func RenderParentProjectBlock(g *ontology.Graph) string {
 		body = serviceText(g, "_(parent not yet declared — see check_project_parent_declared)_")
 	}
 	return strings.Join([]string{serviceText(g, generatedHeaderComment), "", line, "", body}, "\n")
-}
-
-// RenderProjectEssenceBlock renders the PROJECT-ESSENCE block content
-// (without sentinels): a compact purpose/goals/director summary for the
-// CURRENT (active) domain only — the same three manifest fields
-// RenderDomainMapBlock projects PER domain across the whole domains/ tree,
-// narrowed here to just the active domain so a consumer-profile crystal
-// opens with "what this project is" on the first screen.
-//
-// Source of truth: the active domain's own manifest.json, resolved via
-// loader.ResolveDomainPresentation (the same loader already used by
-// RenderDomainMapBlock for every sibling domain) — never a new data
-// source. A manifest without these fields (or a missing/malformed
-// manifest) yields em-dash placeholders, mirroring RenderDomainMapBlock's
-// fallback shape exactly.
-//
-// repoRoot is the repository root (the parent of domains/); domainName is
-// the active domain's directory name. Together they locate the manifest at
-// domains/<domainName>/manifest.json — the same path ResolveDomainPresentation
-// derives from its graphPath argument.
-func RenderProjectEssenceBlock(repoRoot, domainName string) string {
-	description := "—"
-	goalsText := "—"
-	director := "—"
-	charter := ""
-	if domainName != "" {
-		m := loader.ResolveDomainPresentation(filepath.Join(repoRoot, "domains", domainName, "graph.json"))
-		if m.Purpose != "" {
-			description = m.Purpose
-		}
-		if len(m.Goals) > 0 {
-			goalsText = strings.Join(m.Goals, ", ")
-		}
-		if m.Director != "" {
-			director = m.Director
-		}
-		charter = m.Charter
-	}
-	lines := []string{
-		generatedHeaderComment,
-		"",
-		"### Project essence",
-		"",
-		"- **purpose** — " + description,
-	}
-	if charter != "" {
-		lines = append(lines, "- **charter** — "+charter)
-	}
-	lines = append(lines,
-		"- **goals** — "+goalsText,
-		"- **director** — "+director,
-	)
-	return strings.TrimRight(strings.Join(lines, "\n"), " \t\r\n")
-}
-
-// RenderStakeholdersBlock renders the STAKEHOLDERS block content (without
-// sentinels): a compact who's-who table over the active domain's
-// g.Stakeholders (id/name/domain), so a consumer-profile crystal opens
-// with the project's roles on the first screen. Reuses the same graph
-// slice BuildRequirements already projects into REQUIREMENTS.md's
-// Stakeholders section (NarrativeOrder by DeclOrder, Cell for safe table
-// interpolation) — no new data source.
-//
-// A graph with no Stakeholders renders an explicit empty marker (never
-// nothing) so the sentinel pair always has honest inner content, matching
-// AGENT-MAP / CONSTITUTION's empty-state contract.
-func RenderStakeholdersBlock(g *ontology.Graph) string {
-	lines := []string{
-		serviceText(g, generatedHeaderComment),
-		"",
-		serviceText(g, "### Stakeholders & roles"),
-		"",
-	}
-	stakeholders := NarrativeOrder(g.Stakeholders, func(s ontology.Stakeholder) int { return s.DeclOrder })
-	if len(stakeholders) == 0 {
-		lines = append(lines, serviceText(g, "_(no stakeholders declared in this domain yet.)_"))
-		return strings.TrimRight(strings.Join(lines, "\n"), " \t\r\n")
-	}
-	lines = append(lines, serviceText(g, "| id | name | domain |"))
-	lines = append(lines, "|---|---|---|")
-	for _, s := range stakeholders {
-		lines = append(lines, "| `"+s.ID+"` | "+Cell(s.Name)+" | "+Cell(s.Domain)+" |")
-	}
-	return strings.TrimRight(strings.Join(lines, "\n"), " \t\r\n")
 }
 
 // RenderBusinessContent renders the BUSINESS bucket: the domain-specific

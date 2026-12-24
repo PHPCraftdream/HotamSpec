@@ -35,12 +35,6 @@ type ConfrontHit struct {
 	ConflictIDs    []string `json:"conflict_ids,omitempty"`
 }
 
-// HasOppositeMarker indicates recognized opposite marker text. It does not
-// establish that the claims share a scope or contradict one another.
-func (h ConfrontHit) HasOppositeMarker() bool {
-	return h.OppositeMarker != ""
-}
-
 // ConfrontResult carries lexical suspicions in Settled/Rejected and explicit
 // matching unresolved carriers separately in FormalConflicts.
 type ConfrontResult struct {

@@ -254,14 +254,6 @@ func OperatorIDs(g *Graph) map[string]struct{} {
 	return out
 }
 
-func ProcessIDs(g *Graph) map[string]struct{} {
-	out := make(map[string]struct{}, len(g.Processes))
-	for _, p := range g.Processes {
-		out[p.ID] = struct{}{}
-	}
-	return out
-}
-
 func GoalIDs(g *Graph) map[string]struct{} {
 	out := make(map[string]struct{}, len(g.Goals))
 	for _, go_ := range g.Goals {

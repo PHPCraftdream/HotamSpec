@@ -132,10 +132,6 @@ func conflictsByAxis(conflicts []ontology.Conflict) []axisCluster {
 	return out
 }
 
-func ConflictBlock(c ontology.Conflict) []string {
-	return conflictBlockForLanguage("", c)
-}
-
 func conflictBlockForLanguage(language string, c ontology.Conflict) []string {
 	lines := []string{
 		localization.Text(language, "#### `%s` — %s", c.ID, c.Axis),

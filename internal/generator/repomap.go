@@ -30,7 +30,7 @@ import (
 // no processes, or no authored spec/ model files gets an honest "not written"
 // line instead of a pure-template file).
 //
-// consumer gates the Framework-body section (repoMapFrameworkBodyContent): it
+// consumer gates the Framework-body section (repoMapFrameworkBodyContentForLanguage): it
 // describes the FRAMEWORK's own internal/ Go package layout, which does not
 // exist in an external consumer's project, so the entire section is omitted
 // under consumer. The Tools section (renderRepoMapToolsSection — registry-

@@ -29,8 +29,6 @@ var ReliableMarkerPaths = []string{"domains", "delegations"}
 
 var SecondaryMarkerPaths = []string{"CLAUDE.md", ".claude", "tickets"}
 
-var MarkerPaths = append(append([]string{}, ReliableMarkerPaths...), SecondaryMarkerPaths...)
-
 type ProjectRootUnresolved struct {
 	Diagnostic string
 }

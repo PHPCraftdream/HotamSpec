@@ -180,21 +180,6 @@ func cmdInit(args []string) error {
 	return nil
 }
 
-// seedReviewCadenceDays was the review interval applied to initDomain's old
-// auto-seeded requirement's review_after, measured from `today` (the
-// domain's scaffold date) — 180 days (~6 months), long enough that a
-// freshly-scaffolded domain didn't immediately trip freshness/what-now's
-// DUE-SOON lookahead (internal/freshness.DueSoonWindowDays == 30 days),
-// short enough that a domain left completely untouched for a long time
-// still eventually surfaced its seed requirement for review. Task #364
-// retired that auto-seed (initDomain now writes a genuinely empty graph),
-// so this constant is unused in production code today; it is kept
-// (alongside addDaysLocal below) for test fixtures that reconstruct the old
-// seed's exact shape when a test's real subject needs non-empty domain
-// content (e.g. exercising gen-spec's consumer-vs-full profile behavior,
-// which an empty graph would trivially skip end to end).
-const seedReviewCadenceDays = 180
-
 // initDomain performs the actual scaffold and returns every path it wrote,
 // in write order, so cmdInit and external_e2e_test.go can both assert on
 // exactly what landed on disk. It refuses to overwrite an existing
@@ -204,14 +189,8 @@ const seedReviewCadenceDays = 180
 // today (YYYY-MM-DD) is threaded through for API/call-site stability with
 // cmdInit/initProject (both pin it for reproducible scaffolding elsewhere in
 // their own output) and with the many existing tests that already pass a
-// pinned date. Task #364 retired the auto-seeded Requirement whose
-// last_reviewed_at/review_after this parameter used to seed (see
-// seedReviewCadenceDays/addDaysLocal below, now unused in THIS function but
-// kept — package-private, zero cost — for test fixtures that want to
-// replicate the old seed's freshness shape); an empty graph has no
-// Requirement to carry a freshness field at all, so `today` is currently a
-// reserved/unused parameter here, not a silent behavior change for any
-// caller.
+// pinned date. The empty graph has no freshness field to seed, so it is
+// currently unused here.
 func initDomain(domainDir, domainName, today string) ([]string, error) {
 	_ = today // see doc comment above — reserved, currently unused now that no seed Requirement exists.
 	graphPath := graphPathForDomain(domainDir)
@@ -275,19 +254,6 @@ func writeNewFile(path string, content []byte) (created bool, err error) {
 		return false, fmt.Errorf("stat %s: %w", path, err)
 	}
 	return true, writeFileMkdir(path, content)
-}
-
-// addDaysLocal returns the YYYY-MM-DD date `days` days after date. On parse
-// failure it returns date unchanged. This mirrors internal/freshness's own
-// unexported addDays helper — that one is package-private to
-// internal/freshness, so cmd/hotam carries this small local equivalent
-// rather than exporting cross-package date arithmetic for a single use.
-func addDaysLocal(date string, days int) string {
-	t, err := time.Parse("2006-01-02", date)
-	if err != nil {
-		return date
-	}
-	return t.AddDate(0, 0, days).Format("2006-01-02")
 }
 
 const readmeTemplate = `# %[1]s — a Hotam-Spec domain
