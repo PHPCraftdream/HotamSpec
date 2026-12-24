@@ -2,6 +2,7 @@ package gate
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"go/ast"
 	"go/token"
@@ -201,6 +202,13 @@ func (p *PackageFuncs) bodyIssues(pf *PackageFunc, module string) []ShapeIssue {
 		}
 	}
 	walk(fn.Body, 0)
+	// A closure's body is part of the atom: its loops and branches count.
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		if lit, ok := n.(*ast.FuncLit); ok {
+			walk(lit.Body, 0)
+		}
+		return true
+	})
 	if statements > StrictAtomMaxStatements {
 		add(fn, "has %d statements; the strict shape allows %d (nested ones included)", statements, StrictAtomMaxStatements)
 	}
@@ -210,8 +218,20 @@ func (p *PackageFuncs) bodyIssues(pf *PackageFunc, module string) []ShapeIssue {
 		if !ok {
 			return true
 		}
-		switch fun := call.Fun.(type) {
+		callee, instantiated := call.Fun, false
+		switch generic := callee.(type) {
+		case *ast.IndexExpr:
+			callee, instantiated = generic.X, true
+		case *ast.IndexListExpr:
+			callee, instantiated = generic.X, true
+		}
+		switch fun := callee.(type) {
 		case *ast.Ident:
+			// A type parameter or local type converts; a local func value was
+			// checked where it is written.
+			if obj := fun.Obj; obj != nil && (obj.Kind == ast.Typ || obj.Kind == ast.Var && (instantiated || obj.Pos() >= fn.Pos() && obj.Pos() < fn.End())) {
+				return true
+			}
 			if builtinFuncs[fun.Name] || basicTypes[fun.Name] || types[fun.Name] || p.funcs[fun.Name] != nil {
 				return true
 			}
@@ -234,6 +254,94 @@ func (p *PackageFuncs) bodyIssues(pf *PackageFunc, module string) []ShapeIssue {
 	return issues
 }
 
+// InvariantDirective marks an atom that states a law: it holds for every
+// input and every object. It is a Go directive (no space after //), so it never
+// becomes part of the phrase.
+const InvariantDirective = "//hotam:invariant"
+
+// InvariantMarker reports whether fn carries the invariant directive, and
+// whether it carries a misspelled one that would leak into the phrase.
+func InvariantMarker(fn *ast.FuncDecl) (marked, misspelled bool) {
+	if fn == nil || fn.Doc == nil {
+		return false, false
+	}
+	for _, c := range fn.Doc.List {
+		if rest, ok := strings.CutPrefix(c.Text, InvariantDirective); ok && strings.TrimSpace(rest) == "" {
+			marked = true
+			continue
+		}
+		if strings.HasPrefix(strings.TrimSpace(strings.TrimPrefix(c.Text, "//")), "hotam:invariant") {
+			misspelled = true
+		}
+	}
+	return marked, misspelled
+}
+
+// ExampleAsLaw reports an atom whose answer depends on the object it was
+// called on (its body reads a receiver that has state) and that is not declared
+// a law. A bare Fact or Holds of it shows one object's answer as a general
+// phrase; the caller also checks that no rule case and no narrated Given states
+// the condition.
+func (p *PackageFuncs) ExampleAsLaw(pf *PackageFunc) bool {
+	fn := pf.Decl
+	if marked, _ := InvariantMarker(fn); marked || fn.Recv == nil || len(fn.Recv.List) != 1 || len(fn.Recv.List[0].Names) != 1 {
+		return false
+	}
+	name := fn.Recv.List[0].Names[0].Name
+	if name == "_" || p.statelessType(receiverBaseTypeName(fn.Recv)) {
+		return false
+	}
+	reads := false
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		if ident, ok := n.(*ast.Ident); ok && ident.Name == name {
+			reads = true
+		}
+		return !reads
+	})
+	return reads
+}
+
+// statelessType reports a struct type of this package without fields.
+func (p *PackageFuncs) statelessType(name string) bool {
+	for _, file := range p.files {
+		for _, decl := range file.Decls {
+			gen, ok := decl.(*ast.GenDecl)
+			if !ok || gen.Tok != token.TYPE {
+				continue
+			}
+			for _, spec := range gen.Specs {
+				if ts := spec.(*ast.TypeSpec); ts.Name.Name == name {
+					st, isStruct := ts.Type.(*ast.StructType)
+					return isStruct && len(st.Fields.List) == 0
+				}
+			}
+		}
+	}
+	return false
+}
+
+// NarratedCondition returns the requirement whose condition a recorded
+// Given/When/Then artifact states: a passing narrative with a Given step.
+func NarratedCondition(raw []byte) (string, bool) {
+	var a struct {
+		ReqID   string `json:"req_id"`
+		Mode    string `json:"mode"`
+		Verdict string `json:"verdict"`
+		Steps   []struct {
+			Kind string `json:"kind"`
+		} `json:"steps"`
+	}
+	if json.Unmarshal(raw, &a) != nil || a.Mode != "" || a.Verdict != "pass" {
+		return "", false
+	}
+	for _, step := range a.Steps {
+		if step.Kind == "given" {
+			return a.ReqID, true
+		}
+	}
+	return "", false
+}
+
 // declaredTypes is the set of type names declared in the package (calls to
 // them are conversions).
 func (p *PackageFuncs) declaredTypes() map[string]bool {
@@ -241,8 +349,8 @@ func (p *PackageFuncs) declaredTypes() map[string]bool {
 		return p.types
 	}
 	p.types = map[string]bool{}
-	for _, pf := range p.funcs {
-		for _, decl := range pf.File.Decls {
+	for _, file := range p.files {
+		for _, decl := range file.Decls {
 			gen, ok := decl.(*ast.GenDecl)
 			if !ok || gen.Tok != token.TYPE {
 				continue

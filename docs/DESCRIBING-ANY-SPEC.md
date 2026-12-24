@@ -261,6 +261,7 @@ the examples of a fresh run on one screen, then the hints:
 | `enum-unseen` | the atom decides on an enumeration (its result, or a field of its object, whose constants it reads) and some value appears in no example |
 | `no-input` | a `WithCase` example without `WithInput`: the generated text shows the answer but not what went in |
 | `no-examples` | the verifying tests never call the atom through `Fact` or `Holds` |
+| `example-as-law` | the method reads its object, and the object was only built by bare `Fact`/`Holds` examples: the claim reads as a law while its condition is shown nowhere. Make the examples rule cases (`WithCase` with `WithInput`), narrate the condition (a scenario with `Given`), or mark the method `//hotam:invariant` if it holds for every object. Under `atom_shape: "strict"` this is a violation |
 
 A law that holds for every input has no "no" case to show. Mark it, and
 `one-answer` and `boundary` stop asking:
@@ -454,8 +455,9 @@ hotam mirror accept R-parcel-too-heavy --by analyst \
   the type has no `String` method; a type with unexported fields or a
   `String`/`Format`/`Error` method is shown through that method or `%v`.
 - An expected error matches a returned error when `errors.Is` holds, so a
-  wrapped sentinel passes; otherwise errors compare by message. A nil slice
-  and an empty slice are equal. Put what matters into a comparable scalar (a
+  wrapped sentinel passes (not in a rule case, which compares exact typed
+  values); otherwise errors compare by message. Values compare by their data,
+  not their printed text; a nil slice and an empty slice are equal. Put what matters into a comparable scalar (a
   string, a count, a state) when the difference is the point of the
   requirement.
 - Floats compare exactly unless the `Fact` carries
