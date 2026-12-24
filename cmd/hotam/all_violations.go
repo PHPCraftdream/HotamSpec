@@ -14,7 +14,7 @@ func cmdAllViolations(args []string) error {
 	fs := newFlagSet("all-violations")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 

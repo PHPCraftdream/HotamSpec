@@ -35,7 +35,7 @@ func TestCmdBrief_JSONIncludesEvidenceKeys(t *testing.T) {
 func TestCmdBrief_RequirementSmoke(t *testing.T) {
 	t.Parallel()
 	domainDir := copySelfDomain(t)
-	err := cmdBrief([]string{"--domain", domainDir, "--today", "2026-07-13", "R-anchor-everything", "--json"})
+	err := cmdBrief([]string{"--domain", domainDir, "--today", "2026-07-13", "--json", "R-anchor-everything"})
 	if err != nil {
 		t.Fatalf("cmdBrief --json: %v", err)
 	}
@@ -55,7 +55,7 @@ func TestCmdBrief_ConflictSmoke(t *testing.T) {
 	domainDir := copySelfDomain(t)
 	// C-186c4347 is a real conflict in the hotam-spec-self domain fixture
 	// (R-ai-presents-not-decides is a member — see TestCmdReqContext above).
-	err := cmdBrief([]string{"--domain", domainDir, "--today", "2026-07-13", "C-186c4347", "--json"})
+	err := cmdBrief([]string{"--domain", domainDir, "--today", "2026-07-13", "--json", "C-186c4347"})
 	if err != nil {
 		t.Fatalf("cmdBrief conflict --json: %v", err)
 	}
@@ -69,7 +69,7 @@ func TestCmdBrief_AssumptionSmoke(t *testing.T) {
 	// can find by trying a known anchor from the domain.
 	// A-agent-code-imports-framework-directionally is a real assumption in
 	// hotam-spec-self.
-	err := cmdBrief([]string{"--domain", domainDir, "--today", "2026-07-13", "A-agent-code-imports-framework-directionally", "--json"})
+	err := cmdBrief([]string{"--domain", domainDir, "--today", "2026-07-13", "--json", "A-agent-code-imports-framework-directionally"})
 	if err != nil {
 		t.Fatalf("cmdBrief assumption --json: %v", err)
 	}

@@ -29,8 +29,13 @@ func cmdApplyProposal(args []string) error {
 	batchDir := fs.String("batch", "", "apply every *.json proposal file in <dir> atomically in filename order (alternative to a single positional proposal file)")
 	ackConflict := fs.String("ack-conflict", "", "cite an unresolved Conflict whose members include the candidate requirement and a blocked member — overrides that formal blocker")
 	decisionRef := fs.String("decision-ref", "", "record a human decision reference to override a matching unresolved Conflict carrier; persisted in requirement History")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
+	}
+	if *batchDir != "" {
+		if err := limitArgs(fs, 0); err != nil {
+			return err
+		}
 	}
 
 	if *today == "" {

@@ -35,7 +35,7 @@ func cmdMirrorAccept(args []string) error {
 	instrument := fs.String("instrument", ontology.SignoffInstrumentPersonal, "personal (their own words) | DEL (given under a delegation)")
 	today := fs.String("today", "", "date YYYY-MM-DD (default: system date)")
 	claudeMD := fs.String("claude-md", "", "path to CLAUDE.md (passed through to gen-spec)")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, anyArgs); err != nil {
 		return err
 	}
 	if fs.NArg() == 0 {

@@ -35,7 +35,7 @@ import (
 func cmdVendorRecorder(args []string) error {
 	fs := newFlagSet("vendor-recorder")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 

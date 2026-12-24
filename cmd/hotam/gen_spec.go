@@ -34,7 +34,7 @@ func genSpecCommand(args []string, stdout io.Writer) error {
 	todayFlag := fs.String("today", "", "date in YYYY-MM-DD format (default: system date) — embedded in freshness/status lines of the generated docs and root crystal; pin this for reproducible/byte-identical regeneration")
 	profile := fs.String("profile", "", "output profile: consumer|full (default: resolve from the domain's manifest.json, falling back to full)")
 	spec := fs.Bool("spec", false, "render the SPEC bundle (one shared test snapshot); optional for legacy/single-language domains, automatic for multilingual bundles")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 

@@ -40,7 +40,7 @@ import (
 func cmdScaffoldRegistrydump(args []string) error {
 	fs := newFlagSet("scaffold-registrydump")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 

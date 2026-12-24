@@ -95,7 +95,7 @@ func TestCmdReqShow_SmokeOnSelfDomain(t *testing.T) {
 	}
 	// Exercise the same path cmdReqShow uses end-to-end via the package
 	// API, on a real SETTLED anchor known to exist in hotam-spec-self.
-	err = cmdReqShow([]string{"--domain", domainDir, "R-anchor-everything", "--json"})
+	err = cmdReqShow([]string{"--domain", domainDir, "--json", "R-anchor-everything"})
 	if err != nil {
 		t.Fatalf("cmdReqShow: %v", err)
 	}
@@ -110,7 +110,7 @@ func TestCmdReqContext_SmokeShowsConflict(t *testing.T) {
 	// R-ai-presents-not-decides is a member of conflict C-186c4347 in the
 	// real hotam-spec-self domain fixture — context on it must surface
 	// that conflict.
-	err := cmdReqContext([]string{"--domain", domainDir, "R-ai-presents-not-decides", "--json"})
+	err := cmdReqContext([]string{"--domain", domainDir, "--json", "R-ai-presents-not-decides"})
 	if err != nil {
 		t.Fatalf("cmdReqContext: %v", err)
 	}

@@ -41,7 +41,7 @@ import (
 func cmdVendorOntology(args []string) error {
 	fs := newFlagSet("vendor-ontology")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 

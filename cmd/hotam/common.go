@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
@@ -34,13 +35,44 @@ func (exit *commandExit) Error() string {
 
 func (exit *commandExit) Unwrap() error { return exit.cause }
 
-func parseCommandFlags(fs *flag.FlagSet, args []string) error {
+// anyArgs lifts parseCommandFlags' positional-argument limit.
+const anyArgs = -1
+
+// parseCommandFlags parses args, then refuses more than maxArgs positionals
+// and a malformed --today, before the command does any work.
+func parseCommandFlags(fs *flag.FlagSet, args []string, maxArgs int) error {
 	if err := fs.Parse(args); err != nil {
 		code := 2
 		if errors.Is(err, flag.ErrHelp) {
 			code = 0
 		}
 		return &commandExit{code: code, cause: err}
+	}
+	if err := limitArgs(fs, maxArgs); err != nil {
+		return err
+	}
+	return checkTodayFlag(fs)
+}
+
+func limitArgs(fs *flag.FlagSet, maxArgs int) error {
+	if maxArgs == anyArgs || fs.NArg() <= maxArgs {
+		return nil
+	}
+	msg := fmt.Sprintf("unexpected argument(s) %q: at most %d positional argument(s) allowed", fs.Args()[maxArgs:], maxArgs)
+	// init-project's --domain is a name, not a path.
+	if fs.Lookup("domain") != nil && fs.Name() != "init-project" {
+		msg += "; to choose a domain pass --domain <path>"
+	}
+	return errors.New(msg)
+}
+
+func checkTodayFlag(fs *flag.FlagSet) error {
+	f := fs.Lookup("today")
+	if f == nil || f.Value.String() == "" {
+		return nil
+	}
+	if _, err := time.Parse("2006-01-02", f.Value.String()); err != nil {
+		return fmt.Errorf("--today %q is not a calendar date in YYYY-MM-DD form", f.Value.String())
 	}
 	return nil
 }

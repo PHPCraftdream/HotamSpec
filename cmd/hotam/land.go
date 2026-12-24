@@ -62,8 +62,13 @@ func cmdLand(args []string) error {
 	ackConflict := fs.String("ack-conflict", "", "cite an unresolved Conflict whose members include the candidate requirement and a blocked member — overrides that formal blocker")
 	decisionRef := fs.String("decision-ref", "", "record a human decision reference to override a matching unresolved Conflict carrier; persisted in requirement History")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
+	}
+	if *batchDir != "" {
+		if err := limitArgs(fs, 0); err != nil {
+			return err
+		}
 	}
 
 	if *today == "" {

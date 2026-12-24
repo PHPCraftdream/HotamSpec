@@ -23,7 +23,7 @@ func whatNowCommand(args []string, stdout io.Writer) error {
 	limit := fs.Int("limit", 20, "maximum number of signals to print")
 	todayFlag := fs.String("today", "", "date in YYYY-MM-DD format (default: system date)")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args); err != nil {
+	if err := parseCommandFlags(fs, args, 0); err != nil {
 		return err
 	}
 
