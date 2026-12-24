@@ -890,6 +890,16 @@ var _ = All.MustRegister("check_verified_by_no_unrelated_reuse", Invariant{
 	Check: checkVerifiedByNoUnrelatedReuse,
 })
 
+// namesRealEnforcer reports an entry that is not a stub check.
+func namesRealEnforcer(enforcedBy []string) bool {
+	for _, entry := range enforcedBy {
+		if inv, ok := All.Get(strings.TrimSpace(entry)); !ok || !inv.Stub {
+			return true
+		}
+	}
+	return false
+}
+
 // checkEnforcedRequiresEnforcerOrAuthoredLink is the DISJUNCTIVE ENFORCED
 // gate (PLAN-authored-spec-discipline.md §5/§12): a SETTLED requirement with
 // enforcement == ENFORCED is valid iff EITHER the engine-mechanism path
@@ -905,13 +915,13 @@ func checkEnforcedRequiresEnforcerOrAuthoredLink(g *ontology.Graph) []Violation 
 		if r.Status != ontology.StatusSETTLED || r.Enforcement != ontology.EnforcementENFORCED {
 			continue
 		}
-		engineMechanism := len(r.EnforcedBy) > 0
+		engineMechanism := namesRealEnforcer(r.EnforcedBy)
 		authoredMechanism := len(r.ImplementedBy) > 0 && len(r.VerifiedBy) > 0
 		if !engineMechanism && !authoredMechanism {
 			out = append(out, Violation{
 				Check: "check_enforced_requires_enforcer_or_authored_link",
 				ID:    r.ID,
-				Message: "enforcement is ENFORCED but neither the engine mechanism (enforced_by non-empty) nor the authored " +
+				Message: "enforcement is ENFORCED but neither the engine mechanism (enforced_by naming a non-stub enforcer) nor the authored " +
 					"mechanism (implemented_by AND verified_by both non-empty) is present -- an ENFORCED requirement must name a " +
 					"real enforcer via one of the two paths",
 			})
@@ -925,7 +935,7 @@ var _ = All.MustRegister("check_enforced_requires_enforcer_or_authored_link", In
 	Canon: methodology.Requirement,
 	Claim: "every SETTLED+ENFORCED requirement has a real enforcer via the engine path (enforced_by) or the authored path (implemented_by AND verified_by).",
 	Rule: "for each Requirement with status == SETTLED and enforcement == ENFORCED, AT LEAST ONE of the following MUST hold: (1) enforced_by is " +
-		"non-empty (the engine mechanism: a check_* registry name or a repo-wide Test* function name -- see check_enforced_names_invariant / " +
+		"non-empty and names at least one non-stub enforcer (the engine mechanism: a check_* registry name or a repo-wide Test* function name -- see check_enforced_names_invariant / " +
 		"check_enforced_by_resolvable), OR (2) implemented_by is non-empty AND verified_by is non-empty (the authored mechanism: a path-qualified " +
 		"symbol reference into the domain's spec/ tree plus a path-qualified test reference -- see check_implemented_by_symbol_resolvable / " +
 		"check_verified_by_test_resolvable). Having implemented_by without verified_by (or vice versa) does NOT satisfy the authored path -- " +

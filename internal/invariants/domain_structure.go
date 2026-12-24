@@ -149,6 +149,7 @@ var _ = All.MustRegister("check_domain_manifest_exists_and_importable", Invarian
 		"Check signature) or re-deriving the manifest from graph data (which defeats the purpose of checking the file). " +
 		"References: R-domain-has-manifest.",
 	Check: checkDomainManifestExistsAndImportable,
+	Stub:  true,
 })
 
 func checkDomainManifestIdMatchesDirname(g *ontology.Graph) []Violation {
@@ -170,6 +171,7 @@ var _ = All.MustRegister("check_domain_manifest_id_matches_dirname", Invariant{
 		"check_doc_reader_resolves_to_stakeholder and check_entities_md_lists_all_types. " +
 		"References: R-domain-has-manifest.",
 	Check: checkDomainManifestIdMatchesDirname,
+	Stub:  true,
 })
 
 func checkDomainManifestDescriptionNonempty(g *ontology.Graph) []Violation {
@@ -191,6 +193,7 @@ var _ = All.MustRegister("check_domain_manifest_description_nonempty", Invariant
 		"check_doc_reader_resolves_to_stakeholder and check_entities_md_lists_all_types. " +
 		"References: R-domain-has-manifest.",
 	Check: checkDomainManifestDescriptionNonempty,
+	Stub:  true,
 })
 
 func checkDomainManifestGoalsNonempty(g *ontology.Graph) []Violation {
@@ -212,6 +215,7 @@ var _ = All.MustRegister("check_domain_manifest_goals_nonempty", Invariant{
 		"check_doc_reader_resolves_to_stakeholder and check_entities_md_lists_all_types. " +
 		"References: R-domain-has-manifest.",
 	Check: checkDomainManifestGoalsNonempty,
+	Stub:  true,
 })
 
 func checkDomainManifestDirectorNonempty(g *ontology.Graph) []Violation {
@@ -233,6 +237,7 @@ var _ = All.MustRegister("check_domain_manifest_director_nonempty", Invariant{
 		"check_doc_reader_resolves_to_stakeholder and check_entities_md_lists_all_types. " +
 		"References: R-domain-declares-director.",
 	Check: checkDomainManifestDirectorNonempty,
+	Stub:  true,
 })
 
 func checkDomainManifestValid(g *ontology.Graph) []Violation {
@@ -263,6 +268,7 @@ var _ = All.MustRegister("check_domain_manifest_valid", Invariant{
 		"check_doc_reader_resolves_to_stakeholder and check_entities_md_lists_all_types. " +
 		"References: R-domain-has-manifest.",
 	Check:       checkDomainManifestValid,
+	Stub:        true,
 	IsDelegator: true,
 })
 
@@ -284,6 +290,7 @@ var _ = All.MustRegister("check_domain_director_exists", Invariant{
 		"internal/invariants), the same boundary as check_doc_reader_resolves_to_stakeholder and " +
 		"check_entities_md_lists_all_types. References: R-domain-declares-director.",
 	Check: checkDomainDirectorExists,
+	Stub:  true,
 })
 
 func checkAgentHasAgentsSubdir(g *ontology.Graph) []Violation {
@@ -305,6 +312,7 @@ var _ = All.MustRegister("check_agent_has_agents_subdir", Invariant{
 		"internal/invariants), the same boundary as check_doc_reader_resolves_to_stakeholder and " +
 		"check_entities_md_lists_all_types. References: R-agent-is-recursive-director.",
 	Check: checkAgentHasAgentsSubdir,
+	Stub:  true,
 })
 
 func checkAgentHasDocsSubdir(g *ontology.Graph) []Violation {
@@ -326,6 +334,7 @@ var _ = All.MustRegister("check_agent_has_docs_subdir", Invariant{
 		"internal/invariants), the same boundary as check_doc_reader_resolves_to_stakeholder and " +
 		"check_entities_md_lists_all_types. References: R-agent-has-docs-dir.",
 	Check: checkAgentHasDocsSubdir,
+	Stub:  true,
 })
 
 func checkAgentHasToolsSubdir(g *ontology.Graph) []Violation {
@@ -347,4 +356,5 @@ var _ = All.MustRegister("check_agent_has_tools_subdir", Invariant{
 		"internal/invariants), the same boundary as check_doc_reader_resolves_to_stakeholder and " +
 		"check_entities_md_lists_all_types. References: R-agent-has-own-tools-dir, R-shared-tools-in-spec-tools.",
 	Check: checkAgentHasToolsSubdir,
+	Stub:  true,
 })

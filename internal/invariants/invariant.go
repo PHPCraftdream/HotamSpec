@@ -21,6 +21,9 @@ type Invariant struct {
 	Check       func(*ontology.Graph) []Violation
 	IsDelegator bool
 
+	// Stub: the check can never report a violation, so it is not evidence for ENFORCED.
+	Stub bool
+
 	// ComparesOnDiskProjection marks a check that compares the graph against
 	// an on-disk artifact regenerated ONLY by `hotam gen-spec` (not by the
 	// graph mutation itself) — e.g. check_spec_md_current (docs/gen/SPEC.md)

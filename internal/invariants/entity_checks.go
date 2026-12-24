@@ -458,6 +458,7 @@ var _ = All.MustRegister("check_entities_md_lists_all_types", Invariant{
 		"pattern of check_doc_reader_resolves_to_stakeholder: the structural guarantee is real, but its enforcement " +
 		"lives in a different architectural layer. Reference: R-drift-structurally-impossible.",
 	Check: checkEntitiesMdListsAllTypes,
+	Stub:  true,
 })
 
 func checkEntityTypeConstitutionProjection(g *ontology.Graph) []Violation {
@@ -482,4 +483,5 @@ var _ = All.MustRegister("check_entity_type_constitution_projection", Invariant{
 		"check_doc_reader_resolves_to_stakeholder: the structural guarantee is real, but its enforcement lives in " +
 		"a different architectural layer. Reference: R-drift-structurally-impossible.",
 	Check: checkEntityTypeConstitutionProjection,
+	Stub:  true,
 })

@@ -168,6 +168,7 @@ var _ = All.MustRegister("check_enforced_by_test_has_teeth", Invariant{
 		"implementation. Resolvability (check_enforced_by_resolvable) and non-emptiness (check_enforced_names_invariant) " +
 		"remain load-bearing; teeth does not translate to a graph check.",
 	Check: checkEnforcedByTestHasTeeth,
+	Stub:  true,
 })
 
 func checkEnforceabilityKindKnown(g *ontology.Graph) []Violation {

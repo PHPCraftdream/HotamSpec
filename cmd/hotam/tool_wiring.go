@@ -54,6 +54,10 @@ func init() {
 	wireToolRun("vendor_ontology", cmdVendorOntology)
 	wireToolRun("scaffold_registrydump", cmdScaffoldRegistrydump)
 	wireToolRun("sync_domain", cmdSyncDomain)
+	wireToolRun("mirror", cmdMirror)
+	wireToolRun("gaps", cmdGaps)
+	wireToolRun("upgrade", cmdUpgrade)
+	wireToolRun("vendor_recorder", cmdVendorRecorder)
 }
 
 // wireToolRun patches the Run field of the already-registered Tool named
