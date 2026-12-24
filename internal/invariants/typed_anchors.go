@@ -96,7 +96,7 @@ func checkDecidedConflictCarriesSignoff(g *ontology.Graph) []Violation {
 		if c.Signoff == nil {
 			continue
 		}
-		if !(c.IsDecided() || c.IsHeld()) {
+		if !(isClosedByHuman(c) || c.IsHeld()) {
 			continue
 		}
 		if c.Signoff.DecidedBy != c.DecidedBy {
@@ -113,11 +113,11 @@ func checkDecidedConflictCarriesSignoff(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_decided_conflict_carries_signoff", Invariant{
 	Name:  "check_decided_conflict_carries_signoff",
 	Canon: methodology.Signoff,
-	Claim: "a DECIDED/HELD conflict's signoff is consistent with its decided_by field (SOFT: pre-existing decisions without signoff are legitimate).",
+	Claim: "a DECIDED/REVISIT_WHEN/HELD conflict's signoff is consistent with its decided_by field (SOFT: pre-existing decisions without signoff are legitimate).",
 	Rule: "this invariant does NOT require every DECIDED/HELD conflict to carry a signoff — " +
 		"decisions taken before the §Signoff mechanism landed are legitimate and are NOT forced " +
 		"to migrate. Instead it enforces CONSISTENCY: when a signoff IS present on a DECIDED/HELD " +
-		"conflict, signoff.decided_by MUST equal the conflict's decided_by field. A mismatch " +
+		"or REVISIT_WHEN conflict, signoff.decided_by MUST equal the conflict's decided_by field. A mismatch " +
 		"would mean the provenance record and the conflict's own decided_by disagree about WHO " +
 		"decided — exactly the kind of silent drift R-trust-anchor-mechanism exists to prevent.",
 	Why: "there are 8 pre-existing DECIDED conflicts in the live graph decided before this field " +

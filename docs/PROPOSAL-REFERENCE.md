@@ -482,12 +482,12 @@ stricter rule for Conflict alone.)
 ## ConflictTransition
 
 Moves an existing Conflict's lifecycle (`DETECTED` -> `ACKNOWLEDGED` ->
-`DECIDED(...)`, or into `HELD(...)` / `REVISIT_WHEN(...)`). A `DECIDED` or
-`HELD` transition requires a named human decider
+`DECIDED(...)`, or into `HELD(...)` / `REVISIT_WHEN(...)`). A `DECIDED`,
+`HELD` or `REVISIT_WHEN` transition requires a named human decider
 (`R-decided-needs-human-signoff`).
 
 **Required:** `conflict_id`, `new_lifecycle` (a string; if it starts with
-`DECIDED` or `HELD`, `decided_by` becomes required)
+`DECIDED`, `HELD` or `REVISIT_WHEN`, `decided_by` becomes required)
 **Optional:** `decided_by` (default `""`), `revisit_marker` (default `""`),
 `shared_assumption` (re-points the shared-assumption edge; default `""` =
 leave untouched), `derived` (list of R-ids spawned by this decision, default

@@ -205,6 +205,11 @@ func initDomain(domainDir, domainName, today string) ([]string, error) {
 		return nil, fmt.Errorf("stat %s: %w", graphPath, err)
 	}
 
+	// Never overwrite a manifest the user still has to fix.
+	if _, err := loader.LoadManifestIfPresent(loader.ManifestPath(graphPath)); err != nil {
+		return nil, err
+	}
+
 	// A genuinely empty graph (task #364): 0 axes/stakeholders/requirements/
 	// conflicts/assumptions/operators/processes/goals/entity_types/entities.
 	// ontology.Graph{}.IsEmpty() is true by construction, and an empty graph

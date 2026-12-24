@@ -104,6 +104,10 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 	if err := dec.Decode(&dto); err != nil {
 		return nil, fmt.Errorf("load graph: decode %s: %w", path, err)
 	}
+	manifest, err := LoadManifestIfPresent(ManifestPath(path))
+	if err != nil {
+		return nil, fmt.Errorf("load graph: %w", err)
+	}
 	g := &ontology.Graph{
 		SchemaVersion:                ontology.CurrentSchemaVersion,
 		Axes:                         dto.Axes,
@@ -125,7 +129,7 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 		DomainDir:                    filepath.Dir(path),
 		Discipline:                   ResolveDiscipline(path),
 	}
-	if manifest, manifestErr := LoadManifest(filepath.Join(filepath.Dir(path), "manifest.json")); manifestErr == nil {
+	if manifest != nil {
 		g.SelfExecutingAtoms = manifest.SelfExecutingAtoms
 		g.SelfExecutingAtomPackages = append([]string(nil), manifest.SelfExecutingAtomPackages...)
 		g.AtomRecorderImportPath = manifest.AtomRecorderImportPath
@@ -136,10 +140,6 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 			g.DefaultLanguage = g.Languages[0]
 		}
 		g.Conformance = manifest.Conformance
-	} else if manifestDeclaresAtomicConfiguration(filepath.Join(filepath.Dir(path), "manifest.json")) {
-		return nil, fmt.Errorf("load graph: invalid manifest language/conformance declaration: %w", manifestErr)
-	} else if manifestDeclaresSpecificationSources(filepath.Join(filepath.Dir(path), "manifest.json")) {
-		return nil, fmt.Errorf("load graph: invalid manifest specification_sources declaration: %w", manifestErr)
 	}
 
 	parentDecl := ResolveParent(path)
@@ -153,45 +153,6 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 		return nil, fmt.Errorf("load graph: %s: %w", path, err)
 	}
 	return g, nil
-}
-
-// manifestDeclaresSpecificationSources preserves the tolerant manifest
-// defaults used by older resolvers while failing closed if malformed manifest
-// bytes explicitly attempted to author source metadata.
-func manifestDeclaresSpecificationSources(path string) bool {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return false
-	}
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(data, &fields) == nil {
-		_, declared := fields["specification_sources"]
-		return declared
-	}
-	return bytes.Contains(data, []byte(`"specification_sources"`))
-}
-func manifestDeclaresAtomicConfiguration(path string) bool {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return false
-	}
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(data, &fields) == nil {
-		for key := range fields {
-			switch strings.ToLower(key) {
-			case "languages", "default_language", "conformance":
-				return true
-			}
-		}
-		return false
-	}
-	lower := bytes.ToLower(data)
-	for _, key := range []string{`"languages"`, `"default_language"`, `"conformance"`} {
-		if bytes.Contains(lower, []byte(key)) {
-			return true
-		}
-	}
-	return false
 }
 
 func WriteGraph(path string, g *ontology.Graph) error {
