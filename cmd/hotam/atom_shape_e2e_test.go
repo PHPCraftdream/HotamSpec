@@ -48,6 +48,11 @@ func TestShelfCopies(t *testing.T) {
 	write("model/library.go", files["model/library.go"]+shelf)
 	write("model/library_test.go", files["model/library_test.go"]+shelfTest)
 
+	// gaps reads a rule before it is synced.
+	if out := h.hotam(h.proj, "gaps", "R-shelf-copies", "--domain", h.domain); !strings.Contains(out, "claim: Copies on the shelf") || !strings.Contains(out, "not in graph.json") {
+		t.Fatalf("gaps must see an atom that is not synced yet:\n%s", out)
+	}
+
 	dry, _ := h.runIn(h.proj, h.bin, "sync-domain", "--domain", h.domain)
 	for _, want := range []string{"check_atom_shape_strict", "R-shelf-copies", "Shelf.Copies (line", "has a loop", "//hotam:composite <reason>"} {
 		if !strings.Contains(dry, want) {
@@ -55,9 +60,10 @@ func TestShelfCopies(t *testing.T) {
 		}
 	}
 
-	write("model/library.go", files["model/library.go"]+strings.Replace(shelf,
+	marked := strings.Replace(shelf,
 		"// Copies on the shelf across all its books\n",
-		"// Copies on the shelf across all its books\n//hotam:composite the sum over books is the rule itself\n", 1))
+		"// Copies on the shelf across all its books\n//hotam:composite the sum over books is the rule itself\n", 1)
+	write("model/library.go", files["model/library.go"]+marked)
 	h.land()
 	if out := h.hotam(h.proj, "req", "show", "R-shelf-copies", "--domain", h.domain); !strings.Contains(out, "claim: Copies on the shelf across all its books") {
 		t.Fatalf("the composite marker must stay out of the claim:\n%s", out)
@@ -65,6 +71,22 @@ func TestShelfCopies(t *testing.T) {
 	if out := h.hotam(h.proj, "what-now", "--domain", h.domain); !strings.Contains(out, "atom-shape-debt") || !strings.Contains(out, "Shelf.Copies: the sum over books is the rule itself") {
 		t.Fatalf("a composite atom must show as shape debt:\n%s", out)
 	}
+
+	// A bare example of an object with state is a violation; its rule case is not.
+	write("model/library.go", files["model/library.go"]+`
+// Shelf is a row of books.
+type Shelf struct{ Books []Book }
+
+// Copies on the shelf across all its books
+func (s Shelf) Copies() int { return len(s.Books) * 2 }
+`)
+	write("model/library_test.go", files["model/library_test.go"]+strings.Replace(shelfTest, `, c("shelf-two-books")`, "", 1))
+	dry, _ = h.runIn(h.proj, h.bin, "sync-domain", "--domain", h.domain)
+	if !strings.Contains(dry, "check_atom_shape_strict") || !strings.Contains(dry, "reads as a law") {
+		t.Fatalf("an example taken for a law must be refused under atom_shape strict:\n%s", dry)
+	}
+	write("model/library.go", files["model/library.go"]+marked)
+	write("model/library_test.go", files["model/library_test.go"]+shelfTest)
 
 	manifest := filepath.Join(h.domain, "manifest.json")
 	raw, err := os.ReadFile(manifest)

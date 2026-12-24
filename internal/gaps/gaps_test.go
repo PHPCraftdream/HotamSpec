@@ -178,10 +178,14 @@ func TestCollect_HintsWhatTheExamplesLeaveOut(t *testing.T) {
 		t.Fatalf("want a card per atom (4), got %d: %v", len(got), got)
 	}
 
+	for _, id := range []string{"R-member-may-borrow", "R-member-active"} {
+		requireHint(t, got[id], "example-as-law", "//hotam:invariant")
+	}
+
 	borrow := got["R-member-may-borrow"]
 	requireHint(t, borrow, CodeBoundary, "m.Loans < MaxLoans", "the examples give Loans 0, 5", "none at 2, 3")
-	if len(borrow) != 1 {
-		t.Errorf("may-borrow shows both answers and needs only the boundary: %v", borrow)
+	if len(borrow) != 2 {
+		t.Errorf("may-borrow shows both answers and needs only the boundary and its condition: %v", borrow)
 	}
 
 	active := got["R-member-active"]
@@ -209,12 +213,18 @@ import (
 	"gapsdemo-spec/hotamspec"
 )
 
-func TestMayBorrow(t *testing.T) {
-	hotamspec.Fact(t, Member{Loans: 2}.MayBorrow, true)
-	hotamspec.Fact(t, Member{Loans: 3}.MayBorrow, false)
+func c(id string) hotamspec.Evidence {
+	return hotamspec.WithCase(hotamspec.CaseContext{ID: id})
 }
 
+func TestMayBorrow(t *testing.T) {
+	hotamspec.Fact(t, Member{Loans: 2}.MayBorrow, true, c("under"), hotamspec.WithInput(2))
+	hotamspec.Fact(t, Member{Loans: 3}.MayBorrow, false, c("at-limit"), hotamspec.WithInput(3))
+}
+
+// A narrated Given states the condition just as cases do.
 func TestActive(t *testing.T) {
+	hotamspec.NewScenario(t, "R-member-active", "accounts").Given("an account in each state")
 	for _, s := range []State{Open, Held} {
 		hotamspec.Holds(t, Member{State: s}.Active)
 	}
