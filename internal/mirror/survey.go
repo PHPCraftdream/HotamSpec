@@ -54,6 +54,10 @@ type Survey struct {
 	// given for another pair: the phrase, the code or the examples changed
 	// after the person accepted. Each is shown to them again.
 	AcceptedChanged []string `json:"accepted_changed"`
+
+	// OldFingerprint lists the ids of Stale and AcceptedChanged that are
+	// there because the record predates the current PairVersion.
+	OldFingerprint []string `json:"old_fingerprint,omitempty"`
 }
 
 // Question is one requirement the survey cannot leave to the agent alone.
@@ -110,20 +114,28 @@ func Take(g *ontology.Graph, marks []Mark) Survey {
 			s.Unreadable = append(s.Unreadable, Question{RequirementID: r.ID, Note: err.Error()})
 			continue
 		}
+		old := false
 		switch acceptanceOf(r, hash) {
 		case acceptanceCurrent:
 			s.Accepted++
 		case acceptanceChanged:
 			s.AcceptedChanged = append(s.AcceptedChanged, r.ID)
+			old = OldAcceptance(*LatestAcceptance(r))
 		default:
 			if atom || accepted {
 				unaccepted = append(unaccepted, r.ID)
 			}
 		}
 		if !atom && !read[r.ID] {
+			if old {
+				s.OldFingerprint = append(s.OldFingerprint, r.ID)
+			}
 			continue
 		}
 		state, latest := StateOf(marks, r.ID, hash)
+		if old || state == StateStale && latest.OldFingerprint() {
+			s.OldFingerprint = append(s.OldFingerprint, r.ID)
+		}
 		switch {
 		case state == StateNone:
 			s.Unread = append(s.Unread, r.ID)

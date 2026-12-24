@@ -29,6 +29,11 @@ const MarksFile = "docs/reviews/mirror-marks.json"
 // SchemaVersion is the only mark-file schema this package reads and writes.
 const SchemaVersion = 1
 
+// PairVersion is the fingerprint's version. 2 added the declarations an atom
+// reaches and hashes code as tokens. A reading of an older version never
+// matches, so it reads STALE.
+const PairVersion = 2
+
 // Verdicts a reader may record. "cannot_judge" is a legitimate answer.
 var Verdicts = []string{"matches", "partial", "mismatch", "cannot_judge"}
 
@@ -45,7 +50,14 @@ type Mark struct {
 	Date          string `json:"date"`
 	Rationale     string `json:"rationale"`
 	DecisionRef   string `json:"decision_ref,omitempty"`
+	PairVersion   int    `json:"pair_version,omitempty"` // absent means 1
 }
+
+// OldFingerprint reports a mark recorded before the current PairVersion.
+func (m Mark) OldFingerprint() bool { return m.PairVersion < PairVersion }
+
+// OldFingerprintNote says why such a reading or acceptance no longer holds.
+const OldFingerprintNote = "recorded with an older pair fingerprint, which did not cover constants, tables and types"
 
 // File is the on-disk shape of MarksFile.
 type File struct {
@@ -67,16 +79,19 @@ const (
 
 // Part is one fingerprinted piece of a pair, shown to the reader verbatim.
 type Part struct {
-	Label string // "claim" | "implemented_by" | "helper" | "verified_by"
+	Label string // "claim" | "implemented_by" | "helper" | "verified_by" | "decl"
 	Ref   string // "file:symbol" for code parts, empty for the claim
 	Text  string
+
+	hashRef, hashText string // hashed instead of Ref and Text when set
 }
 
-// Pair fingerprints a requirement's claim together with the source text of
-// every implemented_by symbol, every helper that code calls (the package
-// functions and non-atom methods it reaches, gate.HelperRefs — logic a reader
-// must see to judge the phrase, and whose edit must make a reading STALE), and
-// every verified_by symbol. A type-only entry has no function body to
+// Pair fingerprints a requirement's claim together with the code of every
+// implemented_by symbol, every helper that code calls (the package functions
+// and non-atom methods it reaches, gate.HelperRefs), every verified_by symbol,
+// and every other declaration of the module the atom depends on — consts,
+// tables, types, functions of other packages (gate.ReachedDecls). Code is
+// hashed as tokens, so comments and layout do not count. A type-only entry has no function body to
 // fingerprint; it is shown as such and contributes only its reference, which
 // is the honest limit of the fingerprint. atomRefs are the refs that stand as
 // atoms (AtomRefs of the graph): the helper walk stops there and nowhere else.
@@ -100,12 +115,31 @@ func pairIn(specRoot, claim string, implementedBy, verifiedBy []string, atomRefs
 			if err != nil {
 				return "", nil, fmt.Errorf("%s %q: %w", group.label, ref, err)
 			}
-			parts = append(parts, Part{Label: group.label, Ref: ref, Text: text})
+			parts = append(parts, Part{Label: group.label, Ref: ref, Text: text, hashText: gate.CanonicalTokens(text)})
 		}
 	}
-	sum := sha256.New()
+	listed := map[string]bool{}
 	for _, p := range parts {
-		sum.Write([]byte(p.Label + "\x00" + p.Ref + "\x00" + p.Text + "\x00\x00"))
+		listed[p.Ref] = true
+	}
+	decls, err := gate.ReachedDecls(specRoot, implementedBy, atomRefs, listed, packages)
+	if err != nil {
+		return "", nil, fmt.Errorf("declarations of %v: %w", implementedBy, err)
+	}
+	for _, d := range decls {
+		parts = append(parts, Part{Label: "decl", Ref: d.Ref, Text: d.Text, hashRef: d.Key, hashText: d.Canon})
+	}
+	sum := sha256.New()
+	fmt.Fprintf(sum, "pair-v%d\x00", PairVersion)
+	for _, p := range parts {
+		ref, text := p.Ref, p.Text
+		if p.hashRef != "" {
+			ref = p.hashRef
+		}
+		if p.hashText != "" {
+			text = p.hashText
+		}
+		sum.Write([]byte(p.Label + "\x00" + ref + "\x00" + text + "\x00\x00"))
 	}
 	return hex.EncodeToString(sum.Sum(nil)), parts, nil
 }

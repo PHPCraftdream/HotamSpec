@@ -7,8 +7,25 @@ import (
 )
 
 // PairEvidencePrefix marks the evidence entry of an acceptance that names the
-// pair it was given for: "mirror-pair:<sha256>".
-const PairEvidencePrefix = "mirror-pair:"
+// pair it was given for: "mirror-pair:v2:<sha256>" (see PairVersion).
+const PairEvidencePrefix = "mirror-pair:v2:"
+
+// anyPairPrefix also matches the unversioned entries of the first fingerprint.
+const anyPairPrefix = "mirror-pair:"
+
+// OldAcceptance reports an acceptance that names a pair of an older
+// fingerprint.
+func OldAcceptance(gs ontology.GateSignoff) bool {
+	if AcceptedPair(gs) != "" {
+		return false
+	}
+	for _, e := range gs.Evidence {
+		if strings.HasPrefix(strings.TrimSpace(e), anyPairPrefix) {
+			return true
+		}
+	}
+	return false
+}
 
 // LatestAcceptance returns the last gate_signoffs entry of r at the
 // acceptance stage, or nil when nobody has accepted or declined r.
