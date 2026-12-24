@@ -84,9 +84,9 @@ The atomic requirements about how rules are enforced — atomicity of claims, at
 
 ## `R-decided-needs-human-signoff` (ENFORCED)
 
-**Claim.** A Conflict in DECIDED(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant.
+**Claim.** A Conflict in DECIDED(...) or REVISIT_WHEN(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant.
 
-**Why.** SETTLED (P3): Conflict.decided_by field added; check_decided_has_decided_by fires when lifecycle starts with DECIDED but decided_by is empty or owned by a member. Makes the hard boundary structural at the decision moment — the AI cannot silently write DECIDED without naming a human decider who is outside the conflict's members.
+**Why.** SETTLED (P3): Conflict.decided_by field added; check_decided_has_decided_by fires when lifecycle starts with DECIDED but decided_by is empty or owned by a member. Makes the hard boundary structural at the decision moment — the AI cannot silently write DECIDED without naming a human decider who is outside the conflict's members. REVISIT_WHEN closes a conflict just as DECIDED does (it stops blocking), so it carries the same lock, both in the proposal validator and in the invariants.
 
 **Enforced by:** `check_decided_has_nonempty_decided_by`, `check_decided_by_is_known_stakeholder`, `check_decided_by_not_member_owner`
 
@@ -97,6 +97,7 @@ The atomic requirements about how rules are enforced — atomicity of claims, at
 **Change history.**
 
 - 2026-07-12 — last_reviewed_at: →2026-06-30; review_after: →2026-12-30
+- 2026-12-24 — field Claim: A Conflict in DECIDED(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant. -> A Conflict in DECIDED(...) or REVISIT_WHEN(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant.; field Why: SETTLED (P3): Conflict.decided_by field added; check_decided_has_decided_by fires when lifecycle starts with DECIDED but decided_by is empty or owned by a member. Makes the hard boundary structural at the decision moment — the AI cannot silently write DECIDED without naming a human decider who is outside the conflict's members. -> SETTLED (P3): Conflict.decided_by field added; check_decided_has_decided_by fires when lifecycle starts with DECIDED but decided_by is empty or owned by a member. Makes the hard boundary structural at the decision moment — the AI cannot silently write DECIDED without naming a human decider who is outside the conflict's members. REVISIT_WHEN closes a conflict just as DECIDED does (it stops blocking), so it carries the same lock, both in the proposal validator and in the invariants.
 
 ## `R-enforcement-first-class` (ENFORCED)
 

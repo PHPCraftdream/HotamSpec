@@ -39,7 +39,7 @@ Anchors: R-agent-never-lost, R-deterministic-generation, R-drift-structurally-im
 
 **R-operator-not-self-approve** — An Operator shall not resolver a Conflict in which its underlying Stakeholder owns one of the members.
 
-**R-decided-needs-human-signoff** — A Conflict in DECIDED(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant.
+**R-decided-needs-human-signoff** — A Conflict in DECIDED(...) or REVISIT_WHEN(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant.
 
 **R-open-states-question** — Every requirement whose status begins with 'OPEN' shall carry a non-empty question of the form OPEN(<question>).
 
@@ -129,7 +129,7 @@ graph is malformed — investigate the root cause; do not edit by hand.
 | `R-rejected-preserved-not-deleted` | ENFORCED | Requirements that are rejected shall be marked REJECTED and kept in the graph for history, never deleted. |
 | `R-axis-controlled-vocab` | ENFORCED | Every Conflict.axis shall be the slug of an Axis declared in the graph's `axes` tuple. |
 | `R-stable-conflict-identity` | ENFORCED | A Conflict's id shall equal conflict_identity(axis, context) — the deterministic hash of its tension, not its members. |
-| `R-decided-needs-human-signoff` | ENFORCED | A Conflict in DECIDED(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant. |
+| `R-decided-needs-human-signoff` | ENFORCED | A Conflict in DECIDED(...) or REVISIT_WHEN(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant. |
 | `R-operator-not-self-approve` | ENFORCED | An Operator shall not resolver a Conflict in which its underlying Stakeholder owns one of the members. |
 | **Self + delegation** | | |
 | `R-operator-acting-facet` | PROSE | An Operator shall be a Stakeholder's ACTING facet: it owns a bounded DomainScope, carries a ContextBudget and capabilities, and may have a parent Operator. |
