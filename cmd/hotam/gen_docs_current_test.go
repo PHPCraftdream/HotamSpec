@@ -60,8 +60,12 @@ func TestFreshnessChecksSeeTheFilesGenSpecWrites(t *testing.T) {
 		t.Errorf("%s reported\n%v\nwant\n%v", genDocsCurrentCheck, got, documents)
 	}
 	for _, check := range []string{"check_domain_claude_md_current", "check_live_state_md_current", "check_agent_context_md_current"} {
-		if len(ids(check)) != 1 {
-			t.Errorf("%s did not report its edited file", check)
+		want := 1
+		if check == "check_domain_claude_md_current" {
+			want = 3 // CLAUDE.md, AGENTS.md, GEMINI.md
+		}
+		if got := ids(check); len(got) != want {
+			t.Errorf("%s reported %d edited file(s), want %d", check, len(got), want)
 		}
 	}
 }

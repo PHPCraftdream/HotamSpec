@@ -117,22 +117,31 @@ func checkDomainClaudeMDCurrentReal(g *ontology.Graph, priorViolations []invaria
 	if claudeMDPath == "" {
 		return nil
 	}
-	committed, err := fsio.ReadText(claudeMDPath)
-	if err != nil {
+	// The group gen-spec writes one text to; a missing or hand-written file
+	// (no marker line) is not judged.
+	var out []invariants.Violation
+	committed := make(map[string]string)
+	var paths []string
+	for _, path := range crystalGroup(claudeMDPath) {
+		content, err := fsio.ReadText(path)
 		if os.IsNotExist(err) {
-			return nil
+			continue
 		}
-		return []invariants.Violation{{
-			Check:   "check_domain_claude_md_current",
-			ID:      g.DomainDir,
-			Message: fmt.Sprintf("could not read %s: %v", claudeMDPath, err),
-		}}
+		if err != nil {
+			out = append(out, invariants.Violation{
+				Check:   "check_domain_claude_md_current",
+				ID:      g.DomainDir,
+				Message: fmt.Sprintf("could not read %s: %v", path, err),
+			})
+			continue
+		}
+		if generated, _, ok := generator.SplitAtDurableNotesMarker(string(content)); ok {
+			committed[path] = generated
+			paths = append(paths, path)
+		}
 	}
-
-	committedGenerated, _, ok := generator.SplitAtDurableNotesMarker(string(committed))
-	if !ok {
-		// Not a template-shaped file -- honest no-op, see doc comment above.
-		return nil
+	if len(paths) == 0 {
+		return out
 	}
 
 	// Render as of the date the domain's gen-spec run stamped (see
@@ -149,11 +158,11 @@ func checkDomainClaudeMDCurrentReal(g *ontology.Graph, priorViolations []invaria
 		fresh, err = pr.crystalText("", claudeMDPath)
 	}
 	if err != nil {
-		return []invariants.Violation{{
+		return append(out, invariants.Violation{
 			Check:   "check_domain_claude_md_current",
 			ID:      g.DomainDir,
 			Message: fmt.Sprintf("could not compute a fresh render of %s to compare against: %v", claudeMDPath, err),
-		}}
+		})
 	}
 	freshGenerated, _, freshOK := generator.SplitAtDurableNotesMarker(fresh)
 	if !freshOK {
@@ -161,15 +170,18 @@ func checkDomainClaudeMDCurrentReal(g *ontology.Graph, priorViolations []invaria
 		// carries generator.DurableNotesMarkerLine by construction. Surfaced
 		// as a violation (not a panic) so a future template change that
 		// somehow drops the marker is caught as data, not a crash.
-		return []invariants.Violation{{
+		return append(out, invariants.Violation{
 			Check:   "check_domain_claude_md_current",
 			ID:      g.DomainDir,
 			Message: "a fresh render of this domain's CLAUDE.md carries no durable-notes marker line at all -- this is an engine bug, not a domain problem; report it",
-		}}
+		})
 	}
 
-	if committedGenerated != freshGenerated {
-		return []invariants.Violation{{
+	for _, path := range paths {
+		if committed[path] == freshGenerated {
+			continue
+		}
+		out = append(out, invariants.Violation{
 			Check: "check_domain_claude_md_current",
 			ID:    g.DomainDir,
 			Message: fmt.Sprintf(
@@ -178,8 +190,8 @@ func checkDomainClaudeMDCurrentReal(g *ontology.Graph, priorViolations []invaria
 					"graph, requirements, or debt/pulse state changed since the crystal was last regenerated) or was "+
 					"edited by hand despite its own do-not-edit banner; content BELOW the marker line (durable notes) is "+
 					"never compared and is safe. Re-run `hotam gen-spec --domain %s --claude-md %s` to regenerate it.",
-				claudeMDPath, g.DomainDir, claudeMDPath),
-		}}
+				path, g.DomainDir, claudeMDPath),
+		})
 	}
-	return nil
+	return out
 }

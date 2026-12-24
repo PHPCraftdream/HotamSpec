@@ -259,7 +259,7 @@ func (p projection) localizedDocuments(specDocs map[string]string) ([]projectedF
 		}
 		files = append(files, projectedFile{path, []byte(documents[key]), key})
 	}
-	return files, nil
+	return escapeDocs(files), nil
 }
 
 // validateLocalizedTargets refuses to replace an authored file with a localized view.
@@ -340,6 +340,19 @@ func (p projection) graphJSONFiles() ([]projectedFile, error) {
 	return []projectedFile{{path: filepath.Join(p.genDir, "graph.json"), content: []byte(graphJSON)}}, nil
 }
 
+// escapeDocs escapes prose tags in the documents people read. The pulse pages
+// are read by the model as text, as the crystals are, and graph.json by programs.
+func escapeDocs(files []projectedFile) []projectedFile {
+	for i, file := range files {
+		name := filepath.Base(file.path)
+		if filepath.Ext(name) != ".md" || strings.HasPrefix(name, "live-state") || strings.HasPrefix(name, "AGENT-CONTEXT") {
+			continue
+		}
+		files[i].content = []byte(docbundle.EscapeMarkdownTags(string(file.content)))
+	}
+	return files
+}
+
 // frameworkDocs lists what REPO-MAP.md names under framework/.
 func (p projection) frameworkDocs() []generator.GenDocEntry {
 	if p.consumer() {
@@ -367,7 +380,8 @@ func (p projection) selfDocFiles() []projectedFile {
 	for _, cmd := range sortedKeys(tools) {
 		files = append(files, projectedFile{path: filepath.Join(p.frameworkDir(), "tools", cmd+".md"), content: []byte(tools[cmd])})
 	}
-	return append(files, projectedFile{path: filepath.Join(p.frameworkDir(), "tools", "INDEX.md"), content: []byte(generator.BuildToolDocsIndex(false))})
+	files = append(files, projectedFile{path: filepath.Join(p.frameworkDir(), "tools", "INDEX.md"), content: []byte(generator.BuildToolDocsIndex(false))})
+	return escapeDocs(files)
 }
 
 // genDocFiles are the unlocalized docs/gen/ projections of the graph.
@@ -745,5 +759,5 @@ func (p projection) genDocFiles(includeSpec bool, specDocs map[string]string) ([
 	for i, d := range mdDocs {
 		files[i] = projectedFile{path: filepath.Join(genDir, d.filename), content: []byte(d.content)}
 	}
-	return files, nil
+	return escapeDocs(files), nil
 }

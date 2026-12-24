@@ -165,7 +165,7 @@ func buildEvidenceDocuments(graph *ontology.Graph, report evidence.Report) (map[
 			return nil, "", err
 		}
 		evidenceMD := documents[evidencePath]
-		documents[findingsPath] = findingsMD
+		documents[findingsPath] = docbundle.EscapeMarkdownTags(findingsMD)
 		if language == defaultLanguage {
 			defaultDocument = evidenceMD
 		}

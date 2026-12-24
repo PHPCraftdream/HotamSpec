@@ -90,7 +90,8 @@ func BuildEvidenceBundleLocalizedWithIdentity(g *ontology.Graph, report evidence
 		if err != nil {
 			return nil, err
 		}
-		contents, err = identity.Stamp(report, *item, language, target, contents)
+		// Escaped first: the stamp checksums the body as published.
+		contents, err = identity.Stamp(report, *item, language, target, docbundle.EscapeMarkdownTags(contents))
 		if err != nil {
 			return nil, err
 		}
@@ -136,6 +137,9 @@ func BuildEvidenceBundleLocalizedWithIdentity(g *ontology.Graph, report evidence
 			contents += caseIndex
 		}
 		documents[target] = contents
+	}
+	for target, contents := range documents {
+		documents[target] = docbundle.EscapeMarkdownTags(contents)
 	}
 	return documents, nil
 }

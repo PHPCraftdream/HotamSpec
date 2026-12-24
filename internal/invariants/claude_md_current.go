@@ -95,7 +95,8 @@ var _ = All.MustRegister("check_domain_claude_md_current", Invariant{
 		"file itself; a domain with no CLAUDE.md yet, or whose project has not adopted the crystal convention at " +
 		"all, is an honest no-op; content the operator authored below the durable-notes marker is never compared " +
 		"and never flagged.",
-	Rule: "IF a file exists at the domain's resolved crystal path (repo-root CLAUDE.md for the active/unambiguous " +
+	Rule: "The same holds for the AGENTS.md and GEMINI.md beside it; a missing or hand-written one is not judged. " +
+		"IF a file exists at the domain's resolved crystal path (repo-root CLAUDE.md for the active/unambiguous " +
 		"domain, or <domainDir>/CLAUDE.md for a non-active consumer domain under domains/<name> -- the SAME resolution " +
 		"`hotam land`/`hotam gen-spec` already use), the bytes from the start of the file THROUGH the durable-notes " +
 		"marker line MUST equal internal/generator.RenderClaudeMDFromTemplateWithViolations's own output over that same " +

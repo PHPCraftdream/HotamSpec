@@ -98,10 +98,20 @@ func caseTestCoveredByVerifiedBy(caseTest string, verifiedBy []string) bool {
 	return false
 }
 
-// BuildSpecDocumentsFromRows strictly renders a full language bundle from one
+// BuildSpecDocumentsFromRows is the bundle as published and compared, with
+// prose tags escaped for Markdown viewers.
+func BuildSpecDocumentsFromRows(g *ontology.Graph, rows map[string]SpecRow) (map[string]string, error) {
+	docs, err := renderSpecDocuments(g, rows)
+	for key, doc := range docs {
+		docs[key] = docbundle.EscapeMarkdownTags(doc)
+	}
+	return docs, err
+}
+
+// renderSpecDocuments strictly renders a full language bundle from one
 // already-collected execution snapshot. No output is returned on any catalog
 // or claim translation error.
-func BuildSpecDocumentsFromRows(g *ontology.Graph, rows map[string]SpecRow) (map[string]string, error) {
+func renderSpecDocuments(g *ontology.Graph, rows map[string]SpecRow) (map[string]string, error) {
 	if hasSpecDocument(g) {
 		return buildNormativeSpecDocuments(g, rows)
 	}
