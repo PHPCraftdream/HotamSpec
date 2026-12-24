@@ -21,6 +21,7 @@ History predating this file is not backfilled — see `git log` and
   a single-language domain (`docs/gen/*.md`, `docs/gen/graph.json`, thinking pages, shared `framework/`
   pages) differs from what `hotam gen-spec` writes now. Run `hotam gen-spec`. Absent files are not
   reported. Documents rendered with a one-off `--profile` that differs from the manifest are reported.
+- The crystal's Concept Map no longer lists check and test counts; they were hand-written and stale.
 - An unknown value of `discipline`, `claim_authority`, `public_surface_authority`,
   `scenario_authority`, `atom_shape`, `requirements_authority` or `gen_profile` in `manifest.json`
   is now an error, as for `profile`; it used to switch the option off silently. An unknown manifest
