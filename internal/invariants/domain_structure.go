@@ -15,7 +15,7 @@ import (
 // checkGraphLockPinsGraphJSON is the runtime (all-violations) half of
 // R-no-hand-edit-graph. lock_real_domains_test.go (internal/loader) already
 // pins this via a hardcoded realDomains list -- but that list names only
-// THIS repo's own two domains (hotam-spec-self, hotam-dev), so a hand-edit to
+// THIS repo's own graphs, so a hand-edit to
 // a CONSUMER domain's graph.json (e.g. an adopting repo's domains/acme or
 // domains/globex) that leaves graph.lock untouched is invisible to that
 // test and to `hotam all-violations` alike -- exactly @fh's F6 finding: "0
@@ -99,7 +99,7 @@ var _ = All.MustRegister("check_graph_lock_pins_graph_json", Invariant{
 		"no on-disk graph.json at g.DomainDir at all (g.DomainDir empty, or a synthetic fixture graph); (2) graph.json holds " +
 		"no node and has no graph.lock -- a new domain before its first write.",
 	Why: "R-no-hand-edit-graph's OWN runtime enforcement previously existed only as internal/loader/lock_real_domains_test.go, a " +
-		"test whose realDomains list names exactly this repo's own two domains (hotam-spec-self, hotam-dev) -- so it protects " +
+		"test whose realDomains list names only this repo's own graphs -- so it protects " +
 		"HotamSpec's own graphs but is structurally blind to any domain outside this repo (an adopting consumer's domains/acme, " +
 		"domains/globex, or any future domain). Worse, that protection was TEST-ONLY: it never ran as part of `hotam " +
 		"all-violations`, the command a consumer actually runs as their gate, so a hand-edited consumer graph.json reported " +

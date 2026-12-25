@@ -1,6 +1,0 @@
---- internal/localization/catalog_zh.go.orig
-+++ internal/localization/catalog_zh.go
--	"A requirement carries an M-tag iff it mirrors an open methodology\ndecision the resolve
--	"Decision-IDs not yet anchored to a graph requirement (no `m_tag` mirror)\nremain prose-
-+	"A requirement carries an M-tag iff it mirrors an open methodology\ndecision the resolve
-+	"Decision-IDs not yet anchored to a graph requirement (no `m_tag` mirror)\nremain prose-
