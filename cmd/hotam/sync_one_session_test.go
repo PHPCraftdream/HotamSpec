@@ -19,7 +19,7 @@ func TestSyncDomainCompilesEachPackageOnce(t *testing.T) {
 	}
 	gate.ExecuteAfreshDuring(t)
 	project := filepath.Join(t.TempDir(), "project")
-	if err := cmdInitProject([]string{project, "--today", "2026-12-25"}); err != nil {
+	if err := cmdInitProject([]string{"--today", "2026-12-25", project}); err != nil {
 		t.Fatal(err)
 	}
 	domain := filepath.Join(project, "domains", "main")

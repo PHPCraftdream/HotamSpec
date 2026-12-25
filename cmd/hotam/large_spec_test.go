@@ -49,6 +49,7 @@ func TestLargeSpec(t *testing.T) {
 	project := filepath.Join(dir, "big")
 	const today = "2026-12-25"
 	var rows []string
+	took := map[string]time.Duration{}
 	run := func(what, cwd string, args ...string) string {
 		t.Helper()
 		cmd := exec.Command(bin, args...)
@@ -58,7 +59,8 @@ func TestLargeSpec(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v\n%s", what, err, boundedForError(out))
 		}
-		rows = append(rows, fmt.Sprintf("| %s | %.1f s |", what, time.Since(start).Seconds()))
+		took[what] = time.Since(start)
+		rows = append(rows, fmt.Sprintf("| %s | %.1f s |", what, took[what].Seconds()))
 		return string(out)
 	}
 	run("init-project", dir, "init-project", project, "--today", today)
@@ -109,6 +111,12 @@ func TestLargeSpec(t *testing.T) {
 	}
 	confirm("sync-domain, write, one atom changed", hash)
 	run("all-violations, after the change", project, "all-violations", "--domain", "domains/main")
+
+	// A sync with nothing to do costs about one check of the domain; twice as
+	// much means it runs the same tests again.
+	if sync, check := took["sync-domain, dry run, no change"], took["all-violations, no change"]; sync > 2*check {
+		t.Errorf("an unchanged sync took %s, more than twice the %s of all-violations", sync, check)
+	}
 
 	table := fmt.Sprintf("### %d atoms in %d packages\n\n| Command | Time |\n|---|---:|\n%s\n", atoms, largeSpecPackages, strings.Join(rows, "\n"))
 	t.Log("\n" + table)
