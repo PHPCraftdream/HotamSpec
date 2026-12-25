@@ -16,7 +16,23 @@ History predating this file is not backfilled — see `git log` and
 
 ## [Unreleased]
 
+### Removed
+- `docs/gen/ENGINE-VERSION.md` and `check_engine_docs_fingerprint_current`. The stamp was never written for a
+  consumer without engine source; `check_gen_docs_current` compares the documents themselves. The next
+  `hotam gen-spec` deletes the old file.
+- `hotam mirror accept` without `--pair-hash`, and several requirements in one call: an acceptance names the hash
+  `hotam mirror show` printed for the one rule that was shown. Acceptances already recorded stay valid.
+
+### Added
+- Manifest opt-in `"review_skips_guarded": true`: ENFORCED requirements and those with `blocked_on` read as GUARDED
+  in `hotam due`, `status`, `brief` and `what-now` instead of overdue. Without it every review date counts, as before.
+
 ### Changed
+- Shared `framework/` pages of a domain whose only language is not English are written as `<NAME>.<lang>.md`
+  (`framework/GLOSSARY.ru.md`), so domains in different languages no longer overwrite each other. Multilingual and
+  English domains keep their names.
+- The boot crystal says the full suite is mandatory before a change is merged, locally or in CI. Run `hotam gen-spec`.
+- `docs/AUTHORED-SPEC-CONTRACT.md` is in English; its section anchors changed.
 - `check_domain_claude_md_current` also judges the generated `AGENTS.md` and `GEMINI.md` beside
   `CLAUDE.md`. Run `hotam gen-spec`.
 - Generated documents people read (not the crystals, `live-state.md`, `AGENT-CONTEXT.md` or
@@ -24,7 +40,7 @@ History predating this file is not backfilled — see `git log` and
   evidence views included; run `hotam gen-spec --spec` and `hotam evidence --write` to refresh them.
 - `hotam all-violations` can report a new violation, `check_gen_docs_current`: a generated document of
   a single-language domain (`docs/gen/*.md`, `docs/gen/graph.json`, thinking pages, shared `framework/`
-  pages unless a sibling domain writes them in another language) differs from what `hotam gen-spec` writes now. Run `hotam gen-spec`. Absent files are not
+  pages) differs from what `hotam gen-spec` writes now. Run `hotam gen-spec`. Absent files are not
   reported. Documents rendered with a one-off `--profile` that differs from the manifest are reported.
 - The crystal's Concept Map no longer lists check and test counts; they were hand-written and stale.
 - An unknown value of `discipline`, `claim_authority`, `public_surface_authority`,
@@ -50,7 +66,6 @@ History predating this file is not backfilled — see `git log` and
 - A duplicate id in any node kind fails the load, not only a duplicate requirement id.
 - `what-now` and `status` rank violations (a broken proof included) above P0 soft debt.
 - Reading marks and finding reviews are written atomically.
-- `mirror accept` without `--pair-hash` says so and marks the entry `shown-pair:unconfirmed`.
 - `gen-spec` refuses a domain directory that does not exist.
 - `--created-at`, `--last-reviewed-at`, `--review-after` and dates in proposal JSON must be calendar dates.
 - `req search help` searches.
