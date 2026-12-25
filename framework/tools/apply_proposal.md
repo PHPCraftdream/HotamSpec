@@ -12,4 +12,6 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 ## Purpose
 
-Usage: hotam apply-proposal \<proposal.json> --domain \<path> --today YYYY-MM-DD [--batch \<dir>]. Mechanical writer for resolver-approved JSON proposals (internal/proposal): consumes an approved Proposed* JSON and applies the change to a domain graph.json.
+`hotam apply-proposal <proposal.json> [--batch <dir>] [--domain <path>] --today YYYY-MM-DD [--ack-conflict <C-id>] [--decision-ref "..."]`
+
+Mechanical writer for resolver-approved JSON proposals (internal/proposal): consumes an approved Proposed* JSON and applies the change to a domain graph.json.

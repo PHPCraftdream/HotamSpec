@@ -12,4 +12,6 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 ## Purpose
 
-Usage: hotam land \<proposal.json> --domain \<path> --today YYYY-MM-DD [--batch \<dir>] [--claude-md \<path>]. Single CLI entry point over apply-proposal -> gen-spec -> all-violations (internal/proposal + internal/generator + internal/invariants).
+`hotam land <proposal.json> [--batch <dir>] [--domain <path>] --today YYYY-MM-DD [--claude-md <path>] [--ack-conflict <C-id>] [--decision-ref "..."] [--json]`
+
+Single CLI entry point over apply-proposal -> gen-spec -> all-violations (internal/proposal + internal/generator + internal/invariants).

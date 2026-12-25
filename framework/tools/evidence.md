@@ -12,4 +12,6 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 ## Purpose
 
-Usage: hotam evidence [--domain \<path>] [--json] [--write]. Collects source checks and per-test observations into a fresh evidence report; --write emits docs/gen/EVIDENCE.md, FINDINGS.md, and evidence.json without changing the graph, including when real checks fail.
+`hotam evidence [--domain <path>] [--write] [--json]`
+
+Collects source checks and per-test observations into a fresh evidence report; --write emits docs/gen/EVIDENCE.md, FINDINGS.md, and evidence.json without changing the graph, including when real checks fail.

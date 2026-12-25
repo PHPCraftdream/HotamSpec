@@ -12,4 +12,6 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 ## Purpose
 
-Usage: hotam gen-spec [--domain \<path>] [--today YYYY-MM-DD] [--claude-md \<path>]. Regenerates docs/gen/*.md + graph.json for a domain graph from the executable model (internal/generator + internal/ontology), making drift structurally impossible.
+`hotam gen-spec [--domain <path>] [--spec] [--claude-md <path>] [--profile consumer|full] [--today YYYY-MM-DD]`
+
+Regenerates docs/gen/*.md + graph.json for a domain graph from the executable model (internal/generator + internal/ontology), making drift structurally impossible.

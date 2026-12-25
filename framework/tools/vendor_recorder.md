@@ -12,4 +12,6 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 ## Purpose
 
-Usage: hotam vendor-recorder [--domain \<path>]. Copies the engine's canonical hotamspec scenario recorder into \<domain>/spec/hotamspec/hotamspec.go, banner-stamped do-not-edit. Requires \<domain>/spec/go.mod.
+`hotam vendor-recorder [--domain <path>]`
+
+Copies the engine's canonical hotamspec scenario recorder into \<domain>/spec/hotamspec/hotamspec.go, banner-stamped do-not-edit. Requires \<domain>/spec/go.mod.
