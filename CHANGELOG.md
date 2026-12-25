@@ -28,6 +28,11 @@ History predating this file is not backfilled — see `git log` and
   in `hotam due`, `status`, `brief` and `what-now` instead of overdue. Without it every review date counts, as before.
 
 ### Changed
+- `hotam -h` names every flag of every command (it missed `gen-spec --spec`, `mirror accept` and flags of nine other
+  commands). The usage line has one source, `methodology.Tool.Usage`, which the `framework/tools/` pages show too: run
+  `hotam gen-spec`.
+- Requirements of the framework that claimed more than their check proves are narrowed, and two rules of operator
+  conduct are PROSE (`docs/reviews/2026-12-25-framework-review.md`, P1-1).
 - Shared `framework/` pages of a domain whose only language is not English are written as `<NAME>.<lang>.md`
   (`framework/GLOSSARY.ru.md`), so domains in different languages no longer overwrite each other. Multilingual and
   English domains keep their names.

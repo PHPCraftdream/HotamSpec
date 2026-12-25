@@ -292,10 +292,10 @@ var _ = Requirements.MustRegister("R-enforcement-perimeter-visible", ontology.Re
 
 var _ = Requirements.MustRegister("R-machine-check-syntactic", ontology.Requirement{
 	ID:             "R-machine-check-syntactic",
-	Claim:          "Every non-empty Assumption.machine_check shall be a well-formed Python expression (compilable in eval mode), never free prose.",
+	Claim:          "An Assumption.machine_check, when set, shall be a non-empty formula, never an empty marker; the engine carries the formula and neither parses nor runs it.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The machine_check field was carried by 2 of 12 assumptions ('python.version >= (3, 12)', 'len(graph.requirements) + len(graph.conflicts) < 10_000') and had NEVER been checked in any way — pure invisible substrate. check_assumption_machine_checks_syntactic compiles each non-empty machine_check in eval mode; a SyntaxError is a Violation. The honesty boundary is deliberate and documented (R-uncrystallizable-automated): it does NOT execute or assert-true the formula, because the two real formulas evaluate against DIFFERENT, not-yet-materialized namespaces ('python' is not a defined object as written; 'graph' expects a binding), and §Assumption states machine_check is 'carried but not run' (spec-stack layers 4/5 deferred). What is guaranteed structurally without inventing semantics is that the recorded formula is a compilable expression — the seam the deferred Z3/Hypothesis layers attach to — rather than prose masquerading as machine_check. Promoting to real execution is a separate later atom once a domain supplies the evaluation namespace.",
+	Why:            "machine_check is the seam for a later layer that can evaluate assumptions; an empty value would claim such a formula exists where none does. check_assumption_machine_checks_syntactic rejects a set-but-blank value and nothing more. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the claim promised a compilable Python expression, which was true of the Python prototype; the Go engine has no parser for the formula language, so nothing checked it. Parsing or running the formula is a separate later requirement once a domain supplies an evaluation namespace (R-uncrystallizable-automated).",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-stale-substrate"}},
 	Enforcement:    "ENFORCED",

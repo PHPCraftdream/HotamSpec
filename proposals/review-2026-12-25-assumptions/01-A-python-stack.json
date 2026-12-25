@@ -1,0 +1,6 @@
+{
+  "kind": "AssumptionRewrite",
+  "assumption_id": "A-python-stack",
+  "new_statement": "The framework rests on one concrete, toolable implementation stack: Go, as a single module with the internal/* packages and the cmd/hotam CLI, verified by `go test ./...`.",
+  "reason": "The statement still opened with the Python 3.12 stack of the prototype and corrected it in a suffix, so a reader met the false half first (docs/reviews/2026-12-25-framework-review.md, P2-2). The id is historical: anchors are stable. The old machine_check value stays because no proposal kind can rewrite it."
+}

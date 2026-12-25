@@ -133,8 +133,11 @@ func BuildToolDocsLocalized(language string, consumer bool) (map[string]string, 
 				"",
 				purposeHeading,
 				"",
-				purpose,
 			}
+			if entry.Usage != "" {
+				lines = append(lines, "`hotam "+entry.Usage+"`", "")
+			}
+			lines = append(lines, purpose)
 			keys[index] = entry.Command
 			contents[index] = strings.TrimRight(strings.Join(lines, "\n"), " \t\r\n") + "\n"
 		}(i, tool, purposes[i])
@@ -181,23 +184,6 @@ func statusBadge(s methodology.Status) string {
 
 func statusLine(s methodology.Status) string {
 	return statusLineLocalized("", s)
-}
-
-// purposeExcerpt strips the "Usage: hotam <cmd> [flags]. " prefix from an
-// Implemented tool's Purpose text, yielding just the descriptive sentence for
-// the compact INDEX listing. Purpose fields that don't start with "Usage:"
-// (Planned tools use "Not implemented. Historically: …") are returned
-// unchanged — they're already short.
-func purposeExcerpt(p string) string {
-	const usagePrefix = "Usage:"
-	if !strings.HasPrefix(p, usagePrefix) {
-		return p
-	}
-	rest := p[len(usagePrefix):]
-	if idx := strings.Index(rest, ". "); idx >= 0 {
-		return strings.TrimSpace(rest[idx+2:])
-	}
-	return strings.TrimSpace(rest)
 }
 
 // BuildToolDocsIndex renders docs/gen/tools/INDEX.md: a single entry-point
@@ -268,7 +254,7 @@ func buildToolDocsIndex(language string, consumer bool) string {
 	}
 	for _, t := range implemented {
 		displayName := strings.ReplaceAll(t.Command, "_", "-")
-		desc := purposeExcerpt(localization.Text(language, t.Purpose))
+		desc := localization.Text(language, t.Purpose)
 		if consumer {
 			desc = stripInternalPkgRefs(desc)
 		}
@@ -287,7 +273,7 @@ func buildToolDocsIndex(language string, consumer bool) string {
 		lines = append(lines, "")
 		for _, t := range planned {
 			displayName := strings.ReplaceAll(t.Command, "_", "-")
-			desc := purposeExcerpt(localization.Text(language, t.Purpose))
+			desc := localization.Text(language, t.Purpose)
 			if consumer {
 				lines = append(lines, localization.Text(language, "- `hotam %s` — %s", displayName, desc))
 			} else {

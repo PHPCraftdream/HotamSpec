@@ -79,14 +79,14 @@ var _ = Requirements.MustRegister("R-entities-md-generated", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-glossary-drift-stable", ontology.Requirement{
 	ID:             "R-glossary-drift-stable",
-	Claim:          "The committed docs/gen/GLOSSARY.md shall equal the regeneration of the current graph byte-for-byte.",
+	Claim:          "The committed framework/GLOSSARY.md shall equal the regeneration of the current vocabulary byte-for-byte.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-glossary-sync-test (drift-stability concern). Same anti-drift discipline as R-drift-structurally-impossible applied to the glossary.",
+	Why:            "Atom of R-glossary-sync-test (drift-stability concern). Same anti-drift discipline as R-drift-structurally-impossible applied to the glossary. Path and wording corrected 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-2). check_gen_docs_current compares the committed page itself.",
 	Assumptions:    []string{"A-text-grounded-in-models", "A-python-stack"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-glossary-sync-test"}},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestBuildGlossary_ByteIdenticalToFixture"},
+	EnforcedBy:     []string{"TestBuildGlossary_ByteIdenticalToFixture", "check_gen_docs_current"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -98,10 +98,10 @@ var _ = Requirements.MustRegister("R-glossary-drift-stable", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-glossary-generated", ontology.Requirement{
 	ID:             "R-glossary-generated",
-	Claim:          "A controlled vocabulary of methodology terms shall be generated under docs/gen/GLOSSARY.md.",
+	Claim:          "A controlled vocabulary of methodology terms shall be generated as the project-shared framework/GLOSSARY.md.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-glossary-sync-test (generation concern). Without a generated glossary, terminology drift is invisible.",
+	Why:            "Atom of R-glossary-sync-test (generation concern). Without a generated glossary, terminology drift is invisible. Path and wording corrected 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-2).",
 	Assumptions:    []string{"A-text-grounded-in-models", "A-python-stack"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-glossary-sync-test"}},
 	Enforcement:    "ENFORCED",
@@ -193,10 +193,10 @@ var _ = Requirements.MustRegister("R-repo-map-generated", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-shared-thinking-doc-from-canon-sections", ontology.Requirement{
 	ID:             "R-shared-thinking-doc-from-canon-sections",
-	Claim:          "Each spec/docs/thinking/<topic-slug>.md shall be generated as the union of all framework docstrings carrying Canon: §<Topic> markers, never hand-written.",
+	Claim:          "Each docs/gen/thinking/<topic-slug>.md shall be rendered from its methodology.Sections entry (Canon, Narrative, Why), never hand-written.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The Canon: §<topic> markers in framework docstrings are the authoritative source for each thinking topic; aggregating them into a single file makes cross-module rationale visible without repeating it. Hand-writing the thinking docs would immediately drift from the annotated code, violating R-drift-structurally-impossible. The generator collects all §<topic>-marked docstrings in one pass, identical to how gen_spec collects CONSTITUTION sections.",
+	Why:            "The section registry (internal/methodology/sections_data.go) is the one source for each thinking topic, and every invariant points into it by type, so the page cannot drift from what the checks cite (R-drift-structurally-impossible). Path and wording corrected 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-2). The Python prototype collected docstrings instead.",
 	Assumptions:    []string{"A-python-stack"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -212,10 +212,10 @@ var _ = Requirements.MustRegister("R-shared-thinking-doc-from-canon-sections", o
 
 var _ = Requirements.MustRegister("R-shared-tool-doc-from-docstring-and-help", ontology.Requirement{
 	ID:             "R-shared-tool-doc-from-docstring-and-help",
-	Claim:          "Each docs/gen/tools/<command>.md shall be a pure function of that tool's methodology.Tool registry entry (Command/Canon/Purpose/Status), generated wholesale by BuildToolDocs with no hand-written content.",
+	Claim:          "Each framework/tools/<command>.md shall be a pure function of that tool's methodology.Tool registry entry (Command/Canon/Purpose/Status), generated wholesale with no hand-written content.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "A tool doc that diverges from the tool's real declaration is worse than no doc -- it misleads operators. Each tool doc is generated by generator.BuildToolDocs() (internal/generator/tooldocs.go): for every tool in methodology.Tools it renders a single document from the registry fields only -- a status-aware H1 (statusBadge: [IMPLEMENTED]/[PLANNED -- not implemented]), a Status section (statusLine), the Canon section token, and the Purpose line -- and writes it to domains/<domain>/docs/gen/tools/<command>.md via gen-spec (cmd/hotam/gen_spec.go). The whole file is regenerated wholesale on each gen-spec run (a single AUTOGENERATED banner at the top), so there are no inner sentinels and the doc literally cannot diverge from the registry entry that defines the tool. (Historical note: the original mechanism derived two sections from the module docstring + argparse --help output between hand-edit sentinels; that AST-harvest does not apply here.) The single-source discipline is preserved and strengthened. TestBuildToolDocsSemanticCompleteness (internal/generator/thinkingdocs_tooldocs_test.go) verifies every methodology.Tools entry yields a non-empty doc containing its Canon, Purpose, and Command.",
+	Why:            "A tool doc that diverges from the tool's real declaration is worse than no doc -- it misleads operators. Each tool doc is generated by generator.BuildToolDocs() (internal/generator/tooldocs.go): for every tool in methodology.Tools it renders a single document from the registry fields only -- a status-aware H1 (statusBadge: [IMPLEMENTED]/[PLANNED -- not implemented]), a Status section (statusLine), the Canon section token, and the Purpose line -- and writes it to domains/<domain>/framework/tools/<command>.md via gen-spec (cmd/hotam/gen_spec.go). The whole file is regenerated wholesale on each gen-spec run (a single AUTOGENERATED banner at the top), so there are no inner sentinels and the doc literally cannot diverge from the registry entry that defines the tool. (Historical note: the original mechanism derived two sections from the module docstring + argparse --help output between hand-edit sentinels; that AST-harvest does not apply here.) The single-source discipline is preserved and strengthened. TestBuildToolDocsSemanticCompleteness (internal/generator/thinkingdocs_tooldocs_test.go) verifies every methodology.Tools entry yields a non-empty doc containing its Canon, Purpose, and Command. Path and wording corrected 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-2).",
 	Assumptions:    []string{"A-python-stack"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
