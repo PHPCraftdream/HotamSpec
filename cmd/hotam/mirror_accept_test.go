@@ -14,9 +14,8 @@ import (
 // what it refuses: a SIGNED entry at the acceptance stage per requirement, with
 // the person's words verbatim, their stakeholder id, a run named after the date
 // and the current pair hash as evidence; and a refusal for someone who is not a
-// stakeholder, for empty words, for an unknown or REJECTED requirement, for one
-// shown hash given for two requirements, and for a shown hash the pair has
-// moved away from.
+// stakeholder, for empty words, for an unknown or REJECTED requirement, for a
+// missing shown hash, and for one the pair has moved away from.
 func TestAcceptanceBatchBindsWordsToThePair(t *testing.T) {
 	root := t.TempDir()
 	src := "package p\n\ntype Parcel struct{ Grams int }\n\n// A parcel heavier than 30 kilograms cannot be shipped\nfunc (p Parcel) TooHeavy() bool { return p.Grams > 30000 }\n\n// A parcel is light under one kilogram\nfunc (p Parcel) Light() bool { return p.Grams < 1000 }\n"
@@ -36,49 +35,40 @@ func TestAcceptanceBatchBindsWordsToThePair(t *testing.T) {
 	words := "Yes, that is right."
 	ok := acceptance{By: "analyst", Words: words, Instrument: "personal", Date: "2026-12-15"}
 
-	batch, err := acceptanceBatch(g, []string{"R-heavy", "R-light"}, ok)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(batch.Entries) != 2 {
-		t.Fatalf("want one entry per requirement, got %+v", batch.Entries)
-	}
 	heavy, _, err := mirrorPair(g, g.Requirements[0])
 	if err != nil {
 		t.Fatal(err)
 	}
+	ok.PairHash = heavy
+	batch, err := acceptanceBatch(g, "R-heavy", ok)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(batch.Entries) != 1 {
+		t.Fatalf("want one entry, got %+v", batch.Entries)
+	}
 	e := batch.Entries[0]
 	if e.RequirementID != "R-heavy" || e.Stage != ontology.GateStageAcceptance || e.State != ontology.GateSignoffStateSigned ||
 		e.DecidedBy != "analyst" || e.Verbatim != words || e.Instrument != "personal" || e.Date != "2026-12-15" ||
-		e.PipelineRun != "acceptance-2026-12-15" || len(e.Evidence) != 2 || e.Evidence[0] != mirror.PairEvidencePrefix+heavy || e.Evidence[1] != pairNotShownEvidence {
+		e.PipelineRun != "acceptance-2026-12-15" || len(e.Evidence) != 1 || e.Evidence[0] != mirror.PairEvidencePrefix+heavy {
 		t.Errorf("entry %+v, want R-heavy SIGNED at acceptance by analyst with the words and pair %s", e, heavy)
 	}
 
 	refused := map[string]struct {
-		ids []string
-		a   acceptance
+		id string
+		a  acceptance
 	}{
-		"not a stakeholder":          {[]string{"R-heavy"}, acceptance{By: "nobody", Words: words, Instrument: "personal", Date: "2026-12-15"}},
-		"--words is required":        {[]string{"R-heavy"}, acceptance{By: "analyst", Words: " ", Instrument: "personal", Date: "2026-12-15"}},
-		"not found":                  {[]string{"R-missing"}, ok},
-		"is REJECTED":                {[]string{"R-old"}, ok},
-		"names one pair":             {[]string{"R-heavy", "R-light"}, acceptance{By: "analyst", Words: words, Instrument: "personal", Date: "2026-12-15", PairHash: heavy}},
-		"changed since it was shown": {[]string{"R-heavy"}, acceptance{By: "analyst", Words: words, Instrument: "personal", Date: "2026-12-15", PairHash: strings.Repeat("0", 64)}},
+		"not a stakeholder":          {"R-heavy", acceptance{By: "nobody", Words: words, Instrument: "personal", Date: "2026-12-15"}},
+		"--words is required":        {"R-heavy", acceptance{By: "analyst", Words: " ", Instrument: "personal", Date: "2026-12-15"}},
+		"not found":                  {"R-missing", ok},
+		"is REJECTED":                {"R-old", ok},
+		"--pair-hash is required":    {"R-heavy", acceptance{By: "analyst", Words: words, Instrument: "personal", Date: "2026-12-15"}},
+		"changed since it was shown": {"R-heavy", acceptance{By: "analyst", Words: words, Instrument: "personal", Date: "2026-12-15", PairHash: strings.Repeat("0", 64)}},
 	}
 	for want, c := range refused {
-		if _, err := acceptanceBatch(g, c.ids, c.a); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := acceptanceBatch(g, c.id, c.a); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("want a refusal containing %q, got %v", want, err)
 		}
-	}
-
-	// The hash shown before is accepted while the pair has not moved.
-	// With the hash, the entry carries no "unconfirmed" mark.
-	confirmed, err := acceptanceBatch(g, []string{"R-heavy"}, acceptance{By: "analyst", Words: words, Instrument: "personal", Date: "2026-12-15", PairHash: heavy})
-	if err != nil {
-		t.Fatalf("the current shown hash must be accepted: %v", err)
-	}
-	if got := confirmed.Entries[0].Evidence; len(got) != 1 {
-		t.Errorf("evidence with a shown hash = %v, want the pair only", got)
 	}
 }
 

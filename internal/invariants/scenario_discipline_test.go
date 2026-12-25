@@ -183,7 +183,7 @@ func TestCheckSettledRequiresScenario_EnforcedByMustResolve(t *testing.T) {
 	for entry, carried := range map[string]bool{
 		"the team reviews this weekly":                           false,
 		"check_no_such_thing":                                    false,
-		"check_domain_manifest_exists_and_importable":            false, // Stub
+		"check_domain_director_exists":                           false, // Stub
 		"TestCheckSettledRequiresScenario_EnforcedByMustResolve": true,
 		"check_enforced_names_invariant":                         true,
 	} {

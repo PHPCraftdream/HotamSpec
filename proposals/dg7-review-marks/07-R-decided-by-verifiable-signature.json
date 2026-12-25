@@ -1,0 +1,9 @@
+{
+  "kind": "ReviewMark",
+  "requirement_id": "R-decided-by-verifiable-signature",
+  "reviewed_at": "2026-12-25",
+  "review_after": "2027-06-25",
+  "evidence": [
+    "internal/ontology/signoff.go declares exactly two instruments, personal and DEL, and no code verifies a signature. The verdict stands; the claim was reworded in the same change from an open question to the answer."
+  ]
+}

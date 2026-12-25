@@ -504,7 +504,7 @@ func TestCheckEnforcedRequiresEnforcerOrAuthoredLink_SkipsNonSettledOrNonEnforce
 
 // --- Real-domain regressions: 4 domains must stay at 0 for these checks ----
 
-const hotamDevGraphPath = "../../domains/hotam-dev/graph.json"
+const hotamDevGraphPath = "../../docs/archive/hotam-dev/graph.json"
 
 func TestAuthoredLinkChecks_RealHotamSpecSelfGraph_ZeroViolations(t *testing.T) {
 	if testing.Short() {

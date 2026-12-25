@@ -137,20 +137,20 @@ var _ = Requirements.MustRegister("R-domain-has-docs-dir", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-domain-has-manifest", ontology.Requirement{
 	ID:             "R-domain-has-manifest",
-	Claim:          "Every `domains/<name>/` directory contains a `manifest.json` defining the domain's identity fields (id, description, goals, director), so the generator can discover a domain's metadata without loading its full graph.",
+	Claim:          "Every `domains/<name>/` directory of the framework repository that holds a graph.json shall also hold a `manifest.json` that loads and declares the domain's purpose, goals and director; the domain's id is its directory name.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The manifest is the machine-readable identity of the domain: it lets gen_spec and the root DOMAIN-MAP block discover a domain's metadata without loading its full graph. GOALS and DIRECTOR are required so any operator can reconstitute context from the manifest alone (R-agent-never-lost). ENFORCED via check_domain_manifest_valid (a thin delegator over five atomic sub-checks), all of which are HONEST NO-OPS: check_domain_manifest_exists_and_importable, check_domain_manifest_id_matches_dirname, check_domain_manifest_description_nonempty, check_domain_manifest_goals_nonempty, check_domain_manifest_director_nonempty (internal/invariants/domain_structure.go). They are no-ops because the invariant contract (Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and cannot reach the domain's manifest on disk. Additionally, the on-disk manifest.json (internal/loader) carries ONLY self_hosting — the ID/DESCRIPTION/GOALS/DIRECTOR fields are NOT represented in the on-disk manifest; the DOMAIN-MAP block's presentation fields are sourced from a code-level knownDomainManifests map keyed by directory name (internal/generator/claudemd.go), with em-dash fallback for unknown domains. A future create_domain tool (Planned) would persist these fields and provide the filesystem-coherence enforcement layer. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "The manifest is the machine-readable identity of the domain: the root DOMAIN-MAP block and any operator can learn what a domain is for, what it aims at and who answers for it without loading its graph (R-agent-never-lost). ENFORCED since delegation DG-7 (2026-12-25) by checks that read every sibling manifest.json from disk (internal/invariants/domain_structure.go); before that they were empty stubs, and the claim promised an id and a description field the manifest format never had: the id is the directory name, the description is `purpose`. check_project_parent_declared proves the parent field. The checks run only for the self-hosting domain, so a consumer project gets no new obligation.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_domain_manifest_exists_and_importable", "check_domain_manifest_id_matches_dirname", "check_domain_manifest_description_nonempty", "check_domain_manifest_goals_nonempty", "check_domain_manifest_director_nonempty", "check_project_parent_declared"},
+	EnforcedBy:     []string{"check_domain_manifest_exists_and_importable", "check_domain_manifest_description_nonempty", "check_domain_manifest_goals_nonempty", "check_domain_manifest_director_nonempty", "check_project_parent_declared"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
 	CreatedAt:      "2026-06-30",
 	SettledAt:      "2026-07-12",
-	SourceRefs:     []string{"internal/invariants/domain_structure.go", "internal/loader/loader.go", "internal/generator/claudemd.go"},
+	SourceRefs:     []string{"internal/invariants/domain_structure.go", "internal/loader/manifest.go"},
 	DeclOrder:      155,
 })
 

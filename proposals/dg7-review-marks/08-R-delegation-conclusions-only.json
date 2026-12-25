@@ -1,0 +1,9 @@
+{
+  "kind": "ReviewMark",
+  "requirement_id": "R-delegation-conclusions-only",
+  "reviewed_at": "2026-12-25",
+  "review_after": "2027-06-25",
+  "evidence": [
+    "The proposal types in internal/proposal/types.go still carry a rationale and typed nodes and have no field for raw context. The audit of 2026-12-24 worked this way: eight agents returned findings, and the report kept conclusions only."
+  ]
+}

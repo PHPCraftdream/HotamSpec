@@ -12,7 +12,7 @@ import (
 )
 
 func TestLocalizedLogicalFreshnessSurvivesMidnightWhileReviewAlertsAdvance(t *testing.T) {
-	projectRoot, domainDir := initDomainUnderRoot(t, "date-independent", "2026-10-05")
+	_, domainDir := initDomainUnderRoot(t, "date-independent", "2026-10-05")
 	seedMinimalRequirement(t, domainDir, "date-independent", "2026-10-01")
 	manifest := `{"self_hosting":false,"gen_profile":"consumer","parent":null,"languages":["en","ru"],"default_language":"en"}`
 	graphPath := filepath.Join(domainDir, "graph.json")
@@ -32,7 +32,6 @@ func TestLocalizedLogicalFreshnessSurvivesMidnightWhileReviewAlertsAdvance(t *te
 	if err := os.WriteFile(filepath.Join(domainDir, "manifest.json"), []byte(manifest), 0600); err != nil {
 		t.Fatal(err)
 	}
-	seedFingerprintSource(t, projectRoot)
 	for relative, contents := range map[string]string{
 		"spec/go.mod":         "module freshness-spec\n\ngo 1.22\n",
 		"spec/model/model.go": "package model\ntype Model struct{}\n// >>>>> lang=en\n// Source value remains stable.\n// >>>>> lang=ru\n// Значение источника остается постоянным.\nfunc (Model) Value() int { return 1 }\n",

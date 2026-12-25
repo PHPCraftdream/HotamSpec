@@ -1,0 +1,9 @@
+{
+  "kind": "ReviewMark",
+  "requirement_id": "R-authored-spec-layer-progression",
+  "reviewed_at": "2026-12-25",
+  "review_after": "2027-06-25",
+  "evidence": [
+    "docs/AUTHORED-SPEC-CONTRACT.md §4 still prescribes models, fields, methods, tests in this order, and the founding steps in the boot crystal (internal/generator/claudemd_static.go) repeat it. COVERAGE.md exists now, but no check detects a skipped layer, so PROSE stays honest."
+  ]
+}

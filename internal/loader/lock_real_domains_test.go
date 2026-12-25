@@ -21,7 +21,7 @@ import (
 // dir), matching the convention used by loader_test.go's fixturePath.
 var realDomains = []string{
 	"../../domains/hotam-spec-self",
-	"../../domains/hotam-dev",
+	"../../docs/archive/hotam-dev",
 }
 
 // minimalValidGraph is the smallest graph that passes the engine's own invariant

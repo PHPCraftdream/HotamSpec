@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
@@ -119,122 +121,109 @@ func graphPathForDomainDir(domainDir string) string {
 	return filepath.Join(domainDir, "graph.json")
 }
 
+// siblingManifests loads the manifest.json of every domain directory beside
+// g's own (domains/<name>/ holding a graph.json); nil marks a missing or
+// unreadable one. A graph outside a domains/ directory yields nothing.
+func siblingManifests(g *ontology.Graph) map[string]*loader.DomainManifest {
+	domains := filepath.Dir(g.DomainDir)
+	if g.DomainDir == "" || filepath.Base(domains) != "domains" {
+		return nil
+	}
+	entries, err := os.ReadDir(domains)
+	if err != nil {
+		return nil
+	}
+	out := map[string]*loader.DomainManifest{}
+	for _, entry := range entries {
+		graph := filepath.Join(domains, entry.Name(), "graph.json")
+		if _, err := os.Stat(graph); err != nil {
+			continue
+		}
+		m, err := loader.LoadManifestIfPresent(loader.ManifestPath(graph))
+		if err != nil {
+			m = nil
+		}
+		out[entry.Name()] = m
+	}
+	return out
+}
+
+// manifestViolations reports each domain whose manifest breaks a rule; bad
+// receives nil for a missing or unreadable manifest.
+func manifestViolations(g *ontology.Graph, check, message string, bad func(*loader.DomainManifest) bool) []Violation {
+	var out []Violation
+	for name, m := range siblingManifests(g) {
+		if bad(m) {
+			out = append(out, Violation{Check: check, ID: name, Message: fmt.Sprintf("domains/%s/manifest.json %s (R-domain-has-manifest)", name, message)})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
 func checkDomainManifestExistsAndImportable(g *ontology.Graph) []Violation {
-	return nil
+	return manifestViolations(g, "check_domain_manifest_exists_and_importable", "is missing or cannot be loaded",
+		func(m *loader.DomainManifest) bool { return m == nil })
 }
 
 var _ = All.MustRegister("check_domain_manifest_exists_and_importable", Invariant{
 	Name:  "check_domain_manifest_exists_and_importable",
 	Canon: methodology.Domain,
-	Claim: "every domains/<name>/manifest exists and can be loaded (honest no-op).",
-	Rule: "RULE: a domain directory MUST contain a manifest that can be loaded without error. " +
-		"Missing or unloadable manifests make the domain invisible to the framework (R-domain-has-manifest). " +
-		"This invariant is an HONEST NO-OP.",
-	Why: "this invariant checks the FILE SYSTEM STRUCTURE of a domain on disk (does manifest or manifest.json exist " +
-		"and is it loadable), not the shape of the in-memory graph. The Go invariant contract (Check func(*ontology.Graph) " +
-		"[]Violation) operates on an already-loaded in-memory graph and has no access to the domain's directory path on " +
-		"disk. Filesystem-coherence checks of this kind belong to a separate domain-scaffolding or create_domain layer " +
-		"(future work outside internal/invariants), which has access to the filesystem and the build pipeline -- the same " +
-		"architectural boundary as check_doc_reader_resolves_to_stakeholder and check_entities_md_lists_all_types. " +
-		"Implementing this as a graph-only invariant would require adding a filesystem path parameter (breaking the uniform " +
-		"Check signature) or re-deriving the manifest from graph data (which defeats the purpose of checking the file). " +
-		"References: R-domain-has-manifest.",
+	Claim: "every domains/<name>/ directory of the framework repository that holds a graph.json has a manifest.json that loads.",
+	Rule: "for every domains/<name>/graph.json beside the self-hosting domain, domains/<name>/manifest.json MUST exist and parse. " +
+		"Runs only for the self-hosting graph; a graph loaded from outside a domains/ directory is not judged.",
+	Why: "a domain without a manifest is invisible to the DOMAIN-MAP block and has no identity to reconstitute context from " +
+		"(R-domain-has-manifest). A consumer project gets no new obligation: the check belongs to the framework's own repository.",
 	Check: checkDomainManifestExistsAndImportable,
-	Stub:  true,
-})
-
-func checkDomainManifestIdMatchesDirname(g *ontology.Graph) []Violation {
-	return nil
-}
-
-var _ = All.MustRegister("check_domain_manifest_id_matches_dirname", Invariant{
-	Name:  "check_domain_manifest_id_matches_dirname",
-	Canon: methodology.Domain,
-	Claim: "every domains/<name>/manifest ID field matches the directory name (honest no-op).",
-	Rule: "RULE: manifest MUST define an ID attribute equal to the directory name. A mismatched ID " +
-		"breaks the identity anchor for gen_spec and create_domain tooling. " +
-		"This invariant is an HONEST NO-OP.",
-	Why: "this invariant checks the FILE SYSTEM STRUCTURE of a domain on disk: it loads each domain's manifest, reads its " +
-		"ID attribute, and compares it to the directory name. The Go invariant contract " +
-		"(Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to the " +
-		"domain's directory path or manifest module on disk. Filesystem-coherence checks belong to a separate " +
-		"domain-scaffolding layer (future work outside internal/invariants), the same boundary as " +
-		"check_doc_reader_resolves_to_stakeholder and check_entities_md_lists_all_types. " +
-		"References: R-domain-has-manifest.",
-	Check: checkDomainManifestIdMatchesDirname,
-	Stub:  true,
 })
 
 func checkDomainManifestDescriptionNonempty(g *ontology.Graph) []Violation {
-	return nil
+	return manifestViolations(g, "check_domain_manifest_description_nonempty", "declares no \"purpose\"",
+		func(m *loader.DomainManifest) bool { return m != nil && strings.TrimSpace(m.Purpose) == "" })
 }
 
 var _ = All.MustRegister("check_domain_manifest_description_nonempty", Invariant{
 	Name:  "check_domain_manifest_description_nonempty",
 	Canon: methodology.Domain,
-	Claim: "every domains/<name>/manifest DESCRIPTION is non-empty (honest no-op).",
-	Rule: "RULE: manifest MUST define a non-empty DESCRIPTION attribute. A domain without a " +
-		"description is undocumented and invisible to human readers. " +
-		"This invariant is an HONEST NO-OP.",
-	Why: "this invariant checks the FILE SYSTEM STRUCTURE of a domain on disk: it loads each domain's manifest and reads " +
-		"its DESCRIPTION attribute. The Go invariant contract " +
-		"(Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to the " +
-		"domain's directory path or manifest module on disk. Filesystem-coherence checks belong to a separate " +
-		"domain-scaffolding layer (future work outside internal/invariants), the same boundary as " +
-		"check_doc_reader_resolves_to_stakeholder and check_entities_md_lists_all_types. " +
-		"References: R-domain-has-manifest.",
+	Claim: "every domain manifest of the framework repository declares a non-empty purpose.",
+	Rule:  "\"purpose\" in each domains/<name>/manifest.json MUST be non-blank. A missing manifest is reported by check_domain_manifest_exists_and_importable alone.",
+	Why:   "purpose is the one-line description the DOMAIN-MAP block shows; without it a reader sees only a directory name (R-domain-has-manifest).",
 	Check: checkDomainManifestDescriptionNonempty,
-	Stub:  true,
 })
 
 func checkDomainManifestGoalsNonempty(g *ontology.Graph) []Violation {
-	return nil
+	return manifestViolations(g, "check_domain_manifest_goals_nonempty", "declares no \"goals\"",
+		func(m *loader.DomainManifest) bool {
+			return m != nil && strings.TrimSpace(strings.Join(m.Goals, "")) == ""
+		})
 }
 
 var _ = All.MustRegister("check_domain_manifest_goals_nonempty", Invariant{
 	Name:  "check_domain_manifest_goals_nonempty",
 	Canon: methodology.Domain,
-	Claim: "every domains/<name>/manifest GOALS is non-empty (honest no-op).",
-	Rule: "RULE: manifest MUST define a non-empty GOALS attribute. A domain without declared goals " +
-		"has no visible intent and cannot drive the burn-down meter. " +
-		"This invariant is an HONEST NO-OP.",
-	Why: "this invariant checks the FILE SYSTEM STRUCTURE of a domain on disk: it loads each domain's manifest and reads " +
-		"its GOALS attribute. The Go invariant contract " +
-		"(Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to the " +
-		"domain's directory path or manifest module on disk. Filesystem-coherence checks belong to a separate " +
-		"domain-scaffolding layer (future work outside internal/invariants), the same boundary as " +
-		"check_doc_reader_resolves_to_stakeholder and check_entities_md_lists_all_types. " +
-		"References: R-domain-has-manifest.",
+	Claim: "every domain manifest of the framework repository declares at least one goal.",
+	Rule:  "\"goals\" in each domains/<name>/manifest.json MUST hold a non-blank entry. A missing manifest is reported by check_domain_manifest_exists_and_importable alone.",
+	Why:   "a domain without declared goals has no visible intent (R-domain-has-manifest).",
 	Check: checkDomainManifestGoalsNonempty,
-	Stub:  true,
 })
 
 func checkDomainManifestDirectorNonempty(g *ontology.Graph) []Violation {
-	return nil
+	return manifestViolations(g, "check_domain_manifest_director_nonempty", "declares no \"director\"",
+		func(m *loader.DomainManifest) bool { return m != nil && strings.TrimSpace(m.Director) == "" })
 }
 
 var _ = All.MustRegister("check_domain_manifest_director_nonempty", Invariant{
 	Name:  "check_domain_manifest_director_nonempty",
 	Canon: methodology.Domain,
-	Claim: "every domains/<name>/manifest DIRECTOR is non-empty (honest no-op).",
-	Rule: "RULE: manifest MUST define a non-empty DIRECTOR attribute naming the director agent. " +
-		"A domain without a declared director is headless. " +
-		"This invariant is an HONEST NO-OP.",
-	Why: "this invariant checks the FILE SYSTEM STRUCTURE of a domain on disk: it loads each domain's manifest and reads " +
-		"its DIRECTOR attribute. The Go invariant contract " +
-		"(Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to the " +
-		"domain's directory path or manifest module on disk. Filesystem-coherence checks belong to a separate " +
-		"domain-scaffolding layer (future work outside internal/invariants), the same boundary as " +
-		"check_doc_reader_resolves_to_stakeholder and check_entities_md_lists_all_types. " +
-		"References: R-domain-declares-director.",
+	Claim: "every domain manifest of the framework repository names a director.",
+	Rule:  "\"director\" in each domains/<name>/manifest.json MUST be non-blank. A missing manifest is reported by check_domain_manifest_exists_and_importable alone.",
+	Why:   "the director is the accountable resolver role; without it nobody answers for the domain (R-domain-has-manifest).",
 	Check: checkDomainManifestDirectorNonempty,
-	Stub:  true,
 })
 
 func checkDomainManifestValid(g *ontology.Graph) []Violation {
 	var out []Violation
 	out = append(out, checkDomainManifestExistsAndImportable(g)...)
-	out = append(out, checkDomainManifestIdMatchesDirname(g)...)
 	out = append(out, checkDomainManifestDescriptionNonempty(g)...)
 	out = append(out, checkDomainManifestGoalsNonempty(g)...)
 	out = append(out, checkDomainManifestDirectorNonempty(g)...)
@@ -244,22 +233,11 @@ func checkDomainManifestValid(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_domain_manifest_valid", Invariant{
 	Name:  "check_domain_manifest_valid",
 	Canon: methodology.Domain,
-	Claim: "every domains/<name>/manifest defines ID (matching dirname), DESCRIPTION, GOALS, DIRECTOR (thin delegator, honest no-op).",
-	Rule: "RULE: a domain without a valid manifest is invisible to the framework. This is a THIN " +
-		"DELEGATOR -- calls check_domain_manifest_exists_and_importable, check_domain_manifest_id_matches_dirname, " +
-		"check_domain_manifest_description_nonempty, check_domain_manifest_goals_nonempty, " +
-		"check_domain_manifest_director_nonempty and concatenates. The atomic sub-checks are registered individually. " +
-		"Because all five sub-checks are honest no-ops (they check filesystem structure, not graph shape), " +
-		"this delegator is also an honest no-op.",
-	Why: "the manifest is the stable identity anchor for a domain; missing or mismatched fields make the domain " +
-		"undiscoverable by gen_spec and create_domain tooling (R-domain-has-manifest). The Go invariant contract " +
-		"(Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to " +
-		"the domain's directory path or manifest module on disk. Filesystem-coherence checks belong to a separate " +
-		"domain-scaffolding layer (future work outside internal/invariants), the same boundary as " +
-		"check_doc_reader_resolves_to_stakeholder and check_entities_md_lists_all_types. " +
-		"References: R-domain-has-manifest.",
+	Claim: "every domain manifest of the framework repository loads and declares purpose, goals and director (thin delegator).",
+	Rule: "THIN DELEGATOR: concatenates check_domain_manifest_exists_and_importable, check_domain_manifest_description_nonempty, " +
+		"check_domain_manifest_goals_nonempty and check_domain_manifest_director_nonempty.",
+	Why:         "one name for the whole manifest contract (R-domain-has-manifest); each rule is registered and reported on its own.",
 	Check:       checkDomainManifestValid,
-	Stub:        true,
 	IsDelegator: true,
 })
 

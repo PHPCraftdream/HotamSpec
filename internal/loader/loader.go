@@ -135,6 +135,7 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 		DomainDir:                    filepath.Dir(path),
 		Discipline:                   m.Discipline,
 		SelfExecutingAtoms:           m.SelfExecutingAtoms,
+		ReviewSkipsGuarded:           m.ReviewSkipsGuarded,
 		SelfExecutingAtomPackages:    append([]string(nil), m.SelfExecutingAtomPackages...),
 		AtomRecorderImportPath:       m.AtomRecorderImportPath,
 		SpecificationSources:         m.SpecificationSources,

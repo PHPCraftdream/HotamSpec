@@ -406,6 +406,11 @@ and the root [README](../README.md)'s `sync-domain` entry for the full
 `vendor-ontology` / `scaffold-registrydump` / `sync-domain` command
 reference.
 
+`"review_skips_guarded": true` limits the review calendar (`hotam due`, the
+`what-now` advisory) to requirements nothing else would reopen: an ENFORCED one
+and one with `blocked_on` read as GUARDED instead of overdue. Leave it out if
+`review_after` holds real external deadlines.
+
 ### What's next
 
 - [DESCRIBING-ANY-SPEC.md](DESCRIBING-ANY-SPEC.md) — how to describe functions

@@ -78,12 +78,10 @@ fmt-check:
 gen:
 	go run ./cmd/hotam gen-spec --domain domains/hotam-spec-self --claude-md CLAUDE.md
 
-# Same script as CI's gen-spec-idempotency job, then all-violations on both
-# domains. It rewrites stale generated files in place.
+# Same script as CI's gen-spec-idempotency job, then all-violations. It rewrites stale generated files in place.
 check-gen:
 	@rc=0; bash scripts/check-gen.sh || rc=1; \
 	go run ./cmd/hotam all-violations --domain domains/hotam-spec-self || rc=1; \
-	go run ./cmd/hotam all-violations --domain domains/hotam-dev || rc=1; \
 	exit $$rc
 
 check: build fmt-check vet test-race

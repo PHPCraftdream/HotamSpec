@@ -38,10 +38,17 @@ func TestExternal_MirrorAcceptBindsToThePair(t *testing.T) {
 	const atom = "R-parcel-too-heavy"
 	todo := func() string { return h.hotam(h.proj, "mirror", "todo", "--domain", h.domain) }
 	whatNow := func() string { return h.hotam(h.proj, "what-now", "--domain", h.domain) }
-	accept := func(extra ...string) (string, error) {
-		args := append([]string{"mirror", "accept", atom, "--by", "analyst", "--words", "Yes, that is right: nothing over 30 kg ships.",
-			"--domain", h.domain, "--today", "2026-12-14"}, extra...)
-		return h.runIn(h.proj, h.bin, args...)
+	pairHash := func() string {
+		out := h.hotam(h.proj, "mirror", "show", atom, "--domain", h.domain)
+		m := regexp.MustCompile(`pair hash: ([0-9a-f]{64})`).FindStringSubmatch(out)
+		if m == nil {
+			t.Fatalf("mirror show prints no pair hash:\n%s", out)
+		}
+		return m[1]
+	}
+	accept := func(hash string) (string, error) {
+		return h.runIn(h.proj, h.bin, "mirror", "accept", atom, "--by", "analyst", "--words", "Yes, that is right: nothing over 30 kg ships.",
+			"--domain", h.domain, "--today", "2026-12-14", "--pair-hash", hash)
 	}
 
 	if out := todo(); !strings.Contains(out, "acceptance: none recorded yet") {
@@ -62,7 +69,10 @@ func TestExternal_MirrorAcceptBindsToThePair(t *testing.T) {
 		t.Fatal("a refused acceptance changed graph.json")
 	}
 
-	out, err := accept()
+	if out, err := accept(""); err == nil || !strings.Contains(out, "--pair-hash is required") {
+		t.Fatalf("an acceptance without the shown hash must be refused: %v\n%s", err, out)
+	}
+	out, err := accept(pairHash())
 	if err != nil || !strings.Contains(out, "accepted: "+atom+" by analyst on 2026-12-14") || !strings.Contains(out, "landed:") {
 		t.Fatalf("the acceptance must land: %v\n%s", err, out)
 	}
@@ -111,10 +121,10 @@ func TestExternal_MirrorAcceptBindsToThePair(t *testing.T) {
 		t.Errorf("what-now after the rewording:\n%s", out)
 	}
 
-	if out, err := accept("--pair-hash", shown[1]); err == nil || !strings.Contains(out, "changed since it was shown") {
+	if out, err := accept(shown[1]); err == nil || !strings.Contains(out, "changed since it was shown") {
 		t.Fatalf("accepting against the pair shown before the change must be refused: %v\n%s", err, out)
 	}
-	if out, err := accept(); err != nil {
+	if out, err := accept(pairHash()); err != nil {
 		t.Fatalf("accepting the reworded rule: %v\n%s", err, out)
 	}
 	if out := todo(); !strings.Contains(out, "acceptance: 1 accepted and current, 2 not accepted, 0 changed since accepted") {

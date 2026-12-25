@@ -1,0 +1,9 @@
+{
+  "kind": "ReviewMark",
+  "requirement_id": "R-speak-domain-register-by-default",
+  "reviewed_at": "2026-12-25",
+  "review_after": "2027-06-25",
+  "evidence": [
+    "The layer order and both escalation conditions are rendered into the Role block of the committed CLAUDE.md, AGENTS.md and GEMINI.md, word for word as claimed. An agent's spoken register cannot be checked, so INHERENTLY_PROSE stays."
+  ]
+}

@@ -63,6 +63,7 @@ type DueReport struct {
 	NeverReviewedCount  int        `json:"never_reviewed_count"`
 	NeverReviewedSample []DueEntry `json:"never_reviewed_sample"`
 	DueSoonCount        int        `json:"due_soon_count"`
+	GuardedCount        int        `json:"guarded_count,omitempty"`
 }
 
 // DueEntry is one requirement's freshness line: enough to act on without
@@ -79,7 +80,7 @@ func buildDueReport(g *ontology.Graph, today string) DueReport {
 	classified := freshness.ClassifyGraph(g, today)
 
 	var overdue, neverReviewed []freshness.Classification
-	dueSoonCount := 0
+	dueSoonCount, guardedCount := 0, 0
 	for _, c := range classified {
 		switch c.Status {
 		case freshness.Overdue:
@@ -88,6 +89,8 @@ func buildDueReport(g *ontology.Graph, today string) DueReport {
 			neverReviewed = append(neverReviewed, c)
 		case freshness.DueSoon:
 			dueSoonCount++
+		case freshness.Guarded:
+			guardedCount++
 		}
 	}
 
@@ -104,6 +107,7 @@ func buildDueReport(g *ontology.Graph, today string) DueReport {
 		NeverReviewedCount:  len(neverReviewed),
 		NeverReviewedSample: []DueEntry{},
 		DueSoonCount:        dueSoonCount,
+		GuardedCount:        guardedCount,
 	}
 	for _, c := range overdue {
 		report.Overdue = append(report.Overdue, DueEntry{
@@ -156,6 +160,9 @@ func formatDueReport(r DueReport) string {
 	}
 	if r.DueSoonCount > 0 {
 		out += fmt.Sprintf("\nDUE-SOON (next %d days): %d requirement(s) — not yet urgent.\n", freshness.DueSoonWindowDays, r.DueSoonCount)
+	}
+	if r.GuardedCount > 0 {
+		out += fmt.Sprintf("\nGUARDED: %d requirement(s) need no calendar review (review_skips_guarded): a failing enforcer or the arrival of what blocks them reopens them.\n", r.GuardedCount)
 	}
 	return out
 }

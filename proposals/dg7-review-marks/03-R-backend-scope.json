@@ -1,0 +1,9 @@
+{
+  "kind": "ReviewMark",
+  "requirement_id": "R-backend-scope",
+  "reviewed_at": "2026-12-25",
+  "review_after": "2027-06-25",
+  "evidence": [
+    "The core still has no dependency on an agent runtime: go.mod requires nothing outside the standard library, and all input goes through the CLI and JSON proposals. The crystal is written under three conventional names (CLAUDE.md, AGENTS.md, GEMINI.md) with one body, which adapts to hosts without naming a backend in the model."
+  ]
+}

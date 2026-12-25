@@ -1,0 +1,9 @@
+{
+  "kind": "ReviewMark",
+  "requirement_id": "R-observation-evidence-scope",
+  "reviewed_at": "2026-12-25",
+  "review_after": "2027-06-25",
+  "evidence": [
+    "internal/ontology still has no observation or belief type besides Assumption, and reasoning is written down only on request (delegations, reviews)."
+  ]
+}

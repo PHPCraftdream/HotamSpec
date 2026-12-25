@@ -21,7 +21,7 @@ var realManifests = []struct {
 	path string
 }{
 	{"hotam-spec-self", "../../domains/hotam-spec-self/manifest.json"},
-	{"hotam-dev", "../../domains/hotam-dev/manifest.json"},
+	{"hotam-dev", "../../docs/archive/hotam-dev/manifest.json"},
 }
 
 // TestLoadWriteManifest_ByteIdenticalRoundTrip is the entire point of Phase 1:
@@ -140,7 +140,7 @@ func TestLoadManifest_CapturesRealFields(t *testing.T) {
 	})
 
 	t.Run("hotam-dev", func(t *testing.T) {
-		m, err := LoadManifest("../../domains/hotam-dev/manifest.json")
+		m, err := LoadManifest("../../docs/archive/hotam-dev/manifest.json")
 		if err != nil {
 			t.Fatalf("LoadManifest: %v", err)
 		}

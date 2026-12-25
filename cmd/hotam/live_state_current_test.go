@@ -47,7 +47,6 @@ func p3_12Fixture(t *testing.T, name string) (projectRoot, domainDir, crystalPat
 	if err := os.WriteFile(filepath.Join(projectRoot, paths.MarkerFilename), nil, 0o644); err != nil {
 		t.Fatalf("write project marker: %v", err)
 	}
-	seedFingerprintSource(t, projectRoot)
 	if _, _, err := genSpec(domainDir, crystalPath, "2026-10-05", "full", false); err != nil {
 		t.Fatalf("warm-up genSpec: %v", err)
 	}
@@ -163,7 +162,6 @@ func TestLiveStateCurrent_EmptyGraphHonestNoOp(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(projectRoot, paths.MarkerFilename), nil, 0o644); err != nil {
 		t.Fatalf("write project marker: %v", err)
 	}
-	seedFingerprintSource(t, projectRoot)
 	if _, _, err := genSpec(domainDir, crystalPath, "2026-10-05", "full", false); err != nil {
 		t.Fatalf("genSpec on empty-graph domain: %v", err)
 	}

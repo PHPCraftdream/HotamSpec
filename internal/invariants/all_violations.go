@@ -12,7 +12,6 @@ var frameworkScopedInvariantNames = map[string]struct{}{
 	"check_method_matches_docstring":                {},
 	"check_rules_as_data_classification_coherent":   {},
 	"check_domain_manifest_exists_and_importable":   {},
-	"check_domain_manifest_id_matches_dirname":      {},
 	"check_domain_manifest_description_nonempty":    {},
 	"check_domain_manifest_goals_nonempty":          {},
 	"check_domain_manifest_director_nonempty":       {},

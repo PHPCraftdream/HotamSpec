@@ -123,3 +123,33 @@ func idsOf(cs []Classification) []string {
 	}
 	return out
 }
+
+// With review_skips_guarded the calendar asks only about what nothing else
+// would reopen; without it nothing changes.
+func TestClassifyGraph_ReviewSkipsGuarded(t *testing.T) {
+	t.Parallel()
+	old := func(id string) ontology.Requirement {
+		return ontology.Requirement{ID: id, Status: ontology.StatusSETTLED, Enforcement: ontology.EnforcementPROSE, LastReviewedAt: "2020-01-01", ReviewAfter: "2020-06-01"}
+	}
+	proven, blocked, judgement := old("R-proven"), old("R-blocked"), old("R-judgement")
+	proven.Enforcement = ontology.EnforcementENFORCED
+	blocked.BlockedOn = "a tool nobody built"
+	g := &ontology.Graph{Requirements: []ontology.Requirement{proven, blocked, judgement}}
+	statuses := func() map[string]Status {
+		got := map[string]Status{}
+		for _, c := range ClassifyGraph(g, testToday) {
+			got[c.Requirement.ID] = c.Status
+			if (c.Status == Overdue) != (c.OverdueDays > 0) {
+				t.Errorf("%s: status %s with %d overdue days", c.Requirement.ID, c.Status, c.OverdueDays)
+			}
+		}
+		return got
+	}
+	if got := statuses(); got["R-proven"] != Overdue || got["R-blocked"] != Overdue || got["R-judgement"] != Overdue {
+		t.Errorf("without the opt-in every date counts, got %v", got)
+	}
+	g.ReviewSkipsGuarded = true
+	if got := statuses(); got["R-proven"] != Guarded || got["R-blocked"] != Guarded || got["R-judgement"] != Overdue {
+		t.Errorf("with the opt-in only R-judgement is due, got %v", got)
+	}
+}

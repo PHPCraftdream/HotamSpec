@@ -48,5 +48,6 @@
       "question": "Where is the full requirements list?",
       "link": "domains/hotam-spec-self/docs/gen/REQUIREMENTS.md"
     }
-  ]
+  ],
+  "review_skips_guarded": true
 }

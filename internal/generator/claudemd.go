@@ -1166,6 +1166,9 @@ func RenderClaudeMDFromTemplateWithViolations(g *ontology.Graph, domainName, rep
 	// *.md + GLOSSARY.md were promoted from per-domain framework/ to the
 	// project root). tools/INDEX.md is always written under EITHER profile, so
 	// this replace is unconditional too.
+	if g != nil && g.RenderLanguage != "" {
+		out = strings.ReplaceAll(out, "spec/framework/tools/INDEX.md", localizedDocumentPath(g, "framework/tools/INDEX.md"))
+	}
 	out = strings.ReplaceAll(out, "spec/framework/", "framework/")
 
 	return out

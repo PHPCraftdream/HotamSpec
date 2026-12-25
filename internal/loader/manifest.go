@@ -159,6 +159,10 @@ type DomainManifest struct {
 	// (ResolveRequireProvenance).
 	RequireProvenance bool `json:"require_provenance,omitempty"`
 
+	// ReviewSkipsGuarded limits the review calendar to requirements nothing else
+	// would reopen (see freshness.Guarded).
+	ReviewSkipsGuarded bool `json:"review_skips_guarded,omitempty"`
+
 	// GateStageOrder is the optional ordered stage vocabulary for gate-signoff
 	// monotonicity checks (ResolveGateStageOrder).
 	GateStageOrder []string `json:"gate_stage_order,omitempty"`

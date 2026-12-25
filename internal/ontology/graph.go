@@ -143,6 +143,8 @@ type Graph struct {
 	// this "" -- an honest no-op, the same convention DomainDir/SelfHosting
 	// already establish for synthetic graphs.
 	Discipline string `json:"-"`
+	// ReviewSkipsGuarded is the manifest's "review_skips_guarded" opt-in.
+	ReviewSkipsGuarded bool `json:"-"`
 	// SelfExecutingAtoms opts into requirements derived from executed methods.
 	SelfExecutingAtoms bool `json:"-"`
 	// SelfExecutingAtomPackages and AtomRecorderImportPath carry the

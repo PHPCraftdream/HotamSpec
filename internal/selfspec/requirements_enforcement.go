@@ -428,3 +428,22 @@ var _ = Requirements.MustRegister("R-rules-as-data", ontology.Requirement{
 	SourceRefs:     []string{"internal/invariants/self_reference.go", "internal/invariants/self_reference_test.go"},
 	DeclOrder:      64,
 })
+
+var _ = Requirements.MustRegister("R-review-calendar-skips-guarded", ontology.Requirement{
+	ID:             "R-review-calendar-skips-guarded",
+	Claim:          "In a domain whose manifest declares review_skips_guarded, the review calendar shall ask only about requirements nothing else would reopen: an ENFORCED requirement and one with a non-empty blocked_on are reported as GUARDED, never as overdue or never reviewed; without the declaration every review date counts.",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "By the end of December 2026 the review dates backfilled in July made 168 of 280 requirements overdue at once. Re-reading all of them is the ritual R-review-mark-requires-substantive-review warns about, and a date rolled forward without reading is a false attestation. A proven requirement is reopened by its failing enforcer and a feature-blocked one by the arrival of its blocker, so the calendar is needed only for judgement no check can watch. It is an opt-in, because a consumer may put a real external deadline into review_after of a proven requirement (a tax rate, a contract date) and must not lose it. Decided 2026-12-25 under delegation DG-7.",
+	Assumptions:    nil,
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-requirement-freshness-fields"}},
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     []string{"TestClassifyGraph_ReviewSkipsGuarded"},
+	MTag:           "",
+	Enforceability: "ENFORCEABLE",
+	Summary:        "",
+	CreatedAt:      "2026-12-25",
+	SettledAt:      "2026-12-25",
+	SourceRefs:     []string{"internal/freshness/classify.go", "cmd/hotam/due.go"},
+	DeclOrder:      0,
+})

@@ -102,7 +102,7 @@ var _ = All.MustRegister("check_domain_claude_md_current", Invariant{
 		"marker line MUST equal internal/generator.RenderClaudeMDFromTemplateWithViolations's own output over that same " +
 		"span, computed against the CURRENT graph and fed the SAME publication-flavored violation snapshot " +
 		"(invariants.PublicationViolationsFromPhaseOne of this pass's phase-1 result) genSpec embeds in the written " +
-		"file -- so an unrelated, transiently stale on-disk projection (a tampered ENGINE-VERSION stamp, say) never " +
+		"file -- so an unrelated, transiently stale on-disk projection (a hand-edited REPO-MAP.md, say) never " +
 		"makes a re-run-identical crystal read as stale. Bytes AFTER the marker line (the operator's own durable " +
 		"notes) are never read for " +
 		"comparison. A domain with no committed CLAUDE.md, or whose project root carries neither a CLAUDE.md nor a " +

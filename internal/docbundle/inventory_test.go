@@ -25,6 +25,9 @@ func TestLayoutNamesRemainStableAcrossLocaleTransitions(t *testing.T) {
 	if got, err := single.DocumentPath("docs/gen/REQUIREMENTS.md", "ru"); err != nil || got != "docs/gen/REQUIREMENTS.md" {
 		t.Fatalf("explicit single-language path = %q, %v", got, err)
 	}
+	if got, err := single.DocumentPath("framework/GLOSSARY.md", "ru"); err != nil || got != "framework/GLOSSARY.ru.md" {
+		t.Fatalf("shared framework path = %q, %v", got, err)
+	}
 	if got, err := single.CrystalPath("ru"); err != nil || got != "CLAUDE.md" {
 		t.Fatalf("single-language crystal path = %q, %v", got, err)
 	}

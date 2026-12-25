@@ -5,7 +5,6 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 self=domains/hotam-spec-self
-dev=domains/hotam-dev
 git_dir=$(git rev-parse --absolute-git-dir)
 patch=${PATCH_OUT:-$git_dir/regen.patch}
 index=$git_dir/check-gen-index
@@ -40,8 +39,6 @@ if [ -z "$self_date" ]; then
 	echo "cannot read the committed today-date from $self/docs/gen/live-state.md" >&2
 	exit 1
 fi
-dev_date=$(pinned_date $dev)
-dev_date=${dev_date:-$self_date}
 
 before=$(snapshot)
 
@@ -57,12 +54,13 @@ if ! grep -q '^no differences:' <<<"$report"; then
 	hotam sync-self --domain $self --today "$sync_date" --confirm-hash "$hash"
 fi
 
+hotam land --batch proposals/dg7-review-marks --domain $self --today 2026-12-25 --claude-md CLAUDE.md # TEMP dg-7
+
 prev=$(snapshot)
 converged=
 for pass in 1 2 3; do
 	echo "gen-spec pass $pass"
 	regen $self "$self_date" --claude-md CLAUDE.md
-	regen $dev "$dev_date"
 	after=$(snapshot)
 	if [ "$after" = "$prev" ]; then
 		converged=1

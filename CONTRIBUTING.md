@@ -7,7 +7,7 @@ Thank you for your interest in contributing!
 1. **Fork the repository** and create your branch from `master`.
 2. **Build the CLI**: `go build -o bin/hotam ./cmd/hotam` (or `go run ./cmd/hotam <command>` without building).
 3. **Make your changes** -- follow the patterns below.
-4. **Run the full test suite**: `go test ./...` and `go vet ./...` -- all must pass. `go test -race ./...` is recommended for concurrency-sensitive changes.
+4. **Check before pushing**: `gofmt` and `go vet ./...`. CI runs the full suite on every pull request, `-race` included; run it locally only if you want the answer sooner.
 5. **Regenerate docs**: `go run ./cmd/hotam gen-spec --domain <path>` -- commit the regenerated files.
 6. **Open a Pull Request** with a clear description.
 
@@ -34,8 +34,8 @@ All changes to a domain graph (`domains/*/graph.json`) go through `hotam apply-p
   (packages changed since `BASE`, default `origin/master`, plus everything that
   imports them and the packages that read the real domains when `domains/`,
   `docs/` or the crystals changed; `SHORT=1` adds `-short`). Each task closes
-  with its affected run; the FULL suite runs once, at the end of the sprint.
-- Before pushing, run the full suite: `make check` (build + gofmt + vet +
+  with its affected run; the FULL suite runs in CI on the pull request.
+- To run the full suite yourself: `make check` (build + gofmt + vet +
   `go test -race -timeout 30m ./...`). Full mode runs every test; `-short`
   changes nothing there.
 - The universality corpus (`cmd/hotam/testdata/corpus/`, run by
@@ -96,7 +96,7 @@ with `hotam land <file.json> --domain <path> --today <YYYY-MM-DD>`; see
 
 ### Review freshness policy
 
-Every SETTLED requirement carries `last_reviewed_at` / `review_after` so `hotam due` can tell OVERDUE from NEVER-REVIEWED instead of reporting on empty fields. Default policy: a requirement is due for re-review 6 months after it was last confirmed. When a requirement is settled, record `last_reviewed_at` (the settlement date) and `review_after` (that date + 6 months) with a `ReviewMark` proposal; re-affirming an existing SETTLED requirement without changing its content is a `ProposedReviewMark` proposal (`kind: "ReviewMark"`, fields `requirement_id` / `reviewed_at` / `review_after` / `evidence`), applied the same way as any other proposal; `evidence` is mandatory and must carry at least one non-whitespace entry (a mark with no attestation is indistinguishable from an administrative date backfill — see R-review-mark-carries-evidence).
+Every SETTLED requirement carries `last_reviewed_at` / `review_after` so `hotam due` can tell OVERDUE from NEVER-REVIEWED instead of reporting on empty fields. Default policy: a requirement is due for re-review 6 months after it was last confirmed. When a requirement is settled, record `last_reviewed_at` (the settlement date) and `review_after` (that date + 6 months) with a `ReviewMark` proposal; re-affirming an existing SETTLED requirement without changing its content is a `ProposedReviewMark` proposal (`kind: "ReviewMark"`, fields `requirement_id` / `reviewed_at` / `review_after` / `evidence`), applied the same way as any other proposal; `evidence` is mandatory and must carry at least one non-whitespace entry (a mark with no attestation is indistinguishable from an administrative date backfill — see R-review-mark-carries-evidence). This repository declares `"review_skips_guarded": true` in its manifest: an ENFORCED requirement and one with `blocked_on` are GUARDED and need no calendar review (R-review-calendar-skips-guarded).
 
 ## Pull request guidelines
 
@@ -104,8 +104,8 @@ Every SETTLED requirement carries `last_reviewed_at` / `review_after` so `hotam 
 - **Tests required** -- new functionality must have tests (`go test ./...`); existing tests must stay green.
 - **Docs auto-generated** -- run `hotam gen-spec` and commit the output; drift between the graph and generated docs is a defect.
 - **No silent conflict closure** -- the AI presents, the human resolver decides.
-- **Green gate before commit** -- `go test ./...` and `go vet ./...` must pass before you commit; `go test -race ./...` is required for anything touching concurrency.
-- **Quick local checks** -- a `Makefile` mirrors the CI gate: `make build`, `make vet`, `make test-race`, `make fmt-check`, and `make check` (runs the whole set). `make gen` regenerates the main domain docs. Run `make check` before pushing to catch CI failures locally.
+- **Green gate before merge** -- every CI job must pass on the pull request before it is merged (R-tiered-gate-not-a-commit-gate).
+- **Quick local checks** -- a `Makefile` mirrors the CI gate: `make build`, `make vet`, `make test-race`, `make fmt-check`, and `make check` (runs the whole set). `make gen` regenerates the main domain docs. None of it is required before a push: CI is the gate.
 
 ## Code of conduct
 
