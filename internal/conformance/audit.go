@@ -198,7 +198,8 @@ func Audit(g *ontology.Graph, executions []Execution) Report {
 // does not reread source files. Evidence publishers can share one check snapshot
 // across the report and audit.
 func AuditFromSources(g *ontology.Graph, executions []Execution, sourceChecks []source.Check) Report {
-	out := Report{
+	a := &audit{g: g, executions: executions, sourceChecks: sourceChecks}
+	a.out = Report{
 		Clauses:      make([]ClauseAssessment, 0),
 		Cases:        make([]CaseAssessment, 0),
 		Profiles:     make([]ProfileAssessment, 0),
@@ -207,158 +208,211 @@ func AuditFromSources(g *ontology.Graph, executions []Execution, sourceChecks []
 		Issues:       make([]Issue, 0),
 	}
 	if g == nil {
-		out.add(Issue{Code: "invalid_graph", Message: "conformance audit requires a graph"})
-		return out
+		a.out.add(Issue{Code: "invalid_graph", Message: "conformance audit requires a graph"})
+		return a.out
 	}
-	var config ontology.ConformanceConfig
 	if g.Conformance != nil {
-		config = *g.Conformance
+		a.config = *g.Conformance
 	}
-	out.InventoryDeclared = len(config.Clauses)
+	a.out.InventoryDeclared = len(a.config.Clauses)
 
-	profiles := make(map[string]ontology.Profile, len(config.Profiles))
-	for _, profile := range config.Profiles {
-		profiles[profile.ID] = profile
-	}
-	requirements := make(map[string]*ontology.Requirement, len(g.Requirements))
-	for i := range g.Requirements {
-		requirements[g.Requirements[i].ID] = &g.Requirements[i]
-	}
+	a.requireExplicitScope = a.config.DocumentSections != nil
+	a.index()
+	a.linkClauses()
+	a.collectCases()
+	a.checkCaseScopes()
+	a.assessClauses()
+	a.tallyExecutions()
+	a.assessCases()
+	a.assessInventory()
+	a.out.auditPrecedence(g, a.profiles, executions)
+	a.out.auditCompositions(a.config.Compositions, a.caseDefinitions, executions)
+	a.out.sort()
+	return a.out
+}
 
-	clauseByID := make(map[string]ontology.SourceClause, len(config.Clauses))
-	clauseAtoms := make(map[string]map[string]bool, len(config.Clauses))
-	for _, clause := range config.Clauses {
-		if _, exists := clauseByID[clause.ID]; exists {
-			out.add(Issue{Code: IssueCaseMetadataConflict, ClauseID: clause.ID, Message: "source clause ID is duplicated"})
+// audit is one evaluation: its inputs, what the steps of AuditFromSources learn
+// from them in order, and the report they fill.
+type audit struct {
+	g            *ontology.Graph
+	config       ontology.ConformanceConfig
+	executions   []Execution
+	sourceChecks []source.Check
+	out          Report
+
+	profiles     map[string]ontology.Profile
+	requirements map[string]*ontology.Requirement
+	clauseByID   map[string]ontology.SourceClause
+	clauseAtoms  map[string]map[string]bool // clause -> atoms that link it
+
+	caseDefinitions       map[string]ontology.CaseDefinition
+	caseMetadataConflicts map[string]bool
+	caseAtoms             map[string]map[string]bool // case -> atoms it proves
+	atomCases             map[string]map[string]bool // the same, the other way
+	invalidCaseScopes     map[string]bool
+	requireExplicitScope  bool
+
+	witnesses        map[string]map[string]bool // clause -> cases that verified it
+	selectedProfiles map[string]bool
+}
+
+// index makes the lookups and the empty results of the later steps.
+func (a *audit) index() {
+	a.profiles = make(map[string]ontology.Profile, len(a.config.Profiles))
+	for _, profile := range a.config.Profiles {
+		a.profiles[profile.ID] = profile
+	}
+	a.requirements = make(map[string]*ontology.Requirement, len(a.g.Requirements))
+	for i := range a.g.Requirements {
+		a.requirements[a.g.Requirements[i].ID] = &a.g.Requirements[i]
+	}
+	a.clauseByID = make(map[string]ontology.SourceClause, len(a.config.Clauses))
+	a.clauseAtoms = make(map[string]map[string]bool, len(a.config.Clauses))
+	a.caseDefinitions = make(map[string]ontology.CaseDefinition)
+	a.caseMetadataConflicts = make(map[string]bool)
+	a.caseAtoms = make(map[string]map[string]bool)
+	a.atomCases = make(map[string]map[string]bool)
+	a.invalidCaseScopes = make(map[string]bool)
+	a.witnesses = make(map[string]map[string]bool, len(a.config.Clauses))
+	a.selectedProfiles = make(map[string]bool, len(a.profiles))
+}
+
+// linkClauses registers the declared source clauses and checks their source links.
+func (a *audit) linkClauses() {
+	for _, clause := range a.config.Clauses {
+		if _, exists := a.clauseByID[clause.ID]; exists {
+			a.out.add(Issue{Code: IssueCaseMetadataConflict, ClauseID: clause.ID, Message: "source clause ID is duplicated"})
 			continue
 		}
-		clauseByID[clause.ID] = clause
-		clauseAtoms[clause.ID] = make(map[string]bool)
+		a.clauseByID[clause.ID] = clause
+		a.clauseAtoms[clause.ID] = make(map[string]bool)
 		if len(clause.SourceLinks) == 0 {
-			out.add(Issue{Code: IssueClauseMissingSource, ClauseID: clause.ID, Message: "declared source clause has no source link"})
+			a.out.add(Issue{Code: IssueClauseMissingSource, ClauseID: clause.ID, Message: "declared source clause has no source link"})
 		}
 		for _, link := range clause.SourceLinks {
-			if !sourceLinkVerified(sourceChecks, link) {
-				out.add(Issue{Code: IssueSourceUnverified, ClauseID: clause.ID, Message: "source clause link is missing, stale, or unresolved: " + link.SourceID + "#" + link.Anchor})
+			if !sourceLinkVerified(a.sourceChecks, link) {
+				a.out.add(Issue{Code: IssueSourceUnverified, ClauseID: clause.ID, Message: "source clause link is missing, stale, or unresolved: " + link.SourceID + "#" + link.Anchor})
 			}
 		}
 	}
+}
 
-	caseDefinitions := make(map[string]ontology.CaseDefinition)
-	caseMetadataConflicts := make(map[string]bool)
-	caseAtoms := make(map[string]map[string]bool)
-	atomCases := make(map[string]map[string]bool)
-	for i := range g.Requirements {
-		requirement := &g.Requirements[i]
+// collectCases gathers the links and cases the live requirements declare.
+func (a *audit) collectCases() {
+	for i := range a.g.Requirements {
+		requirement := &a.g.Requirements[i]
 		if requirement.Status == ontology.StatusREJECTED {
 			continue
 		}
 		for _, link := range requirement.ClauseLinks {
-			clause, ok := clauseByID[link.ClauseID]
+			clause, ok := a.clauseByID[link.ClauseID]
 			if !ok {
-				out.add(Issue{Code: IssueClauseUnknownLink, AtomID: requirement.ID, ClauseID: link.ClauseID, Message: "atom links an unknown source clause"})
+				a.out.add(Issue{Code: IssueClauseUnknownLink, AtomID: requirement.ID, ClauseID: link.ClauseID, Message: "atom links an unknown source clause"})
 				continue
 			}
-			clauseAtoms[clause.ID][requirement.ID] = true
+			a.clauseAtoms[clause.ID][requirement.ID] = true
 			if link.Side != "" && !contains(clause.Sides, link.Side) {
-				out.add(Issue{Code: IssueClauseMissingSide, AtomID: requirement.ID, ClauseID: clause.ID, Message: "atom links an undeclared clause side: " + link.Side})
+				a.out.add(Issue{Code: IssueClauseMissingSide, AtomID: requirement.ID, ClauseID: clause.ID, Message: "atom links an undeclared clause side: " + link.Side})
 			}
 		}
 		if (len(requirement.ClauseLinks) > 0 || requirement.AtomKind == "rule" || len(requirement.Cases) > 0) && len(requirement.ImplementedBy) == 0 {
-			out.add(Issue{Code: IssueAtomMissingMethod, AtomID: requirement.ID, Message: "inventory-linked or rule atom has no implementation method"})
+			a.out.add(Issue{Code: IssueAtomMissingMethod, AtomID: requirement.ID, Message: "inventory-linked or rule atom has no implementation method"})
 		}
 		if requirement.AtomKind == "rule" && len(requirement.Cases) == 0 {
-			out.add(Issue{Code: IssueAtomMissingCases, AtomID: requirement.ID, Message: "rule atom has no declared cases"})
+			a.out.add(Issue{Code: IssueAtomMissingCases, AtomID: requirement.ID, Message: "rule atom has no declared cases"})
 		}
 		for _, definition := range requirement.Cases {
-			prior, exists := caseDefinitions[definition.ID]
+			prior, exists := a.caseDefinitions[definition.ID]
 			if exists && !sameCase(prior, definition) {
-				caseMetadataConflicts[definition.ID] = true
-				out.add(Issue{Code: IssueCaseMetadataConflict, AtomID: requirement.ID, CaseID: definition.ID, Message: "the same case ID has conflicting declared metadata"})
+				a.caseMetadataConflicts[definition.ID] = true
+				a.out.add(Issue{Code: IssueCaseMetadataConflict, AtomID: requirement.ID, CaseID: definition.ID, Message: "the same case ID has conflicting declared metadata"})
 			} else if !exists {
-				caseDefinitions[definition.ID] = definition
-				caseAtoms[definition.ID] = make(map[string]bool)
+				a.caseDefinitions[definition.ID] = definition
+				a.caseAtoms[definition.ID] = make(map[string]bool)
 			}
-			if atomCases[requirement.ID] == nil {
-				atomCases[requirement.ID] = make(map[string]bool)
+			if a.atomCases[requirement.ID] == nil {
+				a.atomCases[requirement.ID] = make(map[string]bool)
 			}
-			atomCases[requirement.ID][definition.ID] = true
-			if !caseAtoms[definition.ID][requirement.ID] {
-				caseAtoms[definition.ID][requirement.ID] = true
+			a.atomCases[requirement.ID][definition.ID] = true
+			if !a.caseAtoms[definition.ID][requirement.ID] {
+				a.caseAtoms[definition.ID][requirement.ID] = true
 			}
 			for _, atomID := range definition.AtomIDs {
-				target, exists := requirements[atomID]
+				target, exists := a.requirements[atomID]
 				if !exists {
-					caseMetadataConflicts[definition.ID] = true
-					out.add(Issue{Code: IssueCaseMetadataConflict, AtomID: atomID, CaseID: definition.ID, Message: "case references an unknown atom"})
+					a.caseMetadataConflicts[definition.ID] = true
+					a.out.add(Issue{Code: IssueCaseMetadataConflict, AtomID: atomID, CaseID: definition.ID, Message: "case references an unknown atom"})
 					continue
 				}
 				if target.Status == ontology.StatusREJECTED {
 					continue
 				}
-				caseAtoms[definition.ID][atomID] = true
-				if atomCases[atomID] == nil {
-					atomCases[atomID] = make(map[string]bool)
+				a.caseAtoms[definition.ID][atomID] = true
+				if a.atomCases[atomID] == nil {
+					a.atomCases[atomID] = make(map[string]bool)
 				}
-				atomCases[atomID][definition.ID] = true
+				a.atomCases[atomID][definition.ID] = true
 			}
 		}
 	}
+}
 
+// checkCaseScopes checks which clauses each case says it proves.
+func (a *audit) checkCaseScopes() {
 	// A case's proof scope is authored separately from the broad source links
 	// of each method. Invalid scope cannot contribute even its valid subset.
-	invalidCaseScopes := make(map[string]bool)
-	for _, caseID := range sortedKeys(caseDefinitions) {
-		definition := caseDefinitions[caseID]
+	for _, caseID := range sortedKeys(a.caseDefinitions) {
+		definition := a.caseDefinitions[caseID]
 		seen := make(map[string]bool, len(definition.ClauseIDs))
 		for _, clauseID := range definition.ClauseIDs {
 			if strings.TrimSpace(clauseID) == "" || seen[clauseID] {
-				invalidCaseScopes[caseID] = true
-				out.add(Issue{Code: IssueCaseInvalidClauseScope, CaseID: caseID, ClauseID: clauseID, Message: "case clause scope contains an empty or duplicate identifier"})
+				a.invalidCaseScopes[caseID] = true
+				a.out.add(Issue{Code: IssueCaseInvalidClauseScope, CaseID: caseID, ClauseID: clauseID, Message: "case clause scope contains an empty or duplicate identifier"})
 				continue
 			}
 			seen[clauseID] = true
-			if _, exists := clauseByID[clauseID]; !exists {
-				invalidCaseScopes[caseID] = true
-				out.add(Issue{Code: IssueCaseUnknownClause, CaseID: caseID, ClauseID: clauseID, Message: "case proof scope references an unknown source clause"})
+			if _, exists := a.clauseByID[clauseID]; !exists {
+				a.invalidCaseScopes[caseID] = true
+				a.out.add(Issue{Code: IssueCaseUnknownClause, CaseID: caseID, ClauseID: clauseID, Message: "case proof scope references an unknown source clause"})
 				continue
 			}
 			linked := false
-			for atomID := range caseAtoms[caseID] {
-				if clauseAtoms[clauseID][atomID] {
+			for atomID := range a.caseAtoms[caseID] {
+				if a.clauseAtoms[clauseID][atomID] {
 					linked = true
 					break
 				}
 			}
 			if !linked {
-				invalidCaseScopes[caseID] = true
-				out.add(Issue{Code: IssueCaseUnlinkedClause, CaseID: caseID, ClauseID: clauseID, Message: "case proof scope has no clause link from a declared case atom"})
+				a.invalidCaseScopes[caseID] = true
+				a.out.add(Issue{Code: IssueCaseUnlinkedClause, CaseID: caseID, ClauseID: clauseID, Message: "case proof scope has no clause link from a declared case atom"})
 			}
 		}
 	}
-	requireExplicitScope := config.DocumentSections != nil
-	witnesses := make(map[string]map[string]bool, len(config.Clauses))
+}
 
-	for _, clause := range config.Clauses {
-		linked := clauseAtoms[clause.ID]
+// assessClauses says for each clause whether atoms and cases cover it.
+func (a *audit) assessClauses() {
+	for _, clause := range a.config.Clauses {
+		linked := a.clauseAtoms[clause.ID]
 		assessment := ClauseAssessment{
 			ID: clause.ID, SourceLinks: append([]ontology.SourceLink(nil), clause.SourceLinks...),
 			Strength: clause.Strength, AtomIDs: mapKeys(linked), Status: "decomposed",
 		}
 		if len(linked) == 0 {
 			assessment.Status = "missing_decomposition"
-			out.add(Issue{Code: IssueClauseMissingDecomposition, ClauseID: clause.ID, Message: "declared source clause has no linked atom"})
+			a.out.add(Issue{Code: IssueClauseMissingDecomposition, ClauseID: clause.ID, Message: "declared source clause has no linked atom"})
 		}
 		for _, side := range clause.Sides {
 			covered := false
 			for atomID := range linked {
-				requirement := requirements[atomID]
+				requirement := a.requirements[atomID]
 				if requirement == nil || !hasClauseSide(*requirement, clause.ID, side) {
 					continue
 				}
-				for caseID, definition := range caseDefinitions {
-					if !caseAtoms[caseID][atomID] || !contains(definition.Sides, side) ||
-						invalidCaseScopes[caseID] || !caseCoversClause(definition, clause.ID, requireExplicitScope) {
+				for caseID, definition := range a.caseDefinitions {
+					if !a.caseAtoms[caseID][atomID] || !contains(definition.Sides, side) ||
+						a.invalidCaseScopes[caseID] || !caseCoversClause(definition, clause.ID, a.requireExplicitScope) {
 						continue
 					}
 					covered = true
@@ -370,295 +424,361 @@ func AuditFromSources(g *ontology.Graph, executions []Execution, sourceChecks []
 			}
 			if !covered {
 				assessment.MissingSides = append(assessment.MissingSides, side)
-				out.add(Issue{Code: IssueClauseMissingSide, ClauseID: clause.ID, Message: "declared clause side has no linked atom and case: " + side})
+				a.out.add(Issue{Code: IssueClauseMissingSide, ClauseID: clause.ID, Message: "declared clause side has no linked atom and case: " + side})
 			}
 		}
 		if len(assessment.MissingSides) > 0 && assessment.Status == "decomposed" {
 			assessment.Status = "incomplete_sides"
 		}
-		out.Clauses = append(out.Clauses, assessment)
+		a.out.Clauses = append(a.out.Clauses, assessment)
 		if len(linked) > 0 {
-			out.InventoryLinked++
+			a.out.InventoryLinked++
 		}
 	}
 	linkedAtoms := make(map[string]bool)
-	for _, atomIDs := range clauseAtoms {
+	for _, atomIDs := range a.clauseAtoms {
 		for atomID := range atomIDs {
 			linkedAtoms[atomID] = true
 		}
 	}
-	out.AtomsLinked = len(linkedAtoms)
+	a.out.AtomsLinked = len(linkedAtoms)
 	for atomID := range linkedAtoms {
-		if requirement := requirements[atomID]; requirement != nil && len(requirement.ImplementedBy) > 0 {
-			out.AtomsWithMethods++
+		if requirement := a.requirements[atomID]; requirement != nil && len(requirement.ImplementedBy) > 0 {
+			a.out.AtomsWithMethods++
 		}
 	}
+}
 
-	out.CasesDeclared = len(caseDefinitions)
+// tallyExecutions counts what ran and reports runs no declared case expects.
+func (a *audit) tallyExecutions() {
+	a.out.CasesDeclared = len(a.caseDefinitions)
 	seenExecution := make(map[string]bool)
 	seenComparisonSnapshot := make(map[string]bool)
 	seenObservedCases := make(map[string]bool)
-	seenReportOnlyCases := make(map[string]int)
-	seenReportOnlyMetadata := make(map[string]ontology.CaseDefinition)
-	for _, execution := range executions {
+	reportOnly := reportOnlyCases{a, map[string]int{}, map[string]ontology.CaseDefinition{}}
+	for _, execution := range a.executions {
 		if execution.CaseID != "" && !seenObservedCases[execution.CaseID] {
-			out.CasesObserved++
+			a.out.CasesObserved++
 			seenObservedCases[execution.CaseID] = true
 		}
 		comparisonKey := comparisonSnapshotKey(execution)
 		if !seenComparisonSnapshot[comparisonKey] {
-			out.ComparisonsExecuted += len(execution.Comparisons)
+			a.out.ComparisonsExecuted += len(execution.Comparisons)
 			seenComparisonSnapshot[comparisonKey] = true
 		}
-		if _, known := caseDefinitions[execution.CaseID]; !known {
-			out.add(Issue{Code: IssueCaseUnknownExecution, AtomID: execution.AtomID, CaseID: execution.CaseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "execution has no graph-declared case; observations remain report-only"})
-			if execution.CaseMetadata != nil {
-				if prior, exists := seenReportOnlyMetadata[execution.CaseID]; exists {
-					if !sameCase(prior, *execution.CaseMetadata) {
-						out.add(Issue{Code: IssueCaseMetadataConflict, AtomID: execution.AtomID, CaseID: execution.CaseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "report-only executions reuse a case ID with conflicting metadata"})
-					}
-				} else {
-					seenReportOnlyMetadata[execution.CaseID] = *cloneCaseDefinition(*execution.CaseMetadata)
-				}
-			}
-			rowKey := executionKey(execution.CaseID, execution.AtomID)
-			if index, exists := seenReportOnlyCases[rowKey]; exists {
-				row := &out.Cases[index]
-				row.Executions = append(row.Executions, cloneExecution(execution))
-				if execution.Verdict == "fail" || hasFailedComparison(execution.Comparisons) {
-					row.Status = "report_only_discrepancy"
-				}
-				row.CaseFingerprint = reportOnlyCaseFingerprint(row.Executions)
-				row.ObservedProducers = appendUniqueSorted(row.ObservedProducers, execution.Producer)
-				row.ObservedProfiles = appendUniqueSorted(row.ObservedProfiles, execution.ObservedProfile)
-				row.ObservedOperations = appendUniqueSorted(row.ObservedOperations, execution.Operation)
-				row.ObservedTargets = appendUniqueSorted(row.ObservedTargets, execution.Target)
-				declaredProducer, declaredTarget := "", ""
-				if row.Executions[0].CaseMetadata != nil {
-					declaredProducer = row.Executions[0].CaseMetadata.Producer
-					declaredTarget = row.Executions[0].CaseMetadata.Target
-				}
-				row.ProducerFingerprint = producerFingerprint(declaredProducer, declaredTarget, row.Executions)
-			} else {
-				out.Cases = append(out.Cases, reportOnlyCaseAssessment(execution, profiles, config.Compositions))
-				seenReportOnlyCases[rowKey] = len(out.Cases) - 1
-			}
-			if execution.Verdict == "fail" || hasFailedComparison(execution.Comparisons) {
-				out.add(Issue{Code: IssueCaseDiscrepancy, AtomID: execution.AtomID, CaseID: execution.CaseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "report-only execution or comparison failed"})
-			}
+		if _, known := a.caseDefinitions[execution.CaseID]; !known {
+			reportOnly.add(execution)
 			continue
 		}
-		if !caseAtoms[execution.CaseID][execution.AtomID] {
-			out.add(Issue{Code: IssueCaseUnknownAtom, AtomID: execution.AtomID, CaseID: execution.CaseID, Message: "execution atom is not declared for this case"})
+		if !a.caseAtoms[execution.CaseID][execution.AtomID] {
+			a.out.add(Issue{Code: IssueCaseUnknownAtom, AtomID: execution.AtomID, CaseID: execution.CaseID, Message: "execution atom is not declared for this case"})
 			continue
 		}
 		if !seenExecution[execution.CaseID] {
-			out.CasesExecuted++
+			a.out.CasesExecuted++
 			seenExecution[execution.CaseID] = true
 		}
 	}
-	selectedProfiles := make(map[string]bool, len(profiles))
-	for _, caseID := range sortedKeys(caseDefinitions) {
-		definition := caseDefinitions[caseID]
-		for _, atomID := range mapKeys(caseAtoms[caseID]) {
-			assessment := CaseAssessment{
-				ID: definition.ID, AtomID: atomID, Test: definition.Test,
-				Profile: definition.Profile, Operation: definition.Operation,
-				Target: definition.Target, Producer: definition.Producer,
-				Input: cloneObserved(definition.Input), Expected: cloneObserved(definition.Expected),
-				Fixtures: append([]ontology.FixtureRef(nil), definition.Fixtures...),
-				Sides:    sortedStrings(definition.Sides), Status: "unverified",
-				ClauseIDs: slices.Clone(definition.ClauseIDs),
+}
+
+// reportOnlyCases are runs without a declared case: shown, never counted as proof.
+type reportOnlyCases struct {
+	a        *audit
+	rows     map[string]int // case and atom -> row of the report
+	metadata map[string]ontology.CaseDefinition
+}
+
+func (r reportOnlyCases) add(execution Execution) {
+	r.a.out.add(Issue{Code: IssueCaseUnknownExecution, AtomID: execution.AtomID, CaseID: execution.CaseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "execution has no graph-declared case; observations remain report-only"})
+	if execution.CaseMetadata != nil {
+		if prior, exists := r.metadata[execution.CaseID]; exists {
+			if !sameCase(prior, *execution.CaseMetadata) {
+				r.a.out.add(Issue{Code: IssueCaseMetadataConflict, AtomID: execution.AtomID, CaseID: execution.CaseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "report-only executions reuse a case ID with conflicting metadata"})
 			}
-			selectionConflict := caseMetadataConflicts[caseID] || invalidCaseScopes[caseID]
-			profile, hasProfile := profiles[definition.Profile]
-			if definition.Profile != "" && !hasProfile {
-				assessment.Qualification = "profile_unverified"
-				out.add(Issue{Code: IssueProfileUnverified, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Message: "case selects a profile with no declared capability record"})
-			}
-			if hasProfile {
-				assessment.ProfileDetails = cloneProfile(profile)
-			}
-			profileSelection := struct {
-				ProfileID   string               `json:"profile_id"`
-				Profile     ontology.Profile     `json:"profile"`
-				Operation   string               `json:"operation"`
-				Target      string               `json:"target"`
-				Composition []ontology.Component `json:"composition,omitempty"`
-			}{
-				ProfileID: definition.Profile, Profile: profile, Operation: definition.Operation,
-				Target: definition.Target, Composition: compositionComponents(definition.Target, config.Compositions),
-			}
-			assessment.ProfileFingerprint = fingerprint(profileSelection)
-			applicable := true
-			if definition.Operation != "" && hasProfile && len(profile.Operations) > 0 && !contains(profile.Operations, definition.Operation) {
-				applicable = false
-			}
-			if requirement := requirements[atomID]; requirement != nil {
-				if !ApplicabilityMatches(requirement.Applicability, definition.Profile, definition.Operation, profile, hasProfile) {
-					applicable = false
-				}
-			}
-			if !clauseApplicabilityMatches(g, atomID, definition, profile, hasProfile) {
-				applicable = false
-			}
-			if !applicable {
-				assessment.Status = "not_applicable"
-				out.add(Issue{Code: IssueProfileNotApplicable, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Message: "declared profile and operation do not satisfy the atom or clause applicability"})
-			}
-			for _, execution := range executions {
-				if execution.CaseID != caseID || execution.AtomID != atomID {
-					continue
-				}
-				if definition.Test != "" && execution.Test != definition.Test {
-					selectionConflict = true
-					out.add(Issue{Code: IssueCaseTestMismatch, AtomID: atomID, CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed test/subtest differs from the declared case execution reference"})
-				}
-				if execution.CaseMetadata != nil && !sameCase(definition, *execution.CaseMetadata) {
-					selectionConflict = true
-					out.add(Issue{Code: IssueCaseMetadataConflict, AtomID: atomID, CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "recorded input, expectation, or case selection differs from the graph case descriptor"})
-				}
-				assessment.Executions = append(assessment.Executions, cloneExecution(execution))
-				if execution.Producer != "" && !contains(assessment.ObservedProducers, execution.Producer) {
-					assessment.ObservedProducers = append(assessment.ObservedProducers, execution.Producer)
-				}
-				if execution.ObservedProfile != "" && !contains(assessment.ObservedProfiles, execution.ObservedProfile) {
-					assessment.ObservedProfiles = append(assessment.ObservedProfiles, execution.ObservedProfile)
-				}
-				if execution.Operation != "" && !contains(assessment.ObservedOperations, execution.Operation) {
-					assessment.ObservedOperations = append(assessment.ObservedOperations, execution.Operation)
-				}
-				if execution.Target != "" && !contains(assessment.ObservedTargets, execution.Target) {
-					assessment.ObservedTargets = append(assessment.ObservedTargets, execution.Target)
-				}
-				if (definition.Profile != execution.Profile && (definition.Profile != "" || execution.Profile != "")) || (execution.ObservedProfile != "" && execution.ObservedProfile != definition.Profile) {
-					selectionConflict = true
-					out.add(Issue{Code: IssueCaseProfileMismatch, AtomID: atomID, CaseID: caseID, Profile: execution.ObservedProfile, Target: execution.Target, Producer: execution.Producer, Message: "observed profile differs from the case profile selection"})
-				}
-				if definition.Operation != "" && execution.Operation != "" && execution.Operation != definition.Operation {
-					selectionConflict = true
-					out.add(Issue{Code: IssueCaseOperationMismatch, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed operation differs from the case operation selection"})
-				}
-				if definition.Target != "" && execution.Target != "" && execution.Target != definition.Target {
-					selectionConflict = true
-					out.add(Issue{Code: IssueCaseTargetMismatch, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed target differs from the case target selection"})
-				}
-				if execution.Producer != "" && definition.Producer != execution.Producer {
-					out.add(Issue{Code: IssueProducerIdentityDiffers, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed producer identity differs from the declared producer; no component is assigned blame"})
-				}
-				switch {
-				case execution.Verdict == "fail" || hasFailedComparison(execution.Comparisons):
-					assessment.Status = "discrepancy"
-					out.add(Issue{Code: IssueCaseDiscrepancy, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed execution or comparison failed"})
-				case execution.Verdict == "pass" && len(execution.Comparisons) > 0:
-					if assessment.Status != "discrepancy" && applicable && !selectionConflict {
-						assessment.Status = "verified_case"
-					}
-				default:
-					if assessment.Status != "discrepancy" {
-						assessment.Status = "unverified"
-					}
-					out.add(Issue{Code: IssueCaseUnverified, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "execution has no passing recorded comparison or a non-passing terminal verdict"})
-				}
-				selectedProfiles[definition.Profile] = true
-				out.assessProfile(atomID, definition, execution, profile, applicable, hasProfile)
-			}
-			if selectionConflict && assessment.Status != "discrepancy" {
-				assessment.Status = "unverified"
-			}
-			qualification := profileQualification(requirements[atomID], definition.Profile)
-			if !applicable {
-				assessment.Qualification = "not_applicable"
-			} else if len(assessment.Executions) == 0 {
-				switch {
-				case qualification == ontology.CoverageUnreachable:
-					assessment.Status = "unreachable"
-					assessment.Qualification = "unreachable"
-					out.add(Issue{Code: IssueProfileUnreachable, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Message: "case is qualified unreachable for this profile; no execution is claimed"})
-				case qualification == ontology.CoverageUnsupported:
-					assessment.Qualification = "unsupported"
-					strength := requirementStrength(requirements[atomID], clauseByID)
-					if strength == "MUST" {
-						assessment.Status = "discrepancy"
-						out.add(Issue{Code: IssueProfileUnsupported, Disposition: DispositionViolation, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Message: "a MUST obligation is explicitly unsupported"})
-					} else {
-						assessment.Status = "unsupported"
-						out.add(Issue{Code: IssueProfileUnsupported, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Message: "case has an authored unsupported qualification; no execution is claimed"})
-					}
-				case requirementStrength(requirements[atomID], clauseByID) == "MAY":
-					assessment.Status = "optional"
-					assessment.Qualification = "optional"
-				default:
-					assessment.Status = "unverified"
-					out.add(Issue{Code: IssueCaseMissingExecution, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Message: "declared applicable case has no observed execution"})
-				}
-			} else {
-				switch qualification {
-				case ontology.CoverageUnsupported:
-					assessment.Qualification = "unsupported"
-					out.add(Issue{Code: IssueProfileUnsupported, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Message: "unsupported qualification is retained beside the observed result"})
-				case ontology.CoverageUnreachable:
-					assessment.Qualification = "unreachable"
-					out.add(Issue{Code: IssueProfileUnreachable, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Message: "unreachable qualification is retained beside the observed result"})
-				case ontology.CoverageUnverified:
-					assessment.Qualification = "unverified"
-					out.add(Issue{Code: IssueProfileUnverified, AtomID: atomID, CaseID: caseID, Profile: definition.Profile, Message: "authored unverified qualification is retained"})
-				}
-			}
-			assessment.ObservedProducers = sortedStrings(assessment.ObservedProducers)
-			assessment.ObservedProfiles = sortedStrings(assessment.ObservedProfiles)
-			assessment.ObservedOperations = sortedStrings(assessment.ObservedOperations)
-			assessment.ObservedTargets = sortedStrings(assessment.ObservedTargets)
-			assessment.CaseFingerprint = caseReviewFingerprint(definition, assessment.Executions)
-			assessment.ProducerFingerprint = producerFingerprint(definition.Producer, definition.Target, assessment.Executions)
-			if assessment.Status == "verified_case" && assessment.Qualification == "" {
-				for _, link := range requirements[atomID].ClauseLinks {
-					if !caseCoversClause(definition, link.ClauseID, requireExplicitScope) {
-						continue
-					}
-					if witnesses[link.ClauseID] == nil {
-						witnesses[link.ClauseID] = make(map[string]bool)
-					}
-					witnesses[link.ClauseID][caseID] = true
-				}
-			}
-			out.Cases = append(out.Cases, assessment)
+		} else {
+			r.metadata[execution.CaseID] = *cloneCaseDefinition(*execution.CaseMetadata)
 		}
 	}
-	for i := range out.Clauses {
-		assessment := &out.Clauses[i]
-		assessment.WitnessCaseIDs = mapKeys(witnesses[assessment.ID])
+	rowKey := executionKey(execution.CaseID, execution.AtomID)
+	if index, exists := r.rows[rowKey]; exists {
+		row := &r.a.out.Cases[index]
+		row.Executions = append(row.Executions, cloneExecution(execution))
+		if execution.Verdict == "fail" || hasFailedComparison(execution.Comparisons) {
+			row.Status = "report_only_discrepancy"
+		}
+		row.CaseFingerprint = reportOnlyCaseFingerprint(row.Executions)
+		row.ObservedProducers = appendUniqueSorted(row.ObservedProducers, execution.Producer)
+		row.ObservedProfiles = appendUniqueSorted(row.ObservedProfiles, execution.ObservedProfile)
+		row.ObservedOperations = appendUniqueSorted(row.ObservedOperations, execution.Operation)
+		row.ObservedTargets = appendUniqueSorted(row.ObservedTargets, execution.Target)
+		declaredProducer, declaredTarget := "", ""
+		if row.Executions[0].CaseMetadata != nil {
+			declaredProducer = row.Executions[0].CaseMetadata.Producer
+			declaredTarget = row.Executions[0].CaseMetadata.Target
+		}
+		row.ProducerFingerprint = producerFingerprint(declaredProducer, declaredTarget, row.Executions)
+	} else {
+		r.a.out.Cases = append(r.a.out.Cases, reportOnlyCaseAssessment(execution, r.a.profiles, r.a.config.Compositions))
+		r.rows[rowKey] = len(r.a.out.Cases) - 1
+	}
+	if execution.Verdict == "fail" || hasFailedComparison(execution.Comparisons) {
+		r.a.out.add(Issue{Code: IssueCaseDiscrepancy, AtomID: execution.AtomID, CaseID: execution.CaseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "report-only execution or comparison failed"})
+	}
+}
+
+// assessCases judges every declared case for every atom it proves.
+func (a *audit) assessCases() {
+	for _, caseID := range sortedKeys(a.caseDefinitions) {
+		for _, atomID := range mapKeys(a.caseAtoms[caseID]) {
+			c := caseAudit{a: a, caseID: caseID, atomID: atomID, definition: a.caseDefinitions[caseID]}
+			a.out.Cases = append(a.out.Cases, c.assess())
+		}
+	}
+}
+
+// caseAudit judges one case for one atom.
+type caseAudit struct {
+	a              *audit
+	caseID, atomID string
+	definition     ontology.CaseDefinition
+
+	profile           ontology.Profile
+	hasProfile        bool
+	applicable        bool
+	selectionConflict bool // what ran is not what the case selects
+	assessment        CaseAssessment
+}
+
+func (c *caseAudit) assess() CaseAssessment {
+	c.assessment = CaseAssessment{
+		ID: c.definition.ID, AtomID: c.atomID, Test: c.definition.Test,
+		Profile: c.definition.Profile, Operation: c.definition.Operation,
+		Target: c.definition.Target, Producer: c.definition.Producer,
+		Input: cloneObserved(c.definition.Input), Expected: cloneObserved(c.definition.Expected),
+		Fixtures: append([]ontology.FixtureRef(nil), c.definition.Fixtures...),
+		Sides:    sortedStrings(c.definition.Sides), Status: "unverified",
+		ClauseIDs: slices.Clone(c.definition.ClauseIDs),
+	}
+	c.selectProfile()
+	for _, execution := range c.a.executions {
+		if execution.CaseID == c.caseID && execution.AtomID == c.atomID {
+			c.observe(execution)
+		}
+	}
+	if c.selectionConflict && c.assessment.Status != "discrepancy" {
+		c.assessment.Status = "unverified"
+	}
+	c.qualify()
+	c.finish()
+	return c.assessment
+}
+
+// selectProfile resolves the profile and whether the rule applies under it.
+func (c *caseAudit) selectProfile() {
+	c.selectionConflict = c.a.caseMetadataConflicts[c.caseID] || c.a.invalidCaseScopes[c.caseID]
+	c.profile, c.hasProfile = c.a.profiles[c.definition.Profile]
+	if c.definition.Profile != "" && !c.hasProfile {
+		c.assessment.Qualification = "profile_unverified"
+		c.a.out.add(Issue{Code: IssueProfileUnverified, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Message: "case selects a profile with no declared capability record"})
+	}
+	if c.hasProfile {
+		c.assessment.ProfileDetails = cloneProfile(c.profile)
+	}
+	profileSelection := struct {
+		ProfileID   string               `json:"profile_id"`
+		Profile     ontology.Profile     `json:"profile"`
+		Operation   string               `json:"operation"`
+		Target      string               `json:"target"`
+		Composition []ontology.Component `json:"composition,omitempty"`
+	}{
+		ProfileID: c.definition.Profile, Profile: c.profile, Operation: c.definition.Operation,
+		Target: c.definition.Target, Composition: compositionComponents(c.definition.Target, c.a.config.Compositions),
+	}
+	c.assessment.ProfileFingerprint = fingerprint(profileSelection)
+	c.applicable = true
+	if c.definition.Operation != "" && c.hasProfile && len(c.profile.Operations) > 0 && !contains(c.profile.Operations, c.definition.Operation) {
+		c.applicable = false
+	}
+	if requirement := c.a.requirements[c.atomID]; requirement != nil {
+		if !ApplicabilityMatches(requirement.Applicability, c.definition.Profile, c.definition.Operation, c.profile, c.hasProfile) {
+			c.applicable = false
+		}
+	}
+	if !clauseApplicabilityMatches(c.a.g, c.atomID, c.definition, c.profile, c.hasProfile) {
+		c.applicable = false
+	}
+	if !c.applicable {
+		c.assessment.Status = "not_applicable"
+		c.a.out.add(Issue{Code: IssueProfileNotApplicable, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Message: "declared profile and operation do not satisfy the atom or clause applicability"})
+	}
+}
+
+// observe adds one run and its verdict.
+func (c *caseAudit) observe(execution Execution) {
+	c.compareSelection(execution)
+	c.assessment.Executions = append(c.assessment.Executions, cloneExecution(execution))
+	if execution.Producer != "" && !contains(c.assessment.ObservedProducers, execution.Producer) {
+		c.assessment.ObservedProducers = append(c.assessment.ObservedProducers, execution.Producer)
+	}
+	if execution.ObservedProfile != "" && !contains(c.assessment.ObservedProfiles, execution.ObservedProfile) {
+		c.assessment.ObservedProfiles = append(c.assessment.ObservedProfiles, execution.ObservedProfile)
+	}
+	if execution.Operation != "" && !contains(c.assessment.ObservedOperations, execution.Operation) {
+		c.assessment.ObservedOperations = append(c.assessment.ObservedOperations, execution.Operation)
+	}
+	if execution.Target != "" && !contains(c.assessment.ObservedTargets, execution.Target) {
+		c.assessment.ObservedTargets = append(c.assessment.ObservedTargets, execution.Target)
+	}
+	switch {
+	case execution.Verdict == "fail" || hasFailedComparison(execution.Comparisons):
+		c.assessment.Status = "discrepancy"
+		c.a.out.add(Issue{Code: IssueCaseDiscrepancy, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed execution or comparison failed"})
+	case execution.Verdict == "pass" && len(execution.Comparisons) > 0:
+		if c.assessment.Status != "discrepancy" && c.applicable && !c.selectionConflict {
+			c.assessment.Status = "verified_case"
+		}
+	default:
+		if c.assessment.Status != "discrepancy" {
+			c.assessment.Status = "unverified"
+		}
+		c.a.out.add(Issue{Code: IssueCaseUnverified, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "execution has no passing recorded comparison or a non-passing terminal verdict"})
+	}
+	c.a.selectedProfiles[c.definition.Profile] = true
+	c.a.out.assessProfile(c.atomID, c.definition, execution, c.profile, c.applicable, c.hasProfile)
+}
+
+// compareSelection reports how a run differs from what the case selects.
+func (c *caseAudit) compareSelection(execution Execution) {
+	if c.definition.Test != "" && execution.Test != c.definition.Test {
+		c.selectionConflict = true
+		c.a.out.add(Issue{Code: IssueCaseTestMismatch, AtomID: c.atomID, CaseID: c.caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed test/subtest differs from the declared case execution reference"})
+	}
+	if execution.CaseMetadata != nil && !sameCase(c.definition, *execution.CaseMetadata) {
+		c.selectionConflict = true
+		c.a.out.add(Issue{Code: IssueCaseMetadataConflict, AtomID: c.atomID, CaseID: c.caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "recorded input, expectation, or case selection differs from the graph case descriptor"})
+	}
+	if (c.definition.Profile != execution.Profile && (c.definition.Profile != "" || execution.Profile != "")) || (execution.ObservedProfile != "" && execution.ObservedProfile != c.definition.Profile) {
+		c.selectionConflict = true
+		c.a.out.add(Issue{Code: IssueCaseProfileMismatch, AtomID: c.atomID, CaseID: c.caseID, Profile: execution.ObservedProfile, Target: execution.Target, Producer: execution.Producer, Message: "observed profile differs from the case profile selection"})
+	}
+	if c.definition.Operation != "" && execution.Operation != "" && execution.Operation != c.definition.Operation {
+		c.selectionConflict = true
+		c.a.out.add(Issue{Code: IssueCaseOperationMismatch, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed operation differs from the case operation selection"})
+	}
+	if c.definition.Target != "" && execution.Target != "" && execution.Target != c.definition.Target {
+		c.selectionConflict = true
+		c.a.out.add(Issue{Code: IssueCaseTargetMismatch, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed target differs from the case target selection"})
+	}
+	if execution.Producer != "" && c.definition.Producer != execution.Producer {
+		c.a.out.add(Issue{Code: IssueProducerIdentityDiffers, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed producer identity differs from the declared producer; no component is assigned blame"})
+	}
+}
+
+// qualify applies the coverage the author declared for the atom.
+func (c *caseAudit) qualify() {
+	qualification := profileQualification(c.a.requirements[c.atomID], c.definition.Profile)
+	if !c.applicable {
+		c.assessment.Qualification = "not_applicable"
+	} else if len(c.assessment.Executions) == 0 {
+		c.qualifyUnobserved(qualification)
+	} else {
+		c.qualifyObserved(qualification)
+	}
+}
+
+func (c *caseAudit) qualifyUnobserved(qualification string) {
+	switch {
+	case qualification == ontology.CoverageUnreachable:
+		c.assessment.Status = "unreachable"
+		c.assessment.Qualification = "unreachable"
+		c.a.out.add(Issue{Code: IssueProfileUnreachable, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Message: "case is qualified unreachable for this profile; no execution is claimed"})
+	case qualification == ontology.CoverageUnsupported:
+		c.assessment.Qualification = "unsupported"
+		strength := requirementStrength(c.a.requirements[c.atomID], c.a.clauseByID)
+		if strength == "MUST" {
+			c.assessment.Status = "discrepancy"
+			c.a.out.add(Issue{Code: IssueProfileUnsupported, Disposition: DispositionViolation, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Message: "a MUST obligation is explicitly unsupported"})
+		} else {
+			c.assessment.Status = "unsupported"
+			c.a.out.add(Issue{Code: IssueProfileUnsupported, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Message: "case has an authored unsupported qualification; no execution is claimed"})
+		}
+	case requirementStrength(c.a.requirements[c.atomID], c.a.clauseByID) == "MAY":
+		c.assessment.Status = "optional"
+		c.assessment.Qualification = "optional"
+	default:
+		c.assessment.Status = "unverified"
+		c.a.out.add(Issue{Code: IssueCaseMissingExecution, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Message: "declared applicable case has no observed execution"})
+	}
+}
+
+func (c *caseAudit) qualifyObserved(qualification string) {
+	switch qualification {
+	case ontology.CoverageUnsupported:
+		c.assessment.Qualification = "unsupported"
+		c.a.out.add(Issue{Code: IssueProfileUnsupported, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Message: "unsupported qualification is retained beside the observed result"})
+	case ontology.CoverageUnreachable:
+		c.assessment.Qualification = "unreachable"
+		c.a.out.add(Issue{Code: IssueProfileUnreachable, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Message: "unreachable qualification is retained beside the observed result"})
+	case ontology.CoverageUnverified:
+		c.assessment.Qualification = "unverified"
+		c.a.out.add(Issue{Code: IssueProfileUnverified, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Message: "authored unverified qualification is retained"})
+	}
+}
+
+// finish orders the observations, stamps the fingerprints and records the case
+// as a witness of the clauses it verified.
+func (c *caseAudit) finish() {
+	c.assessment.ObservedProducers = sortedStrings(c.assessment.ObservedProducers)
+	c.assessment.ObservedProfiles = sortedStrings(c.assessment.ObservedProfiles)
+	c.assessment.ObservedOperations = sortedStrings(c.assessment.ObservedOperations)
+	c.assessment.ObservedTargets = sortedStrings(c.assessment.ObservedTargets)
+	c.assessment.CaseFingerprint = caseReviewFingerprint(c.definition, c.assessment.Executions)
+	c.assessment.ProducerFingerprint = producerFingerprint(c.definition.Producer, c.definition.Target, c.assessment.Executions)
+	if c.assessment.Status == "verified_case" && c.assessment.Qualification == "" {
+		for _, link := range c.a.requirements[c.atomID].ClauseLinks {
+			if !caseCoversClause(c.definition, link.ClauseID, c.a.requireExplicitScope) {
+				continue
+			}
+			if c.a.witnesses[link.ClauseID] == nil {
+				c.a.witnesses[link.ClauseID] = make(map[string]bool)
+			}
+			c.a.witnesses[link.ClauseID][c.caseID] = true
+		}
+	}
+}
+
+// assessInventory completes the report with what no case selected or proved.
+func (a *audit) assessInventory() {
+	for i := range a.out.Clauses {
+		assessment := &a.out.Clauses[i]
+		assessment.WitnessCaseIDs = mapKeys(a.witnesses[assessment.ID])
 		if len(assessment.WitnessCaseIDs) == 0 {
 			assessment.Qualification = "unproved"
 		}
 	}
-	for _, profile := range config.Profiles {
-		if !selectedProfiles[profile.ID] {
-			out.Profiles = append(out.Profiles, ProfileAssessment{ID: profile.ID, Definition: cloneProfile(profile), Applicable: true, Status: "declared_unselected"})
+	for _, profile := range a.config.Profiles {
+		if !a.selectedProfiles[profile.ID] {
+			a.out.Profiles = append(a.out.Profiles, ProfileAssessment{ID: profile.ID, Definition: cloneProfile(profile), Applicable: true, Status: "declared_unselected"})
 		}
 	}
-	for _, clause := range config.Clauses {
-		for _, requirementID := range mapKeys(clauseAtoms[clause.ID]) {
-			if len(atomCases[requirementID]) == 0 {
-				out.add(Issue{Code: IssueAtomMissingCases, AtomID: requirementID, ClauseID: clause.ID, Message: "inventory-linked atom has no declared case"})
+	for _, clause := range a.config.Clauses {
+		for _, requirementID := range mapKeys(a.clauseAtoms[clause.ID]) {
+			if len(a.atomCases[requirementID]) == 0 {
+				a.out.add(Issue{Code: IssueAtomMissingCases, AtomID: requirementID, ClauseID: clause.ID, Message: "inventory-linked atom has no declared case"})
 			}
 		}
 	}
-	for _, requirement := range g.Requirements {
+	for _, requirement := range a.g.Requirements {
 		if requirement.Status == ontology.StatusREJECTED {
 			continue
 		}
 		for _, link := range requirement.Precedence {
-			target, exists := requirements[link.Target]
+			target, exists := a.requirements[link.Target]
 			if !exists || target.Status == ontology.StatusREJECTED {
-				out.add(Issue{Code: IssuePrecedenceUnknownTarget, AtomID: requirement.ID, Target: link.Target, Scope: link.Scope, Message: "precedence target does not resolve to an active requirement"})
+				a.out.add(Issue{Code: IssuePrecedenceUnknownTarget, AtomID: requirement.ID, Target: link.Target, Scope: link.Scope, Message: "precedence target does not resolve to an active requirement"})
 			}
 		}
 	}
-	out.auditPrecedence(g, profiles, executions)
-	out.auditCompositions(config.Compositions, caseDefinitions, executions)
-	out.sort()
-	return out
 }
 
 func (r *Report) add(issue Issue) {
