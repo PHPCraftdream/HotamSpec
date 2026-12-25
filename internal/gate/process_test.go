@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strconv"
@@ -15,7 +16,8 @@ import (
 const boundedRoleEnv = "HOTAM_TEST_BOUNDED_ROLE"
 
 // boundedChild is this test binary re-executed: "parent" leaves a child
-// holding its stdout; "hang" never returns by itself.
+// holding its stdout; "stuck-parent" does the same and hangs too; "hang" never
+// returns by itself.
 func boundedChild(args ...string) *exec.Cmd {
 	cmd := exec.Command(os.Args[0], "-test.run=^TestRunBoundedChild$")
 	cmd.Env = append(os.Environ(), args...)
@@ -24,13 +26,16 @@ func boundedChild(args ...string) *exec.Cmd {
 
 func TestRunBoundedChild(t *testing.T) {
 	switch os.Getenv(boundedRoleEnv) {
-	case "parent":
+	case "parent", "stuck-parent":
 		child := boundedChild(boundedRoleEnv + "=hang")
 		child.Stdout = os.Stdout
 		if err := child.Start(); err != nil {
 			t.Fatal(err)
 		}
 		fmt.Printf("child=%d\n", child.Process.Pid)
+		if os.Getenv(boundedRoleEnv) == "stuck-parent" {
+			time.Sleep(2 * time.Minute)
+		}
 	case "hang":
 		time.Sleep(2 * time.Minute)
 	}
@@ -58,6 +63,41 @@ func TestRunBoundedReturnsDespiteALeftoverChild(t *testing.T) {
 	}
 	if err != nil || elapsed > time.Minute {
 		t.Fatalf("err = %v after %s, output %q", err, elapsed, out.String())
+	}
+}
+
+// The child holds the write end of a pipe, so the read end reaches EOF exactly
+// when the child is gone.
+func TestRunBoundedLeavesNoChildRunning(t *testing.T) {
+	for role, wantErr := range map[string]bool{"parent": false, "stuck-parent": true} {
+		r, w, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestRunBoundedChild$")
+		cmd.Env = append(os.Environ(), boundedRoleEnv+"="+role)
+		cmd.Stdout = w
+		err = RunBounded(cmd)
+		cancel()
+		_ = w.Close()
+		if (err != nil) != wantErr {
+			t.Errorf("%s: err = %v, want an error: %v", role, err, wantErr)
+		}
+		out := make(chan string, 1)
+		go func() {
+			data, _ := io.ReadAll(r)
+			out <- string(data)
+		}()
+		select {
+		case text := <-out:
+			if !strings.Contains(text, "child=") {
+				t.Errorf("%s: no child was started: %q", role, text)
+			}
+		case <-time.After(30 * time.Second):
+			t.Errorf("%s: a child outlived the command", role)
+		}
+		_ = r.Close()
 	}
 }
 

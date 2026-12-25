@@ -24,12 +24,19 @@ History predating this file is not backfilled — see `git log` and
   `hotam mirror show` printed for the one rule that was shown. Acceptances already recorded stay valid.
 
 ### Added
+- A `Goal` proposal whose id already exists updates that goal's owner, target and why.
+- `hotam status --json` has `waiting_debt_count`: debt blocked on a missing feature, included in `closeable_debt_count`.
 - After a rename `hotam sync-domain` and `sync-self` list every requirement that lost its atom, name the likely
   successor and print the registry entries that keep the ID or retire it. Before, they stopped at the first one.
 - Manifest opt-in `"review_skips_guarded": true`: ENFORCED requirements and those with `blocked_on` read as GUARDED
   in `hotam due`, `status`, `brief` and `what-now` instead of overdue. Without it every review date counts, as before.
 
 ### Changed
+- Debt that waits for a missing feature is counted apart from debt that can be closed now and is no longer shown as the
+  next action: with nothing else to do, `what-now`, `status` and the crystal say so. Run `hotam gen-spec`.
+- When a verifying test ends or times out, the processes it started end with it.
+- Planned tools have no page under `framework/tools/` any more; `INDEX.md` lists them. `hotam gen-spec` deletes the old
+  pages.
 - `hotam sync-self` checks requirements derived from new atoms against open conflicts, as `sync-domain` always did.
 - `hotam -h` names every flag of every command (it missed `gen-spec --spec`, `mirror accept` and flags of nine other
   commands). The usage line has one source, `methodology.Tool.Usage`, which the `framework/tools/` pages show too: run
