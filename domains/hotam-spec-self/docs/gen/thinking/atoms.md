@@ -4,7 +4,7 @@
 
 ## Canon
 
-The atomized methodology docs generated under docs/methodology/atoms/ from SETTLED requirements grouped by topic.
+The atomized methodology docs generated as docs/gen/atoms-*.md from SETTLED requirements grouped by topic.
 
 ## Narrative
 

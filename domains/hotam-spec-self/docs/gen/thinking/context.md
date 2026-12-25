@@ -4,7 +4,7 @@
 
 ## Canon
 
-The operator's working-context fullness measurement — MEASURED from a runtime stamp, never guessed.
+The operator's working-context fullness — MEASURED from a runtime stamp when the host gives one, else reported UNMEASURED, never guessed.
 
 ## Narrative
 

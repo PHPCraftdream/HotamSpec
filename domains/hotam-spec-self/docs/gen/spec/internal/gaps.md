@@ -13,7 +13,7 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ## `R-gaps-hints-what-examples-leave-out`
 
-**Claim:** hotam gaps shall show, for each atom requirement of a self-executing atom domain, one card with its claim, its method, the helpers it reaches and the examples a fresh run of its verifying tests recorded, and shall hint, without blocking or deciding, at what those examples leave out: a line of the atom or of a helper that no example reaches, a yes/no or error atom whose examples all give the same answer unless it is marked //hotam:invariant, a comparison of a receiver field with an integer constant without examples on both sides of the edge, a value of an enumeration the atom decides on that no example uses, and a rule case that does not show its input. With --model it shall instead map, without running tests, each type of the atom packages to its fields and the atoms that read them, and hint at a field no atom reads, a state value no rule leads into and no example starts from, and an operation that returns a changed object with no case where it is refused.
+**Claim:** hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers.
 
 **Status:** SETTLED · **Enforcement:** ENFORCED
 

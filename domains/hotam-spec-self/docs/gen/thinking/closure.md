@@ -4,7 +4,7 @@
 
 ## Canon
 
-Per-action verify: did the proposal remove its diagnosis?
+Per-action verify: did the proposal remove its diagnosis? Asked by running `hotam what-now` again.
 
 ## Narrative
 

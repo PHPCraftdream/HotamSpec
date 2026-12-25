@@ -23,7 +23,7 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 ## `R-authored-prose-no-live-tallies`
 
-**Claim:** Authored prose fields that narrate a domain's DURABLE rationale or description -- Process.Why/Step.Why and manifest.json's `goals`/`charter` -- MUST NOT carry a point-in-time status snapshot (a snapshot-marker phrase co-occurring with an ISO date, e.g. "текущее положение"/"по состоянию на"/"as of"/"current status" plus a dated claim; or a live "N из/of M" tally co-occurring with a stage token from the domain's OWN declared `gate_stage_order`). A live count or dated status claim belongs to a generated projection instead -- PIPELINE.md's generated "Live state" section, DOMAIN-MAP's gates line, or an assert-checked orientation_faq phrase template -- never frozen into prose that nothing regenerates. Requirement.Claim and Conflict.Context are DELIBERATELY OUT of this claim's scope for now: they carry more legitimate risk of false positives (a Requirement's claim text can legitimately assert a count or a status word as part of its own normative substance, unlike why/goals/charter's narrower status-narrative role) -- a future requirement MAY extend this discipline there if a design consult finds the same two predicates stay low-noise against that register.
+**Claim:** The why of a Process or a Step and the goals and charter of a manifest MUST NOT carry a dated status or a live count of gate stages: such facts belong to generated documents.
 
 **Status:** DRAFT · **Enforcement:** PROSE
 
@@ -68,7 +68,7 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 ## `R-structural-floor-vs-mirror-audit`
 
-**Claim:** Two DIFFERENT parties hold two DIFFERENT guarantees over an authored SpecLink, and the boundary between them shall NEVER be blurred: the ENGINE holds the STRUCTURAL floor -- a cited symbol or test really exists, resolves by name against the domain's own authored spec/ tree, is not t.Log-only or otherwise empty (has teeth), is not an unconditional t.Skip, is not formally reused across unrelated requirements, and is not orphaned by a later code change -- while a MIRROR AUDIT, performed by a human or an LLM reading the pair (requirement claim text, authored code+test) without domain-specific heuristics baked into the engine, certifies that the cited test SEMANTICALLY proves the requirement's claim. The engine's structural checks shall NEVER be represented, documented, or relied upon as a substitute for the mirror audit's semantic certification, and the mirror audit's semantic judgment shall NEVER be encoded as a lexical or keyword heuristic inside the graph invariant layer.
+**Claim:** The engine shall certify only that a cited symbol and test exist, run and are not empty; that the test proves what the claim says is certified by a reader, and shall NEVER be replaced by a keyword heuristic.
 
 **Status:** SETTLED · **Enforcement:** ENFORCED
 

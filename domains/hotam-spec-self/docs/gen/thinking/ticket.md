@@ -4,7 +4,7 @@
 
 ## Canon
 
-A durable on-disk work item: frontmatter header + Markdown body, mutated only through the ticket_* tools.
+A durable on-disk work item: a header + Markdown body + history, kept by hand under tickets/.
 
 ## Narrative
 
