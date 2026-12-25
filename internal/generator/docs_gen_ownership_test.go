@@ -150,9 +150,6 @@ func ownedGenRelPaths(t *testing.T, g *ontology.Graph) map[string]struct{} {
 	if LiveStateMDHasContent(g) {
 		owned["live-state.md"] = struct{}{}
 	}
-	if GraphJSONHasContent(g) {
-		owned["graph.json"] = struct{}{}
-	}
 	for slug := range BuildThinkingDocs() {
 		owned[filepath.ToSlash(filepath.Join("thinking", slug+".md"))] = struct{}{}
 	}

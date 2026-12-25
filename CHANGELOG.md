@@ -17,6 +17,8 @@ History predating this file is not backfilled — see `git log` and
 ## [Unreleased]
 
 ### Removed
+- `docs/gen/graph.json`, a partial copy of the domain graph that no command and no document read. The next
+  `hotam gen-spec` deletes it; read the graph with `hotam req` or from `domains/<name>/graph.json`.
 - `docs/gen/ENGINE-VERSION.md` and `check_engine_docs_fingerprint_current`. The stamp was never written for a
   consumer without engine source; `check_gen_docs_current` compares the documents themselves. The next
   `hotam gen-spec` deletes the old file.

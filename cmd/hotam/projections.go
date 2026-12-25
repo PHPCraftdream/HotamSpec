@@ -214,13 +214,6 @@ func buildProjections(p projection, in bundleInputs) (bundle, error) {
 	if err := add(p.pulseFiles(charCount)); err != nil {
 		return bundle{}, err
 	}
-	graphFiles, err := p.graphJSONFiles()
-	if err != nil {
-		return bundle{}, err
-	}
-	if err := add(graphFiles); err != nil {
-		return bundle{}, err
-	}
 	if err := add(p.selfDocFiles()); err != nil {
 		return bundle{}, err
 	}
@@ -326,18 +319,6 @@ func (p projection) liveStateText(charCount int) string {
 
 func (p projection) agentContextText(charCount int) string {
 	return generator.BuildAgentContextRootWithViolations(p.g, p.domainName, charCount, p.today, p.consumer(), p.violations, p.repoRoot)
-}
-
-// graphJSONFiles is the archival copy of the graph.
-func (p projection) graphJSONFiles() ([]projectedFile, error) {
-	if p.consumer() || !generator.GraphJSONHasContent(p.g) {
-		return nil, nil
-	}
-	graphJSON, err := generator.BuildGraphJSON(p.g)
-	if err != nil {
-		return nil, fmt.Errorf("build graph.json: %w", err)
-	}
-	return []projectedFile{{path: filepath.Join(p.genDir, "graph.json"), content: []byte(graphJSON)}}, nil
 }
 
 // escapeDocs escapes prose tags in the documents people read. The pulse pages

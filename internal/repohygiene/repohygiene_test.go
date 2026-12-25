@@ -25,7 +25,6 @@ const frozenHistoryPath = "D:" + "/ai_dev/prat/HotamSpec"
 // and its projections) and the review quoting the patterns. Anything else is scanned.
 var allowedStrings = map[string][]string{
 	"domains/hotam-spec-self/graph.json":              {frozenHistoryPath},
-	"domains/hotam-spec-self/docs/gen/graph.json":     {frozenHistoryPath},
 	"domains/hotam-spec-self/docs/gen/atoms-check.md": {frozenHistoryPath},
 	"docs/reviews/2026-10-05-framework-review.md":     {"C:" + `\Users\…`, "D:" + `\dev\proj`},
 }

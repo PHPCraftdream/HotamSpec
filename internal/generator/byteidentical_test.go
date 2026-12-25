@@ -165,13 +165,6 @@ func TestGenSpec_SmokeOnRealDomain(t *testing.T) {
 		}
 	}
 
-	graphJSON, err := BuildGraphJSON(g)
-	if err != nil {
-		t.Fatalf("BuildGraphJSON: %v", err)
-	}
-	if strings.TrimSpace(graphJSON) == "" {
-		t.Error("docs-gen-graph.json: empty output against real domain graph")
-	}
 }
 
 // TestSmoke_EveryBuildTemplateOnRealDomainNoPanicNoEmpty enforces R-smoke-test:
@@ -243,22 +236,6 @@ func TestSmoke_EveryBuildTemplateOnRealDomainNoPanicNoEmpty(t *testing.T) {
 			t.Errorf("%s: empty output against real domain graph", b.name)
 		}
 	}
-
-	// graph-json build (returns error, not string)
-	func() {
-		defer func() {
-			if r := recover(); r != nil {
-				t.Errorf("docs-gen-graph.json: PANIC: %v", r)
-			}
-		}()
-		graphJSON, err := BuildGraphJSON(g)
-		if err != nil {
-			t.Fatalf("BuildGraphJSON: %v", err)
-		}
-		if strings.TrimSpace(graphJSON) == "" {
-			t.Error("docs-gen-graph.json: empty output against real domain graph")
-		}
-	}()
 
 	// registry-derived builder (no graph dependency, but part of the gen pipeline)
 	var derived string

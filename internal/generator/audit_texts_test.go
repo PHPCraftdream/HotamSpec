@@ -50,11 +50,11 @@ func TestConsumerCrystal_CapsNotEnforcedList(t *testing.T) {
 	}
 }
 
-func TestAgentContextNamesTheCopyNotTheLiveGraphAsArchive(t *testing.T) {
+func TestAgentContextIndexesDocumentsNotTheGraph(t *testing.T) {
 	t.Parallel()
 	text := strings.Join(renderAgentContextDocsGenIndex(&ontology.Graph{}, "acme", false), "\n")
-	if !strings.Contains(text, "- `domains/acme/docs/gen/graph.json`") || strings.Contains(text, "- `domains/acme/graph.json`") {
-		t.Errorf("the archival entry must be the generated copy:\n%s", text)
+	if strings.Contains(text, "graph.json") {
+		t.Errorf("the graph is read through commands, not as a document:\n%s", text)
 	}
 	if strings.Contains(text, "MANDATORY") {
 		t.Errorf("index demands per-session reading that the digest calls on demand:\n%s", text)
