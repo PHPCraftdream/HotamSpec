@@ -26,12 +26,11 @@ func AtomShapeDebtSignals(g *ontology.Graph) []Signal {
 		shown = shown[:atomShapeDebtShown]
 		more = fmt.Sprintf("; and %d more", len(debt)-atomShapeDebtShown)
 	}
-	return []Signal{{
+	return []Signal{Signal{
 		Source:   "diagnose",
 		Priority: PAdvisory,
 		Check:    "atom_shape_debt",
 		Target:   "atom-shape-debt",
-		Message: fmt.Sprintf("%d atom(s) or helper(s) are marked //hotam:composite under atom_shape \"strict\", so a reader cannot check them against their phrase at a glance: %s%s",
-			len(debt), strings.Join(shown, "; "), more),
-	}}
+	}.saying("%d atom(s) or helper(s) are marked //hotam:composite under atom_shape \"strict\", so a reader cannot check them against their phrase at a glance: %s%s",
+		len(debt), strings.Join(shown, "; "), more)}
 }

@@ -134,7 +134,7 @@ func renderAgentContextWhatNow(g *ontology.Graph, domainName string, violations 
 		end = len(signals)
 	}
 	for _, signal := range signals[:end] {
-		out = append(out, serviceText(g, "- [P%d] %s on `%s` — %s", signal.Priority, serviceText(g, bandLabel[signal.Priority]), signal.Target, projectionMessage(g, domainName, signal.Message)))
+		out = append(out, serviceText(g, "- [P%d] %s on `%s` — %s", signal.Priority, serviceText(g, bandLabel[signal.Priority]), signal.Target, projectionMessage(g, domainName, signalText(g, signal))))
 	}
 	if len(signals) > end {
 		out = append(out, "", serviceText(g, "_(showing %d of %d — full list: `hotam what-now`)_", end, len(signals)))

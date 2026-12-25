@@ -1,6 +1,7 @@
 package diagnose
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -74,7 +75,7 @@ func TestDiagnoseSignals_SameTodayIsByteIdentical(t *testing.T) {
 		t.Fatalf("DiagnoseSignals with the same today value produced different signal counts across two calls: %d vs %d", len(a), len(b))
 	}
 	for i := range a {
-		if a[i] != b[i] {
+		if !reflect.DeepEqual(a[i], b[i]) {
 			t.Fatalf("DiagnoseSignals with the same today value produced different signal[%d] across two calls: %+v vs %+v", i, a[i], b[i])
 		}
 	}

@@ -1,8 +1,6 @@
 package diagnose
 
 import (
-	"fmt"
-
 	"github.com/PHPCraftdream/HotamSpec/internal/freshness"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
@@ -39,11 +37,8 @@ func FreshnessSignals(g *ontology.Graph, today string) []Signal {
 			Priority: PAdvisory,
 			Check:    "freshness_overdue",
 			Target:   "review-freshness",
-			Message: fmt.Sprintf(
-				"%d SETTLED requirement(s) are OVERDUE for review (their review_after date has passed) — run `hotam due` for the list, then land a ProposedReviewMark per requirement re-affirmed.",
-				overdue,
-			),
-		})
+		}.saying("%d SETTLED requirement(s) are OVERDUE for review (their review_after date has passed) — run `hotam due` for the list, then land a ProposedReviewMark per requirement re-affirmed.",
+			overdue))
 	}
 	if neverReviewed > 0 {
 		out = append(out, Signal{
@@ -51,11 +46,8 @@ func FreshnessSignals(g *ontology.Graph, today string) []Signal {
 			Priority: PAdvisory,
 			Check:    "freshness_never_reviewed",
 			Target:   "review-freshness",
-			Message: fmt.Sprintf(
-				"%d SETTLED requirement(s) have NEVER been reviewed (no last_reviewed_at, no review_after) — run `hotam due` for the list; freshness metadata is currently unpopulated (R-requirement-freshness-fields).",
-				neverReviewed,
-			),
-		})
+		}.saying("%d SETTLED requirement(s) have NEVER been reviewed (no last_reviewed_at, no review_after) — run `hotam due` for the list; freshness metadata is currently unpopulated (R-requirement-freshness-fields).",
+			neverReviewed))
 	}
 	return out
 }

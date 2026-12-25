@@ -51,3 +51,21 @@ func TestStatusLines_CountEachStatusSeparately(t *testing.T) {
 		t.Errorf("consumer status misses %q:\n%s", want, consumer)
 	}
 }
+
+func TestTopActionSpeaksTheLanguageOfTheDocument(t *testing.T) {
+	t.Parallel()
+	g := &ontology.Graph{
+		Conflicts: []ontology.Conflict{{ID: "C-x", Axis: "speed", Resolver: "owner", Lifecycle: ontology.ConflictDETECTED}},
+	}
+	for language, want := range map[string]string{
+		"":   "conflict 'C-x' on axis 'speed' is DETECTED",
+		"ru": "конфликт 'C-x' на оси 'speed' в статусе DETECTED",
+		"zh": "冲突 'C-x'（轴 'speed'）处于 DETECTED",
+	} {
+		view := *g
+		view.RenderLanguage = language
+		if got := BuildLiveStateWithViolations(&view, "d", 100, "2026-07-12", nil); !strings.Contains(got, want) {
+			t.Errorf("%q: live state misses %q:\n%s", language, want, got)
+		}
+	}
+}

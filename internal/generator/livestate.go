@@ -91,7 +91,7 @@ func buildLiveStateWithViolations(g *ontology.Graph, domainName string, claudeMD
 	signals := diagnose.DiagnoseSignalsWithViolations(g, diagnose.NoCalendar, violations)
 	var topLine string
 	if sig, ok := diagnose.NextAction(signals); ok {
-		msg := projectionMessage(g, domainName, sig.Message)
+		msg := projectionMessage(g, domainName, signalText(g, sig))
 		topLine = serviceText(g, "[P%d] %s on `%s` — %s", sig.Priority, serviceText(g, bandLabel[sig.Priority]), sig.Target, msg)
 	} else {
 		topLine = serviceText(g, "none — graph clean")
@@ -203,6 +203,11 @@ func withoutPublicationDateMarker(block string) string {
 func headline(message string) string {
 	line, _, _ := strings.Cut(message, "\n")
 	return line
+}
+
+// signalText is a signal's message in the language of the document.
+func signalText(g *ontology.Graph, s diagnose.Signal) string {
+	return s.Say(func(template string, args ...any) string { return serviceText(g, template, args...) })
 }
 
 // bareGenDocRE matches a domain-relative docs/gen page, not one already

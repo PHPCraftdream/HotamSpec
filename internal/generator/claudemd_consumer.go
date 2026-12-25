@@ -237,7 +237,7 @@ func renderConsumerStatus(g *ontology.Graph, violations []invariants.Violation) 
 	signals := diagnose.DiagnoseSignalsWithViolations(g, diagnose.NoCalendar, violations)
 	top := serviceText(g, "none — graph clean")
 	if sig, ok := diagnose.NextAction(signals); ok {
-		msg := collapseWS(shortForm(collapseWS(headline(sig.Message)), summaryForTarget(g, sig.Target)))
+		msg := collapseWS(shortForm(collapseWS(headline(signalText(g, sig))), summaryForTarget(g, sig.Target)))
 		msg = consumerDocPathRE.ReplaceAllString(msg, "hotam what-now")
 		top = fmt.Sprintf("[P%d] `%s` — %s", sig.Priority, sig.Target, msg)
 	}
