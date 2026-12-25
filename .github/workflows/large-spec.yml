@@ -1,0 +1,36 @@
+name: Large spec
+
+# Times the everyday commands on about a thousand atoms (cmd/hotam/large_spec_test.go).
+# A measurement: it runs when what it measures changes, or by hand.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'cmd/hotam/large_spec_test.go'
+      - 'cmd/hotam/sync_*.go'
+      - 'internal/gate/**'
+      - 'internal/selfspec/atom_derive.go'
+      - '.github/workflows/large-spec.yml'
+
+concurrency:
+  group: large-spec-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: ./.github/actions/setup-go
+
+      - name: Measure
+        env:
+          HOTAM_LARGE_SPEC: '1'
+        run: go test -count=1 -timeout 35m -v -run '^TestLargeSpec$' ./cmd/hotam
