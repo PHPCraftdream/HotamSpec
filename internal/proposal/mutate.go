@@ -302,7 +302,7 @@ func (p ProposedRequirement) mutate(g *ontology.Graph, today string) error {
 		// "ENFORCEABLE" (the CREATE-path default value) was
 		// indistinguishable from "omitted" and always collapsed to
 		// preserving the old value — an UPDATE proposal could never flip
-		// INHERENTLY_PROSE -> ENFORCEABLE (found by task W4.2, prat batch 1:
+		// INHERENTLY_PROSE -> ENFORCEABLE (found by task W4.2, acme batch 1:
 		// R-agent-mode-four-typed and 3 siblings could not actually flip via
 		// `hotam apply-proposal`). Passing p.Enforceability raw with ""
 		// as the omitted-sentinel keeps "omitted == preserve" while letting

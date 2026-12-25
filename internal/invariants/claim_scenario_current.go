@@ -267,7 +267,7 @@ var _ = All.MustRegister("check_claim_matches_scenario", Invariant{
 		"violation diff gate with guaranteed-stale or redundant signal immediately after a mutation that itself just " +
 		"derived and wrote the current Claim through the exact same machinery (see AllViolationsForProposalGate's own " +
 		"doc comment, and cmd/hotam/sync_domain.go's DeriveClaimsFromScenarios wiring comment). TASK #388 (W0.1) " +
-		"ADDENDUM: this check originally activated on discipline:full ALONE -- but prat and gpsm-sm had both flipped " +
+		"ADDENDUM: this check originally activated on discipline:full ALONE -- but acme and globex had both flipped " +
 		"discipline:\"full\" long before task #369 (this check) existed, consenting to the FOUR checks active at that " +
 		"time (check_settled_requires_scenario, check_scenario_executes_impl, check_spec_md_current, " +
 		"check_model_complete), never to a fifth. That was a violation of R-scenario-spec-obligations-mechanically-" +

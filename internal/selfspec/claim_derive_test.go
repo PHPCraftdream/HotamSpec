@@ -59,7 +59,7 @@ func TestBrdPackage_SignOff_RejectsBlockers(t *testing.T) {
 }
 
 // claimDeriveFixtureMultiTestSrc mirrors the REAL pilot precedent this
-// task's brief cites (PRAT-hotam/domains/prat/spec/model/brd_package_test.go's
+// task's brief cites (consumer-repo/domains/acme/spec/model/brd_package_test.go's
 // R-brd-integrity-zero-blockers): TWO separate Test* functions, each
 // constructing its OWN hotamspec.Scenario with a distinct description,
 // listed against the SAME requirement via TWO verified_by entries.
@@ -92,7 +92,7 @@ func TestBrdPackage_SignOff_AllowsZeroBlockers(t *testing.T) {
 // resolver-verified bug this task (#389/W0.2) fixes: ONE test function that
 // calls hotamspec.NewScenario(t, id, "same title") from INSIDE a t.Run loop
 // over several sub-cases, each sub-case sharing the identical narrated
-// title -- exactly the shape that made PRAT-hotam's R-gate-pg0-source-ready
+// title -- exactly the shape that made consumer-repo's R-gate-pg0-source-ready
 // derive a Claim with one sentence repeated four times back to back before
 // this fix. A SECOND, differently-titled Scenario follows in its own
 // subtest, proving dedup collapses only the genuine repeat and leaves a
@@ -222,7 +222,7 @@ func TestDeriveClaimsFromScenarios_SingleVerifiedByEntry(t *testing.T) {
 // proves the resolver-settled multi-test rule (task brief's "Вопрос 1"): TWO
 // verified_by entries -> Claim is the concatenation of both scenario titles,
 // space-joined, in verified_by's own declared order -- mirroring the real
-// pilot precedent (PRAT-hotam R-brd-integrity-zero-blockers).
+// pilot precedent (consumer-repo R-brd-integrity-zero-blockers).
 func TestDeriveClaimsFromScenarios_MultiVerifiedByEntryConcatenatesInOrder(t *testing.T) {
 	if testing.Short() {
 		t.Skip("claim-derive e2e: discipline=full + ENFORCEABLE + two verified_by entries drives DeriveClaimsFromScenarios into TWO real go build/go test subprocess runs (forward and reversed order) via gate.RunVerifiedByTestRecording; skipped in -short")
@@ -268,7 +268,7 @@ func TestDeriveClaimsFromScenarios_MultiVerifiedByEntryConcatenatesInOrder(t *te
 // contribute that title to the derived Claim exactly ONCE (first-occurrence
 // position), never four times back to back -- reproducing, on a controlled
 // fixture, the exact real bug the task brief captured verbatim from
-// PRAT-hotam's R-gate-pg0-source-ready (a fresh derivation there repeated
+// consumer-repo's R-gate-pg0-source-ready (a fresh derivation there repeated
 // "SourceReady() only returns nil when columns, scope, and the project
 // profile are ALL present" four times in a row before this fix). The
 // trailing, genuinely DIFFERENT title from the fixture's fifth subtest must

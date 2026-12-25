@@ -210,7 +210,7 @@ const RequirementsAuthorityCode = "code"
 // discipline:"full" (DisciplineFull above). Before this field existed,
 // check_claim_matches_scenario (task #369) activated for ANY discipline:full
 // domain, silently loading a brand-new exact-drift obligation onto an
-// ALREADY-SPENT trigger: prat and gpsm-sm had both flipped discipline:"full"
+// ALREADY-SPENT trigger: acme and globex had both flipped discipline:"full"
 // long before check_claim_matches_scenario landed, consenting to the FOUR
 // checks that existed at that time (check_settled_requires_scenario,
 // check_scenario_executes_impl, check_spec_md_current, check_model_complete),
@@ -249,7 +249,7 @@ const ClaimAuthorityScenario = "scenario"
 // R-opt-in-trigger-owns-its-own-obligations (internal/selfspec/
 // requirements_authoredspec.go, task #388's own anchor for exactly this law)
 // forbids activating a new duty merely because an already-spent trigger
-// (discipline:"full") is set: prat and gpsm-sm both flipped discipline:"full"
+// (discipline:"full") is set: acme and globex both flipped discipline:"full"
 // long before this check existed, consenting only to the obligation set live
 // at that time, never to this one. PublicSurfaceAuthorityLinked gives this
 // check its own, separately-declared, separately-ratcheted trigger
@@ -283,7 +283,7 @@ const PublicSurfaceAuthorityLinked = "linked"
 // R-opt-in-trigger-owns-its-own-obligations (internal/selfspec/
 // requirements_authoredspec.go, task #388's own anchor for exactly this law)
 // forbids activating a new duty merely because an already-spent trigger
-// (discipline:"full") is set: prat and gpsm-sm both flipped discipline:"full"
+// (discipline:"full") is set: acme and globex both flipped discipline:"full"
 // long before this check existed, consenting only to the obligation set live
 // at that time, never to this one. ScenarioAuthorityQuality gives this check
 // its own, separately-declared, separately-ratcheted trigger

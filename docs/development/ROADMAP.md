@@ -45,7 +45,7 @@ are not yet selected. The conceptual layers remain:
   (`hotam inspect`, the shared-assumption and lexical-overlap signals) into
   generated, adversarial search over the claim predicates. Output remains "for AI
   review" — never an auto-materialized conflict (the hard boundary).
-- **Layer 5 — formal conflict detector (SMT).** The inversion of dev-coin's "prove
+- **Layer 5 — formal conflict detector (SMT).** The inversion of the predecessor project's "prove
   the economics hold for all values." An SMT solver is a *conflict detector*: for a
   pair of machine-readable claims (e.g. `latency_ms < 200` vs
   `latency_ms >= aml_check_ms` with `aml_check_ms >= 800`), produce a **model

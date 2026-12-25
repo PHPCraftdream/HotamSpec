@@ -86,8 +86,8 @@ func checkProjectParentDeclared(g *ontology.Graph) []Violation {
 		// D6's obligation is satisfied. No violation.
 		//
 		// F5 (task W7.2, @fx finding F5): SELF-REFERENCE DETECTION. A parent
-		// value that names THIS domain's own name (e.g. gpsm-sm's manifest
-		// declaring "parent": "gpsm-sm") is a self-reference -- a domain
+		// value that names THIS domain's own name (e.g. globex's manifest
+		// declaring "parent": "globex") is a self-reference -- a domain
 		// cannot be its own parent. This is the ONE parent-VALUE check that
 		// does NOT require reaching into a sibling domain's filesystem (it
 		// only needs filepath.Base(g.DomainDir), the domain's own directory

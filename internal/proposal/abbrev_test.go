@@ -12,7 +12,7 @@ import (
 // slice (text[:limit-1]) can split a character's encoding in half, producing
 // invalid UTF-8 that later round-trips through encoding/json as U+FFFD
 // replacement characters. This was observed on live data in
-// domains/prat/graph.json and domains/gpsm-sm/graph.json History entries.
+// domains/acme/graph.json and domains/globex/graph.json History entries.
 func TestAbbrev_MultibyteBoundary_NeverProducesInvalidUTF8(t *testing.T) {
 	// Each Cyrillic rune is 2 bytes in UTF-8. Pick limits that, under the old
 	// byte-slice implementation, would land squarely inside a rune's encoding.

@@ -21,9 +21,9 @@ import (
 // and matching rule graphfacts.RequirementStatusTally already establishes;
 // this field intentionally reuses that rule rather than inventing a new one).
 // An empty/absent Statuses defaults to []string{"SETTLED"} — the common case
-// for a staged-gate methodology (prat/gpsm-sm's P-G0..P-G4: only SETTLED
+// for a staged-gate methodology (acme/globex's P-G0..P-G4: only SETTLED
 // requirements are IN the pipeline; DRAFT is pre-cohort and REJECTED is
-// explicitly out-of-cohort by design, exactly the shape gpsm-sm's own 35
+// explicitly out-of-cohort by design, exactly the shape globex's own 35
 // total / 32 in-cohort split reflects).
 //
 // Exclude names specific Requirement ids to drop from the cohort even though

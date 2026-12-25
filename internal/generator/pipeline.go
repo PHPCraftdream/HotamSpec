@@ -265,7 +265,7 @@ func BuildPipeline(g *ontology.Graph, domainName string, gateOrder []string) str
 // point-in-time claim like "27 of 32 requirements SIGNED as of 2026-07-21"
 // belongs HERE, regenerated fresh every run, never frozen into prose that
 // nothing re-derives (the exact staleness this task's design consult
-// diagnosed in gpsm-sm's own Process.Why).
+// diagnosed in globex's own Process.Why).
 //
 // Deliberately a PURE function of graph state only — no `today`/date
 // parameter. Dating this section would recreate the identical

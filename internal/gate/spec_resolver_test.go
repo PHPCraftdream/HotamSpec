@@ -549,7 +549,7 @@ func TestWalkUpToGoMod_IgnoresSystemTempRootGoMod(t *testing.T) {
 // TestSpecRoot_NonSelfHosting_StillResolvesAgainstDomainDir is the
 // regression proof: an ordinary (non-self-hosting) domain's SpecRoot MUST
 // still return domainDir itself, unaffected by the self-hosting engine-root
-// walk added above -- i.e. the pilot domain (prat, spec/model/risk.go)
+// walk added above -- i.e. the pilot domain (acme, spec/model/risk.go)
 // keeps resolving exactly as before.
 func TestSpecRoot_NonSelfHosting_StillResolvesAgainstDomainDir(t *testing.T) {
 	t.Parallel()
@@ -599,7 +599,7 @@ func TestParseFileColonSymbol_MalformedEntries(t *testing.T) {
 
 // TestEntryWithinSpecScope_NonSelfHosting_LegitimateSpecPath_OK proves the
 // legitimate case is NOT broken by the scope gate: an ordinary domain-
-// relative "spec/..." path (the pilot prat domain's real shape) is accepted.
+// relative "spec/..." path (the pilot acme domain's real shape) is accepted.
 func TestEntryWithinSpecScope_NonSelfHosting_LegitimateSpecPath_OK(t *testing.T) {
 	t.Parallel()
 	domainDir := writeSpecFixture(t, "spec/model/risk.go", riskModelSrc)
@@ -921,7 +921,7 @@ func TestResolveSpecTest_ScenarioThenCountsAsTeeth(t *testing.T) {
 import (
 	"testing"
 
-	"prat-spec/hotamspec"
+	"acme-spec/hotamspec"
 )
 
 func TestNewRisk_RejectsMissingOwner(t *testing.T) {
@@ -949,7 +949,7 @@ func TestResolveSpecTest_ScenarioEqCountsAsTeeth(t *testing.T) {
 import (
 	"testing"
 
-	"prat-spec/hotamspec"
+	"acme-spec/hotamspec"
 )
 
 func TestBirthYear(t *testing.T) {

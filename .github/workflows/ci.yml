@@ -39,6 +39,7 @@ jobs:
           if [ -n "$(gofmt -l .)" ]; then
             echo "::error::The following files are not gofmt-formatted:"
             gofmt -l .
+            gofmt -d . # another local Go version may format differently: apply this diff
             exit 1
           fi
 

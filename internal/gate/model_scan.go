@@ -371,7 +371,7 @@ func eligiblePortSignatures(files []ModelFile) []mockPortSignature {
 // specDir scanDomainModelFiles already computes, looking ONLY for unexported
 // structs whose own method set is a full superset of at least one eligible
 // port's required method names -- i.e. real mocks, per the real-world
-// evidence this task's brief cites (PRAT-hotam/domains/gpsm-sm's
+// evidence this task's brief cites (consumer-repo/domains/globex's
 // recordingAdapter/mockOcrRecognizer, each an unexported struct declared in
 // a `_test.go` file, same package as but a different file from the
 // interface it implements).
@@ -753,7 +753,7 @@ func extractModelFile(astFile *ast.File, relPath string) ModelFile {
 // body), except top-level type declarations are collected regardless of
 // exportedness. This one relaxation exists solely because a real mock is
 // conventionally an UNEXPORTED struct (see this task's brief and the real
-// PRAT-hotam/domains/gpsm-sm evidence -- mockOcrRecognizer,
+// consumer-repo/domains/globex evidence -- mockOcrRecognizer,
 // recordingAdapter): extractModelFile's ordinary exported-only gate would
 // silently make every real-world mock invisible to scanDomainMockFiles'
 // matching pass, defeating this task's entire purpose. Used ONLY by

@@ -27,7 +27,7 @@
 // check_model_complete and its three siblings (check_settled_requires_
 // scenario, check_scenario_executes_impl, check_spec_md_current) plus
 // check_discipline_ratchet are ALL already bundled under discipline:"full",
-// and TWO REAL CONSUMER DOMAINS (PRAT-hotam/domains/prat, domains/gpsm-sm)
+// and TWO REAL CONSUMER DOMAINS (consumer-repo/domains/acme, domains/globex)
 // have ALREADY flipped that flag, consenting only to the obligation set live
 // at the time they did -- never to this NEW one. Tacking this check onto
 // discipline:"full" would reproduce EXACTLY the live regression task #369
@@ -43,7 +43,7 @@
 //
 // HONEST NO-OP for every domain today: this wave deliberately does not flip
 // public_surface_authority:"linked" on any real domain (domains/hotam-spec-
-// self, domains/hotam-dev, or anything under PRAT-hotam) -- the check is a
+// self, domains/hotam-dev, or anything under consumer-repo) -- the check is a
 // proven, honest no-op everywhere it is not explicitly opted into.
 package invariants
 
@@ -298,7 +298,7 @@ var _ = All.MustRegister("check_public_surface_linked_or_marked", Invariant{
 		"selfspec/requirements_authoredspec.go): this is a BRAND NEW obligation, so it gets its OWN, " +
 		"separately-declared, separately-ratcheted trigger (public_surface_authority:\"linked\", loader." +
 		"PublicSurfaceAuthorityLinked) rather than riding in on the already-spent discipline:\"full\" trigger " +
-		"PRAT-hotam/domains/prat and domains/gpsm-sm consented to before this check existed -- tacking this onto " +
+		"consumer-repo/domains/acme and domains/globex consented to before this check existed -- tacking this onto " +
 		"discipline:\"full\" would reproduce the EXACT live regression task #369 caused and task #388 fixed (both " +
 		"domains jumping from 0 to many violations overnight with zero action on their part, since neither has ever " +
 		"cited an interface method/constructor nor added any infrastructure/ignored marker). REGROUPING, not " +

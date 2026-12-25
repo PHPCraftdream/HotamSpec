@@ -25,11 +25,11 @@
 // check_gate_signoff_deferred_reason_present's own choice to run
 // unconditionally over the graph rather than only at
 // ProposedGateSignoffBatch.validate() time. This is safe against existing
-// landed data: prat/gpsm-sm's 64 SIGNED gate_signoffs (P-G1, task #312/#318)
+// landed data: acme/globex's 64 SIGNED gate_signoffs (P-G1, task #312/#318)
 // already carry a full signoff (decided_by/verbatim) and non-empty evidence
-// on every entry, and every decided_by used ("gpsm-pm", "marat-karamullin")
+// on every entry, and every decided_by used ("globex-pm", "resolver-a")
 // resolves to a real Stakeholder in that domain's graph — verified by
-// direct inspection of domains/gpsm-sm/graph.json in a sibling repo before
+// direct inspection of domains/globex/graph.json in a sibling repo before
 // this check was wired up as ongoing rather than proposal-time-only.
 package invariants
 
@@ -148,7 +148,7 @@ var _ = All.MustRegister("check_gate_signoff_monotonic", Invariant{
 		"no gate_stage_order declared is a pure HONEST NO-OP — zero violations regardless of what any requirement's " +
 		"gate_signoffs contain.",
 	Why: "gate_stage_order is domain DATA, never an engine-known enum (the engine serves domains with entirely different " +
-		"or absent staged-gate methodologies — hotam-spec-self, hotam-dev — alongside a domain like prat/gpsm-sm that runs " +
+		"or absent staged-gate methodologies — hotam-spec-self, hotam-dev — alongside a domain like acme/globex that runs " +
 		"P-G0..P-G4). Declaring the order is the domain's own opt-in; once declared, this check makes 'gate passage is " +
 		"monotonic' a mechanically verified property of the graph rather than a convention a resolver must remember to " +
 		"honor by hand across dozens of Requirements. pipeline_run scoping matters because a re-run of the pipeline is a " +

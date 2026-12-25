@@ -219,7 +219,7 @@ var _ = Requirements.MustRegister("R-agent-never-lost", ontology.Requirement{
 	Claim:          "The system shall let an agent dropped into the repo in any state, at any moment, deterministically derive the next correct action via `hotam what-now`.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
-	Why:            "The centerpiece. Generalizes dev-coin's 'drift is structurally impossible' to 'being lost is structurally impossible'. `hotam what-now` (internal/diagnose) composes the named REFLECTION predicates in priority order and derives the prioritized next action from any graph state, so an agent is never forced to guess.",
+	Why:            "The centerpiece. Generalizes the predecessor project's 'drift is structurally impossible' to 'being lost is structurally impossible'. `hotam what-now` (internal/diagnose) composes the named REFLECTION predicates in priority order and derives the prioritized next action from any graph state, so an agent is never forced to guess.",
 	Assumptions:    []string{"A-stakeholders-care"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",

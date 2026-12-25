@@ -215,7 +215,7 @@ type DomainManifest struct {
 	// scenario-complete, or explicitly marked infrastructure/ignored) gets
 	// its OWN, separately-declared, separately-ratcheted trigger, never
 	// riding in on an already-spent one (discipline:"full" was already
-	// spent by prat/gpsm-sm before this check existed).
+	// spent by acme/globex before this check existed).
 	PublicSurfaceAuthority string `json:"public_surface_authority,omitempty"`
 
 	// ScenarioAuthority is the optional "scenario_authority" opt-in

@@ -118,7 +118,7 @@ func settledReq(rid, owner string) ontology.Requirement {
 // central backward-compatibility guarantee: a domain with NO discipline
 // field (or any value other than "full") sees zero violations from this
 // check no matter how bare its requirements are -- exactly the pilot's
-// prat/gpsm-sm shape (33 SETTLED, 0 models) that must NOT go red from this
+// acme/globex shape (33 SETTLED, 0 models) that must NOT go red from this
 // wave landing.
 func TestCheckSettledRequiresScenario_NoOpWithoutDisciplineFull(t *testing.T) {
 	t.Parallel()

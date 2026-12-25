@@ -359,7 +359,7 @@ func relativePackagePattern(moduleRoot, file string) (string, error) {
 // RunVerifiedByTest needs it for BOTH the self-hosting case (same answer as
 // engineRoot) and the ordinary-domain case (a domain's own spec/ tree,
 // which per the authored-spec design carries its OWN go.mod, module
-// "prat-spec" in the plan's worked example -- a module distinct from and
+// "acme-spec" in the plan's worked example -- a module distinct from and
 // unaware of the engine's own go.mod that a naive walk-up from deep inside
 // domains/<name>/spec/ would otherwise never find without stopping at the
 // FIRST go.mod encountered, which walkUpToGoMod already does).

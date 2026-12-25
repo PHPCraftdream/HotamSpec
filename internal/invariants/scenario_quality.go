@@ -436,6 +436,6 @@ var _ = All.MustRegister("check_scenario_quality", Invariant{
 		"ratchet.go) makes that trigger's own one-way-door promise mechanical, symmetric with " +
 		"check_public_surface_authority_ratchet/check_claim_authority_ratchet/check_discipline_ratchet. This wave " +
 		"deliberately opts NO real domain into scenario_authority:\"quality\" -- domains/hotam-spec-self, " +
-		"domains/hotam-dev, and everything under PRAT-hotam stay honest no-ops for this check.",
+		"domains/hotam-dev, and everything under consumer-repo stay honest no-ops for this check.",
 	Check: checkScenarioQuality,
 })

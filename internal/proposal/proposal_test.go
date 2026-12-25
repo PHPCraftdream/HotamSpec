@@ -445,7 +445,7 @@ func TestApply_Requirement_ClearBlockedOn(t *testing.T) {
 }
 
 // TestApply_Requirement_FlipEnforceabilityToDefaultValueTakesEffect covers a
-// real bug found by task W4.2 (prat batch 1): an UPDATE proposal explicitly
+// real bug found by task W4.2 (acme batch 1): an UPDATE proposal explicitly
 // setting Enforceability to ENFORCEABLE (the ontology default value) was a
 // silent no-op. The old mutate.go line wrapped p.Enforceability in
 // defaultStr(..., ENFORCEABLE) before coalescing against the ENFORCEABLE

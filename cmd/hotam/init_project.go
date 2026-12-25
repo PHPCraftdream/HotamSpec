@@ -332,8 +332,8 @@ func initProject(dir, domainName, today string, requireProvenance bool, discipli
 	//   (i) write <domainDir>/spec/go.mod — a fresh, minimal Go module.
 	//       Module-naming convention (module <domain-name>-spec, go 1.25)
 	//       mirrors the established shape already used by every consumer
-	//       domain in the sibling PRAT-hotam repo (domains/prat/spec/go.mod,
-	//       domains/gpsm-sm/spec/go.mod), for consistency across the whole
+	//       domain in the sibling consumer repo (domains/acme/spec/go.mod,
+	//       domains/globex/spec/go.mod), for consistency across the whole
 	//       framework's consumer domains.
 	//   (ii) call the EXISTING vendorRecorder(domainDir) (cmd/hotam/
 	//        vendor_recorder.go) — do NOT reimplement the vendoring logic,

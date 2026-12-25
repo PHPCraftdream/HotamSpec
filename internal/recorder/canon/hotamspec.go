@@ -18,7 +18,7 @@
 // this canonical file (post banner-strip) and fires a violation on drift.
 //
 // API SHAPE (the scenario-spec design, confirmed against the pilot's actual
-// authored-test style -- domains/prat/spec/model/brd_package_test.go /
+// authored-test style -- domains/acme/spec/model/brd_package_test.go /
 // forecast_test.go -- both currently plain `func Test*(t *testing.T)` using
 // bare t.Fatalf/t.Errorf, NOT any assertion library):
 //

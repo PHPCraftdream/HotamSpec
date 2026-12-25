@@ -60,7 +60,7 @@ func isVendoredRecorderFile(path string) bool {
 //
 //   - An ORDINARY (non-self-hosting) domain is scanned by walking
 //     SpecRootForGraph(g)/spec/ on disk (the domain's own authored model
-//     code, e.g. domains/prat/spec/model/*.go) -- every *.go file under
+//     code, e.g. domains/acme/spec/model/*.go) -- every *.go file under
 //     spec/ EXCEPT *_test.go.
 //   - A SELF-HOSTING domain (g.SelfHosting == true, e.g. hotam-spec-self)
 //     has no authored spec/ tree of its own -- its "code" IS the engine.

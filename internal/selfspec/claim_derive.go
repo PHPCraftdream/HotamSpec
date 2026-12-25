@@ -35,7 +35,7 @@
 //     Claim visually a single flowing sentence when a requirement's two (or
 //     more) scenario titles are written to read as a continuation of one
 //     another (see the real pilot precedent this task's brief cites,
-//     PRAT-hotam/domains/prat/spec/model/brd_package_test.go's
+//     consumer-repo/domains/acme/spec/model/brd_package_test.go's
 //     R-brd-integrity-zero-blockers, whose two verified_by scenario titles
 //     are each already a complete, independently-readable clause).
 //  3. Only IN SCOPE for a Requirement whose domain has discipline:"full" AND

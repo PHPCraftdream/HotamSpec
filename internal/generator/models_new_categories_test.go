@@ -11,7 +11,7 @@ import (
 
 // newCategoriesModelSrc is a small domain-authored fixture exercising every
 // extraction category task #393 (W1.1) adds: an interface (OcrRecognizer,
-// modeled on the real domains/gpsm-sm port -- PRAT-hotam/domains/gpsm-sm/
+// modeled on the real domains/globex port -- consumer-repo/domains/globex/
 // spec/model/vin_ocr.go), a typed const enum group (Status), an untyped
 // top-level const (MaxRetries), a struct with a tagged field, and a
 // top-level constructor (NewWidget).
@@ -122,7 +122,7 @@ func TestBuildModels_RendersInterfaceMethodsConstructorsConstsAndTags(t *testing
 }
 
 // mockAndPortModelSrc is task #394's (W1.2) fixture: a single-method port
-// interface, modeled directly on the real PRAT-hotam/domains/gpsm-sm
+// interface, modeled directly on the real consumer-repo/domains/globex
 // OcrRecognizer seam this task's brief cites (replicated inline, not copied
 // from that read-only reference repo).
 const mockAndPortModelSrc = `package model

@@ -108,7 +108,7 @@ func checkModelComplete(g *ontology.Graph) []Violation {
 	if len(files) == 0 {
 		// No authored models at all -- nothing to be incomplete. Honest
 		// no-op (a discipline:full domain with zero models is
-		// gpsm-sm-shaped: its SETTLED requirements' authored-path
+		// globex-shaped: its SETTLED requirements' authored-path
 		// obligation is W2.1's to report, not this model-level check's).
 		return nil
 	}
@@ -335,7 +335,7 @@ var _ = All.MustRegister("check_model_complete", Invariant{
 		"-- an actionable, object-centered diagnostic -- instead of reconstructing the half-bound object by hand from " +
 		"scattered per-requirement violations. SCOPE: only a discipline:full domain's SETTLED requirements' cited " +
 		"EXPORTED methods -- every domain today is an honest no-op (this wave deliberately flips discipline:full on no " +
-		"real domain), so prat/gpsm-sm/hotam-spec-self see zero new violations from this check landing. RELATION to " +
+		"real domain), so acme/globex/hotam-spec-self see zero new violations from this check landing. RELATION to " +
 		"W2.1/W2.2: deliberately a REGROUPING (reuses anyVerifiedByEntryHasScenario + ScanAuthoredModels verbatim), " +
 		"not a re-implementation -- the single, shared scenario-detection logic and the single, shared model-scan choke " +
 		"point both hold; the new value is the model-grouped diagnostic and the per-method coverage attribution, " +

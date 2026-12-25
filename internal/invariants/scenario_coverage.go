@@ -69,7 +69,7 @@ import (
 // anywhere in this codebase that verified_by[i] proves implemented_by[i]
 // specifically (a requirement can, and in the real pilot domain does, name
 // TWO implemented_by methods proven collectively by TWO verified_by tests
-// that do not individually map 1:1 -- see domains/prat's R-forecast-three-
+// that do not individually map 1:1 -- see domains/acme's R-forecast-three-
 // versions: implemented_by=[RequireComplete, RecordVersion], verified_by=
 // [TestRequireComplete_NeedsAllThreeVersions, TestRecordVersion_
 // RejectsDuplicateRecording] -- each verified_by test in that pair actually
@@ -187,8 +187,8 @@ func checkScenarioExecutesImpl(g *ontology.Graph) (out []Violation) {
 			coverableCount++
 			// The Go MODULE root that owns rng.File is NOT necessarily specRoot:
 			// for an ordinary (non-self-hosting) domain, specRoot is domainDir
-			// (e.g. "domains/prat"), but the actual go.mod authored spec/ lives
-			// under (e.g. "domains/prat/spec/go.mod", module "prat-spec" per
+			// (e.g. "domains/acme"), but the actual go.mod authored spec/ lives
+			// under (e.g. "domains/acme/spec/go.mod", module "acme-spec" per
 			// the authored-spec design) is one level DEEPER --
 			// gate.ModuleRoot walks up from the resolved file itself to find the
 			// nearest go.mod, which is the only reliable way to find it (a
