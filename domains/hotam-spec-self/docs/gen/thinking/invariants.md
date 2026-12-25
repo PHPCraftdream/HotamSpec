@@ -12,4 +12,4 @@ These are the spec-stack layer-2 invariants: the SHAPE the graph must always hol
 
 ## Why
 
-WHY return violations, not bool: dev-coin's check_* return bool because there the goal is a single pass/fail gate. Here the SAME functions feed the 'what now' diagnosis, which needs the offending id and a human imperative — so the richer return type (Violation) is load-bearing, and holds() recovers the boolean when a test just wants pass/fail.
+WHY return violations, not bool: the predecessor project's check_* return bool because there the goal is a single pass/fail gate. Here the SAME functions feed the 'what now' diagnosis, which needs the offending id and a human imperative — so the richer return type (Violation) is load-bearing, and holds() recovers the boolean when a test just wants pass/fail.

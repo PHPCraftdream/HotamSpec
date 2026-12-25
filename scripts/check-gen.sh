@@ -54,8 +54,6 @@ if ! grep -q '^no differences:' <<<"$report"; then
 	hotam sync-self --domain $self --today "$sync_date" --confirm-hash "$hash"
 fi
 
-hotam land --batch proposals/dg7-review-marks --domain $self --today 2026-12-25 --claude-md CLAUDE.md # TEMP dg-7
-
 prev=$(snapshot)
 converged=
 for pass in 1 2 3; do
