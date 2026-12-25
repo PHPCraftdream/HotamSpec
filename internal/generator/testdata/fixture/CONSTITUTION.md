@@ -26,7 +26,7 @@ THE CLOSED LOOP (why an agent is never lost — the operating procedure):
     -> State.
   An agent dropped into the repo in ANY state runs `what_now` and deterministically
   derives the next correct action. "Being lost is structurally impossible" is the
-  generalization of dev-coin's "drift is structurally impossible".
+  generalization of the predecessor project's "drift is structurally impossible".
 
 Anchors: R-agent-never-lost, R-deterministic-generation, R-drift-structurally-impossible.
 

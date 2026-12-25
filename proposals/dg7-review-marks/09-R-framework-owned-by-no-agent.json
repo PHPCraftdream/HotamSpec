@@ -4,6 +4,6 @@
   "reviewed_at": "2026-12-25",
   "review_after": "2027-06-25",
   "evidence": [
-    "No CODEOWNERS file exists and no agent directory claims any internal/ package; framework requirements keep the single owner framework-author."
+    "No CODEOWNERS file exists and no agent directory claims any internal/ package; the owner field of a requirement names who answers for the rule, never who owns a package."
   ]
 }

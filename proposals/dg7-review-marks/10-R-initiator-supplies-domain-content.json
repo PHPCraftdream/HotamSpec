@@ -4,6 +4,6 @@
   "reviewed_at": "2026-12-25",
   "review_after": "2027-06-25",
   "evidence": [
-    "hotam init and init-project still create an empty graph and ship no business content; the content enters through proposals or requirement code written from what the initiator supplied."
+    "hotam init creates an empty graph, and init-project adds only the stakeholder it needs for the first sync; neither ships business content. The content enters through proposals or requirement code written from what the initiator supplied."
   ]
 }
