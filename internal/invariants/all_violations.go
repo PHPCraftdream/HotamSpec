@@ -1,6 +1,8 @@
 package invariants
 
 import (
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -59,6 +61,14 @@ func AllViolations(g *ontology.Graph) []Violation {
 func AllViolationsAsOf(g *ontology.Graph, today string) []Violation {
 	return withGraphInvocation(g, func(view *ontology.Graph) []Violation {
 		return runViolations(view, All.All(), today)
+	})
+}
+
+// RatchetViolations runs only the one-way-door checks (`*_ratchet`).
+func RatchetViolations(g *ontology.Graph, today string) []Violation {
+	return withGraphInvocation(g, func(view *ontology.Graph) []Violation {
+		doors := slices.DeleteFunc(All.All(), func(inv Invariant) bool { return !strings.HasSuffix(inv.Name, "_ratchet") })
+		return runViolations(view, doors, today)
 	})
 }
 

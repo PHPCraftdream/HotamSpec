@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
@@ -142,9 +143,15 @@ func allViolations(domainDir string) ([]invariants.Violation, error) {
 // generate their docs with their own --today and must verify against the SAME
 // date, not the wall clock.
 func allViolationsAsOf(domainDir, today string) ([]invariants.Violation, error) {
+	return allViolationsIn(nil, domainDir, today)
+}
+
+// allViolationsIn runs the checks in the command's session, if it has one.
+func allViolationsIn(session *gate.ExecutionSession, domainDir, today string) ([]invariants.Violation, error) {
 	g, err := loadDomainGraph(domainDir)
 	if err != nil {
 		return nil, err
 	}
+	invariants.UseSession(g, session)
 	return invariants.AllViolationsAsOf(g, today), nil
 }

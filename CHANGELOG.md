@@ -34,6 +34,8 @@ History predating this file is not backfilled — see `git log` and
   in `hotam due`, `status`, `brief` and `what-now` instead of overdue. Without it every review date counts, as before.
 
 ### Changed
+- `hotam sync-domain` and `hotam sync-self` compile the domain's tests once per command instead of up to six times: on
+  1050 unchanged atoms a dry run takes 10 seconds instead of 32.
 - The top action and the other `what-now` messages are in the language of the document in Russian and Chinese domains.
   Check messages stay English. Run `hotam gen-spec`.
 - Debt that waits for a missing feature is counted apart from debt that can be closed now and is no longer shown as the
