@@ -3,6 +3,7 @@ package generator
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -43,13 +44,9 @@ func stripInternalPkgRefs(s string) string {
 // are disjoint).
 //
 // consumer selects the output profile (loader.GenProfileConsumer when true).
-// Under consumer, each Implemented tool's Purpose text has its
-// "(internal/...)" package pointers stripped at render time (see
-// stripInternalPkgRefs); Planned tools are never written under consumer (the
-// toolIsImplemented filter in gen_spec.go skips them), so their content is
-// irrelevant under that profile. Full-profile (consumer==false) output is
-// byte-identical to before this parameter existed — the registry's source
-// strings are rendered verbatim.
+// Under consumer the "(internal/...)" package pointers are stripped from the
+// Purpose text (stripInternalPkgRefs). A Planned tool has no page: it would
+// document a command that does not exist; the index lists them.
 func BuildToolDocs(consumer bool) map[string]string {
 	docs, _ := BuildToolDocsLocalized("", consumer)
 	return docs
@@ -59,7 +56,7 @@ func BuildToolDocs(consumer bool) map[string]string {
 // locale. It preflights all translations before starting renderer goroutines,
 // so a missing key cannot escape as an untyped goroutine panic.
 func BuildToolDocsLocalized(language string, consumer bool) (map[string]string, error) {
-	tools := methodology.Tools.All()
+	tools := implementedTools()
 	banner, err := localization.Lookup(language, Banner)
 	if err != nil {
 		return nil, err
@@ -80,15 +77,7 @@ func BuildToolDocsLocalized(language string, consumer bool) (map[string]string, 
 	if err != nil {
 		return nil, err
 	}
-	plannedBadge, err := localization.Lookup(language, "[PLANNED — not implemented]")
-	if err != nil {
-		return nil, err
-	}
 	implementedLine, err := localization.Lookup(language, "Implemented — this is a real `hotam` CLI subcommand; running it does something.")
-	if err != nil {
-		return nil, err
-	}
-	plannedLine, err := localization.Lookup(language, "Planned — methodology surface only; no Go command exists for it yet; invoking it as `hotam <name>` will fail with \"unknown command\".")
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +88,7 @@ func BuildToolDocsLocalized(language string, consumer bool) (map[string]string, 
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", tool.Command, err)
 		}
-		if consumer && tool.Status == methodology.Implemented {
+		if consumer {
 			purpose = stripInternalPkgRefs(purpose)
 		}
 		purposes[i] = purpose
@@ -111,21 +100,14 @@ func BuildToolDocsLocalized(language string, consumer bool) (map[string]string, 
 		wg.Add(1)
 		go func(index int, entry methodology.Tool, purpose string) {
 			defer wg.Done()
-			badge, status := "["+string(entry.Status)+"]", string(entry.Status)
-			switch entry.Status {
-			case methodology.Implemented:
-				badge, status = implementedBadge, implementedLine
-			case methodology.Planned:
-				badge, status = plannedBadge, plannedLine
-			}
 			lines := []string{
 				banner,
 				"",
-				"# " + entry.Command + " " + badge,
+				"# " + entry.Command + " " + implementedBadge,
 				"",
 				statusHeading,
 				"",
-				status,
+				implementedLine,
 				"",
 				canonHeading,
 				"",
@@ -150,64 +132,15 @@ func BuildToolDocsLocalized(language string, consumer bool) (map[string]string, 
 	return out, nil
 }
 
-func statusBadgeLocalized(language string, status methodology.Status) string {
-	switch status {
-	case methodology.Implemented:
-		return localization.Text(language, "[IMPLEMENTED]")
-	case methodology.Planned:
-		return localization.Text(language, "[PLANNED — not implemented]")
-	default:
-		return "[" + string(status) + "]"
-	}
+func implementedTools() []methodology.Tool {
+	return slices.DeleteFunc(slices.Clone(methodology.Tools.All()), func(t methodology.Tool) bool {
+		return t.Status != methodology.Implemented
+	})
 }
 
-func statusLineLocalized(language string, status methodology.Status) string {
-	switch status {
-	case methodology.Implemented:
-		return localization.Text(language, "Implemented — this is a real `hotam` CLI subcommand; running it does something.")
-	case methodology.Planned:
-		return localization.Text(language, "Planned — methodology surface only; no Go command exists for it yet; invoking it as `hotam <name>` will fail with \"unknown command\".")
-	default:
-		return string(status)
-	}
-}
-
-// statusBadge renders the short inline marker appended to a tool doc's H1,
-// so a reader scanning docs/gen/tools/*.md (or the file listing) sees
-// working-vs-aspirational at a glance without opening the file — the same
-// distinction methodology.Status exists to make (see internal/methodology/
-// tool.go's doc comment: "registry stores only rules and commands that
-// actually work, not intentions").
-func statusBadge(s methodology.Status) string {
-	return statusBadgeLocalized("", s)
-}
-
-func statusLine(s methodology.Status) string {
-	return statusLineLocalized("", s)
-}
-
-// BuildToolDocsIndex renders docs/gen/tools/INDEX.md: a single entry-point
-// page that splits the tool registry into Implemented (real `hotam` CLI
-// subcommands a consumer can run) and Planned (methodology surface only, no
-// Go command exists), so a browser of docs/gen/tools/ is not misled by the
-// raw file count (40 .md files, only 13 of which back runnable commands) into
-// thinking every entry is a working command.
-//
-// It is purely additive: BuildToolDocs still emits one .md per tool unchanged.
-// The index reuses the same methodology.Tools registry and the same
-// statusBadge/statusLine vocabulary the per-tool docs already carry, so the
-// distinction "implemented vs planned" is consistent everywhere it appears
-// (per-tool badge → root-crystal EMBEDDED-TOOLS collapse → this index).
-//
-// consumer selects the output profile (loader.GenProfileConsumer when true,
-// matching genSpec's own local): under the consumer profile genSpec writes
-// per-tool `.md` pages ONLY for Implemented tools (the toolIsImplemented
-// filter in gen_spec.go skips Planned tools entirely), so a markdown link to
-// a Planned tool's `.md` would point at a file that was never written. Under
-// consumer the Planned section therefore renders tool names as plain
-// backtick code spans (no `[...](....md)` link wrapper) and drops the
-// framework-internal source-file reference from its intro sentence. Under
-// the full profile the Planned section renders byte-identical to before.
+// BuildToolDocsIndex renders framework/tools/INDEX.md: the real commands, each
+// linked to its page, and the Planned names, which have none. consumer drops
+// references to the framework's own source files.
 func BuildToolDocsIndex(consumer bool) string {
 	doc, _ := BuildToolDocsIndexLocalized("", consumer)
 	return doc
@@ -245,7 +178,7 @@ func buildToolDocsIndex(language string, consumer bool) string {
 		"",
 		localization.Text(language, "%d tools registered — **%d Implemented** (real `hotam` CLI subcommands) · **%d Planned** (methodology surface only; no Go command exists yet).", len(sorted), len(implemented), len(planned)),
 		"",
-		localization.Text(language, "This index splits the tool registry so a browser of `docs/gen/tools/` can tell at a glance which entries are real commands versus aspirational methodology surface. The root crystal's Tool reference block (`EMBEDDED-TOOLS`) collapses the Planned tools into a one-line summary; each per-tool `.md` file below carries full Status/Canon/Purpose detail."),
+		localization.Text(language, "This index splits the tool registry so a browser of `framework/tools/` can tell at a glance which entries are real commands versus aspirational methodology surface. The root crystal's Tool reference block (`EMBEDDED-TOOLS`) collapses the Planned tools into a one-line summary; each command below has its own page with usage and purpose."),
 		"",
 		localization.Text(language, "## Implemented (real commands)"),
 		"",
@@ -268,17 +201,14 @@ func buildToolDocsIndex(language string, consumer bool) string {
 		if consumer {
 			lines = append(lines, localization.Text(language, "These %d are registered in the methodology registry as future-work surface (see `hotam -h` / `hotam status` for the real command set). Invoking any of them as `hotam <name>` fails with \"unknown command\".", len(planned)))
 		} else {
-			lines = append(lines, localization.Text(language, "These %d are registered in the methodology registry (`internal/methodology/tools_data.go`) as future-work surface. Invoking any of them as `hotam <name>` fails with \"unknown command\". Their per-tool `.md` files exist for design-continuity reference only.", len(planned)))
+			lines = append(lines, localization.Text(language, "These %d are registered in the methodology registry (`internal/methodology/tools_data.go`) as future-work surface. Invoking any of them as `hotam <name>` fails with \"unknown command\".", len(planned)))
 		}
 		lines = append(lines, "")
 		for _, t := range planned {
 			displayName := strings.ReplaceAll(t.Command, "_", "-")
 			desc := localization.Text(language, t.Purpose)
-			if consumer {
-				lines = append(lines, localization.Text(language, "- `hotam %s` — %s", displayName, desc))
-			} else {
-				lines = append(lines, localization.Text(language, "- [`hotam %s`](%s.md) — %s", displayName, t.Command, desc))
-			}
+			lines = append(lines, localization.Text(language, "- `hotam %s` — %s", displayName, desc))
+
 		}
 	}
 	return strings.TrimRight(strings.Join(lines, "\n"), " \t\r\n") + "\n"

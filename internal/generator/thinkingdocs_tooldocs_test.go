@@ -59,6 +59,12 @@ func TestBuildToolDocsSemanticCompleteness(t *testing.T) {
 	docs := BuildToolDocs(false)
 	for _, tool := range methodology.Tools.All() {
 		doc, ok := docs[tool.Command]
+		if tool.Status == methodology.Planned {
+			if ok {
+				t.Errorf("Planned tool %q has a page for a command that does not exist", tool.Command)
+			}
+			continue
+		}
 		if !ok {
 			t.Errorf("missing tool doc for command %q", tool.Command)
 			continue
@@ -72,6 +78,9 @@ func TestBuildToolDocsSemanticCompleteness(t *testing.T) {
 		}
 		if !strings.Contains(doc, tool.Purpose) {
 			t.Errorf("tool doc %q missing Purpose text", tool.Command)
+		}
+		if !strings.Contains(doc, "`hotam "+tool.Usage+"`") {
+			t.Errorf("tool doc %q missing its usage line", tool.Command)
 		}
 		if !strings.Contains(doc, tool.Command) {
 			t.Errorf("tool doc %q missing Command heading", tool.Command)

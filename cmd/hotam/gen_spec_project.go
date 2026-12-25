@@ -5,7 +5,6 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
-	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"os"
 	"path/filepath"
 	"sort"
@@ -172,21 +171,6 @@ func cleanupStaleDomainFrameworkDir(domainFrameworkDir string) ([]string, error)
 	}
 	sort.Strings(removed)
 	return removed, nil
-}
-
-// toolIsImplemented reports whether the tool with the given Command field
-// (the key BuildToolDocs uses, e.g. "gen_spec") is registered as
-// methodology.Implemented. Used by the consumer-profile tool-docs filter to
-// skip Planned tools (whose page is purely aspirational prose for a command
-// that does not exist yet). An unrecognized command defaults to true (keep
-// writing) — BuildToolDocs only emits entries for registered tools, so an
-// unrecognized key here is unreachable in practice; the default is safe.
-func toolIsImplemented(cmd string) bool {
-	t, ok := methodology.Tools.Get(cmd)
-	if !ok {
-		return true
-	}
-	return t.Status == methodology.Implemented
 }
 
 // repoRootForDomain resolves the repository root used to render the

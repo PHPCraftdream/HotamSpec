@@ -119,10 +119,9 @@ func init() {
 `},
 		{"gen-spec", cmdGenSpec, `        Generate all docs/gen/*.md + graph.json for a domain graph. --profile
         selects the output set: "full" (default, resolved from manifest.json
-        when absent) writes every file including thinking/*.md and Planned
-        tool docs; "consumer" skips framework-self-documentation noise
-        (thinking/*.md, Planned tool docs, empty atoms docs) for external
-        business projects. --spec also runs the verifying tests and renders
+        when absent) writes every file including thinking/*.md and
+        framework/tools/; "consumer" leaves out what documents the framework
+        itself, for external business projects. --spec also runs the verifying tests and renders
         SPEC.md from what they recorded (automatic for a multilingual domain).
         --claude-md names the root crystal to render.
 `},

@@ -353,7 +353,7 @@ func TestToolIndexLinks_ConsumerEveryLinkResolvesOnDisk(t *testing.T) {
 	pages := generator.BuildToolDocs(true)
 	for _, m := range matches {
 		cmd := strings.TrimSuffix(m[1], ".md")
-		if _, ok := pages[cmd]; !ok || !toolIsImplemented(cmd) {
+		if _, ok := pages[cmd]; !ok {
 			t.Errorf("consumer tool index links to %q but no Implemented page exists for it", m[1])
 		}
 	}
