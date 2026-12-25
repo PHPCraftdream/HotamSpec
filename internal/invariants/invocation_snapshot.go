@@ -11,6 +11,7 @@ import (
 
 type graphInvocation struct {
 	session          *gate.ExecutionSession
+	borrowed         bool // a command owns the session and closes it
 	evidenceMu       sync.Mutex
 	evidenceSnapshot *gate.AtomExecutionSnapshot
 	evidence         evidence.Report
@@ -19,6 +20,15 @@ type graphInvocation struct {
 
 func (invocation *graphInvocation) ExecutionSession() *gate.ExecutionSession {
 	return invocation.session
+}
+
+// UseSession makes every check of g run in session, which the caller closes. One
+// command checks several graphs over the same code: with one session the code is
+// compiled once. The session still compares contents before it reuses anything.
+func UseSession(g *ontology.Graph, session *gate.ExecutionSession) {
+	if g != nil && session != nil {
+		g.InvocationState = &graphInvocation{session: session, borrowed: true}
+	}
 }
 
 // withGraphInvocation gives one invariant run a shallow graph view carrying
@@ -101,7 +111,10 @@ func CloseInvocation(g *ontology.Graph) error {
 		return nil
 	}
 	if invocation, ok := g.InvocationState.(*graphInvocation); ok {
-		err := invocation.session.Close()
+		var err error
+		if !invocation.borrowed {
+			err = invocation.session.Close()
+		}
 		invocation.evidenceMu.Lock()
 		invocation.evidenceSnapshot = nil
 		invocation.evidence = evidence.Report{}

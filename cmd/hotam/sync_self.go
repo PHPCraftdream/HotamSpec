@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
+	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/registry"
@@ -55,7 +57,7 @@ func cmdSyncSelf(args []string) error {
 // syncSelf is the sync-self command writing to the given streams: the report
 // and messages to stdout, or to stderr under --json, which keeps stdout for
 // the one JSON document.
-func syncSelf(args []string, stdout, stderr io.Writer) error {
+func syncSelf(args []string, stdout, stderr io.Writer) (finalErr error) {
 	fs := newFlagSet("sync-self")
 	domain := fs.String("domain", "", "self-hosting domain directory (default: "+defaultDomainRel+"); MUST be a domain with self_hosting=true in manifest.json")
 	today := fs.String("today", "", "date in YYYY-MM-DD format (required in --confirm-hash mode)")
@@ -131,6 +133,11 @@ func syncSelf(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("sync-self: load working graph: %w", err)
 	}
+	// One session for the whole command: the same code is compiled once.
+	session := gate.NewExecutionSession()
+	defer func() { finalErr = errors.Join(finalErr, session.Close()) }()
+	invariants.UseSession(before, session)
+	invariants.UseSession(after, session)
 	reg, err := mergeSelfAtoms(before, selfspec.Requirements)
 	if err != nil {
 		return fmt.Errorf("sync-self: discover atoms: %w", err)
@@ -154,7 +161,7 @@ func syncSelf(args []string, stdout, stderr io.Writer) error {
 
 	run := &syncRun{
 		cmd: "sync-self", source: "internal/selfspec.Requirements",
-		domainDir: domainDir, graphPath: gp, after: after, report: report,
+		session: session, domainDir: domainDir, graphPath: gp, after: after, report: report,
 		diffHash: diffHash, gates: gateReport, gateErr: gateErr, ack: ackOpts, out: stdout,
 	}
 	if *asJSON {
@@ -223,7 +230,7 @@ func mergeSelfAtoms(before *ontology.Graph, hand *registry.Registry[ontology.Req
 	if !before.SelfExecutingAtoms {
 		return hand, nil
 	}
-	reg, err := selfspec.DiscoverAtoms(gate.SpecRootForGraph(before), before.DomainDir, hand)
+	reg, err := selfspec.DiscoverAtomsFor(before, hand)
 	if err != nil {
 		return nil, err
 	}

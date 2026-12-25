@@ -162,8 +162,13 @@ func CollectAtomExecutionSnapshot(g *ontology.Graph) (*AtomExecutionSnapshot, er
 }
 
 func CollectAtomExecutionSnapshotForPackages(g *ontology.Graph, packages []string) (snapshot *AtomExecutionSnapshot, err error) {
-	s := NewExecutionSession()
-	defer func() { err = errors.Join(err, s.Close()) }()
+	if g == nil {
+		return nil, errors.New("atom execution snapshot graph is nil")
+	}
+	s, owned := executionSessionForGraph(g)
+	if owned {
+		defer func() { err = errors.Join(err, s.Close()) }()
+	}
 	return s.CollectAtomExecutionSnapshotForPackages(g, packages)
 }
 
@@ -248,7 +253,13 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 				snapshot.PackageRuns[dir] = RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("package %q has no admitted test functions", dir)}}
 				continue
 			}
-			run := s.runAtomRecording(root, snapshot.PackageFiles[dir], testPattern, coverageFiles[dir], true, knownInputs{})
+			covered := coverageFiles[dir]
+			if len(covered) == 0 && g.SelfExecutingAtoms {
+				// An atom the graph does not know yet lives in its test's package:
+				// the binary is then the one the synced graph will ask for.
+				covered = []string{snapshot.PackageFiles[dir]}
+			}
+			run := s.runAtomRecording(root, snapshot.PackageFiles[dir], testPattern, covered, true, knownInputs{})
 			snapshot.PackageRuns[dir] = markVerdictGaps(run, admitted)
 		}
 	}

@@ -112,10 +112,15 @@ func genSpecCommand(args []string, stdout io.Writer) error {
 // multilingual domain owns a complete per-language SPEC bundle, so genSpec
 // renders every locale from one collected SPEC row set.
 func genSpec(domainDir, claudeMDPath, today, profile string, includeSpec bool) ([]string, []string, error) {
+	return genSpecIn(nil, domainDir, claudeMDPath, today, profile, includeSpec)
+}
+
+// genSpecIn is genSpec in the command's session, if it has one.
+func genSpecIn(session *gate.ExecutionSession, domainDir, claudeMDPath, today, profile string, includeSpec bool) ([]string, []string, error) {
 	var written, removed []string
 	var renderErr error
 	err := localization.SafeRender(func() error {
-		written, removed, renderErr = genSpecStaged(domainDir, claudeMDPath, today, profile, includeSpec)
+		written, removed, renderErr = genSpecStaged(session, domainDir, claudeMDPath, today, profile, includeSpec)
 		return renderErr
 	})
 	if err != nil {
@@ -124,7 +129,7 @@ func genSpec(domainDir, claudeMDPath, today, profile string, includeSpec bool) (
 	return written, removed, renderErr
 }
 
-func genSpecStaged(domainDir, claudeMDPath, today, profile string, includeSpec bool) (written []string, removed []string, finalErr error) {
+func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, today, profile string, includeSpec bool) (written []string, removed []string, finalErr error) {
 	// Profile resolution (R-gen-spec-profile): an explicit non-empty profile
 	// (only cmdGenSpec's --profile flag passes one) overrides the domain's
 	// manifest for THIS invocation without rewriting it. An empty profile
@@ -146,6 +151,7 @@ func genSpecStaged(domainDir, claudeMDPath, today, profile string, includeSpec b
 	if err != nil {
 		return nil, nil, err
 	}
+	invariants.UseSession(g, session)
 	defer func() {
 		finalErr = errors.Join(finalErr, invariants.CloseInvocation(g))
 	}()

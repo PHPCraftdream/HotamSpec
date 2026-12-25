@@ -25,6 +25,16 @@ import (
 // specRoot indexes Go source (engine root for self-hosting domains); the
 // manifest.json itself lives next to the graph, in domainDir.
 func DiscoverAtoms(specRoot, domainDir string, overrides *registry.Registry[ontology.Requirement]) (*registry.Registry[ontology.Requirement], error) {
+	return discoverAtoms(specRoot, domainDir, overrides, nil)
+}
+
+// DiscoverAtomsFor is DiscoverAtoms for the domain of g, in g's execution
+// session when it carries one.
+func DiscoverAtomsFor(g *ontology.Graph, overrides *registry.Registry[ontology.Requirement]) (*registry.Registry[ontology.Requirement], error) {
+	return discoverAtoms(gate.SpecRootForGraph(g), g.DomainDir, overrides, g.InvocationState)
+}
+
+func discoverAtoms(specRoot, domainDir string, overrides *registry.Registry[ontology.Requirement], invocation any) (*registry.Registry[ontology.Requirement], error) {
 	manifest, err := loader.LoadManifest(filepath.Join(domainDir, "manifest.json"))
 	if err != nil {
 		return nil, err
@@ -41,7 +51,8 @@ func DiscoverAtoms(specRoot, domainDir string, overrides *registry.Registry[onto
 		SelfExecutingAtomPackages: manifest.SelfExecutingAtomPackages,
 		AtomRecorderImportPath:    manifest.AtomRecorderImportPath,
 		Languages:                 manifest.Languages, DefaultLanguage: manifest.DefaultLanguage,
-		Conformance: manifest.Conformance,
+		Conformance:     manifest.Conformance,
+		InvocationState: invocation,
 	}
 	snapshot, err := gate.CollectAtomExecutionSnapshot(sourceGraph)
 	if err != nil {

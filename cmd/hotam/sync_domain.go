@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -71,7 +72,7 @@ func cmdSyncDomain(args []string) error {
 // syncDomain is the sync-domain command writing to the given streams: the
 // report and messages to stdout, or to stderr under --json, which keeps stdout
 // for the one JSON document.
-func syncDomain(args []string, stdout, stderr io.Writer) error {
+func syncDomain(args []string, stdout, stderr io.Writer) (finalErr error) {
 	fs := newFlagSet("sync-domain")
 	domain := fs.String("domain", "", "consumer domain directory (default: "+defaultDomainRel+")")
 	today := fs.String("today", "", "date in YYYY-MM-DD format (required in --confirm-hash mode)")
@@ -125,8 +126,13 @@ func syncDomain(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("sync-domain: load working graph: %w", err)
 	}
+	// One session for the whole command: the same code is compiled once.
+	session := gate.NewExecutionSession()
+	defer func() { finalErr = errors.Join(finalErr, session.Close()) }()
+	invariants.UseSession(before, session)
+	invariants.UseSession(after, session)
 	if before.SelfExecutingAtoms {
-		reg, err = selfspec.DiscoverAtoms(gate.SpecRootForGraph(before), before.DomainDir, reg)
+		reg, err = selfspec.DiscoverAtomsFor(before, reg)
 		if err != nil {
 			return fmt.Errorf("sync-domain: discover atoms: %w", err)
 		}
@@ -199,7 +205,7 @@ func syncDomain(args []string, stdout, stderr io.Writer) error {
 
 	run := &syncRun{
 		cmd: "sync-domain", source: "the domain's spec/requirements.go registry",
-		domainDir: domainDir, graphPath: gp, after: after, report: report,
+		session: session, domainDir: domainDir, graphPath: gp, after: after, report: report,
 		addedStk: addedStk, notes: claimNotes, diffHash: diffHash,
 		gates: gateReport, gateErr: gateErr, ratchets: true, ack: ackOpts, out: stdout,
 	}
@@ -215,17 +221,11 @@ func syncDomain(args []string, stdout, stderr io.Writer) error {
 // post-write check would fail and roll the whole sync back. Reporting it
 // before writing keeps the dry run honest and the tree untouched.
 func domainRatchetViolations(domainDir, today string) ([]invariants.Violation, error) {
-	all, err := allViolationsAsOf(domainDir, today)
+	g, err := loadDomainGraph(domainDir)
 	if err != nil {
 		return nil, err
 	}
-	var out []invariants.Violation
-	for _, v := range all {
-		if strings.HasSuffix(v.Check, "_ratchet") {
-			out = append(out, v)
-		}
-	}
-	return out, nil
+	return invariants.RatchetViolations(g, today), nil
 }
 
 // --- Gate 0: registry dump (the structural difference from sync-self) ---

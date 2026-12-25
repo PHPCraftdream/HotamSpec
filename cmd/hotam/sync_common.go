@@ -12,6 +12,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -338,6 +339,7 @@ func formatSyncViolations(vs []invariants.Violation) string {
 type syncRun struct {
 	cmd       string // "sync-self" or "sync-domain"
 	source    string // the registry, as messages name it
+	session   *gate.ExecutionSession
 	domainDir string
 	graphPath string
 	after     *ontology.Graph
@@ -439,13 +441,13 @@ func (r *syncRun) write(today, reason string) error {
 
 	// includeSpec: SPEC.md embeds the claims this write may have changed, and
 	// the check below would roll back a stale one.
-	written, _, err := genSpec(r.domainDir, claudeMDPath, today, "", true)
+	written, _, err := genSpecIn(r.session, r.domainDir, claudeMDPath, today, "", true)
 	if err != nil {
 		return snapshot.rollback("doc regeneration failed", err)
 	}
 	fmt.Fprintf(r.out, "regenerated %d doc(s)\n", len(written))
 
-	violations, err := allViolationsAsOf(r.domainDir, today)
+	violations, err := allViolationsIn(r.session, r.domainDir, today)
 	if err != nil {
 		return snapshot.rollback("violation check failed to run", err)
 	}
