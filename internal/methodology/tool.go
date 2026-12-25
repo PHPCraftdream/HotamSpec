@@ -22,6 +22,9 @@ const (
 type Tool struct {
 	Command string
 	Canon   string
+	// Usage is the command with its arguments and flags, for `hotam -h` and the
+	// tool page alike. Empty for a Planned tool.
+	Usage   string
 	Purpose string
 	Status  Status
 	// Claim is the one-sentence requirement-claim text projected into the

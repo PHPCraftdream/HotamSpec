@@ -12,4 +12,6 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 ## Purpose
 
-Usage: hotam gate \<target-anchor> [--domain \<path>]. T1 tiered LAND gate (internal/gate): selects a targeted enforcer subset for a target node instead of the full test suite.
+`hotam gate <target-anchor> [--domain <path>] [--json]`
+
+T1 tiered LAND gate (internal/gate): selects a targeted enforcer subset for a target node instead of the full test suite.

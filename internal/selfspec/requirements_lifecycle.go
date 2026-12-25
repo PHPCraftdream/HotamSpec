@@ -155,10 +155,10 @@ var _ = Requirements.MustRegister("R-statemachine-deterministic", ontology.Requi
 
 var _ = Requirements.MustRegister("R-statemachine-guard-on-assumption", ontology.Requirement{
 	ID:             "R-statemachine-guard-on-assumption",
-	Claim:          "A Transition.guard may name an Assumption it rests on (drift seam) — when that Assumption dies, the guard is surfaced.",
+	Claim:          "A Transition may name in guard_assumption the Assumption its guard rests on, and that name shall resolve to a declared Assumption.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-statemachine-wellformedness (guard-on-assumption concern). Structural via Transition.guard_assumption field. Wave 1 mechanical-honesty pass (2026-07-02): promoted to ENFORCED by the new check_transition_guard_assumption_resolves invariant, which fires when a non-empty guard_assumption fails to resolve in assumption_ids(g) (dangling-ref family, RULES_AS_DATA_TABLE: TABLE_DRIVEN) -- plus a drift-fallout unit test proving a DEAD assumption referenced only via guard_assumption is still discoverable through graph.dead_assumptions(), never invisibly stale.",
+	Why:            "Atom of R-statemachine-wellformedness (guard-on-assumption concern). Structural via Transition.guard_assumption field. Wave 1 mechanical-honesty pass (2026-07-02): promoted to ENFORCED by the new check_transition_guard_assumption_resolves invariant, which fires when a non-empty guard_assumption fails to resolve in assumption_ids(g) (dangling-ref family, RULES_AS_DATA_TABLE: TABLE_DRIVEN) -- plus a drift-fallout unit test proving a DEAD assumption referenced only via guard_assumption is still discoverable through graph.dead_assumptions(), never invisibly stale. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): nothing reports a guard whose Assumption has died; the check proves the reference resolves. Surfacing it belongs to the frozen Entity aspect (R-speculative-aspects-frozen).",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-statemachine-wellformedness"}},
 	Enforcement:    "ENFORCED",

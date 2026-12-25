@@ -18,8 +18,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
 )
 
-func printGapsUsage() {
-	fmt.Print(`hotam gaps — read atoms at a glance and see what their examples leave out
+const gapsUsage = `hotam gaps — read atoms at a glance and see what their examples leave out
 
 For each atom requirement it prints one card: the claim, the method with its
 phrase, the helpers it calls, the examples a fresh run recorded, and hints:
@@ -50,8 +49,9 @@ Usage:
 With ids, only those atoms. With --changed, the atoms whose method, helpers or
 verifying test file differ from git HEAD. With neither, every atom; the text
 output then prints full cards only for atoms that have hints.
-`)
-}
+`
+
+func printGapsUsage() { fmt.Print(gapsUsage) }
 
 func cmdGaps(args []string) error {
 	for _, a := range args {

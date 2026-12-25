@@ -12,4 +12,6 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 ## Purpose
 
-Usage: hotam vendor-ontology --domain \<path>. Copies the engine's canonical minimal Requirement + Registry[T] mirror (internal/ontology/canon) into \<domain>/spec/hotamontology/{requirement,registry}.go, banner-stamped do-not-edit. Requires \<domain>/spec/go.mod to already exist (the domain's own Go module for its authored spec/ tree); idempotent, always overwrites with the current canon.
+`hotam vendor-ontology [--domain <path>]`
+
+Copies the engine's canonical minimal Requirement + Registry[T] mirror (internal/ontology/canon) into \<domain>/spec/hotamontology/{requirement,registry}.go, banner-stamped do-not-edit. Requires \<domain>/spec/go.mod to already exist (the domain's own Go module for its authored spec/ tree); idempotent, always overwrites with the current canon.

@@ -185,7 +185,7 @@ func checkAssumptionMachineChecksSyntactic(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_assumption_machine_checks_syntactic", Invariant{
 	Name:  "check_assumption_machine_checks_syntactic",
 	Canon: methodology.Assumption,
-	Claim: "every non-empty machine_check is a well-formed expression, not prose.",
+	Claim: "every machine_check that is set is non-empty.",
 	Rule: "for each Assumption whose machine_check is set (non-nil), the trimmed value MUST be non-empty. This check " +
 		"performs the structural non-empty check only; full expression-syntax validation (language-specific AST " +
 		"compilation) is deferred to a future validation layer that has access to the expression mini-language's parser. " +

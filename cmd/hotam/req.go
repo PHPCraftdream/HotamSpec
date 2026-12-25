@@ -92,8 +92,7 @@ func splitSubcommand(args []string) (sub string, rest []string, ok bool) {
 	return "", nil, false
 }
 
-func printReqUsage() {
-	fmt.Print(`hotam req — compact agentic read interface over a domain graph
+const reqUsage = `hotam req — compact agentic read interface over a domain graph
 
 Usage:
   hotam req show <anchor-id> [--domain <path>] [--json]
@@ -106,8 +105,9 @@ Usage:
         Requirement + one-hop neighborhood: relations, assumptions, conflicts, shared-assumption peers.
   hotam req related <anchor-id> [--domain <path>] [--json]
         Just the neighbor id+relation-kind list for any anchor.
-`)
-}
+`
+
+func printReqUsage() { fmt.Print(reqUsage) }
 
 func cmdReqShow(args []string) error {
 	fs := newFlagSet("req show")

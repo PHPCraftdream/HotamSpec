@@ -12,4 +12,6 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 ## Purpose
 
-Usage: hotam all-violations [--domain \<path>]. Prints all invariant violations for a domain graph (internal/invariants); exits 1 if any are found.
+`hotam all-violations [--domain <path>] [--json]`
+
+Prints all invariant violations for a domain graph (internal/invariants); exits 1 if any are found.

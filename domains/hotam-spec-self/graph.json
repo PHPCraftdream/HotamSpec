@@ -181,14 +181,21 @@
     },
     {
       "id": "A-graph-fits-memory",
-      "statement": "The whole tension graph fits in one Python process; streaming/persistence is not required.",
+      "statement": "The whole graph of a domain fits in the memory of one process; streaming is not required.",
       "status": "HOLDS",
       "owner": "framework-author",
       "machine_check": "len(graph.requirements) + len(graph.conflicts) < 10_000",
       "signoff": null,
       "created_at": "",
       "decided_at": "",
-      "decl_order": 3
+      "decl_order": 3,
+      "history": [
+        {
+          "at": "2026-12-25",
+          "summary": "statement: The whole tension graph fits in one Python process; streaming/persistence is not required.→The whole graph of a domain fits in the memory of one process; streaming is not required.; reason: The statement named a Python process and the retired term tension graph (docs/reviews/2026-12-25-framework-review.md, P2-2).",
+          "decided_by": ""
+        }
+      ]
     },
     {
       "id": "A-most-knowledge-crystallizable",
@@ -225,7 +232,7 @@
     },
     {
       "id": "A-python-stack",
-      "statement": "The framework runs on Python 3.12+ with uv + ruff + pytest + hypothesis. — [HOLDS] Re-stated 2026-07-12 for the Go port: the framework now runs on Go (go.mod module github.com/PHPCraftdream/HotamSpecGo, the internal/* packages, the cmd/hotam CLI, verified by `go test ./...`), NOT the Python 3.12 + uv + ruff + pytest + hypothesis stack described in the original statement. The earlier Python stack described the pre-port prototype and is superseded. The essence still HOLDS -- the framework rests on a concrete, toolable implementation stack -- only the language changed (Python -> Go). The ~80 requirements resting on this assumption depend on the framework being concretely implemented, which remains true; killing it to DEAD would misrepresent that, so it is re-affirmed HOLDS with the language correction recorded here. (The stale machine_check 'python.version >= (3, 12)' is retained only because an AssumptionTransition cannot rewrite it; it is no longer the live stack check.)",
+      "statement": "The framework rests on one concrete, toolable implementation stack: Go, as a single module with the internal/* packages and the cmd/hotam CLI, verified by `go test ./...`.",
       "status": "HOLDS",
       "owner": "framework-author",
       "machine_check": "python.version >= (3, 12)",
@@ -238,7 +245,14 @@
       },
       "created_at": "",
       "decided_at": "2026-07-12",
-      "decl_order": 0
+      "decl_order": 0,
+      "history": [
+        {
+          "at": "2026-12-25",
+          "summary": "statement: The framework runs on Python 3.12+ with uv + ruff + pytest + hypothesis. — [HOLDS] Re-stated 2026-07-12 for the Go port: the framework now runs on Go…→The framework rests on one concrete, toolable implementation stack: Go, as a single module with the internal/* packages and the cmd/hotam CLI, verifi…; reason: The statement still opened with the Python 3.12 stack of the prototype and corrected it in a suffix, so a reader met the false half first (docs/reviews/2026-12-25-framework-review.md, P2-2). The id is historical: anchors are stable. The old machine_check value stays because no proposal kind can rewrite it.",
+          "decided_by": ""
+        }
+      ]
     },
     {
       "id": "A-single-human-wears-all-hats",
@@ -623,10 +637,10 @@
     },
     {
       "id": "R-agent-code-imports-framework",
-      "claim": "An agent's code shall import the framework body (the Go `internal/*` and `cmd/hotam` packages) as shared infrastructure, and the framework body itself shall never import back from any agent's private tools/ directory.",
+      "claim": "The framework body (the Go `internal/*` and `cmd/hotam` packages) shall never import from an agent's or a domain's private agents/ or tools/ directory; agent code may import the framework as shared infrastructure.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "First half of the split R-agent-imports-framework (R-requirement-claim-is-atomic). Directional dependency discipline: agent private code may depend on the shared framework, never the reverse. Not yet implemented: no agent has been scaffolded yet (the agents/ infrastructure -- create-agent, scope, private tools -- is Planned), so the directional scan is vacuously green; it fires the moment a real agent with private tools is spawned and the direction is reversed (previously enforced by a static AST scan, test_agent_import_direction.py). REPOINTED 2026-07-02 (Wave 7 move 4): assumption A-agent-code-imports-framework-directionally names this requirement's actual premise. ENFORCED 2026-07-13: TestAgentCode_ImportsFramework in internal/selfcheck/imports_test.go mechanically verifies this claim by static source scan: no import path in any .go file under internal/ and cmd/hotam/ contains an /agents/ or /tools/ segment (domain-owned runtime dirs are never Go import targets). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "First half of the split R-agent-imports-framework (R-requirement-claim-is-atomic). Directional dependency discipline: agent private code may depend on the shared framework, never the reverse. Not yet implemented: no agent has been scaffolded yet (the agents/ infrastructure -- create-agent, scope, private tools -- is Planned), so the directional scan is vacuously green; it fires the moment a real agent with private tools is spawned and the direction is reversed (previously enforced by a static AST scan, test_agent_import_direction.py). REPOINTED 2026-07-02 (Wave 7 move 4): assumption A-agent-code-imports-framework-directionally names this requirement's actual premise. ENFORCED 2026-07-13: TestAgentCode_ImportsFramework in internal/selfcheck/imports_test.go mechanically verifies this claim by static source scan: no import path in any .go file under internal/ and cmd/hotam/ contains an /agents/ or /tools/ segment (domain-owned runtime dirs are never Go import targets). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the scan proves the forbidden direction only; whether agent code uses the framework is its own choice.",
       "assumptions": [
         "A-agent-code-imports-framework-directionally"
       ],
@@ -678,6 +692,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: First half of the split R-agent-imports-framework (R-requirement-claim-is-atomic). Directional dependency discipline: agent private code may depend o…→First half of the split R-agent-imports-framework (R-requirement-claim-is-atomic). Directional dependency discipline: agent private code may depend o…; settled_at: 2026-07-13→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: An agent's code shall import the framework body (the Go `internal/*` and `cmd/hotam` packages) as shared infrastructure, and the framework body itself shall never import back from any agent's private tools/ directory. -> The framework body (the Go `internal/*` and `cmd/hotam` packages) shall never import from an agent's or a domain's private agents/ or tools/ directory; agent code may import the framework as shared infrastructure.; field Why: First half of the split R-agent-imports-framework (R-requirement-claim-is-atomic). Directional dependency discipline: agent private code may depend on the shared framework, never the reverse. Not yet implemented: no agent has been scaffolded yet (the agents/ infrastructure -- create-agent, scope, private tools -- is Planned), so the directional scan is vacuously green; it fires the moment a real agent with private tools is spawned and the direction is reversed (previously enforced by a static AST scan, test_agent_import_direction.py). REPOINTED 2026-07-02 (Wave 7 move 4): assumption A-agent-code-imports-framework-directionally names this requirement's actual premise. ENFORCED 2026-07-13: TestAgentCode_ImportsFramework in internal/selfcheck/imports_test.go mechanically verifies this claim by static source scan: no import path in any .go file under internal/ and cmd/hotam/ contains an /agents/ or /tools/ segment (domain-owned runtime dirs are never Go import targets). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> First half of the split R-agent-imports-framework (R-requirement-claim-is-atomic). Directional dependency discipline: agent private code may depend on the shared framework, never the reverse. Not yet implemented: no agent has been scaffolded yet (the agents/ infrastructure -- create-agent, scope, private tools -- is Planned), so the directional scan is vacuously green; it fires the moment a real agent with private tools is spawned and the direction is reversed (previously enforced by a static AST scan, test_agent_import_direction.py). REPOINTED 2026-07-02 (Wave 7 move 4): assumption A-agent-code-imports-framework-directionally names this requirement's actual premise. ENFORCED 2026-07-13: TestAgentCode_ImportsFramework in internal/selfcheck/imports_test.go mechanically verifies this claim by static source scan: no import path in any .go file under internal/ and cmd/hotam/ contains an /agents/ or /tools/ segment (domain-owned runtime dirs are never Go import targets). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the scan proves the forbidden direction only; whether agent code uses the framework is its own choice.",
           "decided_by": ""
         }
       ],
@@ -1155,7 +1174,8 @@
       "relations": [],
       "enforcement": "ENFORCED",
       "enforced_by": [
-        "TestTopAction_RealGraph"
+        "TestTopAction_RealGraph",
+        "TestEmptyContentCalmBanner"
       ],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
@@ -1188,6 +1208,11 @@
         {
           "at": "2026-12-25",
           "summary": "field Why: The centerpiece. Generalizes dev-coin's 'drift is structurally impossible' to 'being lost is structurally impossible'. `hotam what-now` (internal/diagnose) composes the named REFLECTION predicates in priority order and derives the prioritized next action from any graph state, so an agent is never forced to guess. -> The centerpiece. Generalizes the predecessor project's 'drift is structurally impossible' to 'being lost is structurally impossible'. `hotam what-now` (internal/diagnose) composes the named REFLECTION predicates in priority order and derives the prioritized next action from any graph state, so an agent is never forced to guess.",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field EnforcedBy: [\"TestTopAction_RealGraph\"] -> [\"TestTopAction_RealGraph\",\"TestEmptyContentCalmBanner\"]",
           "decided_by": ""
         }
       ],
@@ -2624,10 +2649,10 @@
     },
     {
       "id": "R-boot-reload-three-facts",
-      "claim": "The operator shall begin every new turn by re-loading three facts from the substrate: current context %, the top what_now action, and the SETTLED-DRAFT-UNENFORCED ratio.",
+      "claim": "The operator shall begin every new turn by re-loading three facts from the substrate: current context %, the top what-now action, and the SETTLED-DRAFT-UNENFORCED ratio.",
       "owner": "ai-agent",
       "status": "SETTLED",
-      "why": "Atom of R-boot-from-substrate (WHAT to load). Without re-loading from the substrate, the operator lives in session memory and drifts from the graph's live state.",
+      "why": "Atom of R-boot-from-substrate (WHAT to load). Without re-loading from the substrate, the operator lives in session memory and drifts from the graph's live state. Demoted to PROSE 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): what an operator does at the start of a turn is conduct, not code. The checkable half, that the three facts are rendered where the operator reads them, is R-three-cipher-pulse-structurally-injected.",
       "assumptions": [
         "A-compaction-loses-working",
         "A-bootstrap-self-applies"
@@ -2638,12 +2663,10 @@
           "target": "R-boot-from-substrate"
         }
       ],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "TestBuildLiveState_RendersOnFixture"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
-      "enforceability": "ENFORCEABLE",
+      "enforceability": "INHERENTLY_PROSE",
       "summary": "",
       "created_at": "2026-06-30",
       "settled_at": "2026-07-12",
@@ -2660,6 +2683,11 @@
         {
           "at": "2026-07-12",
           "summary": "enforced_by: [test_reflection.py]→[TestBuildLiveState_RendersOnFixture]; settled_at: 2026-06-30→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: The operator shall begin every new turn by re-loading three facts from the substrate: current context %, the top what_now action, and the SETTLED-DRAFT-UNENFORCED ratio. -> The operator shall begin every new turn by re-loading three facts from the substrate: current context %, the top what-now action, and the SETTLED-DRAFT-UNENFORCED ratio.; field Why: Atom of R-boot-from-substrate (WHAT to load). Without re-loading from the substrate, the operator lives in session memory and drifts from the graph's live state. -> Atom of R-boot-from-substrate (WHAT to load). Without re-loading from the substrate, the operator lives in session memory and drifts from the graph's live state. Demoted to PROSE 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): what an operator does at the start of a turn is conduct, not code. The checkable half, that the three facts are rendered where the operator reads them, is R-three-cipher-pulse-structurally-injected.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"TestBuildLiveState_RendersOnFixture\"] -> []; field Enforceability: ENFORCEABLE -> INHERENTLY_PROSE",
           "decided_by": ""
         }
       ],
@@ -3006,7 +3034,7 @@
     },
     {
       "id": "R-claude-md-live-state-generated",
-      "claim": "The live numeric state in CLAUDE.md (top action, debt counts, graph size, crystal headroom, context) shall be generated by gen_spec into a sentinel-delimited block, never hand-written.",
+      "claim": "The live numeric state in CLAUDE.md (top action, debt counts, graph size, crystal headroom, context) shall be generated by gen-spec into a sentinel-delimited block, never hand-written.",
       "owner": "framework-author",
       "status": "SETTLED",
       "why": "Commit 36ceabd hand-wrote 'Today: 15 unenforced' into CLAUDE.md — the auto-loaded file — and it drifted to 16 within one phase. The U5 lesson (single source + generated mirror) applied to the operator's own crystal. gen_spec is the 'hook that updates it with the logic run'.",
@@ -3036,6 +3064,11 @@
         {
           "at": "2026-07-12",
           "summary": "enforced_by: [test_docs_gen.py::test_claude_md_live_state_up_to_date]→[TestBuildLiveState_RendersOnFixture]; settled_at: 2026-06-30→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: The live numeric state in CLAUDE.md (top action, debt counts, graph size, crystal headroom, context) shall be generated by gen_spec into a sentinel-delimited block, never hand-written. -> The live numeric state in CLAUDE.md (top action, debt counts, graph size, crystal headroom, context) shall be generated by gen-spec into a sentinel-delimited block, never hand-written.",
           "decided_by": ""
         }
       ],
@@ -3214,10 +3247,10 @@
     },
     {
       "id": "R-conflict-addressing-resolves-variables",
-      "claim": "`hotam apply-proposal` shall resolve a Conflict by its string ID when locating the Conflict node a proposal addresses, whether the ID is given directly or via a variable-style alias.",
+      "claim": "`hotam apply-proposal` shall locate the Conflict a proposal addresses by its exact string ID and shall refuse an unknown ID, leaving the graph unchanged.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "The C-8600b1b8 lesson: an earlier executable-graph design bound each Conflict's axis/context to local variables (c1_axis..c6_axis / c1_ctx..c6_ctx in domains/hotam-spec-self/graph.py), so literal-only matching in _find_conflict_call made every existing Conflict unaddressable and the standing P3 CONFLICT_STALLED action mechanically unlandable; the fix folded module/function-level `name = \"literal\"` assignments. This concern is structurally moot today: the graph is plain JSON data (graph.json), not executable source, so Conflict nodes carry plain string IDs with no variable indirection. findConflictIndex (internal/proposal/mutate.go) locates a conflict by exact ID match on the JSON graph -- no variable resolution is needed. This repairs the ACT half of the mediation loop for conflict transitions (R-active-loop-apply-tool). ENFORCED 2026-07-13: TestApply_ConflictTransition_DirectIDResolves_UnknownIDErrors in internal/proposal/proposal_test.go mechanically verifies this claim. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "The C-8600b1b8 lesson: an earlier executable-graph design bound each Conflict's axis/context to local variables (c1_axis..c6_axis / c1_ctx..c6_ctx in domains/hotam-spec-self/graph.py), so literal-only matching in _find_conflict_call made every existing Conflict unaddressable and the standing P3 CONFLICT_STALLED action mechanically unlandable; the fix folded module/function-level `name = \"literal\"` assignments. This concern is structurally moot today: the graph is plain JSON data (graph.json), not executable source, so Conflict nodes carry plain string IDs with no variable indirection. findConflictIndex (internal/proposal/mutate.go) locates a conflict by exact ID match on the JSON graph -- no variable resolution is needed. This repairs the ACT half of the mediation loop for conflict transitions (R-active-loop-apply-tool). ENFORCED 2026-07-13: TestApply_ConflictTransition_DirectIDResolves_UnknownIDErrors in internal/proposal/proposal_test.go mechanically verifies this claim. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the variable-style alias belonged to the executable-graph design and has no counterpart in a JSON graph.",
       "assumptions": [],
       "relations": [],
       "enforcement": "ENFORCED",
@@ -3265,6 +3298,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: The C-8600b1b8 lesson: an earlier executable-graph design bound each Conflict's axis/context to local variables (c1_axis..c6_axis / c1_ctx..c6_ctx in…→The C-8600b1b8 lesson: an earlier executable-graph design bound each Conflict's axis/context to local variables (c1_axis..c6_axis / c1_ctx..c6_ctx in…; settled_at: 2026-07-13→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: `hotam apply-proposal` shall resolve a Conflict by its string ID when locating the Conflict node a proposal addresses, whether the ID is given directly or via a variable-style alias. -> `hotam apply-proposal` shall locate the Conflict a proposal addresses by its exact string ID and shall refuse an unknown ID, leaving the graph unchanged.; field Why: The C-8600b1b8 lesson: an earlier executable-graph design bound each Conflict's axis/context to local variables (c1_axis..c6_axis / c1_ctx..c6_ctx in domains/hotam-spec-self/graph.py), so literal-only matching in _find_conflict_call made every existing Conflict unaddressable and the standing P3 CONFLICT_STALLED action mechanically unlandable; the fix folded module/function-level `name = \"literal\"` assignments. This concern is structurally moot today: the graph is plain JSON data (graph.json), not executable source, so Conflict nodes carry plain string IDs with no variable indirection. findConflictIndex (internal/proposal/mutate.go) locates a conflict by exact ID match on the JSON graph -- no variable resolution is needed. This repairs the ACT half of the mediation loop for conflict transitions (R-active-loop-apply-tool). ENFORCED 2026-07-13: TestApply_ConflictTransition_DirectIDResolves_UnknownIDErrors in internal/proposal/proposal_test.go mechanically verifies this claim. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> The C-8600b1b8 lesson: an earlier executable-graph design bound each Conflict's axis/context to local variables (c1_axis..c6_axis / c1_ctx..c6_ctx in domains/hotam-spec-self/graph.py), so literal-only matching in _find_conflict_call made every existing Conflict unaddressable and the standing P3 CONFLICT_STALLED action mechanically unlandable; the fix folded module/function-level `name = \"literal\"` assignments. This concern is structurally moot today: the graph is plain JSON data (graph.json), not executable source, so Conflict nodes carry plain string IDs with no variable indirection. findConflictIndex (internal/proposal/mutate.go) locates a conflict by exact ID match on the JSON graph -- no variable resolution is needed. This repairs the ACT half of the mediation loop for conflict transitions (R-active-loop-apply-tool). ENFORCED 2026-07-13: TestApply_ConflictTransition_DirectIDResolves_UnknownIDErrors in internal/proposal/proposal_test.go mechanically verifies this claim. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the variable-style alias belonged to the executable-graph design and has no counterpart in a JSON graph.",
           "decided_by": ""
         }
       ],
@@ -3810,7 +3848,7 @@
     },
     {
       "id": "R-content-free-no-seed-graph",
-      "claim": "The framework shall not embed a seed TensionGraph -- LoadGraph (internal/loader) discovers the user's graph by convention from domains/<name>/graph.json.",
+      "claim": "The framework shall not embed a seed graph: LoadGraph (internal/loader) discovers the user's graph by convention from domains/<name>/graph.json.",
       "owner": "framework-author",
       "status": "SETTLED",
       "why": "Atom of R-content-free-framework (no-seed-graph concern). D1 split decided by domain-user 2026-06-30. WHY: a baked-in seed graph forces every adopter to delete example data before starting, and risks silent merge conflicts. This holds by construction: internal/loader/loader.go (LoadGraph) reads domains/<name>/graph.json from disk; no graph content is compiled into the framework source. ENFORCED 2026-07-13: TestContentFree_NoSeedGraph in internal/selfcheck/contentfree_test.go behaviorally verifies this claim: loader.LoadGraph on an empty graph yields zero nodes (no seed injection) and round-trips a one-stakeholder/one-requirement graph exactly, proving the loader reads from disk and embeds no seed graph. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
@@ -3867,6 +3905,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: Atom of R-content-free-framework (no-seed-graph concern). D1 split decided by domain-user 2026-06-30. WHY: a baked-in seed graph forces every adopter…→Atom of R-content-free-framework (no-seed-graph concern). D1 split decided by domain-user 2026-06-30. WHY: a baked-in seed graph forces every adopter…; settled_at: 2026-07-13→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: The framework shall not embed a seed TensionGraph -- LoadGraph (internal/loader) discovers the user's graph by convention from domains/<name>/graph.json. -> The framework shall not embed a seed graph: LoadGraph (internal/loader) discovers the user's graph by convention from domains/<name>/graph.json.",
           "decided_by": ""
         }
       ],
@@ -3935,17 +3978,18 @@
     },
     {
       "id": "R-context-bounded-delegation",
-      "claim": "The methodology shall relieve an over-budget operator by splitting its domain into a bounded sub-domain owned by a spawned sub-operator (the horizontal lever).",
+      "claim": "An over-budget operator shall be told to crystallize first and, if still over, to delegate a bounded sub-domain to a sub-operator (the horizontal lever).",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "SETTLED (P8): the P8 REFLECTION band fires 'over-budget' then crystallize first then if still over, delegate. The signal path is structural: check_operator_within_budget (internal/invariants/lifecycle_checks.go) detects the breach; ReflectOverBudgetOperators (internal/diagnose/finding.go) names the path in its Finding.imperative -- 'crystallize first (R-crystallize-before-split); if still over, delegate a sub-domain (R-context-bounded-delegation)'; `hotam what-now` composes these via the diagnose package. DomainScope narrowing (per-operator sub-graph) remains a later phase but the SIGNAL -- over-budget then delegate -- exists today. Makes the methodology scale-free; generalizes 'agent never lost' to 'agent never overloaded'.",
+      "why": "SETTLED (P8): the P8 REFLECTION band fires 'over-budget' then crystallize first then if still over, delegate. The signal path is structural: check_operator_within_budget (internal/invariants/lifecycle_checks.go) detects the breach; ReflectOverBudgetOperators (internal/diagnose/finding.go) names the path in its Finding.imperative -- 'crystallize first (R-crystallize-before-split); if still over, delegate a sub-domain (R-context-bounded-delegation)'; `hotam what-now` composes these via the diagnose package. DomainScope narrowing (per-operator sub-graph) remains a later phase but the SIGNAL -- over-budget then delegate -- exists today. Makes the methodology scale-free; generalizes 'agent never lost' to 'agent never overloaded'. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the engine reports the breach and names the way out; it does not split a domain, and spawning sub-operators is a frozen aspect (R-speculative-aspects-frozen).",
       "assumptions": [
         "A-finite-context-operators"
       ],
       "relations": [],
       "enforcement": "ENFORCED",
       "enforced_by": [
-        "check_operator_within_budget"
+        "check_operator_within_budget",
+        "TestReflectOverBudgetOperators_NodeCountFires"
       ],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
@@ -3974,6 +4018,11 @@
         {
           "at": "2026-07-12",
           "summary": "why: SETTLED (P8): the P8 REFLECTION band fires 'over-budget' → crystallize first → if still over, delegate. The signal path is structural: check_oper…→SETTLED (P8): the P8 REFLECTION band fires 'over-budget' then crystallize first then if still over, delegate. The signal path is structural: check_op…; last_reviewed_at: 2026-06-30→2026-07-12; review_after: 2026-12-30→2026-09-12; source_refs: []→[internal/diagnose/finding.go, internal/invariants/lifecycle_checks.go, cmd/hotam/what_now.go]",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: The methodology shall relieve an over-budget operator by splitting its domain into a bounded sub-domain owned by a spawned sub-operator (the horizontal lever). -> An over-budget operator shall be told to crystallize first and, if still over, to delegate a bounded sub-domain to a sub-operator (the horizontal lever).; field Why: SETTLED (P8): the P8 REFLECTION band fires 'over-budget' then crystallize first then if still over, delegate. The signal path is structural: check_operator_within_budget (internal/invariants/lifecycle_checks.go) detects the breach; ReflectOverBudgetOperators (internal/diagnose/finding.go) names the path in its Finding.imperative -- 'crystallize first (R-crystallize-before-split); if still over, delegate a sub-domain (R-context-bounded-delegation)'; `hotam what-now` composes these via the diagnose package. DomainScope narrowing (per-operator sub-graph) remains a later phase but the SIGNAL -- over-budget then delegate -- exists today. Makes the methodology scale-free; generalizes 'agent never lost' to 'agent never overloaded'. -> SETTLED (P8): the P8 REFLECTION band fires 'over-budget' then crystallize first then if still over, delegate. The signal path is structural: check_operator_within_budget (internal/invariants/lifecycle_checks.go) detects the breach; ReflectOverBudgetOperators (internal/diagnose/finding.go) names the path in its Finding.imperative -- 'crystallize first (R-crystallize-before-split); if still over, delegate a sub-domain (R-context-bounded-delegation)'; `hotam what-now` composes these via the diagnose package. DomainScope narrowing (per-operator sub-graph) remains a later phase but the SIGNAL -- over-budget then delegate -- exists today. Makes the methodology scale-free; generalizes 'agent never lost' to 'agent never overloaded'. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the engine reports the breach and names the way out; it does not split a domain, and spawning sub-operators is a frozen aspect (R-speculative-aspects-frozen).; field EnforcedBy: [\"check_operator_within_budget\"] -> [\"check_operator_within_budget\",\"TestReflectOverBudgetOperators_NodeCountFires\"]",
           "decided_by": ""
         }
       ],
@@ -6280,7 +6329,7 @@
       "claim": "When the active domain has no content yet (empty graph), `hotam what-now` shall render a calm 'no content yet'-style signal, not an error.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Atom of R-empty-content-is-legitimate (calm-banner concern). D2 split decided by domain-user 2026-06-30. WHY: an error on missing content scares off new adopters who have not populated their domain yet. The calm behavior holds PARTIALLY: what-now over an EMPTY-but-present graph (0 nodes, graph.json loads successfully) returns 'none â€” graph clean' via formatSignals (cmd/hotam/what_now.go) â€” it does not error on an empty graph, which is the spirit of this requirement. However the 'missing graph.json' case (a freshly cloned framework with no graph.json at all) is NOT yet handled with a calm banner: loader.LoadGraph (internal/loader/loader.go) returns a read error and what-now propagates it rather than rendering a welcoming notice. The historical tools/what_now.py calm-banner path (test_main_empty_content_prints_calm_banner) is the reference design for implementing the missing-file calm path. The empty-graph case is covered structurally; the missing-file case remains an honest gap. ENFORCED 2026-07-13: TestEmptyContentCalmBanner in internal/diagnose/empty_content_test.go mechanically verifies this claim: DiagnoseSignals over an empty graph yields zero signals without panicking, and TopAction renders the calm 'none — graph clean' signal rather than an error. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Atom of R-empty-content-is-legitimate (calm-banner concern). D2 split decided by domain-user 2026-06-30. WHY: an error on missing content scares off new adopters who have not populated their domain yet. The calm behavior holds PARTIALLY: what-now over an EMPTY-but-present graph (0 nodes, graph.json loads successfully) returns 'none — graph clean' via formatSignals (cmd/hotam/what_now.go) — it does not error on an empty graph, which is the spirit of this requirement. However the 'missing graph.json' case (a freshly cloned framework with no graph.json at all) is NOT yet handled with a calm banner: loader.LoadGraph (internal/loader/loader.go) returns a read error and what-now propagates it rather than rendering a welcoming notice. The historical tools/what_now.py calm-banner path (test_main_empty_content_prints_calm_banner) is the reference design for implementing the missing-file calm path. The empty-graph case is covered structurally; the missing-file case remains an honest gap. ENFORCED 2026-07-13: TestEmptyContentCalmBanner in internal/diagnose/empty_content_test.go mechanically verifies this claim: DiagnoseSignals over an empty graph yields zero signals without panicking, and TopAction renders the calm 'none — graph clean' signal rather than an error. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
       "assumptions": [
         "A-python-stack"
       ],
@@ -6335,6 +6384,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: Atom of R-empty-content-is-legitimate (calm-banner concern). D2 split decided by domain-user 2026-06-30. WHY: an error on missing content scares off …→Atom of R-empty-content-is-legitimate (calm-banner concern). D2 split decided by domain-user 2026-06-30. WHY: an error on missing content scares off …; settled_at: 2026-07-13→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Why: Atom of R-empty-content-is-legitimate (calm-banner concern). D2 split decided by domain-user 2026-06-30. WHY: an error on missing content scares off new adopters who have not populated their domain yet. The calm behavior holds PARTIALLY: what-now over an EMPTY-but-present graph (0 nodes, graph.json loads successfully) returns 'none â€” graph clean' via formatSignals (cmd/hotam/what_now.go) â€” it does not error on an empty graph, which is the spirit of this requirement. However the 'missing graph.json' case (a freshly cloned framework with no graph.json at all) is NOT yet handled with a calm banner: loader.LoadGraph (internal/loader/loader.go) returns a read error and what-now propagates it rather than rendering a welcoming notice. The historical tools/what_now.py calm-banner path (test_main_empty_content_prints_calm_banner) is the reference design for implementing the missing-file calm path. The empty-graph case is covered structurally; the missing-file case remains an honest gap. ENFORCED 2026-07-13: TestEmptyContentCalmBanner in internal/diagnose/empty_content_test.go mechanically verifies this claim: DiagnoseSignals over an empty graph yields zero signals without panicking, and TopAction renders the calm 'none — graph clean' signal rather than an error. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Atom of R-empty-content-is-legitimate (calm-banner concern). D2 split decided by domain-user 2026-06-30. WHY: an error on missing content scares off new adopters who have not populated their domain yet. The calm behavior holds PARTIALLY: what-now over an EMPTY-but-present graph (0 nodes, graph.json loads successfully) returns 'none — graph clean' via formatSignals (cmd/hotam/what_now.go) — it does not error on an empty graph, which is the spirit of this requirement. However the 'missing graph.json' case (a freshly cloned framework with no graph.json at all) is NOT yet handled with a calm banner: loader.LoadGraph (internal/loader/loader.go) returns a read error and what-now propagates it rather than rendering a welcoming notice. The historical tools/what_now.py calm-banner path (test_main_empty_content_prints_calm_banner) is the reference design for implementing the missing-file calm path. The empty-graph case is covered structurally; the missing-file case remains an honest gap. ENFORCED 2026-07-13: TestEmptyContentCalmBanner in internal/diagnose/empty_content_test.go mechanically verifies this claim: DiagnoseSignals over an empty graph yields zero signals without panicking, and TopAction renders the calm 'none — graph clean' signal rather than an error. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
           "decided_by": ""
         }
       ],
@@ -6448,10 +6502,10 @@
     },
     {
       "id": "R-empty-content-wellformed",
-      "claim": "A freshly-cloned framework with an empty graph shall pass all structural invariants â€” an empty graph is well-formed.",
+      "claim": "A freshly-cloned framework with an empty graph shall pass all structural invariants: an empty graph is well-formed.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Atom of R-empty-content-is-legitimate (well-formedness concern). D2 split decided by domain-user 2026-06-30. WHY: if an empty graph is malformed, the framework punishes adopters for having nothing to model yet. This holds structurally: loader.validateGraph (internal/loader/loader.go) iterates over each slice and checks per-element fields â€” an empty graph (zero axes, stakeholders, assumptions, requirements, conflicts, operators, goals, entity types, entities) has nothing to violate, so it loads successfully; likewise invariants.AllViolations (internal/invariants/all_violations.go) over an empty graph returns zero violations because every check iterates an empty slice. An empty graph is well-formed by construction. There is no dedicated empty-graph-wellformed test, but the property is exercised by the loader/generator test fixtures that build minimal graphs and assert zero violations (the historical test_empty_graph_is_wellformed asserted the same property). ENFORCED 2026-07-13: TestEmptyContentWellFormed in internal/invariants/empty_content_test.go mechanically verifies this claim: AllViolations over a completely empty ontology.Graph returns zero violations (an empty graph is well-formed by construction). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Atom of R-empty-content-is-legitimate (well-formedness concern). D2 split decided by domain-user 2026-06-30. WHY: if an empty graph is malformed, the framework punishes adopters for having nothing to model yet. This holds structurally: loader.validateGraph (internal/loader/loader.go) iterates over each slice and checks per-element fields — an empty graph (zero axes, stakeholders, assumptions, requirements, conflicts, operators, goals, entity types, entities) has nothing to violate, so it loads successfully; likewise invariants.AllViolations (internal/invariants/all_violations.go) over an empty graph returns zero violations because every check iterates an empty slice. An empty graph is well-formed by construction. There is no dedicated empty-graph-wellformed test, but the property is exercised by the loader/generator test fixtures that build minimal graphs and assert zero violations (the historical test_empty_graph_is_wellformed asserted the same property). ENFORCED 2026-07-13: TestEmptyContentWellFormed in internal/invariants/empty_content_test.go mechanically verifies this claim: AllViolations over a completely empty ontology.Graph returns zero violations (an empty graph is well-formed by construction). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
       "assumptions": [
         "A-python-stack"
       ],
@@ -6506,6 +6560,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: Atom of R-empty-content-is-legitimate (well-formedness concern). D2 split decided by domain-user 2026-06-30. WHY: if an empty graph is malformed, the…→Atom of R-empty-content-is-legitimate (well-formedness concern). D2 split decided by domain-user 2026-06-30. WHY: if an empty graph is malformed, the…; settled_at: 2026-07-13→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: A freshly-cloned framework with an empty graph shall pass all structural invariants â€” an empty graph is well-formed. -> A freshly-cloned framework with an empty graph shall pass all structural invariants: an empty graph is well-formed.; field Why: Atom of R-empty-content-is-legitimate (well-formedness concern). D2 split decided by domain-user 2026-06-30. WHY: if an empty graph is malformed, the framework punishes adopters for having nothing to model yet. This holds structurally: loader.validateGraph (internal/loader/loader.go) iterates over each slice and checks per-element fields â€” an empty graph (zero axes, stakeholders, assumptions, requirements, conflicts, operators, goals, entity types, entities) has nothing to violate, so it loads successfully; likewise invariants.AllViolations (internal/invariants/all_violations.go) over an empty graph returns zero violations because every check iterates an empty slice. An empty graph is well-formed by construction. There is no dedicated empty-graph-wellformed test, but the property is exercised by the loader/generator test fixtures that build minimal graphs and assert zero violations (the historical test_empty_graph_is_wellformed asserted the same property). ENFORCED 2026-07-13: TestEmptyContentWellFormed in internal/invariants/empty_content_test.go mechanically verifies this claim: AllViolations over a completely empty ontology.Graph returns zero violations (an empty graph is well-formed by construction). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Atom of R-empty-content-is-legitimate (well-formedness concern). D2 split decided by domain-user 2026-06-30. WHY: if an empty graph is malformed, the framework punishes adopters for having nothing to model yet. This holds structurally: loader.validateGraph (internal/loader/loader.go) iterates over each slice and checks per-element fields — an empty graph (zero axes, stakeholders, assumptions, requirements, conflicts, operators, goals, entity types, entities) has nothing to violate, so it loads successfully; likewise invariants.AllViolations (internal/invariants/all_violations.go) over an empty graph returns zero violations because every check iterates an empty slice. An empty graph is well-formed by construction. There is no dedicated empty-graph-wellformed test, but the property is exercised by the loader/generator test fixtures that build minimal graphs and assert zero violations (the historical test_empty_graph_is_wellformed asserted the same property). ENFORCED 2026-07-13: TestEmptyContentWellFormed in internal/invariants/empty_content_test.go mechanically verifies this claim: AllViolations over a completely empty ontology.Graph returns zero violations (an empty graph is well-formed by construction). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
           "decided_by": ""
         }
       ],
@@ -7298,7 +7357,7 @@
     },
     {
       "id": "R-entity-is-declarative",
-      "claim": "The framework shall supply no built-in EntityType values â€” all entity types are declared by domains in build_graph().",
+      "claim": "The framework shall supply no built-in EntityType values: every entity type is declared by a domain in its graph.",
       "owner": "framework-author",
       "status": "SETTLED",
       "why": "The content-free contract (R-content-free-no-business-data) extends to the entity layer: entity types are domain knowledge, not framework knowledge. Supplying built-in types would violate the blank-kit invariant and couple the framework to a particular domain model. ENFORCED 2026-07-13: TestEntityTypesAreDeclarative in internal/ontology/entity_declarative_test.go mechanically verifies this claim: a zero-value Graph has an empty EntityTypes slice, and a static source scan of internal/ and cmd/hotam/ finds no package-level var binding an EntityType value (entity types are domain-only declarations).",
@@ -7333,6 +7392,11 @@
         {
           "at": "2026-07-13",
           "summary": "claim: The framework shall supply no built-in EntityType values — all entity types are declared by domains in build_graph().→The framework shall supply no built-in EntityType values â€” all entity types are declared by domains in build_graph().; why: The content-free contract (R-content-free-no-business-data) extends to the entity layer: entity types are domain knowledge, not framework knowledge. …→The content-free contract (R-content-free-no-business-data) extends to the entity layer: entity types are domain knowledge, not framework knowledge. …; enforcement: STRUCTURAL→ENFORCED; enforced_by: []→[TestEntityTypesAreDeclarative]",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: The framework shall supply no built-in EntityType values â€” all entity types are declared by domains in build_graph(). -> The framework shall supply no built-in EntityType values: every entity type is declared by a domain in its graph.",
           "decided_by": ""
         }
       ],
@@ -7627,7 +7691,7 @@
       "claim": "The framework shall generate thinking/*.md and tools/*.md deterministically from the methodology section registry and tool registry (the single source of truth).",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Shared docs are the single authoritative reference for framework thinking and tool usage across all agents and domains. Generating them deterministically from the registries ensures they cannot drift from the code (R-drift-structurally-impossible). BuildThinkingDocs (internal/generator/thinkingdocs.go) renders one Markdown doc per methodology.Sections entry, and BuildToolDocs (internal/generator/tooldocs.go) renders one per methodology.Tools entry; both are called by gen-spec (cmd/hotam/gen_spec.go) which writes them to domains/<name>/docs/gen/thinking/<slug>.md and domains/<name>/docs/gen/tools/<command>.md. The registries (internal/methodology) are the single source of truth (historically the Python module docstrings and argparse --help output). The ENFORCED label is backed by TestBuildThinkingDocsCountMatchesSections (internal/generator/thinkingdocs_tooldocs_test.go), which verifies the thinking-docs count matches the section registry. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Shared docs are the single authoritative reference for framework thinking and tool usage across all agents and domains. Generating them deterministically from the registries ensures they cannot drift from the code (R-drift-structurally-impossible). BuildThinkingDocs (internal/generator/thinkingdocs.go) renders one Markdown doc per methodology.Sections entry, and BuildToolDocs (internal/generator/tooldocs.go) renders one per methodology.Tools entry; both are called by gen-spec (cmd/hotam/gen_spec.go) which writes them to domains/<name>/docs/gen/thinking/<slug>.md and domains/<name>/framework/tools/<command>.md. The registries (internal/methodology) are the single source of truth (historically the Python module docstrings and argparse --help output). The ENFORCED label is backed by TestBuildThinkingDocsCountMatchesSections (internal/generator/thinkingdocs_tooldocs_test.go), which verifies the thinking-docs count matches the section registry. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
       "assumptions": [
         "A-python-stack"
       ],
@@ -7673,6 +7737,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: Shared docs are the single authoritative reference for framework thinking and tool usage across all agents and domains. Generating them deterministic…→Shared docs are the single authoritative reference for framework thinking and tool usage across all agents and domains. Generating them deterministic…; settled_at: 2026-07-13→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Why: Shared docs are the single authoritative reference for framework thinking and tool usage across all agents and domains. Generating them deterministically from the registries ensures they cannot drift from the code (R-drift-structurally-impossible). BuildThinkingDocs (internal/generator/thinkingdocs.go) renders one Markdown doc per methodology.Sections entry, and BuildToolDocs (internal/generator/tooldocs.go) renders one per methodology.Tools entry; both are called by gen-spec (cmd/hotam/gen_spec.go) which writes them to domains/<name>/docs/gen/thinking/<slug>.md and domains/<name>/docs/gen/tools/<command>.md. The registries (internal/methodology) are the single source of truth (historically the Python module docstrings and argparse --help output). The ENFORCED label is backed by TestBuildThinkingDocsCountMatchesSections (internal/generator/thinkingdocs_tooldocs_test.go), which verifies the thinking-docs count matches the section registry. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Shared docs are the single authoritative reference for framework thinking and tool usage across all agents and domains. Generating them deterministically from the registries ensures they cannot drift from the code (R-drift-structurally-impossible). BuildThinkingDocs (internal/generator/thinkingdocs.go) renders one Markdown doc per methodology.Sections entry, and BuildToolDocs (internal/generator/tooldocs.go) renders one per methodology.Tools entry; both are called by gen-spec (cmd/hotam/gen_spec.go) which writes them to domains/<name>/docs/gen/thinking/<slug>.md and domains/<name>/framework/tools/<command>.md. The registries (internal/methodology) are the single source of truth (historically the Python module docstrings and argparse --help output). The ENFORCED label is backed by TestBuildThinkingDocsCountMatchesSections (internal/generator/thinkingdocs_tooldocs_test.go), which verifies the thinking-docs count matches the section registry. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
           "decided_by": ""
         }
       ],
@@ -7989,10 +8058,10 @@
     },
     {
       "id": "R-glossary-drift-stable",
-      "claim": "The committed docs/gen/GLOSSARY.md shall equal the regeneration of the current graph byte-for-byte.",
+      "claim": "The committed framework/GLOSSARY.md shall equal the regeneration of the current vocabulary byte-for-byte.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Atom of R-glossary-sync-test (drift-stability concern). Same anti-drift discipline as R-drift-structurally-impossible applied to the glossary.",
+      "why": "Atom of R-glossary-sync-test (drift-stability concern). Same anti-drift discipline as R-drift-structurally-impossible applied to the glossary. Path and wording corrected 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-2). check_gen_docs_current compares the committed page itself.",
       "assumptions": [
         "A-text-grounded-in-models",
         "A-python-stack"
@@ -8005,7 +8074,8 @@
       ],
       "enforcement": "ENFORCED",
       "enforced_by": [
-        "TestBuildGlossary_ByteIdenticalToFixture"
+        "TestBuildGlossary_ByteIdenticalToFixture",
+        "check_gen_docs_current"
       ],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
@@ -8025,6 +8095,11 @@
         {
           "at": "2026-07-12",
           "summary": "enforced_by: [test_docs_gen.py::test_glossary_md_up_to_date]→[TestBuildGlossary_ByteIdenticalToFixture]; settled_at: 2026-06-30→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: The committed docs/gen/GLOSSARY.md shall equal the regeneration of the current graph byte-for-byte. -> The committed framework/GLOSSARY.md shall equal the regeneration of the current vocabulary byte-for-byte.; field Why: Atom of R-glossary-sync-test (drift-stability concern). Same anti-drift discipline as R-drift-structurally-impossible applied to the glossary. -> Atom of R-glossary-sync-test (drift-stability concern). Same anti-drift discipline as R-drift-structurally-impossible applied to the glossary. Path and wording corrected 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-2). check_gen_docs_current compares the committed page itself.; field EnforcedBy: [\"TestBuildGlossary_ByteIdenticalToFixture\"] -> [\"TestBuildGlossary_ByteIdenticalToFixture\",\"check_gen_docs_current\"]",
           "decided_by": ""
         }
       ],
@@ -8032,10 +8107,10 @@
     },
     {
       "id": "R-glossary-generated",
-      "claim": "A controlled vocabulary of methodology terms shall be generated under docs/gen/GLOSSARY.md.",
+      "claim": "A controlled vocabulary of methodology terms shall be generated as the project-shared framework/GLOSSARY.md.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Atom of R-glossary-sync-test (generation concern). Without a generated glossary, terminology drift is invisible.",
+      "why": "Atom of R-glossary-sync-test (generation concern). Without a generated glossary, terminology drift is invisible. Path and wording corrected 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-2).",
       "assumptions": [
         "A-text-grounded-in-models",
         "A-python-stack"
@@ -8068,6 +8143,11 @@
         {
           "at": "2026-07-12",
           "summary": "enforced_by: [test_docs_gen.py::test_glossary_md_up_to_date]→[TestBuildGlossary_ByteIdenticalToFixture]; settled_at: 2026-06-30→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: A controlled vocabulary of methodology terms shall be generated under docs/gen/GLOSSARY.md. -> A controlled vocabulary of methodology terms shall be generated as the project-shared framework/GLOSSARY.md.; field Why: Atom of R-glossary-sync-test (generation concern). Without a generated glossary, terminology drift is invisible. -> Atom of R-glossary-sync-test (generation concern). Without a generated glossary, terminology drift is invisible. Path and wording corrected 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-2).",
           "decided_by": ""
         }
       ],
@@ -9422,10 +9502,10 @@
     },
     {
       "id": "R-machine-check-syntactic",
-      "claim": "Every non-empty Assumption.machine_check shall be a well-formed Python expression (compilable in eval mode), never free prose.",
+      "claim": "An Assumption.machine_check, when set, shall be a non-empty formula, never an empty marker; the engine carries the formula and neither parses nor runs it.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "The machine_check field was carried by 2 of 12 assumptions ('python.version >= (3, 12)', 'len(graph.requirements) + len(graph.conflicts) < 10_000') and had NEVER been checked in any way — pure invisible substrate. check_assumption_machine_checks_syntactic compiles each non-empty machine_check in eval mode; a SyntaxError is a Violation. The honesty boundary is deliberate and documented (R-uncrystallizable-automated): it does NOT execute or assert-true the formula, because the two real formulas evaluate against DIFFERENT, not-yet-materialized namespaces ('python' is not a defined object as written; 'graph' expects a binding), and §Assumption states machine_check is 'carried but not run' (spec-stack layers 4/5 deferred). What is guaranteed structurally without inventing semantics is that the recorded formula is a compilable expression — the seam the deferred Z3/Hypothesis layers attach to — rather than prose masquerading as machine_check. Promoting to real execution is a separate later atom once a domain supplies the evaluation namespace.",
+      "why": "machine_check is the seam for a later layer that can evaluate assumptions; an empty value would claim such a formula exists where none does. check_assumption_machine_checks_syntactic rejects a set-but-blank value and nothing more. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the claim promised a compilable Python expression, which was true of the Python prototype; the Go engine has no parser for the formula language, so nothing checked it. Parsing or running the formula is a separate later requirement once a domain supplies an evaluation namespace (R-uncrystallizable-automated).",
       "assumptions": [],
       "relations": [
         {
@@ -9455,6 +9535,11 @@
         {
           "at": "2026-07-12",
           "summary": "enforced_by: [check_assumption_machine_checks_syntactic, test_assumption_machine_check.py::test_registered_in_all_invariants, test_assumption_machine_check.py::te…→[check_assumption_machine_checks_syntactic]; settled_at: 2026-07-10→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: Every non-empty Assumption.machine_check shall be a well-formed Python expression (compilable in eval mode), never free prose. -> An Assumption.machine_check, when set, shall be a non-empty formula, never an empty marker; the engine carries the formula and neither parses nor runs it.; field Why: The machine_check field was carried by 2 of 12 assumptions ('python.version >= (3, 12)', 'len(graph.requirements) + len(graph.conflicts) < 10_000') and had NEVER been checked in any way — pure invisible substrate. check_assumption_machine_checks_syntactic compiles each non-empty machine_check in eval mode; a SyntaxError is a Violation. The honesty boundary is deliberate and documented (R-uncrystallizable-automated): it does NOT execute or assert-true the formula, because the two real formulas evaluate against DIFFERENT, not-yet-materialized namespaces ('python' is not a defined object as written; 'graph' expects a binding), and §Assumption states machine_check is 'carried but not run' (spec-stack layers 4/5 deferred). What is guaranteed structurally without inventing semantics is that the recorded formula is a compilable expression — the seam the deferred Z3/Hypothesis layers attach to — rather than prose masquerading as machine_check. Promoting to real execution is a separate later atom once a domain supplies the evaluation namespace. -> machine_check is the seam for a later layer that can evaluate assumptions; an empty value would claim such a formula exists where none does. check_assumption_machine_checks_syntactic rejects a set-but-blank value and nothing more. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the claim promised a compilable Python expression, which was true of the Python prototype; the Go engine has no parser for the formula language, so nothing checked it. Parsing or running the formula is a separate later requirement once a domain supplies an evaluation namespace (R-uncrystallizable-automated).",
           "decided_by": ""
         }
       ],
@@ -10256,10 +10341,10 @@
     },
     {
       "id": "R-operator-crystal-embeds-tools-distilled",
-      "claim": "Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the tools block and writes no framework/tools/), the operator's CLAUDE.md shall embed an EMBEDDED-TOOLS block that reports the Implemented and Planned tool counts from the methodology.Tool registry and directs the operator to `hotam -h`, `hotam status --json`, `hotam req`, `hotam brief`, and docs/gen/tools/INDEX.md for on-demand detail — a compact pointer reference, not a per-tool distillation.",
+      "claim": "Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the tools block and writes no framework/tools/), the operator's CLAUDE.md shall embed an EMBEDDED-TOOLS block that reports the Implemented and Planned tool counts from the methodology.Tool registry and directs the operator to `hotam -h`, `hotam status --json`, `hotam req`, `hotam brief`, and framework/tools/INDEX.md for on-demand detail — a compact pointer reference, not a per-tool distillation.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "SUPERSEDES the one-line-per-Implemented-tool distillation: now that agentic on-demand tool discovery (`hotam -h`, `hotam req`, `hotam brief` — tasks #124/#126 this session) makes the embedded per-tool list redundant with the same registry-derived information available on demand, the crystal's context-debt trends toward pointers-to-free-on-demand-detail rather than embedded distillation (review 5 / wave-5 @fx agent-UX consultation, plan item T-m / task #128). The counts are retained so an agent glancing at the crystal still knows roughly how much tool surface exists. The block is still rendered by RenderEmbeddedToolsBlock (internal/generator/claudemd.go) as a live projection of methodology.Tools.All() (internal/methodology/tools_data.go) — only the rendering shape changed from per-tool lines to a pointer-only one-liner, keeping the registry-derived, never-hand-maintained discipline intact (R-tools-registry-generated still holds: the block is rendered from the registry). The full per-tool detail (Canon, Purpose, Status sections) lives in docs/gen/tools/<command>.md, generated by BuildToolDocs (internal/generator/tooldocs.go). ENFORCED: TestRenderEmbeddedToolsBlock_PointerOneLiner in internal/generator/claudemd_coverage_test.go mechanically verifies this claim.",
+      "why": "SUPERSEDES the one-line-per-Implemented-tool distillation: now that agentic on-demand tool discovery (`hotam -h`, `hotam req`, `hotam brief` — tasks #124/#126 this session) makes the embedded per-tool list redundant with the same registry-derived information available on demand, the crystal's context-debt trends toward pointers-to-free-on-demand-detail rather than embedded distillation (review 5 / wave-5 @fx agent-UX consultation, plan item T-m / task #128). The counts are retained so an agent glancing at the crystal still knows roughly how much tool surface exists. The block is still rendered by RenderEmbeddedToolsBlock (internal/generator/claudemd.go) as a live projection of methodology.Tools.All() (internal/methodology/tools_data.go) — only the rendering shape changed from per-tool lines to a pointer-only one-liner, keeping the registry-derived, never-hand-maintained discipline intact (R-tools-registry-generated still holds: the block is rendered from the registry). The full per-tool detail (Canon, Purpose, Status sections) lives in framework/tools/<command>.md, generated by BuildToolDocs (internal/generator/tooldocs.go). ENFORCED: TestRenderEmbeddedToolsBlock_PointerOneLiner in internal/generator/claudemd_coverage_test.go mechanically verifies this claim.",
       "assumptions": [
         "A-python-stack"
       ],
@@ -10330,6 +10415,11 @@
           "at": "2026-10-01",
           "summary": "field Claim: The operator's CLAUDE.md shall embed an EMBEDDED-TOOLS block that reports the Implemented and Planned tool counts from the methodology.Tool registry and directs the operator to `hotam -h`, `hotam status --json`, `hotam req`, `hotam brief`, and docs/gen/tools/INDEX.md for on-demand detail — a compact pointer-only reference, not a per-tool distillation. -> Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the tools block and writes no framework/tools/), the operator's CLAUDE.md shall embed an EMBEDDED-TOOLS block that reports the Implemented and Planned tool counts from the methodology.Tool registry and directs the operator to `hotam -h`, `hotam status --json`, `hotam req`, `hotam brief`, and docs/gen/tools/INDEX.md for on-demand detail — a compact pointer reference, not a per-tool distillation.",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the tools block and writes no framework/tools/), the operator's CLAUDE.md shall embed an EMBEDDED-TOOLS block that reports the Implemented and Planned tool counts from the methodology.Tool registry and directs the operator to `hotam -h`, `hotam status --json`, `hotam req`, `hotam brief`, and docs/gen/tools/INDEX.md for on-demand detail — a compact pointer reference, not a per-tool distillation. -> Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the tools block and writes no framework/tools/), the operator's CLAUDE.md shall embed an EMBEDDED-TOOLS block that reports the Implemented and Planned tool counts from the methodology.Tool registry and directs the operator to `hotam -h`, `hotam status --json`, `hotam req`, `hotam brief`, and framework/tools/INDEX.md for on-demand detail — a compact pointer reference, not a per-tool distillation.; field Why: SUPERSEDES the one-line-per-Implemented-tool distillation: now that agentic on-demand tool discovery (`hotam -h`, `hotam req`, `hotam brief` — tasks #124/#126 this session) makes the embedded per-tool list redundant with the same registry-derived information available on demand, the crystal's context-debt trends toward pointers-to-free-on-demand-detail rather than embedded distillation (review 5 / wave-5 @fx agent-UX consultation, plan item T-m / task #128). The counts are retained so an agent glancing at the crystal still knows roughly how much tool surface exists. The block is still rendered by RenderEmbeddedToolsBlock (internal/generator/claudemd.go) as a live projection of methodology.Tools.All() (internal/methodology/tools_data.go) — only the rendering shape changed from per-tool lines to a pointer-only one-liner, keeping the registry-derived, never-hand-maintained discipline intact (R-tools-registry-generated still holds: the block is rendered from the registry). The full per-tool detail (Canon, Purpose, Status sections) lives in docs/gen/tools/<command>.md, generated by BuildToolDocs (internal/generator/tooldocs.go). ENFORCED: TestRenderEmbeddedToolsBlock_PointerOneLiner in internal/generator/claudemd_coverage_test.go mechanically verifies this claim. -> SUPERSEDES the one-line-per-Implemented-tool distillation: now that agentic on-demand tool discovery (`hotam -h`, `hotam req`, `hotam brief` — tasks #124/#126 this session) makes the embedded per-tool list redundant with the same registry-derived information available on demand, the crystal's context-debt trends toward pointers-to-free-on-demand-detail rather than embedded distillation (review 5 / wave-5 @fx agent-UX consultation, plan item T-m / task #128). The counts are retained so an agent glancing at the crystal still knows roughly how much tool surface exists. The block is still rendered by RenderEmbeddedToolsBlock (internal/generator/claudemd.go) as a live projection of methodology.Tools.All() (internal/methodology/tools_data.go) — only the rendering shape changed from per-tool lines to a pointer-only one-liner, keeping the registry-derived, never-hand-maintained discipline intact (R-tools-registry-generated still holds: the block is rendered from the registry). The full per-tool detail (Canon, Purpose, Status sections) lives in framework/tools/<command>.md, generated by BuildToolDocs (internal/generator/tooldocs.go). ENFORCED: TestRenderEmbeddedToolsBlock_PointerOneLiner in internal/generator/claudemd_coverage_test.go mechanically verifies this claim.",
+          "decided_by": ""
         }
       ],
       "decl_order": 194
@@ -10363,10 +10453,10 @@
     },
     {
       "id": "R-operator-has-context-budget",
-      "claim": "An Operator shall carry a ContextBudget with a positive limit and a declared measure.",
+      "claim": "An Operator shall carry a ContextBudget: a limit, where 0 means unbounded, and a measure; an operator over a positive limit is a violation.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Atom of R-operator-acting-facet (budget concern). check_operator_within_budget validates the budget.",
+      "why": "Atom of R-operator-acting-facet (budget concern). check_operator_within_budget validates the budget. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): a positive limit was promised but never required: 0 is the documented way to say unbounded, and the check skips it.",
       "assumptions": [
         "A-finite-context-operators"
       ],
@@ -10399,16 +10489,21 @@
           "at": "2026-07-12",
           "summary": "enforced_by: [check_operator_within_budget, test_operator.py]→[check_operator_within_budget]; settled_at: 2026-06-30→2026-07-12",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: An Operator shall carry a ContextBudget with a positive limit and a declared measure. -> An Operator shall carry a ContextBudget: a limit, where 0 means unbounded, and a measure; an operator over a positive limit is a violation.; field Why: Atom of R-operator-acting-facet (budget concern). check_operator_within_budget validates the budget. -> Atom of R-operator-acting-facet (budget concern). check_operator_within_budget validates the budget. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): a positive limit was promised but never required: 0 is the documented way to say unbounded, and the check skips it.",
+          "decided_by": ""
         }
       ],
       "decl_order": 32
     },
     {
       "id": "R-operator-is-frozen-dataclass",
-      "claim": "An Operator shall be a dedicated struct type in internal/ontology/operator.go carrying the typed anchor 'OP-', with field mutations performed only through the proposal system.",
+      "claim": "An Operator shall be a dedicated struct type in internal/ontology/operator.go carrying the typed anchor 'OP-'.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Atom of R-operator-acting-facet (type identity concern). Operator is a plain struct (internal/ontology/operator.go: fields ID, Stakeholder, Lifecycle, ContextBudget, Parent *string, Scope, Why, DeclOrder). Go has no frozen-dataclass language primitive (historically Python's @dataclass(frozen=True) provided one), so immutability is a DISCIPLINE, not a structurally-enforced guarantee: there are no setter methods, and field-level mutations are performed only through the proposal system (ProposedOperatorBudget.mutate in internal/proposal/mutate.go re-writes g.Operators[idx].ContextBudget). The typed-anchor discipline ('OP-' prefix) is enforced by check_typed_anchors_operator (internal/invariants/typed_anchors.go). OP-director is the first instance. FOUND ISSUE (not fixed): the claim's 'field mutations only through proposals' discipline is NOT structurally verified -- check_typed_anchors_operator only verifies the OP- prefix, not the immutability discipline. The enforcement/enforced_by are out of scope for this content batch; the enforcement is ENFORCED with check_typed_anchors_operator, which honestly tests only the prefix half. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Atom of R-operator-acting-facet (type identity concern). Operator is a plain struct (internal/ontology/operator.go: fields ID, Stakeholder, Lifecycle, ContextBudget, Parent *string, Scope, Why, DeclOrder). Go has no frozen-dataclass language primitive (historically Python's @dataclass(frozen=True) provided one), so immutability is a DISCIPLINE, not a structurally-enforced guarantee: there are no setter methods, and field-level mutations are performed only through the proposal system (ProposedOperatorBudget.mutate in internal/proposal/mutate.go re-writes g.Operators[idx].ContextBudget). The typed-anchor discipline ('OP-' prefix) is enforced by check_typed_anchors_operator (internal/invariants/typed_anchors.go). OP-director is the first instance. FOUND ISSUE (not fixed): the claim's 'field mutations only through proposals' discipline is NOT structurally verified -- check_typed_anchors_operator only verifies the OP- prefix, not the immutability discipline. The enforcement/enforced_by are out of scope for this content batch; the enforcement is ENFORCED with check_typed_anchors_operator, which honestly tests only the prefix half. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the check proves the anchor, not that fields change only through proposals; graph-wide, that is R-no-hand-edit-graph.",
       "assumptions": [
         "A-finite-context-operators"
       ],
@@ -10459,6 +10554,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: Atom of R-operator-acting-facet (type identity concern). Operator is a plain struct (internal/ontology/operator.go: fields ID, Stakeholder, Lifecycle…→Atom of R-operator-acting-facet (type identity concern). Operator is a plain struct (internal/ontology/operator.go: fields ID, Stakeholder, Lifecycle…; settled_at: 2026-07-13→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: An Operator shall be a dedicated struct type in internal/ontology/operator.go carrying the typed anchor 'OP-', with field mutations performed only through the proposal system. -> An Operator shall be a dedicated struct type in internal/ontology/operator.go carrying the typed anchor 'OP-'.; field Why: Atom of R-operator-acting-facet (type identity concern). Operator is a plain struct (internal/ontology/operator.go: fields ID, Stakeholder, Lifecycle, ContextBudget, Parent *string, Scope, Why, DeclOrder). Go has no frozen-dataclass language primitive (historically Python's @dataclass(frozen=True) provided one), so immutability is a DISCIPLINE, not a structurally-enforced guarantee: there are no setter methods, and field-level mutations are performed only through the proposal system (ProposedOperatorBudget.mutate in internal/proposal/mutate.go re-writes g.Operators[idx].ContextBudget). The typed-anchor discipline ('OP-' prefix) is enforced by check_typed_anchors_operator (internal/invariants/typed_anchors.go). OP-director is the first instance. FOUND ISSUE (not fixed): the claim's 'field mutations only through proposals' discipline is NOT structurally verified -- check_typed_anchors_operator only verifies the OP- prefix, not the immutability discipline. The enforcement/enforced_by are out of scope for this content batch; the enforcement is ENFORCED with check_typed_anchors_operator, which honestly tests only the prefix half. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Atom of R-operator-acting-facet (type identity concern). Operator is a plain struct (internal/ontology/operator.go: fields ID, Stakeholder, Lifecycle, ContextBudget, Parent *string, Scope, Why, DeclOrder). Go has no frozen-dataclass language primitive (historically Python's @dataclass(frozen=True) provided one), so immutability is a DISCIPLINE, not a structurally-enforced guarantee: there are no setter methods, and field-level mutations are performed only through the proposal system (ProposedOperatorBudget.mutate in internal/proposal/mutate.go re-writes g.Operators[idx].ContextBudget). The typed-anchor discipline ('OP-' prefix) is enforced by check_typed_anchors_operator (internal/invariants/typed_anchors.go). OP-director is the first instance. FOUND ISSUE (not fixed): the claim's 'field mutations only through proposals' discipline is NOT structurally verified -- check_typed_anchors_operator only verifies the OP- prefix, not the immutability discipline. The enforcement/enforced_by are out of scope for this content batch; the enforcement is ENFORCED with check_typed_anchors_operator, which honestly tests only the prefix half. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the check proves the anchor, not that fields change only through proposals; graph-wide, that is R-no-hand-edit-graph.",
           "decided_by": ""
         }
       ],
@@ -11421,7 +11521,7 @@
     },
     {
       "id": "R-process-opt-in",
-      "claim": "The Process aspect shall be opt-in: TensionGraph.processes defaults to an empty tuple.",
+      "claim": "The Process aspect shall be opt-in: a graph that declares no Process has none.",
       "owner": "framework-author",
       "status": "SETTLED",
       "why": "Atom of R-process-aspect-first (opt-in concern). Core cost must not be imposed on domains that do not model processes. ENFORCED 2026-07-13: TestProcessIsOptIn in internal/ontology/process_opt_in_test.go mechanically verifies this claim: a zero-value ontology.Graph defaults to an empty Processes slice (the Process aspect is opt-in; the loader injects no default Process).",
@@ -11462,6 +11562,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: Atom of R-process-aspect-first (opt-in concern). Core cost must not be imposed on domains that do not model processes.→Atom of R-process-aspect-first (opt-in concern). Core cost must not be imposed on domains that do not model processes. ENFORCED 2026-07-13: TestProce…; enforcement: STRUCTURAL→ENFORCED; enforced_by: []→[TestProcessIsOptIn]",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: The Process aspect shall be opt-in: TensionGraph.processes defaults to an empty tuple. -> The Process aspect shall be opt-in: a graph that declares no Process has none.",
           "decided_by": ""
         }
       ],
@@ -12034,10 +12139,10 @@
     },
     {
       "id": "R-reflection-predicates-first-class",
-      "claim": "The operator's self-diagnosis conditions shall be named, pure, graph-only predicate functions in internal/diagnose/finding.go composed by AllFindings in a fixed registry order, and consumed by the what-now harness via internal/diagnose/signal.go -- never inlined in tool code.",
+      "claim": "The operator's self-diagnosis conditions shall be named, graph-only predicate functions composed by diagnose.AllFindings in one fixed order.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Concept-Map gap closed: §Reflection is the home in internal/ for the P0 self-diagnosis conditions. These live as eight named predicates in internal/diagnose/finding.go -- ReflectDraftOverhang, ReflectUnenforcedSettled, ReflectOverBudgetOperators, ReflectDeadAssumptionOnEnforcer, ReflectDerivedButUnbuilt, ReflectImplementsDecay, ReflectReplacesEdgeMigration, ReflectAllMembersRejected -- each returning []Finding (Condition/Target/Imperative records). The registry order is fixed by AllFindings(g), which appends each predicate's findings in that exact sequence (no per-call reordering); the what-now harness consumes them through internal/diagnose/signal.go (collectAttentionSignals ranges over AllFindings(g)) and renders, exactly as it composes invariants.AllViolations -- the substrate owns the diagnosis vocabulary, the tool only renders. This is the same extraction pattern as the §Invariants layer: reflect_* predicates return Finding records and the harness composes AllFindings() the way it composes AllViolations(). TestAllFindings_OrderFollowsRegistry (internal/diagnose/finding_test.go) pins the registry order. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Concept-Map gap closed: §Reflection is the home in internal/ for the P0 self-diagnosis conditions. These live as eight named predicates in internal/diagnose/finding.go -- ReflectDraftOverhang, ReflectUnenforcedSettled, ReflectOverBudgetOperators, ReflectDeadAssumptionOnEnforcer, ReflectDerivedButUnbuilt, ReflectImplementsDecay, ReflectReplacesEdgeMigration, ReflectAllMembersRejected -- each returning []Finding (Condition/Target/Imperative records). The registry order is fixed by AllFindings(g), which appends each predicate's findings in that exact sequence (no per-call reordering); the what-now harness consumes them through internal/diagnose/signal.go (collectAttentionSignals ranges over AllFindings(g)) and renders, exactly as it composes invariants.AllViolations -- the substrate owns the diagnosis vocabulary, the tool only renders. This is the same extraction pattern as the §Invariants layer: reflect_* predicates return Finding records and the harness composes AllFindings() the way it composes AllViolations(). TestAllFindings_OrderFollowsRegistry (internal/diagnose/finding_test.go) pins the registry order. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the test now trips several predicates at once and compares their order; before, it tripped one. That no command inlines a predicate is left to review.",
       "assumptions": [],
       "relations": [
         {
@@ -12086,6 +12191,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: Concept-Map gap closed: §Reflection is the home in internal/ for the P0 self-diagnosis conditions. These live as eight named predicates in internal/…→Concept-Map gap closed: §Reflection is the home in internal/ for the P0 self-diagnosis conditions. These live as eight named predicates in internal/…; settled_at: 2026-07-13→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: The operator's self-diagnosis conditions shall be named, pure, graph-only predicate functions in internal/diagnose/finding.go composed by AllFindings in a fixed registry order, and consumed by the what-now harness via internal/diagnose/signal.go -- never inlined in tool code. -> The operator's self-diagnosis conditions shall be named, graph-only predicate functions composed by diagnose.AllFindings in one fixed order.; field Why: Concept-Map gap closed: §Reflection is the home in internal/ for the P0 self-diagnosis conditions. These live as eight named predicates in internal/diagnose/finding.go -- ReflectDraftOverhang, ReflectUnenforcedSettled, ReflectOverBudgetOperators, ReflectDeadAssumptionOnEnforcer, ReflectDerivedButUnbuilt, ReflectImplementsDecay, ReflectReplacesEdgeMigration, ReflectAllMembersRejected -- each returning []Finding (Condition/Target/Imperative records). The registry order is fixed by AllFindings(g), which appends each predicate's findings in that exact sequence (no per-call reordering); the what-now harness consumes them through internal/diagnose/signal.go (collectAttentionSignals ranges over AllFindings(g)) and renders, exactly as it composes invariants.AllViolations -- the substrate owns the diagnosis vocabulary, the tool only renders. This is the same extraction pattern as the §Invariants layer: reflect_* predicates return Finding records and the harness composes AllFindings() the way it composes AllViolations(). TestAllFindings_OrderFollowsRegistry (internal/diagnose/finding_test.go) pins the registry order. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Concept-Map gap closed: §Reflection is the home in internal/ for the P0 self-diagnosis conditions. These live as eight named predicates in internal/diagnose/finding.go -- ReflectDraftOverhang, ReflectUnenforcedSettled, ReflectOverBudgetOperators, ReflectDeadAssumptionOnEnforcer, ReflectDerivedButUnbuilt, ReflectImplementsDecay, ReflectReplacesEdgeMigration, ReflectAllMembersRejected -- each returning []Finding (Condition/Target/Imperative records). The registry order is fixed by AllFindings(g), which appends each predicate's findings in that exact sequence (no per-call reordering); the what-now harness consumes them through internal/diagnose/signal.go (collectAttentionSignals ranges over AllFindings(g)) and renders, exactly as it composes invariants.AllViolations -- the substrate owns the diagnosis vocabulary, the tool only renders. This is the same extraction pattern as the §Invariants layer: reflect_* predicates return Finding records and the harness composes AllFindings() the way it composes AllViolations(). TestAllFindings_OrderFollowsRegistry (internal/diagnose/finding_test.go) pins the registry order. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the test now trips several predicates at once and compares their order; before, it tripped one. That no command inlines a predicate is left to review.",
           "decided_by": ""
         }
       ],
@@ -13255,10 +13365,10 @@
     },
     {
       "id": "R-shared-thinking-doc-from-canon-sections",
-      "claim": "Each spec/docs/thinking/<topic-slug>.md shall be generated as the union of all framework docstrings carrying Canon: §<Topic> markers, never hand-written.",
+      "claim": "Each docs/gen/thinking/<topic-slug>.md shall be rendered from its methodology.Sections entry (Canon, Narrative, Why), never hand-written.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "The Canon: §<topic> markers in framework docstrings are the authoritative source for each thinking topic; aggregating them into a single file makes cross-module rationale visible without repeating it. Hand-writing the thinking docs would immediately drift from the annotated code, violating R-drift-structurally-impossible. The generator collects all §<topic>-marked docstrings in one pass, identical to how gen_spec collects CONSTITUTION sections.",
+      "why": "The section registry (internal/methodology/sections_data.go) is the one source for each thinking topic, and every invariant points into it by type, so the page cannot drift from what the checks cite (R-drift-structurally-impossible). Path and wording corrected 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-2). The Python prototype collected docstrings instead.",
       "assumptions": [
         "A-python-stack"
       ],
@@ -13291,16 +13401,21 @@
           "at": "2026-12-24",
           "summary": "field Why: The Canon: §Topic markers in framework docstrings are the authoritative source for each thinking topic; aggregating them into a single file makes cross-module rationale visible without repeating it. Hand-writing the thinking docs would immediately drift from the annotated code, violating R-drift-structurally-impossible. The generator collects all §Topic-marked docstrings in one pass, identical to how gen_spec collects CONSTITUTION sections. -> The Canon: §<topic> markers in framework docstrings are the authoritative source for each thinking topic; aggregating them into a single file makes cross-module rationale visible without repeating it. Hand-writing the thinking docs would immediately drift from the annotated code, violating R-drift-structurally-impossible. The generator collects all §<topic>-marked docstrings in one pass, identical to how gen_spec collects CONSTITUTION sections.",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: Each spec/docs/thinking/<topic-slug>.md shall be generated as the union of all framework docstrings carrying Canon: §<Topic> markers, never hand-written. -> Each docs/gen/thinking/<topic-slug>.md shall be rendered from its methodology.Sections entry (Canon, Narrative, Why), never hand-written.; field Why: The Canon: §<topic> markers in framework docstrings are the authoritative source for each thinking topic; aggregating them into a single file makes cross-module rationale visible without repeating it. Hand-writing the thinking docs would immediately drift from the annotated code, violating R-drift-structurally-impossible. The generator collects all §<topic>-marked docstrings in one pass, identical to how gen_spec collects CONSTITUTION sections. -> The section registry (internal/methodology/sections_data.go) is the one source for each thinking topic, and every invariant points into it by type, so the page cannot drift from what the checks cite (R-drift-structurally-impossible). Path and wording corrected 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-2). The Python prototype collected docstrings instead.",
+          "decided_by": ""
         }
       ],
       "decl_order": 167
     },
     {
       "id": "R-shared-tool-doc-from-docstring-and-help",
-      "claim": "Each docs/gen/tools/<command>.md shall be a pure function of that tool's methodology.Tool registry entry (Command/Canon/Purpose/Status), generated wholesale by BuildToolDocs with no hand-written content.",
+      "claim": "Each framework/tools/<command>.md shall be a pure function of that tool's methodology.Tool registry entry (Command/Canon/Purpose/Status), generated wholesale with no hand-written content.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "A tool doc that diverges from the tool's real declaration is worse than no doc -- it misleads operators. Each tool doc is generated by generator.BuildToolDocs() (internal/generator/tooldocs.go): for every tool in methodology.Tools it renders a single document from the registry fields only -- a status-aware H1 (statusBadge: [IMPLEMENTED]/[PLANNED -- not implemented]), a Status section (statusLine), the Canon section token, and the Purpose line -- and writes it to domains/<domain>/docs/gen/tools/<command>.md via gen-spec (cmd/hotam/gen_spec.go). The whole file is regenerated wholesale on each gen-spec run (a single AUTOGENERATED banner at the top), so there are no inner sentinels and the doc literally cannot diverge from the registry entry that defines the tool. (Historical note: the original mechanism derived two sections from the module docstring + argparse --help output between hand-edit sentinels; that AST-harvest does not apply here.) The single-source discipline is preserved and strengthened. TestBuildToolDocsSemanticCompleteness (internal/generator/thinkingdocs_tooldocs_test.go) verifies every methodology.Tools entry yields a non-empty doc containing its Canon, Purpose, and Command.",
+      "why": "A tool doc that diverges from the tool's real declaration is worse than no doc -- it misleads operators. Each tool doc is generated by generator.BuildToolDocs() (internal/generator/tooldocs.go): for every tool in methodology.Tools it renders a single document from the registry fields only -- a status-aware H1 (statusBadge: [IMPLEMENTED]/[PLANNED -- not implemented]), a Status section (statusLine), the Canon section token, and the Purpose line -- and writes it to domains/<domain>/framework/tools/<command>.md via gen-spec (cmd/hotam/gen_spec.go). The whole file is regenerated wholesale on each gen-spec run (a single AUTOGENERATED banner at the top), so there are no inner sentinels and the doc literally cannot diverge from the registry entry that defines the tool. (Historical note: the original mechanism derived two sections from the module docstring + argparse --help output between hand-edit sentinels; that AST-harvest does not apply here.) The single-source discipline is preserved and strengthened. TestBuildToolDocsSemanticCompleteness (internal/generator/thinkingdocs_tooldocs_test.go) verifies every methodology.Tools entry yields a non-empty doc containing its Canon, Purpose, and Command. Path and wording corrected 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-2).",
       "assumptions": [
         "A-python-stack"
       ],
@@ -13341,6 +13456,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: A tool doc that diverges from the tool's real declaration is worse than no doc -- it misleads operators. In the Go port each tool doc is generated by…→A tool doc that diverges from the tool's real declaration is worse than no doc -- it misleads operators. Each tool doc is generated by generator.Buil…; last_reviewed_at: 2026-07-12→2026-07-13",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: Each docs/gen/tools/<command>.md shall be a pure function of that tool's methodology.Tool registry entry (Command/Canon/Purpose/Status), generated wholesale by BuildToolDocs with no hand-written content. -> Each framework/tools/<command>.md shall be a pure function of that tool's methodology.Tool registry entry (Command/Canon/Purpose/Status), generated wholesale with no hand-written content.; field Why: A tool doc that diverges from the tool's real declaration is worse than no doc -- it misleads operators. Each tool doc is generated by generator.BuildToolDocs() (internal/generator/tooldocs.go): for every tool in methodology.Tools it renders a single document from the registry fields only -- a status-aware H1 (statusBadge: [IMPLEMENTED]/[PLANNED -- not implemented]), a Status section (statusLine), the Canon section token, and the Purpose line -- and writes it to domains/<domain>/docs/gen/tools/<command>.md via gen-spec (cmd/hotam/gen_spec.go). The whole file is regenerated wholesale on each gen-spec run (a single AUTOGENERATED banner at the top), so there are no inner sentinels and the doc literally cannot diverge from the registry entry that defines the tool. (Historical note: the original mechanism derived two sections from the module docstring + argparse --help output between hand-edit sentinels; that AST-harvest does not apply here.) The single-source discipline is preserved and strengthened. TestBuildToolDocsSemanticCompleteness (internal/generator/thinkingdocs_tooldocs_test.go) verifies every methodology.Tools entry yields a non-empty doc containing its Canon, Purpose, and Command. -> A tool doc that diverges from the tool's real declaration is worse than no doc -- it misleads operators. Each tool doc is generated by generator.BuildToolDocs() (internal/generator/tooldocs.go): for every tool in methodology.Tools it renders a single document from the registry fields only -- a status-aware H1 (statusBadge: [IMPLEMENTED]/[PLANNED -- not implemented]), a Status section (statusLine), the Canon section token, and the Purpose line -- and writes it to domains/<domain>/framework/tools/<command>.md via gen-spec (cmd/hotam/gen_spec.go). The whole file is regenerated wholesale on each gen-spec run (a single AUTOGENERATED banner at the top), so there are no inner sentinels and the doc literally cannot diverge from the registry entry that defines the tool. (Historical note: the original mechanism derived two sections from the module docstring + argparse --help output between hand-edit sentinels; that AST-harvest does not apply here.) The single-source discipline is preserved and strengthened. TestBuildToolDocsSemanticCompleteness (internal/generator/thinkingdocs_tooldocs_test.go) verifies every methodology.Tools entry yields a non-empty doc containing its Canon, Purpose, and Command. Path and wording corrected 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-2).",
           "decided_by": ""
         }
       ],
@@ -13611,17 +13731,15 @@
       "claim": "An operator shall communicate by reference, ensuring every assertion cites at least one concrete anchor in the info-space.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "SETTLED (P5): the references-not-content discipline is now structurally bound. The structural half is enforced by check_section_anchors_known (internal/invariants/self_reference.go): it ranges over every registered invariant in the All registry and fires a STRUCTURE violation whenever an invariant's Canon is nil -- i.e. an invariant that fails to reference a registered methodology.Section. Every Invariant.Canon is a TYPED *methodology.Section pointer obtained at registration time from methodology.Sections.MustRegister -- a typed pointer into the registry cannot dangle, so the only remaining failure mode (a nil Canon) is what this check catches directly. (Historical note: the original mechanism walked every source file with ast, extracted section-sign tokens from docstrings via regex, and checked each against the glossary; that AST+regex walk is structurally unnecessary once the Canon is a typed pointer.) The §Glossary itself lives as DATA in methodology.Sections (internal/methodology/sections_data.go), so an invented §-token cannot compile. The advisory what-now/inspect output cites anchor ids in every action (the Finding/Signal Target fields). Together these make reference-not-content structurally visible and machine-checked. (Wave 1 seed-coherence pass: enforced_by entries that named bare doc paths or since-renamed tests were corrected to the enforcer that actually covers this claim, under the check_enforced_by_resolvable discipline.)",
+      "why": "SETTLED (P5): the references-not-content discipline is now structurally bound. The structural half is enforced by check_section_anchors_known (internal/invariants/self_reference.go): it ranges over every registered invariant in the All registry and fires a STRUCTURE violation whenever an invariant's Canon is nil -- i.e. an invariant that fails to reference a registered methodology.Section. Every Invariant.Canon is a TYPED *methodology.Section pointer obtained at registration time from methodology.Sections.MustRegister -- a typed pointer into the registry cannot dangle, so the only remaining failure mode (a nil Canon) is what this check catches directly. (Historical note: the original mechanism walked every source file with ast, extracted section-sign tokens from docstrings via regex, and checked each against the glossary; that AST+regex walk is structurally unnecessary once the Canon is a typed pointer.) The §Glossary itself lives as DATA in methodology.Sections (internal/methodology/sections_data.go), so an invented §-token cannot compile. The advisory what-now/inspect output cites anchor ids in every action (the Finding/Signal Target fields). Together these make reference-not-content structurally visible and machine-checked. (Wave 1 seed-coherence pass: enforced_by entries that named bare doc paths or since-renamed tests were corrected to the enforcer that actually covers this claim, under the check_enforced_by_resolvable discipline.) Demoted to PROSE 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): this is a rule for how an operator writes, and no check reads what an operator writes. check_section_anchors_known proves only that every invariant names its methodology section; it stays an enforcer of R-anchor-everything.",
       "assumptions": [
         "A-bootstrap-self-applies"
       ],
       "relations": [],
-      "enforcement": "ENFORCED",
-      "enforced_by": [
-        "check_section_anchors_known"
-      ],
+      "enforcement": "PROSE",
+      "enforced_by": [],
       "m_tag": "",
-      "enforceability": "ENFORCEABLE",
+      "enforceability": "INHERENTLY_PROSE",
       "summary": "",
       "created_at": "2026-06-30",
       "settled_at": "2026-07-12",
@@ -13652,6 +13770,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: SETTLED (P5): the references-not-content discipline is now structurally bound. In the Go port the structural half is enforced by check_section_anchor…→SETTLED (P5): the references-not-content discipline is now structurally bound. The structural half is enforced by check_section_anchors_known (intern…; last_reviewed_at: 2026-07-12→2026-07-13",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Why: SETTLED (P5): the references-not-content discipline is now structurally bound. The structural half is enforced by check_section_anchors_known (internal/invariants/self_reference.go): it ranges over every registered invariant in the All registry and fires a STRUCTURE violation whenever an invariant's Canon is nil -- i.e. an invariant that fails to reference a registered methodology.Section. Every Invariant.Canon is a TYPED *methodology.Section pointer obtained at registration time from methodology.Sections.MustRegister -- a typed pointer into the registry cannot dangle, so the only remaining failure mode (a nil Canon) is what this check catches directly. (Historical note: the original mechanism walked every source file with ast, extracted section-sign tokens from docstrings via regex, and checked each against the glossary; that AST+regex walk is structurally unnecessary once the Canon is a typed pointer.) The §Glossary itself lives as DATA in methodology.Sections (internal/methodology/sections_data.go), so an invented §-token cannot compile. The advisory what-now/inspect output cites anchor ids in every action (the Finding/Signal Target fields). Together these make reference-not-content structurally visible and machine-checked. (Wave 1 seed-coherence pass: enforced_by entries that named bare doc paths or since-renamed tests were corrected to the enforcer that actually covers this claim, under the check_enforced_by_resolvable discipline.) -> SETTLED (P5): the references-not-content discipline is now structurally bound. The structural half is enforced by check_section_anchors_known (internal/invariants/self_reference.go): it ranges over every registered invariant in the All registry and fires a STRUCTURE violation whenever an invariant's Canon is nil -- i.e. an invariant that fails to reference a registered methodology.Section. Every Invariant.Canon is a TYPED *methodology.Section pointer obtained at registration time from methodology.Sections.MustRegister -- a typed pointer into the registry cannot dangle, so the only remaining failure mode (a nil Canon) is what this check catches directly. (Historical note: the original mechanism walked every source file with ast, extracted section-sign tokens from docstrings via regex, and checked each against the glossary; that AST+regex walk is structurally unnecessary once the Canon is a typed pointer.) The §Glossary itself lives as DATA in methodology.Sections (internal/methodology/sections_data.go), so an invented §-token cannot compile. The advisory what-now/inspect output cites anchor ids in every action (the Finding/Signal Target fields). Together these make reference-not-content structurally visible and machine-checked. (Wave 1 seed-coherence pass: enforced_by entries that named bare doc paths or since-renamed tests were corrected to the enforcer that actually covers this claim, under the check_enforced_by_resolvable discipline.) Demoted to PROSE 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): this is a rule for how an operator writes, and no check reads what an operator writes. check_section_anchors_known proves only that every invariant names its methodology section; it stays an enforcer of R-anchor-everything.; field Enforcement: ENFORCED -> PROSE; field EnforcedBy: [\"check_section_anchors_known\"] -> []; field Enforceability: ENFORCEABLE -> INHERENTLY_PROSE",
           "decided_by": ""
         }
       ],
@@ -13997,10 +14120,10 @@
     },
     {
       "id": "R-statemachine-guard-on-assumption",
-      "claim": "A Transition.guard may name an Assumption it rests on (drift seam) — when that Assumption dies, the guard is surfaced.",
+      "claim": "A Transition may name in guard_assumption the Assumption its guard rests on, and that name shall resolve to a declared Assumption.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Atom of R-statemachine-wellformedness (guard-on-assumption concern). Structural via Transition.guard_assumption field. Wave 1 mechanical-honesty pass (2026-07-02): promoted to ENFORCED by the new check_transition_guard_assumption_resolves invariant, which fires when a non-empty guard_assumption fails to resolve in assumption_ids(g) (dangling-ref family, RULES_AS_DATA_TABLE: TABLE_DRIVEN) -- plus a drift-fallout unit test proving a DEAD assumption referenced only via guard_assumption is still discoverable through graph.dead_assumptions(), never invisibly stale.",
+      "why": "Atom of R-statemachine-wellformedness (guard-on-assumption concern). Structural via Transition.guard_assumption field. Wave 1 mechanical-honesty pass (2026-07-02): promoted to ENFORCED by the new check_transition_guard_assumption_resolves invariant, which fires when a non-empty guard_assumption fails to resolve in assumption_ids(g) (dangling-ref family, RULES_AS_DATA_TABLE: TABLE_DRIVEN) -- plus a drift-fallout unit test proving a DEAD assumption referenced only via guard_assumption is still discoverable through graph.dead_assumptions(), never invisibly stale. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): nothing reports a guard whose Assumption has died; the check proves the reference resolves. Surfacing it belongs to the frozen Entity aspect (R-speculative-aspects-frozen).",
       "assumptions": [
         "A-bootstrap-self-applies"
       ],
@@ -14032,6 +14155,11 @@
         {
           "at": "2026-07-12",
           "summary": "enforced_by: [check_transition_guard_assumption_resolves, test_entity_invariants.py::test_transition_guard_assumption_resolves_clean, test_entity_invariants.py::t…→[check_transition_guard_assumption_resolves]; settled_at: 2026-06-30→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: A Transition.guard may name an Assumption it rests on (drift seam) — when that Assumption dies, the guard is surfaced. -> A Transition may name in guard_assumption the Assumption its guard rests on, and that name shall resolve to a declared Assumption.; field Why: Atom of R-statemachine-wellformedness (guard-on-assumption concern). Structural via Transition.guard_assumption field. Wave 1 mechanical-honesty pass (2026-07-02): promoted to ENFORCED by the new check_transition_guard_assumption_resolves invariant, which fires when a non-empty guard_assumption fails to resolve in assumption_ids(g) (dangling-ref family, RULES_AS_DATA_TABLE: TABLE_DRIVEN) -- plus a drift-fallout unit test proving a DEAD assumption referenced only via guard_assumption is still discoverable through graph.dead_assumptions(), never invisibly stale. -> Atom of R-statemachine-wellformedness (guard-on-assumption concern). Structural via Transition.guard_assumption field. Wave 1 mechanical-honesty pass (2026-07-02): promoted to ENFORCED by the new check_transition_guard_assumption_resolves invariant, which fires when a non-empty guard_assumption fails to resolve in assumption_ids(g) (dangling-ref family, RULES_AS_DATA_TABLE: TABLE_DRIVEN) -- plus a drift-fallout unit test proving a DEAD assumption referenced only via guard_assumption is still discoverable through graph.dead_assumptions(), never invisibly stale. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): nothing reports a guard whose Assumption has died; the check proves the reference resolves. Surfacing it belongs to the frozen Entity aspect (R-speculative-aspects-frozen).",
           "decided_by": ""
         }
       ],
@@ -14137,10 +14265,10 @@
     },
     {
       "id": "R-status-single-command-summary",
-      "claim": "The hotam CLI shall provide a `status` command (`hotam status [--domain <path>] [--today YYYY-MM-DD] [--json]`) that composes what-now's top action + debt counts (internal/diagnose), due's freshness counts (internal/freshness), and all-violations' violation count (internal/invariants) into a single compact summary, so an agent does not need to run those three commands separately to reconstruct the same picture. It reuses the same underlying functions those commands call rather than reimplementing their logic, never gates (exit code always 0), and its --json output uses flat, explicitly named fields (top_action, settled_count, enforced_count, closeable_debt_count, overdue_count, never_reviewed_count, violation_count, node_count) parseable in one shot.",
+      "claim": "`hotam status` shall report in one summary the same top action, debt, freshness, violation and node counts that what-now, due and all-violations compute, with a --json form of flat, explicitly named fields.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "External review (TaskList P2 item #80) observed that an agent orienting itself has to run `what-now`, `due`, and `all-violations` separately and mentally merge the results, burning context on three graph loads and three renderings to reconstruct one picture. This mirrors the existing three-cipher pulse the root CLAUDE.md's LIVE-STATE block already carries (R-three-cipher-pulse-structurally-injected) but as an ad hoc, freshly-runnable CLI command rather than a static crystal block — useful mid-session when the crystal is stale or when a different domain than the resident one needs a quick pulse. Composition, not duplication: buildStatusReport (cmd/hotam/status.go) calls diagnose.DiagnoseSignals (the same call formatSignals/BuildLiveState make for what-now's top action and the LIVE-STATE debt line), freshness.ClassifyGraph (the same call buildDueReport makes), and invariants.AllViolations (the same call cmdAllViolations makes) on one already-loaded graph — it introduces no new definition of 'closeable debt', 'overdue', or 'violation'. Human-readable output is a handful of labeled lines (top action / debt / freshness / violations / graph), not a full report, matching the point of the command: a single-shot, low-context pulse. Exit code is always 0 like due/inspect/confront — status is advisory, not a gate; all-violations remains the hard gate command for invariant violations. ENFORCED 2026-07-13: TestStatusToolRegisteredImplemented (internal/methodology/methodology_test.go) enforces the existence half — the `status` tool is registered Implemented with a real Purpose, so the registry entry read by cmd/hotam/tool_wiring.go and the generated EMBEDDED-TOOLS crystal block can never silently regress. The behavioral half — buildStatusReport's aggregated numbers actually agreeing with what-now/due/all-violations — is proven by TestBuildStatusReport_MatchesWhatNowDueAllViolations (cmd/hotam/status_test.go), which independently recomputes every field via diagnose.DiagnoseSignals / freshness.ClassifyGraph / invariants.AllViolations on the same fixture graph; it cannot be named in enforced_by directly because internal/gate's Test*-name resolver (check_enforced_by_resolvable) is scoped to internal/**/*_test.go and cmd/hotam tests use unexported cmd/hotam helpers unreachable from internal/, but it is the test that actually guards against drift and is cited here for the audit trail. UPDATE 2026-07-13 (TaskList P2 item #81, external review): 'parseable in one shot' is refined to also mean array-typed fields are never JSON `null` for the empty case — a nil Go slice (`var x []T`) and an omitted/`[]` field are semantically identical ('no rows') but encoding/json distinguishes them, and a `null` where an agent expects an array is a real footgun (`for x of null` throws in JS; OpenAPI/JSON-Schema generators typed the field as an array). This was not hypothetical: domains/hotam-spec-self/graph.json itself carried `\"enforced_by\": null` on 2 SETTLED requirements and `\"source_refs\": null` on 3, which flowed unchanged through `hotam req show --json` into the CLI's machine-readable output before this fix. Every array-typed field across every `--json` command (`due`, `confront`, `inspect`, `req show/list/search/context/related`) now normalizes a nil slice to `[]` at the boundary where it is marshaled — either at construction (`due.go`'s DueReport, list.go's Search) or at the CLI-facing card-building step (query/show.go's requirementToCard/conflictToCard, which is also where a domain's own possibly-null persisted graph.json array field is normalized on its way OUT to an agent, without touching the loader or the persisted format itself). Regression-pinned at the byte level (asserting the literal marshaled JSON text, not just a Go-level len()==0 check) in cmd/hotam/due_test.go, internal/diagnose/confront_test.go, and internal/query/query_test.go. This is a refinement of an existing claim, not a new architectural commitment — no new node was created for it.",
+      "why": "External review (TaskList P2 item #80) observed that an agent orienting itself has to run `what-now`, `due`, and `all-violations` separately and mentally merge the results, burning context on three graph loads and three renderings to reconstruct one picture. This mirrors the existing three-cipher pulse the root CLAUDE.md's LIVE-STATE block already carries (R-three-cipher-pulse-structurally-injected) but as an ad hoc, freshly-runnable CLI command rather than a static crystal block — useful mid-session when the crystal is stale or when a different domain than the resident one needs a quick pulse. Composition, not duplication: buildStatusReport (cmd/hotam/status.go) calls diagnose.DiagnoseSignals (the same call formatSignals/BuildLiveState make for what-now's top action and the LIVE-STATE debt line), freshness.ClassifyGraph (the same call buildDueReport makes), and invariants.AllViolations (the same call cmdAllViolations makes) on one already-loaded graph — it introduces no new definition of 'closeable debt', 'overdue', or 'violation'. Human-readable output is a handful of labeled lines (top action / debt / freshness / violations / graph), not a full report, matching the point of the command: a single-shot, low-context pulse. Exit code is always 0 like due/inspect/confront — status is advisory, not a gate; all-violations remains the hard gate command for invariant violations. ENFORCED 2026-07-13: TestStatusToolRegisteredImplemented (internal/methodology/methodology_test.go) enforces the existence half — the `status` tool is registered Implemented with a real Purpose, so the registry entry read by cmd/hotam/tool_wiring.go and the generated EMBEDDED-TOOLS crystal block can never silently regress. The behavioral half — buildStatusReport's aggregated numbers actually agreeing with what-now/due/all-violations — is proven by TestBuildStatusReport_MatchesWhatNowDueAllViolations (cmd/hotam/status_test.go), which independently recomputes every field via diagnose.DiagnoseSignals / freshness.ClassifyGraph / invariants.AllViolations on the same fixture graph; it cannot be named in enforced_by directly because internal/gate's Test*-name resolver (check_enforced_by_resolvable) is scoped to internal/**/*_test.go and cmd/hotam tests use unexported cmd/hotam helpers unreachable from internal/, but it is the test that actually guards against drift and is cited here for the audit trail. UPDATE 2026-07-13 (TaskList P2 item #81, external review): 'parseable in one shot' is refined to also mean array-typed fields are never JSON `null` for the empty case — a nil Go slice (`var x []T`) and an omitted/`[]` field are semantically identical ('no rows') but encoding/json distinguishes them, and a `null` where an agent expects an array is a real footgun (`for x of null` throws in JS; OpenAPI/JSON-Schema generators typed the field as an array). This was not hypothetical: domains/hotam-spec-self/graph.json itself carried `\"enforced_by\": null` on 2 SETTLED requirements and `\"source_refs\": null` on 3, which flowed unchanged through `hotam req show --json` into the CLI's machine-readable output before this fix. Every array-typed field across every `--json` command (`due`, `confront`, `inspect`, `req show/list/search/context/related`) now normalizes a nil slice to `[]` at the boundary where it is marshaled — either at construction (`due.go`'s DueReport, list.go's Search) or at the CLI-facing card-building step (query/show.go's requirementToCard/conflictToCard, which is also where a domain's own possibly-null persisted graph.json array field is normalized on its way OUT to an agent, without touching the loader or the persisted format itself). Regression-pinned at the byte level (asserting the literal marshaled JSON text, not just a Go-level len()==0 check) in cmd/hotam/due_test.go, internal/diagnose/confront_test.go, and internal/query/query_test.go. This is a refinement of an existing claim, not a new architectural commitment — no new node was created for it. Re-anchored 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the former enforcer only proved the command was registered; the linked tests compare the numbers with their sources.",
       "assumptions": null,
       "relations": [
         {
@@ -14149,9 +14277,7 @@
         }
       ],
       "enforcement": "ENFORCED",
-      "enforced_by": [
-        "TestStatusToolRegisteredImplemented"
-      ],
+      "enforced_by": null,
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -14174,9 +14300,21 @@
           "at": "2026-07-13",
           "summary": "why: External review (TaskList P2 item #80) observed that an agent orienting itself has to run `what-now`, `due`, and `all-violations` separately and ment…→External review (TaskList P2 item #80) observed that an agent orienting itself has to run `what-now`, `due`, and `all-violations` separately and ment…; source_refs: [cmd/hotam/status.go, cmd/hotam/status_test.go]→[cmd/hotam/status.go, cmd/hotam/status_test.go, cmd/hotam/due.go, internal/diagnose/confront.go, internal/query/show.go, internal/query/list.go, inte…",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: The hotam CLI shall provide a `status` command (`hotam status [--domain <path>] [--today YYYY-MM-DD] [--json]`) that composes what-now's top action + debt counts (internal/diagnose), due's freshness counts (internal/freshness), and all-violations' violation count (internal/invariants) into a single compact summary, so an agent does not need to run those three commands separately to reconstruct the same picture. It reuses the same underlying functions those commands call rather than reimplementing their logic, never gates (exit code always 0), and its --json output uses flat, explicitly named fields (top_action, settled_count, enforced_count, closeable_debt_count, overdue_count, never_reviewed_count, violation_count, node_count) parseable in one shot. -> `hotam status` shall report in one summary the same top action, debt, freshness, violation and node counts that what-now, due and all-violations compute, with a --json form of flat, explicitly named fields.; field Why: External review (TaskList P2 item #80) observed that an agent orienting itself has to run `what-now`, `due`, and `all-violations` separately and mentally merge the results, burning context on three graph loads and three renderings to reconstruct one picture. This mirrors the existing three-cipher pulse the root CLAUDE.md's LIVE-STATE block already carries (R-three-cipher-pulse-structurally-injected) but as an ad hoc, freshly-runnable CLI command rather than a static crystal block — useful mid-session when the crystal is stale or when a different domain than the resident one needs a quick pulse. Composition, not duplication: buildStatusReport (cmd/hotam/status.go) calls diagnose.DiagnoseSignals (the same call formatSignals/BuildLiveState make for what-now's top action and the LIVE-STATE debt line), freshness.ClassifyGraph (the same call buildDueReport makes), and invariants.AllViolations (the same call cmdAllViolations makes) on one already-loaded graph — it introduces no new definition of 'closeable debt', 'overdue', or 'violation'. Human-readable output is a handful of labeled lines (top action / debt / freshness / violations / graph), not a full report, matching the point of the command: a single-shot, low-context pulse. Exit code is always 0 like due/inspect/confront — status is advisory, not a gate; all-violations remains the hard gate command for invariant violations. ENFORCED 2026-07-13: TestStatusToolRegisteredImplemented (internal/methodology/methodology_test.go) enforces the existence half — the `status` tool is registered Implemented with a real Purpose, so the registry entry read by cmd/hotam/tool_wiring.go and the generated EMBEDDED-TOOLS crystal block can never silently regress. The behavioral half — buildStatusReport's aggregated numbers actually agreeing with what-now/due/all-violations — is proven by TestBuildStatusReport_MatchesWhatNowDueAllViolations (cmd/hotam/status_test.go), which independently recomputes every field via diagnose.DiagnoseSignals / freshness.ClassifyGraph / invariants.AllViolations on the same fixture graph; it cannot be named in enforced_by directly because internal/gate's Test*-name resolver (check_enforced_by_resolvable) is scoped to internal/**/*_test.go and cmd/hotam tests use unexported cmd/hotam helpers unreachable from internal/, but it is the test that actually guards against drift and is cited here for the audit trail. UPDATE 2026-07-13 (TaskList P2 item #81, external review): 'parseable in one shot' is refined to also mean array-typed fields are never JSON `null` for the empty case — a nil Go slice (`var x []T`) and an omitted/`[]` field are semantically identical ('no rows') but encoding/json distinguishes them, and a `null` where an agent expects an array is a real footgun (`for x of null` throws in JS; OpenAPI/JSON-Schema generators typed the field as an array). This was not hypothetical: domains/hotam-spec-self/graph.json itself carried `\"enforced_by\": null` on 2 SETTLED requirements and `\"source_refs\": null` on 3, which flowed unchanged through `hotam req show --json` into the CLI's machine-readable output before this fix. Every array-typed field across every `--json` command (`due`, `confront`, `inspect`, `req show/list/search/context/related`) now normalizes a nil slice to `[]` at the boundary where it is marshaled — either at construction (`due.go`'s DueReport, list.go's Search) or at the CLI-facing card-building step (query/show.go's requirementToCard/conflictToCard, which is also where a domain's own possibly-null persisted graph.json array field is normalized on its way OUT to an agent, without touching the loader or the persisted format itself). Regression-pinned at the byte level (asserting the literal marshaled JSON text, not just a Go-level len()==0 check) in cmd/hotam/due_test.go, internal/diagnose/confront_test.go, and internal/query/query_test.go. This is a refinement of an existing claim, not a new architectural commitment — no new node was created for it. -> External review (TaskList P2 item #80) observed that an agent orienting itself has to run `what-now`, `due`, and `all-violations` separately and mentally merge the results, burning context on three graph loads and three renderings to reconstruct one picture. This mirrors the existing three-cipher pulse the root CLAUDE.md's LIVE-STATE block already carries (R-three-cipher-pulse-structurally-injected) but as an ad hoc, freshly-runnable CLI command rather than a static crystal block — useful mid-session when the crystal is stale or when a different domain than the resident one needs a quick pulse. Composition, not duplication: buildStatusReport (cmd/hotam/status.go) calls diagnose.DiagnoseSignals (the same call formatSignals/BuildLiveState make for what-now's top action and the LIVE-STATE debt line), freshness.ClassifyGraph (the same call buildDueReport makes), and invariants.AllViolations (the same call cmdAllViolations makes) on one already-loaded graph — it introduces no new definition of 'closeable debt', 'overdue', or 'violation'. Human-readable output is a handful of labeled lines (top action / debt / freshness / violations / graph), not a full report, matching the point of the command: a single-shot, low-context pulse. Exit code is always 0 like due/inspect/confront — status is advisory, not a gate; all-violations remains the hard gate command for invariant violations. ENFORCED 2026-07-13: TestStatusToolRegisteredImplemented (internal/methodology/methodology_test.go) enforces the existence half — the `status` tool is registered Implemented with a real Purpose, so the registry entry read by cmd/hotam/tool_wiring.go and the generated EMBEDDED-TOOLS crystal block can never silently regress. The behavioral half — buildStatusReport's aggregated numbers actually agreeing with what-now/due/all-violations — is proven by TestBuildStatusReport_MatchesWhatNowDueAllViolations (cmd/hotam/status_test.go), which independently recomputes every field via diagnose.DiagnoseSignals / freshness.ClassifyGraph / invariants.AllViolations on the same fixture graph; it cannot be named in enforced_by directly because internal/gate's Test*-name resolver (check_enforced_by_resolvable) is scoped to internal/**/*_test.go and cmd/hotam tests use unexported cmd/hotam helpers unreachable from internal/, but it is the test that actually guards against drift and is cited here for the audit trail. UPDATE 2026-07-13 (TaskList P2 item #81, external review): 'parseable in one shot' is refined to also mean array-typed fields are never JSON `null` for the empty case — a nil Go slice (`var x []T`) and an omitted/`[]` field are semantically identical ('no rows') but encoding/json distinguishes them, and a `null` where an agent expects an array is a real footgun (`for x of null` throws in JS; OpenAPI/JSON-Schema generators typed the field as an array). This was not hypothetical: domains/hotam-spec-self/graph.json itself carried `\"enforced_by\": null` on 2 SETTLED requirements and `\"source_refs\": null` on 3, which flowed unchanged through `hotam req show --json` into the CLI's machine-readable output before this fix. Every array-typed field across every `--json` command (`due`, `confront`, `inspect`, `req show/list/search/context/related`) now normalizes a nil slice to `[]` at the boundary where it is marshaled — either at construction (`due.go`'s DueReport, list.go's Search) or at the CLI-facing card-building step (query/show.go's requirementToCard/conflictToCard, which is also where a domain's own possibly-null persisted graph.json array field is normalized on its way OUT to an agent, without touching the loader or the persisted format itself). Regression-pinned at the byte level (asserting the literal marshaled JSON text, not just a Go-level len()==0 check) in cmd/hotam/due_test.go, internal/diagnose/confront_test.go, and internal/query/query_test.go. This is a refinement of an existing claim, not a new architectural commitment — no new node was created for it. Re-anchored 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the former enforcer only proved the command was registered; the linked tests compare the numbers with their sources.; field EnforcedBy: [\"TestStatusToolRegisteredImplemented\"] -> null; field ImplementedBy: null -> [\"cmd/hotam/status.go:buildStatusReport\"]; field VerifiedBy: null -> [\"cmd/hotam/status_test.go:TestBuildStatusReport_MatchesWhatNowDueAllViolations\",\"cmd/hotam/status_test.go:TestStatusReport_JSONRoundTrips\"]",
+          "decided_by": ""
         }
       ],
-      "decl_order": 0
+      "decl_order": 0,
+      "implemented_by": [
+        "cmd/hotam/status.go:buildStatusReport"
+      ],
+      "verified_by": [
+        "cmd/hotam/status_test.go:TestBuildStatusReport_MatchesWhatNowDueAllViolations",
+        "cmd/hotam/status_test.go:TestStatusReport_JSONRoundTrips"
+      ]
     },
     {
       "id": "R-step-invokes-known-transition",
@@ -14579,7 +14717,7 @@
       "claim": "The deterministic tension-shortlist tool shall never mutate any domain graph.json: its only outputs are a printed shortlist and an advisory recommendation, and every surfaced pair is a SUSPECT for AI/resolver review, never a decided conflict.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "The generative-audit tool performs the CONFRONT-adjacent first act of sight, but sight is not decision (R-ai-presents-not-decides). The tension-shortlist capability is realized as `hotam inspect` (internal/diagnose/inspect.go), which is structurally read-only by construction: a Candidate record (internal/diagnose/inspect.go) is ALWAYS advisory â€” it never blocks a write, never changes exit code (exit code always 0 regardless of how many candidates are found), and never decides anything. The recommendation text (advice function) explicitly invokes R-ai-presents-not-decides / R-decided-needs-human-signoff. If the sweep could write a Conflict node it would be deciding a tension exists rather than presenting a candidate; the resolver must draft any ProposedConflict from a row. Keeping the tool read-only over the graph preserves the present-never-decide boundary at the generation organ. (Historical note: the original tool was tools/audit_tensions.py; its read-only property was proven by test_audit_never_writes_graph_py.) `hotam inspect` inherits the same read-only discipline by construction â€” it operates on an in-memory graph pointer for read only, with no write path. PROSE (not ENFORCED): the read-only property is upheld by code structure (inspect.go has no graph mutation calls), not by a machine enforcer test that asserts the absence of writes. ENFORCED 2026-07-13: TestInspect_PresentsOnly_NeverMutatesGraph in internal/diagnose/inspect_test.go mechanically verifies this claim.",
+      "why": "The generative-audit tool performs the CONFRONT-adjacent first act of sight, but sight is not decision (R-ai-presents-not-decides). The tension-shortlist capability is realized as `hotam inspect` (internal/diagnose/inspect.go), which is structurally read-only by construction: a Candidate record (internal/diagnose/inspect.go) is ALWAYS advisory — it never blocks a write, never changes exit code (exit code always 0 regardless of how many candidates are found), and never decides anything. The recommendation text (advice function) explicitly invokes R-ai-presents-not-decides / R-decided-needs-human-signoff. If the sweep could write a Conflict node it would be deciding a tension exists rather than presenting a candidate; the resolver must draft any ProposedConflict from a row. Keeping the tool read-only over the graph preserves the present-never-decide boundary at the generation organ. (Historical note: the original tool was tools/audit_tensions.py; its read-only property was proven by test_audit_never_writes_graph_py.) `hotam inspect` inherits the same read-only discipline by construction — it operates on an in-memory graph pointer for read only, with no write path. PROSE (not ENFORCED): the read-only property is upheld by code structure (inspect.go has no graph mutation calls), not by a machine enforcer test that asserts the absence of writes. ENFORCED 2026-07-13: TestInspect_PresentsOnly_NeverMutatesGraph in internal/diagnose/inspect_test.go mechanically verifies this claim.",
       "assumptions": [],
       "relations": [
         {
@@ -14627,6 +14765,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: The generative-audit tool performs the CONFRONT-adjacent first act of sight, but sight is not decision (R-ai-presents-not-decides). The tension-short…→The generative-audit tool performs the CONFRONT-adjacent first act of sight, but sight is not decision (R-ai-presents-not-decides). The tension-short…; enforcement: PROSE→ENFORCED; enforced_by: []→[TestInspect_PresentsOnly_NeverMutatesGraph]",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Why: The generative-audit tool performs the CONFRONT-adjacent first act of sight, but sight is not decision (R-ai-presents-not-decides). The tension-shortlist capability is realized as `hotam inspect` (internal/diagnose/inspect.go), which is structurally read-only by construction: a Candidate record (internal/diagnose/inspect.go) is ALWAYS advisory â€” it never blocks a write, never changes exit code (exit code always 0 regardless of how many candidates are found), and never decides anything. The recommendation text (advice function) explicitly invokes R-ai-presents-not-decides / R-decided-needs-human-signoff. If the sweep could write a Conflict node it would be deciding a tension exists rather than presenting a candidate; the resolver must draft any ProposedConflict from a row. Keeping the tool read-only over the graph preserves the present-never-decide boundary at the generation organ. (Historical note: the original tool was tools/audit_tensions.py; its read-only property was proven by test_audit_never_writes_graph_py.) `hotam inspect` inherits the same read-only discipline by construction â€” it operates on an in-memory graph pointer for read only, with no write path. PROSE (not ENFORCED): the read-only property is upheld by code structure (inspect.go has no graph mutation calls), not by a machine enforcer test that asserts the absence of writes. ENFORCED 2026-07-13: TestInspect_PresentsOnly_NeverMutatesGraph in internal/diagnose/inspect_test.go mechanically verifies this claim. -> The generative-audit tool performs the CONFRONT-adjacent first act of sight, but sight is not decision (R-ai-presents-not-decides). The tension-shortlist capability is realized as `hotam inspect` (internal/diagnose/inspect.go), which is structurally read-only by construction: a Candidate record (internal/diagnose/inspect.go) is ALWAYS advisory — it never blocks a write, never changes exit code (exit code always 0 regardless of how many candidates are found), and never decides anything. The recommendation text (advice function) explicitly invokes R-ai-presents-not-decides / R-decided-needs-human-signoff. If the sweep could write a Conflict node it would be deciding a tension exists rather than presenting a candidate; the resolver must draft any ProposedConflict from a row. Keeping the tool read-only over the graph preserves the present-never-decide boundary at the generation organ. (Historical note: the original tool was tools/audit_tensions.py; its read-only property was proven by test_audit_never_writes_graph_py.) `hotam inspect` inherits the same read-only discipline by construction — it operates on an in-memory graph pointer for read only, with no write path. PROSE (not ENFORCED): the read-only property is upheld by code structure (inspect.go has no graph mutation calls), not by a machine enforcer test that asserts the absence of writes. ENFORCED 2026-07-13: TestInspect_PresentsOnly_NeverMutatesGraph in internal/diagnose/inspect_test.go mechanically verifies this claim.",
           "decided_by": ""
         }
       ],
@@ -14698,7 +14841,7 @@
     },
     {
       "id": "R-tension-audit-staleness-visible",
-      "claim": "The what_now harness shall surface a CLI-only action on the 'generative-audit' meter when the tension audit has never run or the live SETTLED graph has grown by more than GENERATIVE_AUDIT_STALE_DELTA atoms since the last recorded sweep.",
+      "claim": "The what-now harness shall surface a CLI-only action on the 'generative-audit' meter when the tension audit has never run or the live SETTLED graph has grown by more than GENERATIVE_AUDIT_STALE_DELTA atoms since the last recorded sweep.",
       "owner": "framework-author",
       "status": "SETTLED",
       "why": "The first act of sight lapses if left to memory as the graph grows. The staleness signal reads the settled_count integer from the last append-only tension-audit.jsonl stamp -- a filesystem read. It is kept CLI-only (like the P6 PENDING_PROPOSAL band), NOT part of diagnose(g): diagnose is rendered by gen_spec into the byte-stable LIVE-STATE (R-deterministic-generation) and is exercised by every graph-generic test on synthetic graphs, so coupling a filesystem read into it would both break determinism and pollute unrelated tests. Surfacing staleness only at the interactive CLI makes 'you have not swept lately' an addressable action without corrupting the pure graph diagnosis.",
@@ -14734,6 +14877,11 @@
         {
           "at": "2026-07-13",
           "summary": "blocked_on: →blocked on the audit_tensions tool (Planned) + the what-now staleness signal",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: The what_now harness shall surface a CLI-only action on the 'generative-audit' meter when the tension audit has never run or the live SETTLED graph has grown by more than GENERATIVE_AUDIT_STALE_DELTA atoms since the last recorded sweep. -> The what-now harness shall surface a CLI-only action on the 'generative-audit' meter when the tension audit has never run or the live SETTLED graph has grown by more than GENERATIVE_AUDIT_STALE_DELTA atoms since the last recorded sweep.",
           "decided_by": ""
         }
       ],
@@ -15206,10 +15354,10 @@
     },
     {
       "id": "R-trust-anchor-mechanism",
-      "claim": "Every decision shall be personally signed by the human resolver -- today: a decided_by: Stakeholder.id field on the DECIDED Conflict plus git commit authorship.",
+      "claim": "Every Conflict in DECIDED lifecycle shall name in decided_by the human who decided it, as a registered Stakeholder.id.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "M5, REPLACES split into R-trust-anchor-mechanism + R-trust-anchor-delegation-explicit-only per atomicity discipline (R-requirement-claim-is-atomic). Resolver verdict 2026-07-02 (verbatim): «человек обязан сам подписать, если только явно не делегирует это в каждом случае или на кампанию вперед» (English: 'the human is obliged to sign personally, unless he explicitly delegates it, either per-case or for a campaign in advance'). This atom lands the DEFAULT (personal signature) half: the resolver's answer is that the existing decided_by + commit-author pairing IS the anchor; no additional cryptographic layer is required today. The mechanism is Conflict.DecidedBy (internal/ontology/conflict.go:48, a Stakeholder.id reference on every DECIDED Conflict) plus git commit authorship (the repo's own author trail). Cadence is 'per decision' (every DECIDED Conflict), not periodic -- the resolver signs each contradiction resolution as it happens, which is stronger than 'quarterly/per-PR' polling. ENFORCED by two atomic checks registered directly in the invariant registry (internal/invariants/conflict_decided_held.go): check_decided_has_nonempty_decided_by (asserts DecidedBy is non-empty on every DECIDED Conflict) and check_decided_by_is_known_stakeholder (asserts the DecidedBy value is a registered Stakeholder.id), both exercised by conflict_decided_held_test.go. (Historical note: enforced_by originally cited a thin non-registered delegator wrapping sub-checks in hotam_spec/invariants.py ~line 3415; the two current atomic checks ARE real ALL registry members, so the bijection holds without the delegator indirection.)",
+      "why": "M5, REPLACES split into R-trust-anchor-mechanism + R-trust-anchor-delegation-explicit-only per atomicity discipline (R-requirement-claim-is-atomic). Resolver verdict 2026-07-02 (verbatim): «человек обязан сам подписать, если только явно не делегирует это в каждом случае или на кампанию вперед» (English: 'the human is obliged to sign personally, unless he explicitly delegates it, either per-case or for a campaign in advance'). This atom lands the DEFAULT (personal signature) half: the resolver's answer is that the existing decided_by + commit-author pairing IS the anchor; no additional cryptographic layer is required today. The mechanism is Conflict.DecidedBy (internal/ontology/conflict.go:48, a Stakeholder.id reference on every DECIDED Conflict) plus git commit authorship (the repo's own author trail). Cadence is 'per decision' (every DECIDED Conflict), not periodic -- the resolver signs each contradiction resolution as it happens, which is stronger than 'quarterly/per-PR' polling. ENFORCED by two atomic checks registered directly in the invariant registry (internal/invariants/conflict_decided_held.go): check_decided_has_nonempty_decided_by (asserts DecidedBy is non-empty on every DECIDED Conflict) and check_decided_by_is_known_stakeholder (asserts the DecidedBy value is a registered Stakeholder.id), both exercised by conflict_decided_held_test.go. (Historical note: enforced_by originally cited a thin non-registered delegator wrapping sub-checks in hotam_spec/invariants.py ~line 3415; the two current atomic checks ARE real ALL registry members, so the bijection holds without the delegator indirection.) Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the checks prove the name is present and known, not that the person signed: the signature is trusted via review (R-decided-by-verifiable-signature), and git commit authorship is read by people, not by the engine.",
       "assumptions": [
         "A-stakeholders-care",
         "A-bootstrap-self-applies"
@@ -15248,6 +15396,11 @@
           "at": "2026-07-13",
           "summary": "why: M5, REPLACES split into R-trust-anchor-mechanism + R-trust-anchor-delegation-explicit-only per atomicity discipline (R-requirement-claim-is-atomic). …→M5, REPLACES split into R-trust-anchor-mechanism + R-trust-anchor-delegation-explicit-only per atomicity discipline (R-requirement-claim-is-atomic). …; last_reviewed_at: 2026-07-12→2026-07-13",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: Every decision shall be personally signed by the human resolver -- today: a decided_by: Stakeholder.id field on the DECIDED Conflict plus git commit authorship. -> Every Conflict in DECIDED lifecycle shall name in decided_by the human who decided it, as a registered Stakeholder.id.; field Why: M5, REPLACES split into R-trust-anchor-mechanism + R-trust-anchor-delegation-explicit-only per atomicity discipline (R-requirement-claim-is-atomic). Resolver verdict 2026-07-02 (verbatim): «человек обязан сам подписать, если только явно не делегирует это в каждом случае или на кампанию вперед» (English: 'the human is obliged to sign personally, unless he explicitly delegates it, either per-case or for a campaign in advance'). This atom lands the DEFAULT (personal signature) half: the resolver's answer is that the existing decided_by + commit-author pairing IS the anchor; no additional cryptographic layer is required today. The mechanism is Conflict.DecidedBy (internal/ontology/conflict.go:48, a Stakeholder.id reference on every DECIDED Conflict) plus git commit authorship (the repo's own author trail). Cadence is 'per decision' (every DECIDED Conflict), not periodic -- the resolver signs each contradiction resolution as it happens, which is stronger than 'quarterly/per-PR' polling. ENFORCED by two atomic checks registered directly in the invariant registry (internal/invariants/conflict_decided_held.go): check_decided_has_nonempty_decided_by (asserts DecidedBy is non-empty on every DECIDED Conflict) and check_decided_by_is_known_stakeholder (asserts the DecidedBy value is a registered Stakeholder.id), both exercised by conflict_decided_held_test.go. (Historical note: enforced_by originally cited a thin non-registered delegator wrapping sub-checks in hotam_spec/invariants.py ~line 3415; the two current atomic checks ARE real ALL registry members, so the bijection holds without the delegator indirection.) -> M5, REPLACES split into R-trust-anchor-mechanism + R-trust-anchor-delegation-explicit-only per atomicity discipline (R-requirement-claim-is-atomic). Resolver verdict 2026-07-02 (verbatim): «человек обязан сам подписать, если только явно не делегирует это в каждом случае или на кампанию вперед» (English: 'the human is obliged to sign personally, unless he explicitly delegates it, either per-case or for a campaign in advance'). This atom lands the DEFAULT (personal signature) half: the resolver's answer is that the existing decided_by + commit-author pairing IS the anchor; no additional cryptographic layer is required today. The mechanism is Conflict.DecidedBy (internal/ontology/conflict.go:48, a Stakeholder.id reference on every DECIDED Conflict) plus git commit authorship (the repo's own author trail). Cadence is 'per decision' (every DECIDED Conflict), not periodic -- the resolver signs each contradiction resolution as it happens, which is stronger than 'quarterly/per-PR' polling. ENFORCED by two atomic checks registered directly in the invariant registry (internal/invariants/conflict_decided_held.go): check_decided_has_nonempty_decided_by (asserts DecidedBy is non-empty on every DECIDED Conflict) and check_decided_by_is_known_stakeholder (asserts the DecidedBy value is a registered Stakeholder.id), both exercised by conflict_decided_held_test.go. (Historical note: enforced_by originally cited a thin non-registered delegator wrapping sub-checks in hotam_spec/invariants.py ~line 3415; the two current atomic checks ARE real ALL registry members, so the bijection holds without the delegator indirection.) Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the checks prove the name is present and known, not that the person signed: the signature is trusted via review (R-decided-by-verifiable-signature), and git commit authorship is read by people, not by the engine.",
+          "decided_by": ""
         }
       ],
       "decl_order": 14
@@ -15284,7 +15437,7 @@
     },
     {
       "id": "R-uncertain-assumptions-surface",
-      "claim": "The what_now harness shall surface every UNCERTAIN assumption carrying at least UNCERTAIN_AGING_MIN_DEPENDENTS dependent requirements as one P4 OPEN_ITEM action asking the resolver to resolve the doubt.",
+      "claim": "The what-now harness shall surface every UNCERTAIN assumption carrying at least UNCERTAIN_AGING_MIN_DEPENDENTS dependent requirements as one P4 OPEN_ITEM action asking the resolver to resolve the doubt.",
       "owner": "framework-author",
       "status": "SETTLED",
       "why": "Blind spot found in the fxx assumption-life audit (2026-07-03): DEAD lights up P2 DRIFT_FALLOUT and HOLDS is calm, but an UNCERTAIN assumption aged invisibly — nowhere in the harness — even though the three real UNCERTAIN assumptions carry 58 / 37 / 9 dependent requirements (A-bootstrap-self-applies is the single largest silent question in the graph). uncertain_assumptions(g) is a pure status filter (peer of dead_assumptions); the K=UNCERTAIN_AGING_MIN_DEPENDENTS=5 threshold (chosen against the real graph so all three high-fan-out questions clear it and low-fan-out doubt stays quiet) gates one P4 action per aged assumption, pointing the resolver at the AssumptionTransition kill-path (DEAD) or re-affirmation (HOLDS). Graph-only and deterministic, so it lives in what_now.diagnose(g) exactly like the P2 DEAD-fallout band, not as a CLI-only filesystem band.",
@@ -15317,6 +15470,11 @@
         {
           "at": "2026-07-12",
           "summary": "enforced_by: [test_uncertain_aging.py::test_uncertain_assumptions_filter, test_uncertain_aging.py::test_below_threshold_is_silent, test_uncertain_aging.py::test_a…→[TestDiagnoseSignals_P4UncertainAgingHighFanOut]; settled_at: 2026-07-10→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: The what_now harness shall surface every UNCERTAIN assumption carrying at least UNCERTAIN_AGING_MIN_DEPENDENTS dependent requirements as one P4 OPEN_ITEM action asking the resolver to resolve the doubt. -> The what-now harness shall surface every UNCERTAIN assumption carrying at least UNCERTAIN_AGING_MIN_DEPENDENTS dependent requirements as one P4 OPEN_ITEM action asking the resolver to resolve the doubt.",
           "decided_by": ""
         }
       ],
@@ -15701,10 +15859,10 @@
     },
     {
       "id": "R-verify-closure-per-action",
-      "claim": "After an applied proposal lands (write + regen), the system shall verify the action that triggered the proposal is no longer present in the post-apply what-now diagnosis.",
+      "claim": "Once a proposal that resolves a diagnosed condition is applied, a fresh diagnosis of the same graph shall no longer report that condition.",
       "owner": "ai-agent",
       "status": "SETTLED",
-      "why": "P4 -- the feedback edge that makes Drive (P5) safe to automate. Without per-action closure, an apply can technically land (tests green) yet the same diagnosis re-surface -- the tick would spin without advancing. Not yet implemented: a dedicated per-action closure tool. `closure` is Planned (not Implemented) in methodology.Tools. (Historical note: the original mechanism was tools/closure.py (check_closure), which asserted no Action with the original (kind, target) pair remained after a proposal apply; proven by test_closure.py.) The diagnosis half IS present: internal/diagnose (DiagnoseSignals / AllFindings, internal/diagnose/finding.go) emits the prioritized Finding list that `hotam what-now` renders, and `hotam land` (cmd/hotam/land.go) runs apply -> gen-spec -> all-violations (structural re-verification) on every proposal batch. The missing piece is the PER-ACTION comparison: a tool that captures the pre-apply Finding (Condition, Target) pair and asserts the post-apply diagnosis no longer contains it. `hotam what-now` / `hotam all-violations` serve as the manual closure check (the Mediation loop step 6 cites both for closure verification, R-verify-closure-per-action), but no automated diff-and-assert tool exists. The original WHY stands: per-action closure prevents an apply from landing technically green while the same diagnosis re-surfaces. PROSE (not ENFORCED): no enforcer exists. ENFORCED 2026-07-13: TestApply_ThenDiagnose_ClosesTriggeringAction in internal/proposal/closure_test.go mechanically verifies this claim.",
+      "why": "P4 -- the feedback edge that makes Drive (P5) safe to automate. Without per-action closure, an apply can technically land (tests green) yet the same diagnosis re-surface -- the tick would spin without advancing. Not yet implemented: a dedicated per-action closure tool. `closure` is Planned (not Implemented) in methodology.Tools. (Historical note: the original mechanism was tools/closure.py (check_closure), which asserted no Action with the original (kind, target) pair remained after a proposal apply; proven by test_closure.py.) The diagnosis half IS present: internal/diagnose (DiagnoseSignals / AllFindings, internal/diagnose/finding.go) emits the prioritized Finding list that `hotam what-now` renders, and `hotam land` (cmd/hotam/land.go) runs apply -> gen-spec -> all-violations (structural re-verification) on every proposal batch. The missing piece is the PER-ACTION comparison: a tool that captures the pre-apply Finding (Condition, Target) pair and asserts the post-apply diagnosis no longer contains it. `hotam what-now` / `hotam all-violations` serve as the manual closure check (the Mediation loop step 6 cites both for closure verification, R-verify-closure-per-action), but no automated diff-and-assert tool exists. The original WHY stands: per-action closure prevents an apply from landing technically green while the same diagnosis re-surfaces. PROSE (not ENFORCED): no enforcer exists. ENFORCED 2026-07-13: TestApply_ThenDiagnose_ClosesTriggeringAction in internal/proposal/closure_test.go mechanically verifies this claim. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the claim promised that the system itself compares the diagnosis before and after a write. No command does; the operator re-runs `hotam what-now`. What the test proves is the property that makes this re-run meaningful.",
       "assumptions": [
         "A-finite-context-operators"
       ],
@@ -15749,6 +15907,11 @@
         {
           "at": "2026-07-13",
           "summary": "why: P4 -- the feedback edge that makes Drive (P5) safe to automate. Without per-action closure, an apply can technically land (tests green) yet the same …→P4 -- the feedback edge that makes Drive (P5) safe to automate. Without per-action closure, an apply can technically land (tests green) yet the same …; enforcement: PROSE→ENFORCED; enforced_by: []→[TestApply_ThenDiagnose_ClosesTriggeringAction]",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-25",
+          "summary": "field Claim: After an applied proposal lands (write + regen), the system shall verify the action that triggered the proposal is no longer present in the post-apply what-now diagnosis. -> Once a proposal that resolves a diagnosed condition is applied, a fresh diagnosis of the same graph shall no longer report that condition.; field Why: P4 -- the feedback edge that makes Drive (P5) safe to automate. Without per-action closure, an apply can technically land (tests green) yet the same diagnosis re-surface -- the tick would spin without advancing. Not yet implemented: a dedicated per-action closure tool. `closure` is Planned (not Implemented) in methodology.Tools. (Historical note: the original mechanism was tools/closure.py (check_closure), which asserted no Action with the original (kind, target) pair remained after a proposal apply; proven by test_closure.py.) The diagnosis half IS present: internal/diagnose (DiagnoseSignals / AllFindings, internal/diagnose/finding.go) emits the prioritized Finding list that `hotam what-now` renders, and `hotam land` (cmd/hotam/land.go) runs apply -> gen-spec -> all-violations (structural re-verification) on every proposal batch. The missing piece is the PER-ACTION comparison: a tool that captures the pre-apply Finding (Condition, Target) pair and asserts the post-apply diagnosis no longer contains it. `hotam what-now` / `hotam all-violations` serve as the manual closure check (the Mediation loop step 6 cites both for closure verification, R-verify-closure-per-action), but no automated diff-and-assert tool exists. The original WHY stands: per-action closure prevents an apply from landing technically green while the same diagnosis re-surfaces. PROSE (not ENFORCED): no enforcer exists. ENFORCED 2026-07-13: TestApply_ThenDiagnose_ClosesTriggeringAction in internal/proposal/closure_test.go mechanically verifies this claim. -> P4 -- the feedback edge that makes Drive (P5) safe to automate. Without per-action closure, an apply can technically land (tests green) yet the same diagnosis re-surface -- the tick would spin without advancing. Not yet implemented: a dedicated per-action closure tool. `closure` is Planned (not Implemented) in methodology.Tools. (Historical note: the original mechanism was tools/closure.py (check_closure), which asserted no Action with the original (kind, target) pair remained after a proposal apply; proven by test_closure.py.) The diagnosis half IS present: internal/diagnose (DiagnoseSignals / AllFindings, internal/diagnose/finding.go) emits the prioritized Finding list that `hotam what-now` renders, and `hotam land` (cmd/hotam/land.go) runs apply -> gen-spec -> all-violations (structural re-verification) on every proposal batch. The missing piece is the PER-ACTION comparison: a tool that captures the pre-apply Finding (Condition, Target) pair and asserts the post-apply diagnosis no longer contains it. `hotam what-now` / `hotam all-violations` serve as the manual closure check (the Mediation loop step 6 cites both for closure verification, R-verify-closure-per-action), but no automated diff-and-assert tool exists. The original WHY stands: per-action closure prevents an apply from landing technically green while the same diagnosis re-surfaces. PROSE (not ENFORCED): no enforcer exists. ENFORCED 2026-07-13: TestApply_ThenDiagnose_ClosesTriggeringAction in internal/proposal/closure_test.go mechanically verifies this claim. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the claim promised that the system itself compares the diagnosis before and after a write. No command does; the operator re-runs `hotam what-now`. What the test proves is the property that makes this re-run meaningful.",
           "decided_by": ""
         }
       ],

@@ -12,4 +12,6 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 ## Purpose
 
-Usage: hotam version, hotam --version. Prints the hotam binary's version, commit, and build date (build-time defaults "dev"/"unknown"/"unknown", overridable via -ldflags -X main.version/commit/buildDate).
+`hotam version`
+
+Prints the hotam binary's version, commit, and build date (build-time defaults "dev"/"unknown"/"unknown", overridable via -ldflags -X main.version/commit/buildDate).

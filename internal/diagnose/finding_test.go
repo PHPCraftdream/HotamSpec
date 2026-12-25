@@ -1,6 +1,7 @@
 package diagnose
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -249,6 +250,11 @@ func TestReflectOverBudgetOperators_NodeCountFires(t *testing.T) {
 	}
 	if !strings.Contains(fs[0].Imperative, "nodes (NODE_COUNT measure)") {
 		t.Errorf("imperative missing NODE_COUNT unit: %q", fs[0].Imperative)
+	}
+	first := strings.Index(fs[0].Imperative, "crystallize first")
+	then := strings.Index(fs[0].Imperative, "delegate a sub-domain")
+	if first < 0 || then < first {
+		t.Errorf("imperative must say to crystallize first, then delegate: %q", fs[0].Imperative)
 	}
 }
 
@@ -633,19 +639,38 @@ func TestReflectAllMembersRejected_DoesNotFireNonRejected(t *testing.T) {
 
 func TestAllFindings_OrderFollowsRegistry(t *testing.T) {
 	t.Parallel()
+	blocked := settledReq("R-blocked")
+	blocked.BlockedOn = "a feature that does not exist"
+	enforced := settledReq("R-enforced")
+	enforced.Enforcement = ontology.EnforcementENFORCED
+	enforced.Assumptions = []string{"A-dead"}
+	// Declared against the registry order, so graph order cannot explain the result.
 	g := &ontology.Graph{
+		Assumptions: []ontology.Assumption{{ID: "A-dead", Status: ontology.AssumptionDEAD}},
+		Operators: []ontology.Operator{{
+			ID:            "OP-test",
+			ContextBudget: ontology.ContextBudget{Limit: 1, Measure: ontology.BudgetMeasureNODE_COUNT},
+		}},
 		Requirements: []ontology.Requirement{
+			enforced, blocked,
 			settledReq("R-1"), settledReq("R-2"), settledReq("R-3"),
 			settledReq("R-4"), settledReq("R-5"), settledReq("R-6"),
-			settledReq("R-7"),
+			draftReq("R-7"), draftReq("R-8"), draftReq("R-9"), draftReq("R-10"),
 		},
 	}
-	fs := AllFindings(g, "2026-07-12")
-	if len(fs) != 1 {
-		t.Fatalf("expected only unenforced-settled finding, got %d", len(fs))
+	var got []string
+	for _, f := range AllFindings(g, "2026-07-12") {
+		got = append(got, f.Condition)
 	}
-	if fs[0].Condition != "reflect_unenforced_settled" {
-		t.Errorf("expected reflect_unenforced_settled, got %q", fs[0].Condition)
+	want := []string{
+		"reflect_draft_overhang",
+		"reflect_unenforced_settled",
+		"reflect_feature_blocked_debt",
+		"reflect_over_budget_operators",
+		"reflect_dead_assumption_on_enforcer",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("findings = %v, want %v", got, want)
 	}
 }
 

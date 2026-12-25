@@ -97,8 +97,7 @@ func cmdFindings(args []string) error {
 	}
 }
 
-func printFindingsUsage() {
-	fmt.Print(`hotam findings — inspect observed findings and record human review notes
+const findingsUsage = `hotam findings — inspect observed findings and record human review notes
 
 Usage:
   hotam findings list [--domain <path>] [--json]
@@ -107,8 +106,9 @@ Usage:
 
 Classifications: specification_issue | model_issue | implementation_issue | needs_review
 Reviews are human-authored notes in docs/reviews/finding-reviews.json; they do not change the generated evidence report or assign an unrecorded resolver decision.
-`)
-}
+`
+
+func printFindingsUsage() { fmt.Print(findingsUsage) }
 
 func cmdFindingsList(args []string) error {
 	fs := newFlagSet("findings list")

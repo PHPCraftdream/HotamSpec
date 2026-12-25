@@ -5,7 +5,7 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API: the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**2 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 1 carry no `verified_by` yet (no code carrier, honest gap).**
+**3 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 1 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
@@ -18,6 +18,20 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 **Status:** SETTLED · **Enforcement:** ENFORCED
 
 ### `cmd/hotam/mirror_accept_test.go:TestAcceptanceBatchBindsWordsToThePair`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+## `R-status-single-command-summary`
+
+**Claim:** `hotam status` shall report in one summary the same top action, debt, freshness, violation and node counts that what-now, due and all-violations compute, with a --json form of flat, explicitly named fields.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `cmd/hotam/status_test.go:TestBuildStatusReport_MatchesWhatNowDueAllViolations`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+### `cmd/hotam/status_test.go:TestStatusReport_JSONRoundTrips`
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 

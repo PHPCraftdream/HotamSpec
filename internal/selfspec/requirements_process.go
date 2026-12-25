@@ -195,7 +195,7 @@ var _ = Requirements.MustRegister("R-process-lifecycle-wellformed-aspect", ontol
 
 var _ = Requirements.MustRegister("R-process-opt-in", ontology.Requirement{
 	ID:             "R-process-opt-in",
-	Claim:          "The Process aspect shall be opt-in: TensionGraph.processes defaults to an empty tuple.",
+	Claim:          "The Process aspect shall be opt-in: a graph that declares no Process has none.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-process-aspect-first (opt-in concern). Core cost must not be imposed on domains that do not model processes. ENFORCED 2026-07-13: TestProcessIsOptIn in internal/ontology/process_opt_in_test.go mechanically verifies this claim: a zero-value ontology.Graph defaults to an empty Processes slice (the Process aspect is opt-in; the loader injects no default Process).",

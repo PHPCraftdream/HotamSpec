@@ -14,8 +14,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
-func printMirrorUsage() {
-	fmt.Print(`hotam mirror — record a reader's judgment that a requirement's phrase matches its code and test
+const mirrorUsage = `hotam mirror — record a reader's judgment that a requirement's phrase matches its code and test
 
 The engine never issues the verdict: a human or an LLM reads the pair and records
 what they concluded. The engine fingerprints the pair, stores the reading, and
@@ -42,7 +41,7 @@ Usage:
         and the accepted ones that changed since.
   hotam mirror accept <requirement-id> --by <stakeholder> --words <their words>
         --pair-hash <hash> [--pipeline-run <run>] [--instrument personal|DEL]
-        [--today YYYY-MM-DD] [--domain <path>]
+        [--claude-md <path>] [--today YYYY-MM-DD] [--domain <path>]
         Record that a person (the analyst) accepted the rule as shown: its
         phrase with its examples. It gets a gate_signoffs entry at stage
         "acceptance", SIGNED, with --words verbatim and the pair hash as
@@ -52,8 +51,9 @@ Usage:
 
 Readings are append-only in docs/reviews/mirror-marks.json; they never change the graph.
 Acceptances are a person's decisions, so they live in the graph, as gate_signoffs.
-`)
-}
+`
+
+func printMirrorUsage() { fmt.Print(mirrorUsage) }
 
 func cmdMirror(args []string) error {
 	return mirrorCommand(args, os.Stdout)

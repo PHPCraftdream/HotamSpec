@@ -96,7 +96,7 @@ var _ = Requirements.MustRegister("R-assumption-transition-kind-exists", ontolog
 
 var _ = Requirements.MustRegister("R-uncertain-assumptions-surface", ontology.Requirement{
 	ID:             "R-uncertain-assumptions-surface",
-	Claim:          "The what_now harness shall surface every UNCERTAIN assumption carrying at least UNCERTAIN_AGING_MIN_DEPENDENTS dependent requirements as one P4 OPEN_ITEM action asking the resolver to resolve the doubt.",
+	Claim:          "The what-now harness shall surface every UNCERTAIN assumption carrying at least UNCERTAIN_AGING_MIN_DEPENDENTS dependent requirements as one P4 OPEN_ITEM action asking the resolver to resolve the doubt.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Blind spot found in the fxx assumption-life audit (2026-07-03): DEAD lights up P2 DRIFT_FALLOUT and HOLDS is calm, but an UNCERTAIN assumption aged invisibly — nowhere in the harness — even though the three real UNCERTAIN assumptions carry 58 / 37 / 9 dependent requirements (A-bootstrap-self-applies is the single largest silent question in the graph). uncertain_assumptions(g) is a pure status filter (peer of dead_assumptions); the K=UNCERTAIN_AGING_MIN_DEPENDENTS=5 threshold (chosen against the real graph so all three high-fan-out questions clear it and low-fan-out doubt stays quiet) gates one P4 action per aged assumption, pointing the resolver at the AssumptionTransition kill-path (DEAD) or re-affirmation (HOLDS). Graph-only and deterministic, so it lives in what_now.diagnose(g) exactly like the P2 DEAD-fallout band, not as a CLI-only filesystem band.",
