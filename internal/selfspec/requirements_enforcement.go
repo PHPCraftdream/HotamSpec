@@ -437,7 +437,7 @@ var _ = Requirements.MustRegister("R-review-calendar-skips-guarded", ontology.Re
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-requirement-freshness-fields"}},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     nil,
+	EnforcedBy:     []string{"TestClassifyGraph_ReviewSkipsGuarded"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",

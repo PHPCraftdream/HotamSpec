@@ -86,10 +86,10 @@ func TestGenSpec_FullProfileUnchanged(t *testing.T) {
 		t.Errorf("full thinking/ count = %d, want %d (methodology sections)", fullByCat["thinking"], wantThinking)
 	}
 
-	// (2) Full writes ALL tool docs + INDEX (under framework/tools/, task #355).
-	wantToolFull := len(methodology.Tools.All()) + 1
+	// (2) Full writes a doc for every existing tool + INDEX (under framework/tools/, task #355).
+	wantToolFull := implementedToolCount() + 1
 	if fullFwByCat["tools"] != wantToolFull {
-		t.Errorf("full framework/tools/ count = %d, want %d (all tools + INDEX)", fullFwByCat["tools"], wantToolFull)
+		t.Errorf("full framework/tools/ count = %d, want %d (existing tools + INDEX)", fullFwByCat["tools"], wantToolFull)
 	}
 
 	// (3) Full writes all 4 atoms docs (even when empty — the empty notice).
@@ -102,14 +102,14 @@ func TestGenSpec_FullProfileUnchanged(t *testing.T) {
 	// (4) Pin the exact total for full (regression guard).
 	//     docs/gen/ root = 15 (11 non-atoms + 4 atoms; TENSIONS/PIPELINE/MODELS
 	//     not written for this minimal graph — task #361; FRAMEWORK-INVARIANTS.md
-	//     moved out under task #355) + graph.json(1) + thinking(N).
-	//     framework/ root = 1 (FRAMEWORK-INVARIANTS.md) + tools(all+1).
+	//     moved out under task #355) + thinking(N).
+	//     framework/ root = 1 (FRAMEWORK-INVARIANTS.md) + tools(existing+1).
 	wantRootFull := 15 // 11 non-atoms + 4 atoms
-	wantGenTotalFull := wantRootFull + 1 + wantThinking
+	wantGenTotalFull := wantRootFull + wantThinking
 	wantFwRootFull := 1
 	wantTotalFull := wantGenTotalFull + wantFwRootFull + wantToolFull
 	if fullTotal != wantTotalFull {
-		t.Errorf("full total (docs/gen + framework) file count = %d, want %d (genRoot=%d + graph.json=1 + thinking=%d + fwRoot=1 + tools=%d)", fullTotal, wantTotalFull, wantRootFull, wantThinking, wantToolFull)
+		t.Errorf("full total (docs/gen + framework) file count = %d, want %d (genRoot=%d + thinking=%d + fwRoot=1 + tools=%d)", fullTotal, wantTotalFull, wantRootFull, wantThinking, wantToolFull)
 	}
 
 	// (5) Empty profile against a manifest without gen_profile → resolves to

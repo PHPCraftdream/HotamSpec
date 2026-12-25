@@ -117,7 +117,7 @@ func init() {
         hotam <command> (no --domain) targets the chosen domain. Refuses if
         <root>/domains/<name>/graph.json does not exist.
 `},
-		{"gen-spec", cmdGenSpec, `        Generate all docs/gen/*.md + graph.json for a domain graph. --profile
+		{"gen-spec", cmdGenSpec, `        Generate all docs/gen/*.md for a domain graph. --profile
         selects the output set: "full" (default, resolved from manifest.json
         when absent) writes every file including thinking/*.md and
         framework/tools/; "consumer" leaves out what documents the framework

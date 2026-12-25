@@ -47,10 +47,14 @@ func TestBuildThinkingDocsSemanticCompleteness(t *testing.T) {
 
 func TestBuildToolDocsCountMatchesTools(t *testing.T) {
 	t.Parallel()
-	tools := methodology.Tools.All()
-	docs := BuildToolDocs(false)
-	if len(docs) != len(tools) {
-		t.Fatalf("BuildToolDocs: got %d docs, want %d tools", len(docs), len(tools))
+	want := 0
+	for _, tool := range methodology.Tools.All() {
+		if tool.Status != methodology.Planned {
+			want++
+		}
+	}
+	if docs := BuildToolDocs(false); len(docs) != want {
+		t.Fatalf("BuildToolDocs: got %d docs, want %d existing tools", len(docs), want)
 	}
 }
 

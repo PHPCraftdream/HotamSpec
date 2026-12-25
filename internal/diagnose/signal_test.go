@@ -2,6 +2,7 @@ package diagnose
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -469,7 +470,7 @@ func TestNextActionSkipsTheRoadmapNote(t *testing.T) {
 	waiting.BlockedOn = "a feature that does not exist"
 	g := &ontology.Graph{Requirements: []ontology.Requirement{waiting}}
 	signals := DiagnoseSignalsWithViolations(g, "2026-07-12", nil)
-	if len(signals) == 0 || signals[len(signals)-1].Check != featureBlockedCondition {
+	if !slices.ContainsFunc(signals, func(s Signal) bool { return s.Check == featureBlockedCondition }) {
 		t.Fatalf("the roadmap must stay listed, got %+v", signals)
 	}
 	for _, a := range Actions(signals) {

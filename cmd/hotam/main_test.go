@@ -430,7 +430,7 @@ func TestGenSpec_SmokeWritesByteIdenticalFiles(t *testing.T) {
 		"FRAMEWORK-INVARIANTS.md", "HISTORY.md", "CONSTITUTION.md",
 		"PIPELINE.md", "TRACEABILITY.md", "MODELS.md", "COVERAGE.md",
 		"REPO-MAP.md", "atoms-operator.md", "atoms-substrate.md",
-		"atoms-discipline.md", "atoms-check.md", "graph.json",
+		"atoms-discipline.md", "atoms-check.md",
 	}
 	for _, filename := range filenames {
 		got, err := os.ReadFile(filepath.Join(genDir, filename))

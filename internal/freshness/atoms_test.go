@@ -36,8 +36,11 @@ func TestAtomReviewOverdue(t *testing.T) {
 	}
 }
 
-func TestAtomReviewDueSoon(t *testing.T) {
+func TestAtomReviewDueSoonWindow(t *testing.T) {
 	canon.Fact(t, Review{}.DueSoonWindow, 30)
+}
+
+func TestAtomReviewDueSoon(t *testing.T) {
 	canon.Holds(t, reviewOn("2026-08-10").IsDueSoon)
 	canon.Holds(t, reviewOn(testToday).IsDueSoon)
 	if reviewOn("2026-08-11").IsDueSoon() || reviewOn("2026-07-11").IsDueSoon() {

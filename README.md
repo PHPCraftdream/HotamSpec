@@ -160,7 +160,7 @@ hotam use <domain-name>
 
 hotam gen-spec [--domain <path>] [--today YYYY-MM-DD] [--claude-md <path>]
                 [--profile consumer|full]
-        Generate all docs/gen/*.md + graph.json for a domain graph.
+        Generate all docs/gen/*.md for a domain graph.
         --profile overrides the domain's manifest.json gen_profile for this
         run (without rewriting it): consumer skips thinking/*.md, Planned
         tool pages, and empty atoms docs for a leaner consumer-facing

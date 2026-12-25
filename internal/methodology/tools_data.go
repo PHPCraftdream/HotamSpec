@@ -7,7 +7,7 @@ func init() {
 		Command:  "gen_spec",
 		Canon:    "§Generator",
 		Usage:    `gen-spec [--domain <path>] [--spec] [--claude-md <path>] [--profile consumer|full] [--today YYYY-MM-DD]`,
-		Purpose:  "Regenerates docs/gen/*.md + graph.json for a domain graph from the executable model (internal/generator + internal/ontology), making drift structurally impossible.",
+		Purpose:  "Regenerates docs/gen/*.md for a domain graph from the executable model (internal/generator + internal/ontology), making drift structurally impossible.",
 		Status:   Implemented,
 		Claim:    "regenerates docs/gen/ from the executable model (methodology + graph), making drift structurally impossible.",
 		Enforcer: "",

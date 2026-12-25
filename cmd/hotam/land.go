@@ -30,7 +30,7 @@ import (
 //     Apply/ApplyBatch
 //     reject the write outright if the mutated graph would introduce new
 //     invariant violations — see internal/proposal/apply.go.
-//  2. regenerate docs/gen/*.md + graph.json for the domain from the newly
+//  2. regenerate docs/gen/*.md for the domain from the newly
 //     written graph.
 //  3. run all-violations again as a safety-net verification pass. Step 1
 //     already guarantees the graph was valid at the moment it was written,
