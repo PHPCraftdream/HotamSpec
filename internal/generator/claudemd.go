@@ -519,13 +519,14 @@ func domainPulse(dg *ontology.Graph, domainName string, violations *ViolationsOv
 	} else {
 		signals = diagnose.DiagnoseSignalsExcludingDiskProjection(dg, diagnose.NoCalendar)
 	}
-	if len(signals) == 0 {
+	actions := diagnose.Actions(signals)
+	if len(actions) == 0 {
 		return 0, ""
 	}
-	top := signals[0]
+	top := actions[0]
 	imperative := strings.Join(strings.Fields(projectionMessage(dg, domainName, top.Message)), " ")
 	imperative = shortForm(imperative, summaryForTarget(dg, top.Target))
-	return len(signals), fmt.Sprintf("[P%d] %s: %s", top.Priority, top.Target, imperative)
+	return len(actions), fmt.Sprintf("[P%d] %s: %s", top.Priority, top.Target, imperative)
 }
 
 // RenderDomainMapBlock renders the DOMAIN-MAP block content (without

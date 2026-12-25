@@ -841,11 +841,11 @@ semantics, not a structural domain-model object, so it does NOT move to
 Go-code authorship the way Requirement/Rejection do under
 `requirements_authority: code` / self-hosting — those locks never touch Goal.
 
-CREATE-only: there is no UPDATE mode (unlike EntityType/Process). A `id` that
-already names a Goal in the graph is rejected as a duplicate re-declaration,
-not merged.
+CREATE or UPDATE: an `id` that already names a Goal replaces its `owner`,
+`target_state` and `why` (an empty `why` keeps the old one); its lifecycle
+stays.
 
-`lifecycle` is NOT author-supplied: every landed Goal is stamped with the
+`lifecycle` is NOT author-supplied: every new Goal is stamped with the
 single shared `ontology.GoalLifecycle`'s INITIAL state (`ACTIVE`) — there is
 no field to override it.
 
@@ -863,10 +863,10 @@ and non-empty; `predicate` is a free-text description of the condition)
   "owner": "OP-director",
   "target_state": {
     "kind": "GRAPH_PROPERTY",
-    "predicate": "count(r for r in g.requirements if r.status==SETTLED and r.enforcement!=ENFORCED) == 0",
+    "predicate": "no SETTLED requirement is ENFORCEABLE, unblocked and not ENFORCED",
     "target": "enforcement-gradient"
   },
-  "why": "burn-down meter as an ACTIVE goal owned by the director: every SETTLED requirement should reach ENFORCED"
+  "why": "burn-down meter as an ACTIVE goal owned by the director: every SETTLED requirement that can be enforced today is"
 }
 ```
 

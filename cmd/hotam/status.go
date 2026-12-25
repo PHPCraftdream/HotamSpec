@@ -72,7 +72,8 @@ type StatusReport struct {
 	TopAction          string `json:"top_action"`
 	SettledCount       int    `json:"settled_count"`
 	EnforcedCount      int    `json:"enforced_count"`
-	CloseableDebtCount int    `json:"closeable_debt_count"`
+	CloseableDebtCount int    `json:"closeable_debt_count"` // WaitingDebtCount included
+	WaitingDebtCount   int    `json:"waiting_debt_count"`   // blocked_on a missing feature
 	OverdueCount       int    `json:"overdue_count"`
 	NeverReviewedCount int    `json:"never_reviewed_count"`
 	ViolationCount     int    `json:"violation_count"`
@@ -88,11 +89,11 @@ func buildStatusReport(g *ontology.Graph, today string) StatusReport {
 	violations := invariants.AllViolations(g)
 	signals := diagnose.DiagnoseSignalsWithViolations(g, today, violations)
 	topAction := "none — graph clean"
-	if len(signals) > 0 {
-		topAction = formatSingleSignal(signals[0])
+	if top, ok := diagnose.NextAction(signals); ok {
+		topAction = formatSingleSignal(top)
 	}
 
-	var settledCount, enforcedCount, closeableDebtCount int
+	var settledCount, enforcedCount, closeableDebtCount, waitingDebtCount int
 	for _, r := range g.Requirements {
 		if r.Status != ontology.StatusSETTLED {
 			continue
@@ -103,6 +104,9 @@ func buildStatusReport(g *ontology.Graph, today string) StatusReport {
 		}
 		if r.IsCloseableDebt() {
 			closeableDebtCount++
+		}
+		if r.IsFeatureBlockedDebt() {
+			waitingDebtCount++
 		}
 	}
 
@@ -125,6 +129,7 @@ func buildStatusReport(g *ontology.Graph, today string) StatusReport {
 		SettledCount:       settledCount,
 		EnforcedCount:      enforcedCount,
 		CloseableDebtCount: closeableDebtCount,
+		WaitingDebtCount:   waitingDebtCount,
 		OverdueCount:       overdueCount,
 		NeverReviewedCount: neverReviewedCount,
 		ViolationCount:     len(violations),
@@ -136,7 +141,7 @@ func formatStatusReport(r StatusReport) string {
 	var out string
 	out += fmt.Sprintf("hotam status — pulse as of %s\n", r.Today)
 	out += fmt.Sprintf("top action:  %s\n", r.TopAction)
-	out += fmt.Sprintf("debt:        %d/%d SETTLED ENFORCED · %d closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL)\n", r.EnforcedCount, r.SettledCount, r.CloseableDebtCount)
+	out += fmt.Sprintf("debt:        %d/%d SETTLED ENFORCED · %d closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL) · %d waiting for a missing feature\n", r.EnforcedCount, r.SettledCount, r.CloseableDebtCount-r.WaitingDebtCount, r.WaitingDebtCount)
 	out += fmt.Sprintf("freshness:   %d overdue · %d never-reviewed\n", r.OverdueCount, r.NeverReviewedCount)
 	out += fmt.Sprintf("violations:  %d\n", r.ViolationCount)
 	out += fmt.Sprintf("graph:       %d nodes (req+conflict+assumption)\n", r.NodeCount)

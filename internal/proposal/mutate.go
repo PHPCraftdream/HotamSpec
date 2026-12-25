@@ -3,6 +3,7 @@ package proposal
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -1224,31 +1225,14 @@ func (p ProposedProcess) mutate(g *ontology.Graph, today string) error {
 	return nil
 }
 
-// mutate implements CREATE-only for a new Goal (task #392/W0.5's resolved
-// JSON-proposal path for §Goal). p.ID must not already name a Goal in g
-// (errDuplicate otherwise -- there is no UPDATE mode, see ProposedGoal's doc
-// comment in types.go). p.Owner must resolve to a declared Operator id --
-// checked HERE (not in validate()), mirroring ProposedConflict.mutate's
-// member/resolver referential-integrity checks and ProposedProcess.mutate's
-// drives_entities check: validate() has no graph access, so it cannot know
-// which Operator ids are declared in the target domain. This mirrors
-// check_goal_owner_is_operator (internal/invariants/scope_process.go) so a
-// bad owner is rejected here with a clear message instead of landing and
-// only being caught later by the invariant sweep applyToGraph runs after
-// mutate.
-//
-// Lifecycle is stamped to ontology.GoalLifecycle's initial state (ACTIVE) --
-// see ProposedGoal's doc comment for why no author-supplied lifecycle is
-// accepted.
+// mutate creates a Goal (ACTIVE), or, when p.ID already names one, replaces its
+// owner, target_state and why. The lifecycle of an existing Goal is kept.
 func (p ProposedGoal) mutate(g *ontology.Graph, today string) error {
 	id := strings.TrimSpace(p.ID)
-	if _, ok := ontology.GoalIDs(g)[id]; ok {
-		return errDuplicate("Goal", id)
-	}
 	if _, ok := ontology.OperatorIDs(g)[strings.TrimSpace(p.Owner)]; !ok {
 		return errNotDeclared("owner Operator", p.Owner)
 	}
-	g.Goals = append(g.Goals, ontology.Goal{
+	goal := ontology.Goal{
 		ID:    id,
 		Owner: strings.TrimSpace(p.Owner),
 		TargetState: ontology.TargetState{
@@ -1258,7 +1242,15 @@ func (p ProposedGoal) mutate(g *ontology.Graph, today string) error {
 		},
 		Lifecycle: goalLifecycleInitialState(),
 		Why:       p.Why,
-	})
+	}
+	idx := slices.IndexFunc(g.Goals, func(old ontology.Goal) bool { return old.ID == id })
+	if idx < 0 {
+		g.Goals = append(g.Goals, goal)
+		return nil
+	}
+	goal.Lifecycle, goal.DeclOrder = g.Goals[idx].Lifecycle, g.Goals[idx].DeclOrder
+	goal.Why = defaultStr(p.Why, g.Goals[idx].Why)
+	g.Goals[idx] = goal
 	return nil
 }
 

@@ -71,6 +71,9 @@ func ReflectUnenforcedSettled(g *ontology.Graph) []Finding {
 	return nil
 }
 
+// featureBlockedCondition is the one finding nobody can act on now.
+const featureBlockedCondition = "reflect_feature_blocked_debt"
+
 // ReflectFeatureBlockedDebt surfaces feature-blocked closeable debt as a
 // lower-priority Advisory (P7): these ENFORCEABLE requirements stay PROSE
 // because the feature they describe does not exist yet, so no honest test is
@@ -94,7 +97,7 @@ func ReflectFeatureBlockedDebt(g *ontology.Graph) []Finding {
 		roadmap = " See docs/reviews/2026-07-13-c1-roadmap-debt-triage.md."
 	}
 	return []Finding{{
-		Condition: "reflect_feature_blocked_debt",
+		Condition: featureBlockedCondition,
 		Target:    "feature-blocked-roadmap",
 		Advisory:  true,
 		Imperative: fmt.Sprintf(

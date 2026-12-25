@@ -90,23 +90,25 @@ func buildLiveStateWithViolations(g *ontology.Graph, domainName string, claudeMD
 	}
 	signals := diagnose.DiagnoseSignalsWithViolations(g, diagnose.NoCalendar, violations)
 	var topLine string
-	if len(signals) > 0 {
-		sig := signals[0]
+	if sig, ok := diagnose.NextAction(signals); ok {
 		msg := projectionMessage(g, domainName, sig.Message)
 		topLine = serviceText(g, "[P%d] %s on `%s` — %s", sig.Priority, serviceText(g, bandLabel[sig.Priority]), sig.Target, msg)
 	} else {
 		topLine = serviceText(g, "none — graph clean")
 	}
 
-	var settledTotal, settledEnforced, draft, openReqs, unenforced int
+	var settledTotal, settledEnforced, draft, openReqs, closeable, waiting int
 	for _, r := range g.Requirements {
 		if r.Status == ontology.StatusSETTLED {
 			settledTotal++
 			if r.Enforcement == ontology.EnforcementENFORCED {
 				settledEnforced++
 			}
-			if r.IsCloseableDebt() {
-				unenforced++
+			if r.IsCloseableDebtNow() {
+				closeable++
+			}
+			if r.IsFeatureBlockedDebt() {
+				waiting++
 			}
 		}
 		if r.Status == ontology.StatusDRAFT {
@@ -116,7 +118,7 @@ func buildLiveStateWithViolations(g *ontology.Graph, domainName string, claudeMD
 			openReqs++
 		}
 	}
-	debtLine := serviceText(g, "%d/%d SETTLED ENFORCED · %d DRAFT · %d OPEN · %d closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL)", settledEnforced, settledTotal, draft, openReqs, unenforced)
+	debtLine := serviceText(g, "%d/%d SETTLED ENFORCED · %d DRAFT · %d OPEN · %d closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL) · %d waiting for a missing feature", settledEnforced, settledTotal, draft, openReqs, closeable, waiting)
 
 	nodes := len(g.Requirements) + len(g.Conflicts) + len(g.Assumptions)
 	opBudget := 0

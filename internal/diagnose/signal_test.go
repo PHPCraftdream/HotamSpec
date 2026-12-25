@@ -461,3 +461,26 @@ func TestPriorityConstants(t *testing.T) {
 		t.Errorf("PAdvisory: got %d, want 7", PAdvisory)
 	}
 }
+
+func TestNextActionSkipsTheRoadmapNote(t *testing.T) {
+	t.Parallel()
+	waiting := settledReq("R-waiting")
+	waiting.BlockedOn = "a feature that does not exist"
+	g := &ontology.Graph{Requirements: []ontology.Requirement{waiting}}
+	signals := DiagnoseSignalsWithViolations(g, "2026-07-12", nil)
+	if len(signals) == 0 || signals[len(signals)-1].Check != featureBlockedCondition {
+		t.Fatalf("the roadmap must stay listed, got %+v", signals)
+	}
+	for _, a := range Actions(signals) {
+		if a.Check == featureBlockedCondition {
+			t.Error("the roadmap note was offered as an action")
+		}
+	}
+	real := Signal{Check: "conflict_detected_stalled", Target: "C-1"}
+	if got, ok := NextAction([]Signal{{Check: featureBlockedCondition}, real}); !ok || got.Target != "C-1" {
+		t.Errorf("NextAction = %+v, %v, want C-1", got, ok)
+	}
+	if _, ok := NextAction([]Signal{{Check: featureBlockedCondition}}); ok {
+		t.Error("only the roadmap note is left, so there is no action")
+	}
+}

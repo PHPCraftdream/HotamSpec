@@ -236,21 +236,23 @@ func renderConsumerRequirements(g *ontology.Graph, domainName string) string {
 func renderConsumerStatus(g *ontology.Graph, violations []invariants.Violation) string {
 	signals := diagnose.DiagnoseSignalsWithViolations(g, diagnose.NoCalendar, violations)
 	top := serviceText(g, "none — graph clean")
-	if len(signals) > 0 {
-		sig := signals[0]
+	if sig, ok := diagnose.NextAction(signals); ok {
 		msg := collapseWS(shortForm(collapseWS(headline(sig.Message)), summaryForTarget(g, sig.Target)))
 		msg = consumerDocPathRE.ReplaceAllString(msg, "hotam what-now")
 		top = fmt.Sprintf("[P%d] `%s` — %s", sig.Priority, sig.Target, msg)
 	}
-	var settled, enforced, draft, debt int
+	var settled, enforced, draft, closeable, waiting int
 	for _, r := range g.Requirements {
 		if r.Status == ontology.StatusSETTLED {
 			settled++
 			if r.Enforcement == ontology.EnforcementENFORCED {
 				enforced++
 			}
-			if r.IsCloseableDebt() {
-				debt++
+			if r.IsCloseableDebtNow() {
+				closeable++
+			}
+			if r.IsFeatureBlockedDebt() {
+				waiting++
 			}
 		}
 		if r.Status == ontology.StatusDRAFT {
@@ -261,7 +263,7 @@ func renderConsumerStatus(g *ontology.Graph, violations []invariants.Violation) 
 		serviceText(g, "## Status"),
 		"",
 		serviceText(g, "- **top action:** %s (all: `hotam what-now`)", top),
-		serviceText(g, "- **debt:** %d/%d SETTLED ENFORCED · %d DRAFT · %d closeable", enforced, settled, draft, debt),
+		serviceText(g, "- **debt:** %d/%d SETTLED ENFORCED · %d DRAFT · %d closeable · %d waiting for a missing feature", enforced, settled, draft, closeable, waiting),
 		serviceText(g, "- **violations:** %d (`hotam all-violations`)", len(violations)),
 	}, "\n")
 }

@@ -2,6 +2,7 @@ package diagnose
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -311,9 +312,23 @@ func bandRank(priority int) int {
 }
 
 func TopAction(g *ontology.Graph, today string) string {
-	signals := DiagnoseSignals(g, today)
-	if len(signals) == 0 {
+	top, ok := NextAction(DiagnoseSignals(g, today))
+	if !ok {
 		return "none — graph clean"
 	}
-	return signals[0].Message
+	return top.Message
+}
+
+// Actions leaves out the roadmap note: a requirement waiting for a feature that
+// does not exist is worth listing, but there is nothing to do about it now.
+func Actions(signals []Signal) []Signal {
+	return slices.DeleteFunc(slices.Clone(signals), func(s Signal) bool { return s.Check == featureBlockedCondition })
+}
+
+// NextAction is the first of Actions, false when there is nothing to do.
+func NextAction(signals []Signal) (Signal, bool) {
+	if actions := Actions(signals); len(actions) > 0 {
+		return actions[0], true
+	}
+	return Signal{}, false
 }

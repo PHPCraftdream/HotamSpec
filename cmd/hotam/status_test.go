@@ -60,8 +60,8 @@ func TestBuildStatusReport_MatchesWhatNowDueAllViolations(t *testing.T) {
 	// Independently recompute via the same paths what-now/due/all-violations use.
 	signals := diagnose.DiagnoseSignals(g, today)
 	wantTopAction := "none — graph clean"
-	if len(signals) > 0 {
-		wantTopAction = formatSingleSignal(signals[0])
+	if top, ok := diagnose.NextAction(signals); ok {
+		wantTopAction = formatSingleSignal(top)
 	}
 	if report.TopAction != wantTopAction {
 		t.Errorf("TopAction = %q, want %q (from diagnose.DiagnoseSignals, same as what-now)", report.TopAction, wantTopAction)
@@ -149,8 +149,8 @@ func TestBuildStatusReport_MatchesOnRealDomain(t *testing.T) {
 
 	signals := diagnose.DiagnoseSignals(g, today)
 	wantTopAction := "none — graph clean"
-	if len(signals) > 0 {
-		wantTopAction = formatSingleSignal(signals[0])
+	if top, ok := diagnose.NextAction(signals); ok {
+		wantTopAction = formatSingleSignal(top)
 	}
 	if report.TopAction != wantTopAction {
 		t.Errorf("TopAction mismatch on real domain:\ngot:  %q\nwant: %q", report.TopAction, wantTopAction)
@@ -179,6 +179,7 @@ func TestFormatStatusReport_ContainsLabeledLines(t *testing.T) {
 		SettledCount:       10,
 		EnforcedCount:      4,
 		CloseableDebtCount: 6,
+		WaitingDebtCount:   2,
 		OverdueCount:       2,
 		NeverReviewedCount: 3,
 		ViolationCount:     0,
@@ -190,7 +191,8 @@ func TestFormatStatusReport_ContainsLabeledLines(t *testing.T) {
 		"[P0] REFLECTION on `x` — something",
 		"debt:",
 		"4/10",
-		"6 closeable debt",
+		"4 closeable debt",
+		"2 waiting for a missing feature",
 		"freshness:",
 		"2 overdue",
 		"3 never-reviewed",
@@ -217,6 +219,7 @@ func TestStatusReport_JSONRoundTrips(t *testing.T) {
 		SettledCount:       10,
 		EnforcedCount:      4,
 		CloseableDebtCount: 6,
+		WaitingDebtCount:   2,
 		OverdueCount:       2,
 		NeverReviewedCount: 3,
 		ViolationCount:     1,
@@ -233,7 +236,7 @@ func TestStatusReport_JSONRoundTrips(t *testing.T) {
 	}
 	for _, key := range []string{
 		"today", "top_action", "settled_count", "enforced_count",
-		"closeable_debt_count", "overdue_count", "never_reviewed_count",
+		"closeable_debt_count", "waiting_debt_count", "overdue_count", "never_reviewed_count",
 		"violation_count", "node_count",
 	} {
 		if _, ok := fields[key]; !ok {
