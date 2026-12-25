@@ -54,8 +54,8 @@ const specMDRelPath = "docs/gen/SPEC.md"
 // adopted scenarios is not lying about anything by not having a vendored
 // copy on disk") and every other authored-projection check's honest-no-op
 // convention. A domain that has never run `gen-spec --spec` (every domain in
-// this wave except the prat pilot per the scenario-spec design's own
-// wave ordering — gpsm-sm and hotam-spec-self have not adopted the
+// this wave except the acme pilot per the scenario-spec design's own
+// wave ordering — globex and hotam-spec-self have not adopted the
 // scenario-generated-spec layer yet) has no SPEC.md file to be stale, so
 // this check contributes zero violations for it, regardless of how bare its
 // verified_by/implemented_by fields are — exactly the same non-mandatory

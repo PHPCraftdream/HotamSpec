@@ -79,7 +79,7 @@ import (
 // domain does opt in) -- contributes ZERO violations from this check,
 // regardless of how many SETTLED requirements it has or how bare their
 // implemented_by/verified_by/enforced_by fields are. This is the exact
-// mechanism that closes the scenario-spec design's "gpsm-sm with 0
+// mechanism that closes the scenario-spec design's "globex with 0
 // models and 33 SETTLED requirements passes `hotam all-violations` clean"
 // finding -- WITHOUT breaking that domain's existing soft-discipline
 // behavior until its own resolver deliberately opts it in.
@@ -232,12 +232,12 @@ var _ = All.MustRegister("check_settled_requires_scenario", Invariant{
 	Why: "The scenario-spec design (resolver-directed remediation of the @fh audit finding): every prior " +
 		"authored-link check in authored_links.go is NO-OP for a requirement with empty implemented_by/verified_by " +
 		"(that file's own header comment, lines 32-36) -- so a domain with ZERO models and dozens of SETTLED " +
-		"requirements (the audit's concrete example: gpsm-sm, 0 models, 33 SETTLED) passes `hotam all-violations` " +
+		"requirements (the audit's concrete example: globex, 0 models, 33 SETTLED) passes `hotam all-violations` " +
 		"completely clean, because the methodology RECOMMENDS authored links but never MECHANICALLY OBLIGATES them. " +
 		"This check is the opt-in gate that closes that gap for any domain whose resolver has declared discipline:full " +
 		"in its own manifest.json -- a domain that has NOT opted in keeps today's exact soft behavior (this wave " +
 		"deliberately does not flip discipline:full on any real domain; that is future-wave work per the plan's own " +
-		"wave ordering), so existing domains (prat, gpsm-sm, hotam-spec-self) see zero new violations from this check " +
+		"wave ordering), so existing domains (acme, globex, hotam-spec-self) see zero new violations from this check " +
 		"landing. The scenario requirement on the authored path (not just implemented_by+verified_by resolvability, " +
 		"which check_enforced_requires_enforcer_or_authored_link already demands for the narrower SETTLED+ENFORCED " +
 		"subset) is what makes discipline:full stronger than the existing disjunctive ENFORCED gate: a discipline:full " +

@@ -74,7 +74,7 @@ The atomic requirements that constitute the operator's role, identity, and disci
 
 **Claim.** The system shall let an agent dropped into the repo in any state, at any moment, deterministically derive the next correct action via tools/what_now.py.
 
-**Why.** The centerpiece. Generalizes dev-coin's 'drift is structurally impossible' to 'being lost is structurally impossible'.
+**Why.** The centerpiece. Generalizes the predecessor project's 'drift is structurally impossible' to 'being lost is structurally impossible'.
 
 **Enforced by:** `test_what_now.py`
 

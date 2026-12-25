@@ -149,7 +149,7 @@ type OrientationFAQAssert struct {
 	// reads, when Kind is "gate_signoff_count": "" (the default) or
 	// "SIGNED" both mean count=tally.Signed (today's behavior byte-
 	// identical, for every assert authored before this field was wired up
-	// — task #329's gpsm-sm migration already writes "state":"SIGNED"
+	// — task #329's globex migration already writes "state":"SIGNED"
 	// explicitly); "DEFERRED" means count=tally.Deferred, for an assert
 	// that wants to answer "how many are explicitly deferred" rather than
 	// "how many passed". Any other value fails closed at check time. Unused

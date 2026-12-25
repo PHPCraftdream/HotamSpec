@@ -31,7 +31,7 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
-### `internal/invariants/authored_prose_snapshot_test.go:TestCheckAuthoredProseSnapshot_TrueNegativeOnRealPostTask329GpsmSmGoals`
+### `internal/invariants/authored_prose_snapshot_test.go:TestCheckAuthoredProseSnapshot_TrueNegativeOnRealPostTask329GlobexGoals`
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 

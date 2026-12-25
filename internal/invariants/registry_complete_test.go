@@ -36,7 +36,6 @@ func TestRegistryComplete_BatchEInvariantsHaveNonEmptyWhy(t *testing.T) {
 		"check_section_anchors_known":                 true,
 		"check_bijection_r_to_enforcer":               true,
 		"check_domain_manifest_exists_and_importable": true,
-		"check_domain_manifest_id_matches_dirname":    true,
 		"check_domain_manifest_description_nonempty":  true,
 		"check_domain_manifest_goals_nonempty":        true,
 		"check_domain_manifest_director_nonempty":     true,

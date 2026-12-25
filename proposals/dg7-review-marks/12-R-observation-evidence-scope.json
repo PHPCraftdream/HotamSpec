@@ -1,0 +1,9 @@
+{
+  "kind": "ReviewMark",
+  "requirement_id": "R-observation-evidence-scope",
+  "reviewed_at": "2026-12-25",
+  "review_after": "2027-06-25",
+  "evidence": [
+    "No graph node type holds an operator observation or belief besides Assumption (ontology.ObservedValue is a value a test measured, not an opinion), and reasoning is written down only on request (delegations, reviews)."
+  ]
+}

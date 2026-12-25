@@ -6,7 +6,7 @@ Generated mirror of the M-registry. The SINGLE source of truth is the
 graph's OPEN requirements with non-empty `m_tag` in the active domain's
 `graph.json`. This file retires the hand-maintained M-table
 that lived in CLAUDE.md — per `R-drift-structurally-impossible` and the
-dev-coin Param.status + HOLES.md precedent: one source of truth,
+predecessor project's Param.status + HOLES.md precedent: one source of truth,
 generated mirror.
 
 A requirement carries an M-tag iff it mirrors an open methodology

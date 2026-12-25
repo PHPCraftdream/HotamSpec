@@ -10,29 +10,29 @@ import (
 
 // --- Process.Why / Step.Why coverage (task #331's original scope) ---------
 
-// TestCheckAuthoredProseSnapshot_FiresOnGpsmSmShapedSentence reproduces the
-// REAL positive this check exists for: gpsm-sm's actual stale Process.Why
+// TestCheckAuthoredProseSnapshot_FiresOnGlobexShapedSentence reproduces the
+// REAL positive this check exists for: globex's actual stale Process.Why
 // sentence shape (a "ТЕКУЩЕЕ ПОЛОЖЕНИЕ" marker phrase co-occurring with an
 // ISO date) — task #331's design consult's confirmed contradiction case.
-func TestCheckAuthoredProseSnapshot_FiresOnGpsmSmShapedSentence(t *testing.T) {
+func TestCheckAuthoredProseSnapshot_FiresOnGlobexShapedSentence(t *testing.T) {
 	t.Parallel()
 	g := &ontology.Graph{
 		Processes: []ontology.Process{
 			{
-				ID:  "PR-gpsm-ott-delivery",
+				ID:  "PR-globex-ott-delivery",
 				Why: "27 из 32 ФТ прошли P-G1. ТЕКУЩЕЕ ПОЛОЖЕНИЕ на 2026-07-21.",
 			},
 		},
 	}
 	got := checkAuthoredProseSnapshot(g)
 	if len(got) != 1 {
-		t.Fatalf("expected exactly 1 violation for the gpsm-sm-shaped snapshot sentence, got %d: %+v", len(got), got)
+		t.Fatalf("expected exactly 1 violation for the globex-shaped snapshot sentence, got %d: %+v", len(got), got)
 	}
 	if got[0].Check != "check_authored_prose_snapshot" {
 		t.Errorf("Check = %q, want check_authored_prose_snapshot", got[0].Check)
 	}
-	if got[0].ID != "PR-gpsm-ott-delivery" {
-		t.Errorf("ID = %q, want PR-gpsm-ott-delivery", got[0].ID)
+	if got[0].ID != "PR-globex-ott-delivery" {
+		t.Errorf("ID = %q, want PR-globex-ott-delivery", got[0].ID)
 	}
 }
 
@@ -231,9 +231,9 @@ func manifestGoalsCharterFixture(t *testing.T, goalsJSON, charter, gateStageOrde
 }
 
 // TestCheckAuthoredProseSnapshot_FiresOnManifestGoalsPreTask329Shape
-// reproduces gpsm-sm's REAL pre-#329 goals text shape (reconstructed from
+// reproduces globex's REAL pre-#329 goals text shape (reconstructed from
 // this session's own history: task #329's fix reworded a hardcoded "32/32
-// SIGNED" snapshot out of gpsm-sm's manifest goals) — a marker phrase
+// SIGNED" snapshot out of globex's manifest goals) — a marker phrase
 // co-occurring with an ISO date, this time in manifest.json's "goals"
 // rather than Process.Why. Proves the SAME two predicates now also scan
 // goals entries.
@@ -254,18 +254,18 @@ func TestCheckAuthoredProseSnapshot_FiresOnManifestGoalsPreTask329Shape(t *testi
 	}
 }
 
-// TestCheckAuthoredProseSnapshot_TrueNegativeOnRealPostTask329GpsmSmGoals is
-// the true-negative counterpart: gpsm-sm's REAL, CURRENT (post-#329-reworded)
+// TestCheckAuthoredProseSnapshot_TrueNegativeOnRealPostTask329GlobexGoals is
+// the true-negative counterpart: globex's REAL, CURRENT (post-#329-reworded)
 // goals text — copied verbatim from
-// the external PRAT-hotam repo's domains/gpsm-sm/manifest.json (read-only
+// the external consumer repo's domains/globex/manifest.json (read-only
 // inspection performed during this task, per its constraints) — must NOT
 // fire. The rewording replaced the hardcoded tally+date with a pointer to
 // the live DOMAIN-MAP/FAQ projection, exactly the fix this check exists to
 // push domains toward.
-func TestCheckAuthoredProseSnapshot_TrueNegativeOnRealPostTask329GpsmSmGoals(t *testing.T) {
+func TestCheckAuthoredProseSnapshot_TrueNegativeOnRealPostTask329GlobexGoals(t *testing.T) {
 	t.Parallel()
 	realGoals := []string{
-		"Провести 32 ФТ (R-FR-01..R-FR-32, SETTLED) через Planning pipeline методологии prat (P-G0→P-G4) до передачи в исполнение (R-gpsm-project); P-G1 полностью пройден — см. живой статус в DOMAIN-MAP/FAQ (гейт-строка **gates** и assert-проверяемый orientation_faq) — продвинуть ФТ по конвейеру за P-G1 к P-G2 и далее",
+		"Провести 32 ФТ (R-FR-01..R-FR-32, SETTLED) через Planning pipeline методологии acme (P-G0→P-G4) до передачи в исполнение (R-globex-project); P-G1 полностью пройден — см. живой статус в DOMAIN-MAP/FAQ (гейт-строка **gates** и assert-проверяемый orientation_faq) — продвинуть ФТ по конвейеру за P-G1 к P-G2 и далее",
 		"Пройти ревью ИБ по обработке VIN/госномеров, ПДн и внешним API на этапе SDR (A-ib-review-pending) — структура ревью смоделирована типизированным SecurityReview (spec/model/security_review.go), но реальное ревью ИБ Заказчика остаётся событием внешнего мира вне модели",
 		"Prod-интеграция VIN (R-FR-02) после готовности API-контракта подрядчика 2026-09-15 (A-vin-contractor-august HOLDS); до этого adapter/mock + собственный кэш (R-FR-03, R-FR-05)",
 	}
@@ -274,7 +274,7 @@ func TestCheckAuthoredProseSnapshot_TrueNegativeOnRealPostTask329GpsmSmGoals(t *
 	g := &ontology.Graph{DomainDir: domainDir}
 	got := checkAuthoredProseSnapshot(g)
 	if len(got) != 0 {
-		t.Errorf("expected 0 violations for gpsm-sm's real post-#329 goals text (true negative), got %d: %+v", len(got), got)
+		t.Errorf("expected 0 violations for globex's real post-#329 goals text (true negative), got %d: %+v", len(got), got)
 	}
 }
 
@@ -295,25 +295,25 @@ func TestCheckAuthoredProseSnapshot_FiresOnManifestCharter(t *testing.T) {
 	}
 }
 
-// TestCheckAuthoredProseSnapshot_TrueNegativeOnRealGpsmSmAndPratCharters is
+// TestCheckAuthoredProseSnapshot_TrueNegativeOnRealGlobexAndAcmeCharters is
 // the true-negative counterpart for charter: both real consumer manifests'
 // charter text this task validated against
-// (the external PRAT-hotam repo's domains/gpsm-sm/manifest.json and
-// domains\prat\manifest.json, read-only) — durable "what kind of thing this
+// (the external consumer repo's domains/globex/manifest.json and
+// domains\acme\manifest.json, read-only) — durable "what kind of thing this
 // domain is" descriptions, no dates, no tallies — must NOT fire.
-func TestCheckAuthoredProseSnapshot_TrueNegativeOnRealGpsmSmAndPratCharters(t *testing.T) {
+func TestCheckAuthoredProseSnapshot_TrueNegativeOnRealGlobexAndAcmeCharters(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		name    string
 		charter string
 	}{
 		{
-			name:    "gpsm-sm",
+			name:    "globex",
 			charter: "Этот домен — код-спек-тест модель требований проекта, а не развёрнутая система; внешние стороны (Автокод, ИБ Заказчика, Telegram) представлены мок-объектами с методами, которые одновременно тестируют логику и производят документацию.",
 		},
 		{
-			name:    "prat",
-			charter: "Этот домен — сама методология PRAT как исполняемая код-спек-тест модель (объекты/поля/методы/тест-кейсы, генерирующие доки), а не запущенный в проде инструмент; она проверяет и документирует сама себя.",
+			name:    "acme",
+			charter: "Этот домен — сама методология acme как исполняемая код-спек-тест модель (объекты/поля/методы/тест-кейсы, генерирующие доки), а не запущенный в проде инструмент; она проверяет и документирует сама себя.",
 		},
 	}
 	for _, tc := range cases {

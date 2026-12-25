@@ -53,8 +53,8 @@ func objectNames(f ModelFile) []string {
 // interface type's own declared method set (the port/mock contract) must be
 // extracted with readable signatures, distinct from ModelObject.Methods
 // (which stays empty for an interface -- Go forbids receiver methods ON an
-// interface type itself). Modeled on the real domains/gpsm-sm OcrRecognizer
-// seam (PRAT-hotam/domains/gpsm-sm/spec/model/vin_ocr.go): a single-method
+// interface type itself). Modeled on the real domains/globex OcrRecognizer
+// seam (consumer-repo/domains/globex/spec/model/vin_ocr.go): a single-method
 // port interface with a doc comment on both the type and its method.
 func TestExtractModelFile_InterfaceMethods(t *testing.T) {
 	const src = `package model
@@ -455,7 +455,7 @@ func (w *Widget) Validate() error {
 
 // writeMockScanFixture builds a minimal on-disk domain: spec/model/ carries
 // a real port interface (modeled directly on the real
-// PRAT-hotam/domains/gpsm-sm OcrRecognizer/mockOcrRecognizer shape cited in
+// consumer-repo/domains/globex OcrRecognizer/mockOcrRecognizer shape cited in
 // this task's brief, replicated here as an inline fixture, not copied from
 // that read-only reference repo), and spec/model/<name>_test.go carries the
 // mock struct in the SAME package but a DIFFERENT file, exactly like the

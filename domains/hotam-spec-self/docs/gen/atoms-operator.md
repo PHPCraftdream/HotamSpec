@@ -175,7 +175,7 @@ The atomic requirements that constitute the operator's role, identity, and disci
 
 **Claim.** The system shall let an agent dropped into the repo in any state, at any moment, deterministically derive the next correct action via `hotam what-now`.
 
-**Why.** The centerpiece. Generalizes dev-coin's 'drift is structurally impossible' to 'being lost is structurally impossible'. `hotam what-now` (internal/diagnose) composes the named REFLECTION predicates in priority order and derives the prioritized next action from any graph state, so an agent is never forced to guess.
+**Why.** The centerpiece. Generalizes the predecessor project's 'drift is structurally impossible' to 'being lost is structurally impossible'. `hotam what-now` (internal/diagnose) composes the named REFLECTION predicates in priority order and derives the prioritized next action from any graph state, so an agent is never forced to guess.
 
 **Enforced by:** `TestTopAction_RealGraph`
 
@@ -190,6 +190,7 @@ The atomic requirements that constitute the operator's role, identity, and disci
 - 2026-07-12 — last_reviewed_at: →2026-06-30; review_after: →2026-12-30
 - 2026-07-12 — enforced_by: [test_what_now.py]→[TestTopAction_RealGraph]; settled_at: 2026-06-30→2026-07-12
 - 2026-07-12 — claim: The system shall let an agent dropped into the repo in any state, at any moment, deterministically derive the next correct action via tools/what_now.…→The system shall let an agent dropped into the repo in any state, at any moment, deterministically derive the next correct action via `hotam what-now…; why: The centerpiece. Generalizes dev-coin's 'drift is structurally impossible' to 'being lost is structurally impossible'.→The centerpiece. Generalizes dev-coin's 'drift is structurally impossible' to 'being lost is structurally impossible'. `hotam what-now` (internal/dia…; last_reviewed_at: 2026-06-30→2026-07-12; review_after: 2026-12-30→2026-08-12; source_refs: []→[cmd/hotam/what_now.go, internal/diagnose]
+- 2026-12-25 — field Why: The centerpiece. Generalizes dev-coin's 'drift is structurally impossible' to 'being lost is structurally impossible'. `hotam what-now` (internal/diagnose) composes the named REFLECTION predicates in priority order and derives the prioritized next action from any graph state, so an agent is never forced to guess. -> The centerpiece. Generalizes the predecessor project's 'drift is structurally impossible' to 'being lost is structurally impossible'. `hotam what-now` (internal/diagnose) composes the named REFLECTION predicates in priority order and derives the prioritized next action from any graph state, so an agent is never forced to guess.
 
 ## `R-agent-references-shared-docs` (PROSE)
 

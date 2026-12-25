@@ -1,0 +1,9 @@
+{
+  "kind": "ReviewMark",
+  "requirement_id": "R-crystallize-knowledge-to-code",
+  "reviewed_at": "2026-12-25",
+  "review_after": "2027-06-25",
+  "evidence": [
+    "Still practised: the decisions of delegation DG-7 land as requirement code and checks, not only as chat. The write path (internal/proposal, cmd/hotam/land.go, sync-self) is transactional since the 2026-12-24 audit fixes."
+  ]
+}

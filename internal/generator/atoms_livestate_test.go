@@ -78,7 +78,7 @@ func TestBuildLiveState_RendersOnFixture(t *testing.T) {
 
 // TestBuildLiveState_NoOperatorRendersBudgetNotSet proves the task #337 /
 // external review R4 §4.6 fix: a domain that declares NO Operator at all
-// (g.Operators empty — e.g. gpsm-sm, a consumer domain with no OP-... node
+// (g.Operators empty — e.g. globex, a consumer domain with no OP-... node
 // yet) must render an honest "budget: not set" line with NO headroom
 // arithmetic, never the previous default-to-zero "OP-director budget 0
 // nodes ... (headroom -N)" false alarm.
@@ -89,7 +89,7 @@ func TestBuildLiveState_NoOperatorRendersBudgetNotSet(t *testing.T) {
 			{ID: "R-a", Status: ontology.StatusSETTLED, Enforcement: ontology.EnforcementENFORCED},
 		},
 	}
-	got := BuildLiveState(g, "gpsm-sm", 5000, "2026-07-12")
+	got := BuildLiveState(g, "globex", 5000, "2026-07-12")
 	if !strings.Contains(got, "OP-director budget: not set") {
 		t.Errorf("expected honest 'budget: not set' line for a domain with no declared Operator, got:\n%s", got)
 	}
@@ -113,7 +113,7 @@ func TestBuildLiveState_ZeroLimitOperatorRendersBudgetNotSet(t *testing.T) {
 			{ID: "R-a", Status: ontology.StatusSETTLED, Enforcement: ontology.EnforcementENFORCED},
 		},
 	}
-	got := BuildLiveState(g, "gpsm-sm", 5000, "2026-07-12")
+	got := BuildLiveState(g, "globex", 5000, "2026-07-12")
 	if !strings.Contains(got, "OP-director budget: not set") {
 		t.Errorf("expected honest 'budget: not set' line for an Operator with Limit=0, got:\n%s", got)
 	}

@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -18,9 +17,8 @@ import (
 // TestGenSpec_AgentContextConvergesInOnePass pins review finding P3-11:
 // genSpec must embed the publication violation snapshot into AGENT-CONTEXT.md
 // (not self-compute the full AllViolations set at render time against the
-// stale pre-write disk), so a tampered ENGINE-VERSION fingerprint stamp —
-// which makes check_engine_docs_fingerprint_current fire against the stale
-// disk — is repaired in ONE genSpec pass, the written AGENT-CONTEXT.md lists
+// stale pre-write disk), so a hand-edited REPO-MAP.md — which makes
+// check_gen_docs_current fire against the stale disk — is repaired in ONE genSpec pass, the written AGENT-CONTEXT.md lists
 // no stale STRUCTURE signals, and a second identical run is byte-identical
 // across the whole generated tree.
 func TestGenSpec_AgentContextConvergesInOnePass(t *testing.T) {
@@ -47,43 +45,10 @@ func TestGenSpec_AgentContextConvergesInOnePass(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(projectRoot, paths.MarkerFilename), nil, 0o644); err != nil {
 		t.Fatalf("write project marker: %v", err)
 	}
-	// Seed the fingerprint source: EngineDocsFingerprint hashes
-	// <moduleRoot>/internal/{generator,ontology,loader}, and for a
-	// domains/<name> layout the module root IS the project root. Deterministic
-	// bytes => deterministic fingerprint => genSpec's stamp and the check's
-	// recomputation always agree.
-	for _, pkg := range []string{"generator", "ontology", "loader"} {
-		dir := filepath.Join(projectRoot, "internal", pkg)
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			t.Fatalf("mkdir %s: %v", dir, err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, "dummy.go"), []byte("package "+pkg+"\n"), 0o644); err != nil {
-			t.Fatalf("write dummy.go: %v", err)
-		}
-	}
 	if _, _, err := genSpec(domainDir, crystalPath, "2026-10-05", "full", false); err != nil {
 		t.Fatalf("warm-up genSpec: %v", err)
 	}
-	engineVersionPath := filepath.Join(domainDir, "docs", "gen", "ENGINE-VERSION.md")
-	if _, err := os.Stat(engineVersionPath); err != nil {
-		t.Fatalf("precondition: ENGINE-VERSION.md must exist after warm-up (fingerprint computable): %v", err)
-	}
-
-	// TAMPER: replace the stamped fingerprint with a wrong hex value — the
-	// stale-stamp state that made AGENT-CONTEXT.md embed a stale
-	// check_engine_docs_fingerprint_current signal before the P3-11 fix.
-	engineBytes, err := os.ReadFile(engineVersionPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	re := regexp.MustCompile(`(\*\*Engine content fingerprint:\*\*\s*\x60)[0-9a-f]+(\x60)`)
-	tampered := re.ReplaceAll(engineBytes, []byte("${1}0123456789abcdef${2}"))
-	if string(tampered) == string(engineBytes) {
-		t.Fatal("precondition: tamper must have changed the stamped fingerprint")
-	}
-	if err := os.WriteFile(engineVersionPath, tampered, 0o644); err != nil {
-		t.Fatalf("write tampered ENGINE-VERSION.md: %v", err)
-	}
+	tamperRepoMap(t, domainDir)
 
 	// RUN 1.
 	if _, _, err := genSpec(domainDir, crystalPath, "2026-10-05", "full", false); err != nil {
@@ -94,7 +59,7 @@ func TestGenSpec_AgentContextConvergesInOnePass(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read AGENT-CONTEXT.md after run 1: %v", err)
 	}
-	for _, stale := range []string{"check_engine_docs_fingerprint_current", "check_domain_claude_md_current"} {
+	for _, stale := range []string{"check_gen_docs_current", "check_domain_claude_md_current"} {
 		if strings.Contains(string(agentContext), stale) {
 			t.Errorf("AGENT-CONTEXT.md after one genSpec pass still embeds stale STRUCTURE signal %q", stale)
 		}

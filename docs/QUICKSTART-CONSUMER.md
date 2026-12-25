@@ -280,14 +280,14 @@ For a bool relation use `hotamspec.Holds(t, predicate, evidence...)`; each
 evidence argument is a result of `Fact`. `hotamspec.Expect(false)` checks a
 false relation without wrapping or renaming its method, and false bool
 methods carry the negation as a `// not: <phrase>` doc line. See the
-[contract §8](AUTHORED-SPEC-CONTRACT.md#8-сценарный-слой-hotamspec--генерируемый-specmd--гейты-обязательности-w1w2).
+[contract §8](AUTHORED-SPEC-CONTRACT.md#8-the-scenario-layer-hotamspec--generated-specmd-and-its-gates).
 
 ### Multi-step scenarios
 
 `hotamspec.NewScenario` gives multi-step narratives with
 `.Given` / `.When` / `.Then` / `.Value`; the recorded steps become the body
 of the generated `SPEC.md`. See the
-[contract §8](AUTHORED-SPEC-CONTRACT.md#8-сценарный-слой-hotamspec--генерируемый-specmd--гейты-обязательности-w1w2).
+[contract §8](AUTHORED-SPEC-CONTRACT.md#8-the-scenario-layer-hotamspec--generated-specmd-and-its-gates).
 
 ### Multilingual atoms
 
@@ -363,7 +363,7 @@ qualifications (discrepancies, unreachable branches, unverified obligations)
 always require rationale and source links and never erase an observed
 failure. Finding review notes live separately from current observations and
 are not a test-verdict cache. See the
-[contract §12](AUTHORED-SPEC-CONTRACT.md#12-наблюдения-находки-и-источники).
+[contract §12](AUTHORED-SPEC-CONTRACT.md#12-observations-findings-and-sources).
 
 ### After an engine upgrade: `hotam upgrade`
 
@@ -401,10 +401,15 @@ reject the old ID and give the successor a `replaces` relation (the graph
 remains append-only). Tests under `spec/model/` are discovered recursively,
 requirements follow source order, and recording uses native
 `go test -json` caching. See the
-[contract §11](AUTHORED-SPEC-CONTRACT.md#11-code-authority-требования-как-go-код-sync-domain)
+[contract §11](AUTHORED-SPEC-CONTRACT.md#11-code-authority-requirements-as-go-code-sync-domain)
 and the root [README](../README.md)'s `sync-domain` entry for the full
 `vendor-ontology` / `scaffold-registrydump` / `sync-domain` command
 reference.
+
+`"review_skips_guarded": true` limits the review calendar (`hotam due`, the
+`what-now` advisory) to requirements nothing else would reopen: an ENFORCED one
+and one with `blocked_on` read as GUARDED instead of overdue. Leave it out if
+`review_after` holds real external deadlines.
 
 ### What's next
 

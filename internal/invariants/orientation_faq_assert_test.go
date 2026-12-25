@@ -375,7 +375,7 @@ func TestCheckOrientationFAQAnswered_GateCohort_ExcludeTypoFailsClosed(t *testin
 
 // TestCheckOrientationFAQAnswered_GateCohort_RejectedNotCounted proves a
 // REJECTED requirement is correctly excluded from a statuses:["SETTLED"]
-// cohort — the exact gpsm-sm shape (R-domain-exists REJECTED, legitimately
+// cohort — the exact globex shape (R-domain-exists REJECTED, legitimately
 // out of cohort).
 func TestCheckOrientationFAQAnswered_GateCohort_RejectedNotCounted(t *testing.T) {
 	t.Parallel()

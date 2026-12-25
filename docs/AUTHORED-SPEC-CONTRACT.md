@@ -1,65 +1,57 @@
-# AUTHORED-SPEC-CONTRACT.md — контракт authored executable specification
+# AUTHORED-SPEC-CONTRACT.md — the authored executable specification contract
 
-Статус: действующий контракт, **версия 2** (расширение под сценарно-генерируемую спеку,
-волны W1–W3.1 движка; сценарный слой — §8).
-Версия 1 (контракт authored-ссылок `implemented_by`/`verified_by`) сохранена в §1–§7 и §9;
-сценарный слой — в §8.
-Заменяет отменённый контракт генерации кода (`gen-code`, история сохранена в git; см. §9 "История").
-Область: правила, по которым HotamSpec является дисциплиной построения и проверки **authored
-executable specification** — не генератором кода. Агент, поняв предметную область, пишет
-код-спеку (модели → поля → методы → сценарные тесты, генерирующие нормативный текст) **руками**;
-движок держит структурный пол и генерирует только производные проекции документации.
+Status: in force, **version 2** (version 1 plus the scenario-generated spec). Version 1, the contract of the authored
+links `implemented_by`/`verified_by`, is §1–§7; the scenario layer is §8; self-executing atoms are §9.
+Replaces the withdrawn code-generation contract (`gen-code`; the text is in git, the reasons are in "History" below).
+Scope: the rules by which HotamSpec is a discipline for building and checking an **authored executable specification**,
+not a code generator. An agent who has understood the domain writes the code spec (models → fields → methods →
+scenario tests that generate the normative text) **by hand**; the engine holds the structural floor and generates only
+derived documentation projections.
 
-## 0. Переворот в одной фразе
+## 0. The inversion in one sentence
 
-HotamSpec — **не генератор кода**, а **дисциплина построения и проверки authored executable
-specification**. Фреймворк не пишет модель за агента: он **заставляет агента оставить проверяемый
-результат** (реальные ссылки, реальные тесты) и генерирует лишь **производные проекции**
-(`REQUIREMENTS.md`, `MODELS.md`, `TRACEABILITY.md`, `COVERAGE.md`, `UNENFORCED.md`) — не сам код.
+HotamSpec is **not a code generator** but a **discipline for building and checking an authored executable
+specification**. The framework does not write the model for the agent: it **makes the agent leave a checkable result**
+(real links, real tests) and generates only **derived projections** (`REQUIREMENTS.md`, `MODELS.md`,
+`TRACEABILITY.md`, `COVERAGE.md`, `UNENFORCED.md`), never the code itself.
 
-Рекурсивно: сам HotamSpec построен так же — но с ЗАЯВЛЕННОЙ асимметрией. Его engine-код
-(`internal/ontology`, `internal/proposal`, ...) authored руками; домен `hotam-spec-self` связывает
-движковые требования с этим реальным кодом через те же `implemented_by`/`verified_by` поля и держит
-над собой СТРУКТУРНЫЙ пол (реальные символы/тесты/ссылки, `check_self_requirements_match_registry`
-+ RAC-A/B). НО домен НЕ объявляет `discipline: "full"` в `manifest.json` и потому НЕ opt-in в ПОЛНУЮ
-сценарно-генерируемую спеку, которую требует от consumer-доменов (`check_settled_requires_scenario`
-и смежные гейты — honest no-op без opt-in). Это осознанный долг, не тайное исключение: на 2026-07-31
-только 43 из 259 SETTLED требований домена не имеют носителя (ни `enforced_by`, ни `INHERENTLY_PROSE`,
-ни `implemented_by`+`verified_by`) — остальные проходят через движковый `enforced_by` (180) или честно
-помечены `INHERENTLY_PROSE` (36). Замер задачи #402: временный flip `discipline:"full"` даёт ровно 43
-нарушения `check_settled_requires_scenario` (не ~289 из ранних оценок — те не учитывали, что `enforced_by`
-сам по себе удовлетворяет гейт). Закрыть долг — снабдить носителем эти 43 и провести сценарную
-миграцию, а не переключить флаг.
+HotamSpec itself is built the same way, with a DECLARED asymmetry. Its engine code (`internal/ontology`,
+`internal/proposal`, ...) is authored by hand; the domain `hotam-spec-self` links the engine's requirements to that code
+and keeps a STRUCTURAL floor over itself (real symbols, tests and links, `check_self_requirements_match_registry`). But
+the domain does NOT declare `discipline: "full"` in its `manifest.json`, so it has not opted in to the FULL
+scenario-generated spec it asks of consumer domains (`check_settled_requires_scenario` and its neighbours are honest
+no-ops without the opt-in). This is a conscious debt, not a hidden exception; how many SETTLED requirements have no
+carrier is shown by `domains/hotam-spec-self/docs/gen/COVERAGE.md`. Paying it means giving those requirements a carrier
+and migrating them to scenarios, not flipping the flag.
 
-## 1. Authored `spec/` слой
+## 1. The authored `spec/` layer
 
 ```
 domains/<d>/
   manifest.json            # purpose/goals/director (authored, hand-edited)
-  graph.json               # требования/оси/процессы/конфликты (через mediation loop)
-  spec/                     # AUTHORED код-спека — пишется РУКАМИ, движок НЕ перезаписывает
-    model/                 # объектная модель: агрегаты, value-objects, поля, инварианты
-    application/           # операции/сценарии (бизнес-действия)
-    policy/                # политики/гейты/предикаты
-    tests/                 # содержательные executable-тесты (рядом с кодом — тех. выбор Go-идиомы)
+  graph.json               # requirements/axes/processes/conflicts (through the mediation loop)
+  spec/                     # the AUTHORED code spec — written BY HAND, the engine never overwrites it
+    model/                 # object model: aggregates, value objects, fields, invariants
+    application/           # operations/scenarios (business actions)
+    policy/                # policies/gates/predicates
+    tests/                 # substantive executable tests (or beside the code, the Go idiom)
     go.mod
-  docs/gen/                # ГЕНЕРИРУЕМЫЕ проекции (движок перезаписывает)
+  docs/gen/                # GENERATED projections (the engine overwrites them)
     REQUIREMENTS.md MODELS.md TRACEABILITY.md UNENFORCED.md COVERAGE.md PIPELINE.md
 ```
 
-Ключевое различие: `spec/` — **авторский, не перезаписывается** движком. `docs/gen/` —
-**производный, всегда безопасно перезаписать**. Тесты по умолчанию раскладываются РЯДОМ с кодом
-(`spec/model/risk_test.go` возле `spec/model/risk.go`, Go-идиома: same-package тест видит
-unexported конструкторы/инварианты); `spec/tests/` — для кросс-модельных сценариев. Для резолвера
-раскладка безразлична — `verified_by` несёт явный путь.
+The key difference: `spec/` is **authored and never overwritten** by the engine. `docs/gen/` is **derived and always
+safe to overwrite**. By default tests sit BESIDE the code (`spec/model/risk_test.go` next to `spec/model/risk.go`; by
+the Go idiom a same-package test sees unexported constructors and invariants); `spec/tests/` is for scenarios that cross
+models. The resolver does not care about the layout: `verified_by` carries an explicit path.
 
-Признак самого HotamSpec как self-hosting-домена (`hotam-spec-self`): здесь "authored spec/" — это
-сам движок (`internal/`, `cmd/`) относительно корня репозитория (там, где лежит `go.mod`), а не
-поддиректория `spec/` внутри `domains/hotam-spec-self/` (резолюция корня — см. §5).
+For HotamSpec as a self-hosting domain (`hotam-spec-self`) the "authored spec/" is the engine itself (`internal/`,
+`cmd/`) relative to the repository root, where `go.mod` lies, not a `spec/` directory inside
+`domains/hotam-spec-self/` (for how the root is resolved see §5).
 
-## 2. Схема связи: requirement → code → test
+## 2. The link schema: requirement → code → test
 
-Каждое требование несёт два ОРТОГОНАЛЬНЫХ опциональных поля (`internal/ontology/requirement.go`,
+Every requirement carries two ORTHOGONAL optional fields (`internal/ontology/requirement.go`,
 `ImplementedBy`/`VerifiedBy`):
 
 ```json
@@ -71,219 +63,193 @@ unexported конструкторы/инварианты); `spec/tests/` — д�
 }
 ```
 
-- **`implemented_by`** — где требование ВОПЛОЩЕНО: путь-квалифицированная ссылка `file:symbol` на
-  authored-код (функция, метод или тип). Отвечает на вопрос "ГДЕ это реализовано".
-- **`verified_by`** — где требование ДОКАЗАНО: путь-квалифицированная ссылка `file:test` на реально
-  запускаемый `func TestXxx(t *testing.T)`. Отвечает на вопрос "ГДЕ это доказано".
+- **`implemented_by`** — where the requirement is EMBODIED: a path-qualified `file:symbol` link to authored code (a
+  function, method or type). It answers "WHERE is this implemented".
+- **`verified_by`** — where the requirement is PROVEN: a path-qualified `file:test` link to a runnable
+  `func TestXxx(t *testing.T)`. It answers "WHERE is this proven".
 
-Два разных механизма, никогда не сливаются в одно поле и не считаются алиасами друг друга
-(R-spec-link-embodied-vs-proven). Символ, воплощающий требование без теста, который его доказывает
-(или наоборот), — неполная связь: `ENFORCED` требует ОБЕ половины вместе
-(R-enforced-requires-enforcer-or-authored-link).
+They are two mechanisms, never merged into one field and never aliases of each other (R-spec-link-embodied-vs-proven).
+A symbol that embodies a requirement without a test that proves it, or the reverse, is an incomplete link: on the
+authored path `ENFORCED` needs BOTH halves (R-enforced-requires-enforcer-or-authored-link).
 
-`verified_by` — не переименование старого `enforced_by`: `enforced_by` остаётся отдельным полем
-для движкового механизма (голые идентификаторы — `check_x` резолвится через реестр инвариантов
-`invariants.All.Get`, `TestY` — через repo-wide AST-скан `gate.TestFuncNames` над `internal/` и
-`cmd/`). `implemented_by`/`verified_by` — path-qualified ссылки, резолвящиеся парсингом ОДНОГО
-названного файла в доменном `spec/` (или, для self-hosting домена, в engine-репозитории — см. §5).
-Два раздельных поля, не два имени одной вещи.
+`verified_by` is not a new name for `enforced_by`. `enforced_by` stays a separate field for the engine mechanism: bare
+identifiers, where `check_x` resolves through the invariant registry `invariants.All.Get` and `TestY` through the
+repository-wide AST scan `gate.TestFuncNames` over `internal/` and `cmd/`. `implemented_by`/`verified_by` are
+path-qualified links resolved by parsing the ONE named file in the domain's `spec/` (or, for a self-hosting domain, in
+the engine repository, see §5). Two fields, not two names of one thing.
 
-### Формат `implemented_by`
+### The `implemented_by` format
 
-`<path>:<symbol>` — путь относительно домена (или engine-корня для self-hosting), затем имя
-top-level функции, метода (`Type.Method` квалифицирует получателя явно; голое имя матчит любой
-получатель) или типа. Пример: `spec/model/risk.go:NewRisk`,
-`internal/ontology/lifecycle.go:Lifecycle`.
+`<path>:<symbol>` — a path relative to the domain (or to the engine root for self-hosting), then the name of a
+top-level function, a method (`Type.Method` names the receiver explicitly; a bare name matches any receiver) or a type.
+Examples: `spec/model/risk.go:NewRisk`, `internal/ontology/lifecycle.go:Lifecycle`.
 
-### Формат `verified_by`
+### The `verified_by` format
 
-`<path>:<TestName>` — путь, затем имя реального `func TestXxx(t *testing.T)`. Имя ОБЯЗАНО начинаться
-с `Test`. Пример: `spec/model/risk_test.go:TestNewRisk_RejectsMissingOwner`.
+`<path>:<TestName>` — a path, then the name of a real `func TestXxx(t *testing.T)`. The name MUST start with `Test`.
+Example: `spec/model/risk_test.go:TestNewRisk_RejectsMissingOwner`.
 
-## 3. Гейт готовности
+## 3. The readiness gate
 
-Требование **может быть SETTLED без кода** — это честный roadmap-долг (намерение зафиксировано, не
-скрытый пробел). Переход в **`ENFORCED` требует настоящих носителей** — ЛИБО движкового механизма
-(`enforced_by` непуст), ЛИБО authored-механизма (`implemented_by` И `verified_by` оба непусты).
-Дизъюнктивный гейт: ни один из двух путей не является обязательным по отдельности, обязательно
-наличие хотя бы одного (`check_enforced_requires_enforcer_or_authored_link`,
-R-enforced-requires-enforcer-or-authored-link). Никаких `ENFORCED` без носителя.
+A requirement **may be SETTLED without code**: that is honest roadmap debt, a recorded intention, not a hidden gap.
+Moving to **`ENFORCED` needs real carriers**: EITHER the engine mechanism (`enforced_by` is not empty) OR the authored
+mechanism (`implemented_by` AND `verified_by` are both not empty). The gate is a disjunction: neither path is required
+by itself, at least one is (`check_enforced_requires_enforcer_or_authored_link`,
+R-enforced-requires-enforcer-or-authored-link). There is no `ENFORCED` without a carrier.
 
-### 3.1 Манифест домена: поле `profile`
+### 3.1 The domain manifest: the `profile` field
 
-Манифест домена (`manifest.json`) может нести необязательное поле
-`"profile"` — именованный профиль, который при загрузке (`internal/loader`)
-раскрывается в набор флагов манифеста. Сейчас известен один профиль:
-`"atoms"` — `discipline: "full"`, `requirements_authority: "code"`,
-`self_executing_atoms: true`, `gen_profile: "consumer"`. Правила: профиль
-раскрывается в одном месте при загрузке; явно указанный в манифесте флаг
-всегда побеждает значение профиля; неизвестное имя профиля — ошибка загрузки.
-Домены без поля `profile` (в том числе все существующие) загружаются без
-изменений. `conformance.rule_cases` профилем не задаётся — он нужен только
-для семантики `WithCase`, а не для обнаружения `Fact`/`Holds`-методов.
+A domain manifest (`manifest.json`) may carry an optional `"profile"`, a named profile that expands into a set of
+manifest flags on load (`internal/loader`). One profile is known now: `"atoms"` — `discipline: "full"`,
+`requirements_authority: "code"`, `self_executing_atoms: true`, `gen_profile: "consumer"`. The rules: a profile expands
+in one place, on load; a flag set explicitly in the manifest always wins over the profile's value; an unknown profile
+name is a load error. Domains without `profile` load unchanged. The profile does not set `conformance.rule_cases`: that
+one is needed only for `WithCase` semantics, not for discovering `Fact`/`Holds` methods.
 
-## 4. Послойная прогрессия покрытия (общее → частное)
+## 4. Layered progression of coverage (general → specific)
 
-Покрытие authored `spec/` идёт послойно, тем же принципом, что и founding домена
+Authored `spec/` coverage proceeds in layers, by the same principle as founding a domain
 (R-authored-spec-layer-progression, refines R-domain-founded-in-wave-order):
 
-1. **Модели** — сначала ВСЕ модели домена (скелет объектной модели целиком: какие
-   агрегаты/сущности/value-objects есть), прежде чем детализировать хотя бы одну.
-2. **Поля** — затем поля каждой модели.
-3. **Методы** — затем операции/методы: ВСЕ взаимодействия моделей (поведение, инварианты, ошибки),
-   не только одной модели.
-4. **Тесты** — затем содержательные executable-тесты, доказывающие требования против этого кода.
+1. **Models** — first ALL models of the domain (the whole skeleton of the object model: which aggregates, entities and
+   value objects exist) before any one of them is detailed.
+2. **Fields** — then the fields of each model.
+3. **Methods** — then operations/methods: ALL interactions of the models (behavior, invariants, errors), not just one
+   model's.
+4. **Tests** — then substantive executable tests that prove the requirements against that code.
 
-Агент НЕ ведёт одно требование от модели до теста целиком, прежде чем начать следующее — он
-завершает КАЖДЫЙ слой по всему домену, прежде чем перейти к следующему слою. `COVERAGE.md`
-(§7) отслеживает, на каком слое домен находится сейчас.
+An agent does NOT take one requirement all the way from model to test before starting the next; it completes EACH layer
+across the whole domain before moving to the next one. `COVERAGE.md` (§7) shows which layer the domain is at.
 
-## 5. Каталог механических проверок (структурный пол)
+## 5. Catalogue of mechanical checks (the structural floor)
 
-Движок проверяет МЕХАНИЧЕСКИ (`internal/invariants/authored_links.go`,
-R-authored-spec-links-mechanically-checked), шесть проверок:
+The engine checks six things MECHANICALLY (`internal/invariants/authored_links.go`,
+R-authored-spec-links-mechanically-checked):
 
-1. **`check_implemented_by_symbol_resolvable`** — каждая непустая запись `implemented_by`
-   разбирается на `file:symbol`, и символ реально объявлен (функция/метод/тип) в названном файле.
-2. **`check_verified_by_test_resolvable`** — каждая непустая запись `verified_by` разбирается на
-   `file:test`, имя начинается с `Test`, и это реальная `func TestXxx(t *testing.T)` в названном
-   файле.
-3. **`check_verified_by_test_has_teeth`** — резолвящийся `verified_by`-тест НЕ пуст и НЕ состоит
-   только из `t.Log`/`t.Logf` — анти-вакуумность: настоящая assertion (`t.Error*`/`t.Fatal*`/
-   `require.*`/`assert.*`) или ветвление (`if`/`for`/`switch`/`range`).
-4. **`check_verified_by_test_no_skip`** — резолвящийся `verified_by`-тест НЕ содержит безусловный
-   top-level `t.Skip`/`t.Skipf` (условный skip внутри рантайм-проверки — нормальная Go-идиома, не
-   флагуется).
-5. **`check_verified_by_no_unrelated_reuse`** — одна и та же запись `verified_by`, формально
-   процитированная ≥2 требованиями, не связанными между собой через `Relations`
-   (`refines`/`depends_on`/`replaces`), — reuse-детектор: один тест не может честно доказывать
-   несвязанные claim'ы.
-6. **`check_enforced_requires_enforcer_or_authored_link`** — каждое `SETTLED`+`ENFORCED` требование
-   несёт реальный носитель через движковый ИЛИ authored-путь (§3).
+1. **`check_implemented_by_symbol_resolvable`** — every non-empty `implemented_by` entry parses as `file:symbol`, and
+   the symbol (function, method or type) is really declared in the named file.
+2. **`check_verified_by_test_resolvable`** — every non-empty `verified_by` entry parses as `file:test`, the name starts
+   with `Test`, and it is a real `func TestXxx(t *testing.T)` in the named file.
+3. **`check_verified_by_test_has_teeth`** — a resolved `verified_by` test is NOT empty and does NOT consist only of
+   `t.Log`/`t.Logf`: it has a real assertion (`t.Error*`/`t.Fatal*`/`require.*`/`assert.*`) or a branch
+   (`if`/`for`/`switch`/`range`).
+4. **`check_verified_by_test_no_skip`** — a resolved `verified_by` test has NO unconditional top-level
+   `t.Skip`/`t.Skipf` (a conditional skip inside a runtime check is a normal Go idiom and is not flagged).
+5. **`check_verified_by_no_unrelated_reuse`** — reports one `verified_by` entry cited by two or more requirements that
+   are not linked through `Relations` (`refines`/`depends_on`/`replaces`): one test cannot honestly prove unrelated
+   claims.
+6. **`check_enforced_requires_enforcer_or_authored_link`** — every `SETTLED`+`ENFORCED` requirement has a real carrier
+   through the engine OR the authored path (§3).
 
-Все шесть — NO-OP для требования с пустыми `implemented_by`/`verified_by` (оба поля опциональны).
+The first five are NO-OPs for a requirement with empty `implemented_by`/`verified_by` (both fields are optional).
 
-Резолвер (`internal/gate/spec_resolver.go`, `ResolveSpecSymbol`/`ResolveSpecTest`) выполняет
-ЦЕЛЕВОЙ парсинг ОДНОГО названного файла — никогда repo-wide скан, потому что каждая запись несёт
-свой собственный путь. Корень резолюции — `gate.SpecRootForGraph(g)`: `g.DomainDir` для обычного
-домена, либо корень engine-репозитория (найденный подъёмом до ближайшего `go.mod`) для self-hosting
-домена (`g.SelfHosting`).
+The resolver (`internal/gate/spec_resolver.go`, `ResolveSpecSymbol`/`ResolveSpecTest`) parses the ONE named file, never
+the whole repository, because every entry carries its own path. The root is `gate.SpecRootForGraph(g)`: `g.DomainDir`
+for an ordinary domain, or the engine repository root (found by walking up to the nearest `go.mod`) for a self-hosting
+one (`g.SelfHosting`).
 
-**Staleness**: изменение authored-модели, осиротившее ссылку (`spec/...:Symbol` больше не
-существует), обнаруживается тем же `check_implemented_by_symbol_resolvable`/
-`check_verified_by_test_resolvable` при следующем прогоне — ссылка становится ложной в момент,
-когда код изменился, независимо от статуса требования.
+**Staleness**: a change of the authored model that orphans a link (`spec/...:Symbol` no longer exists) is found by the
+same `check_implemented_by_symbol_resolvable`/`check_verified_by_test_resolvable` on the next run: the link becomes false
+the moment the code changes, whatever the requirement's status.
 
-## 6. Граница честности: структурный пол vs зеркальный аудит
+## 6. The honesty boundary: structural floor vs mirror audit
 
-Движок держит СТРУКТУРНЫЙ пол: цитируемый символ/тест реально существует, резолвится по имени в
-authored `spec/`-дереве домена, не пуст (has teeth), не содержит безусловный skip, не переиспользован
-между несвязанными требованиями, не осиротел после правки кода (R-structural-floor-vs-mirror-audit).
+The engine holds the STRUCTURAL floor: the cited symbol or test exists, resolves by name in the domain's authored
+`spec/` tree, is not empty (has teeth), has no unconditional skip, is not reused between unrelated requirements and was
+not orphaned by a code edit (R-structural-floor-vs-mirror-audit).
 
-Движок **НЕ МОЖЕТ** механически доказать, что тест *семантически* доказывает требование — это
-остаётся **зеркальным аудитом**: человек или LLM читает пару «текст требования ↔ authored код+тест»
-БЕЗ домысливания и БЕЗ лексических/семантических эвристик, зашитых в движок. Дисциплина:
+The engine **CANNOT** prove mechanically that a test *semantically* proves the requirement. That stays a **mirror
+audit**: a human or an LLM reads the pair "requirement text ↔ authored code and test" WITHOUT guessing and WITHOUT
+lexical or semantic heuristics built into the engine. The discipline:
 
-- Движок гарантирует «код и тест реальны и связаны».
-- Зеркало-аудит сертифицирует «они действительно про ЭТО требование».
+- The engine guarantees "the code and the test are real and linked".
+- The mirror audit certifies "they are really about THIS requirement".
 
-Структурные проверки НИКОГДА не выдаются и не полагаются заменой зеркального аудита; семантическое
-суждение зеркального аудита НИКОГДА не кодируется как лексическая/ключевая эвристика внутри слоя
-инвариантов графа (`internal/invariants`). Соблазн свернуть семантическую сертификацию в движок
-«ещё одной check_*-проверкой» — именно тот отказ, против которого стоит это требование.
+Structural checks are NEVER presented as, or relied on as, a replacement for the mirror audit; its semantic judgement is
+NEVER encoded as a lexical or keyword heuristic inside the graph's invariant layer (`internal/invariants`). The
+temptation to fold semantic certification into the engine as "one more check_*" is exactly the failure this requirement
+stands against.
 
-## 7. Генерируемые проекции (вместо кода)
+## 7. Generated projections (instead of code)
 
-Каждый документ, описывающий authored `spec/`-дерево домена, — СГЕНЕРИРОВАННАЯ проекция,
-собираемая `hotam gen-spec` из графа + резолвера `spec/`, и НИКОГДА не пишется/не правится руками
-(R-authored-spec-projections-are-derived):
+Every document that describes a domain's authored `spec/` tree is a GENERATED projection, built by `hotam gen-spec` from
+the graph and the `spec/` resolver, and is NEVER written or edited by hand (R-authored-spec-projections-are-derived):
 
-- **`REQUIREMENTS.md`** — каталог требований (как сейчас). Построена.
-- **`MODELS.md`** — обзор authored-моделей: структуры/поля/методы/инварианты, извлечённые из
-  `spec/model` через `go/ast` (`internal/generator/models.go`, `BuildModels`). Построена.
+- **`REQUIREMENTS.md`** — the requirement roster.
+- **`MODELS.md`** — an overview of the authored models: structs, fields, methods, invariants, extracted from
+  `spec/model` through `go/ast` (`internal/generator/models.go`, `BuildModels`).
 - **`TRACEABILITY.md`** — requirement → `implemented_by` (file:symbol) → `verified_by` (file:test)
-  (`internal/generator/traceability.go`, `BuildTraceability`). Построена.
-- **`COVERAGE.md`** — какие `SETTLED` требования имеют реальные носители (authored
-  `implemented_by`+`verified_by`, ре-резолвится тем же резолвером, что и `TRACEABILITY.md`; либо
-  движковый `enforced_by`) против честного roadmap-долга против постоянной дисциплины
-  (`INHERENTLY_PROSE`), и на каком слое (модели/поля/методы/тесты, §4) домен находится сейчас — слой
-  читается тем же `go/ast`-сканом, что и `MODELS.md` (`internal/generator/coverage.go`,
-  `BuildCoverage`). Построена (task #239/F4 remediation, 2026-07-17).
-- **`UNENFORCED.md`** — burn-down; сейчас покрывает движковый `enforced_by`-долг, authored-эпохи
-  burn-down (по `implemented_by`/`verified_by`) — часть того же roadmap-долга, что и `COVERAGE.md`.
-- **`SPEC.md`** — нормативный ТЕКСТ спеки: под каждым требованием — claim (из графа) +
-  Given/When/Then/Value-нарратив РЕАЛЬНОГО прогона `verified_by`-теста, записанный через рекордер
-  `hotamspec` (§8). Единственная проекция, требующая реального исполнения тестов (`hotam gen-spec
-  --spec`, opt-in per run); устаревание энфорсится `check_spec_md_current` (§8.3). Не пишется руками.
+  (`internal/generator/traceability.go`, `BuildTraceability`).
+- **`COVERAGE.md`** — which `SETTLED` requirements have real carriers (authored `implemented_by`+`verified_by`, resolved
+  again by the resolver `TRACEABILITY.md` uses, or the engine's `enforced_by`), against honest roadmap debt and permanent
+  discipline (`INHERENTLY_PROSE`), and which layer (models/fields/methods/tests, §4) the domain is at; the layer comes
+  from the same `go/ast` scan as `MODELS.md` (`internal/generator/coverage.go`, `BuildCoverage`).
+- **`UNENFORCED.md`** — the burn-down of the engine's `enforced_by` debt; authored coverage is read in `COVERAGE.md`.
+- **`SPEC.md`** — the normative TEXT of the spec: under each requirement, its claim (from the graph) and the
+  Given/When/Then/Value narrative of a REAL run of its `verified_by` test, recorded by the `hotamspec` recorder (§8). It
+  is the only projection that needs tests to be executed (`hotam gen-spec --spec`, opt-in per run); its staleness is
+  enforced by `check_spec_md_current` (§8.3). It is never written by hand.
 
-`spec/` — единственный артефакт в этом пайплайне, авторский руками и НИКОГДА не перезаписываемый
-движком; `docs/gen/` — генерируемая сторона, ВСЕГДА безопасно перегенерировать поверх.
+`spec/` is the only artifact in this pipeline authored by hand and NEVER overwritten by the engine; `docs/gen/` is the
+generated side, ALWAYS safe to regenerate.
 
-## 8. Сценарный слой: `hotamspec` → генерируемый SPEC.md + гейты обязательности (W1–W2)
+## 8. The scenario layer: `hotamspec` → generated SPEC.md and its gates
 
-Расширение контракта под сценарно-генерируемую спеку (волны W1–W7). Тест авторской спеки несёт ДВОЙНУЮ службу:
-(1) ассертит поведение через вызовы реальных методов (как и в §2–§5), и (2) является ИСТОЧНИКОМ
-нормативного текста спеки. Текст — производная проекция, никогда не первоисточник.
+A test of the authored spec does DOUBLE duty: (1) it asserts behavior through calls of real methods (as in §2–§5), and
+(2) it is the SOURCE of the spec's normative text. The text is a derived projection, never the original.
 
-### 8.1 Рекордер `hotamspec` (W1.1)
+### 8.1 The `hotamspec` recorder
 
-Канонический исходник рекордера живёт в движке (`internal/recorder/canon/hotamspec.go`) и
-ВЕНДОРИТСЯ в consumer-домен как однофайловый пакет `<domainDir>/spec/hotamspec/hotamspec.go`
-командой `hotam vendor-recorder` — без cross-module `replace` (уважая долг NEW-2-bis, тем же
-паттерном, каким вендорится кристалл-маркдаун). Инвариант `check_recorder_current`
-sha256-сверяет вендоренную копию с каноном (после strip banner) и флагует дрифт.
+The recorder's canonical source lives in the engine (`internal/recorder/canon/hotamspec.go`) and is VENDORED into a
+consumer domain as the one-file package `<domainDir>/spec/hotamspec/hotamspec.go` by `hotam vendor-recorder`, without a
+cross-module `replace`. The invariant `check_recorder_current` compares the vendored copy with the canon by sha256
+(after stripping the banner) and flags drift.
 
-API (имена сверены с каноном и реальным пилотом `domains/prat/spec/model/brd_package_test.go`):
+The API:
 
 ```
-s := hotamspec.NewScenario(t, "R-brd-integrity-zero-blockers", "BRD sign-off requires zero blockers")
-s.Given("a BRD package with one outstanding blocker", "rule_id", "ac-orphan")
-s.When("SignOffP_G3 is called")
-s.Then("sign-off is rejected with ErrBrdHasBlockers", errors.Is(err, ErrBrdHasBlockers))
+s := hotamspec.NewScenario(t, "R-package-integrity-zero-blockers", "package sign-off requires zero blockers")
+s.Given("a package with one outstanding blocker", "rule_id", "ac-orphan")
+s.When("SignOff is called")
+s.Then("sign-off is rejected with ErrHasBlockers", errors.Is(err, ErrHasBlockers))
 s.Eq("blocker_count is", p.BlockerCount(), 1)
 s.Value("blocker_count", p.BlockerCount())
 ```
 
-Выбор между `Then` и `Eq` — по природе факта: `Eq(label, got, want)` — для
-фактов-ЗНАЧЕНИЙ («blocker_count is 1»): ассертит равенство через канонический
-`renderValue` обеих сторон и записывает `StepThen` с desc = `label + " " +
-renderValue(got)` — значение в тексте приходит из ИСПОЛНЕНИЯ, а не из руки
-автора (нельзя написать «born 1990» в тексте, пока код ассертит 1987); при
-несовпадении зовёт `t.Errorf` (non-fatal, как `Then`), называя label, got и
-want. `Then(desc, cond)` — для булевых предикатов («sign-off is rejected»),
-где значения в тексте нет.
+Choose between `Then` and `Eq` by the nature of the fact. `Eq(label, got, want)` is for facts that are VALUES
+("blocker_count is 1"): it asserts equality through the canonical `renderValue` of both sides and records a `StepThen`
+whose desc is `label + " " + renderValue(got)`, so the value in the text comes from the EXECUTION and not from the
+author's hand (the text cannot say "born 1990" while the code asserts 1987); on a mismatch it calls `t.Errorf`
+(non-fatal, like `Then`) and names the label, got and want. `Then(desc, cond)` is for boolean predicates ("sign-off is
+rejected"), which have no value in the text.
 
-**Строгость `Eq`.** После разыменования не-nil указателей `got` и `want` должны иметь ОДИН И ТОТ ЖЕ
-динамический тип И одинаковый канонический рендер: `Eq("x", 1, 1.0)` падает (int vs float64), два разных
-struct-типа с одинаковым рендером — тоже. Удобство для констант: у untyped-константы в рантайме нет
-типа, поэтому `want` предопределённого типа по умолчанию (bool/int/int32/float64/string)
-приводится к типу `got`, если `got` — базовый вид того же семейства (bool; любой int/uint;
-float32/float64; string) и приведение без потерь (round-trip, без overflow/усечения). Так
-`Eq("year", BirthYear(1987), 1987)` и `Eq("kind", Kind("a"), "a")` проходят; между семействами
-(int ↔ float) приведения нет.
+**Strictness of `Eq`.** After dereferencing non-nil pointers, `got` and `want` must have THE SAME dynamic type AND the
+same canonical rendering: `Eq("x", 1, 1.0)` fails (int vs float64), and so do two different struct types that render
+alike. A convenience for constants: an untyped constant has no type of its own at run time, so a `want` of a predeclared
+default type (bool/int/int32/float64/string) is converted to the type of `got` when `got` is a basic kind of the same
+family (bool; any int/uint; float32/float64; string) and the conversion is lossless (round-trip, no overflow or
+truncation). So `Eq("year", BirthYear(1987), 1987)` and `Eq("kind", Kind("a"), "a")` pass; there is no conversion
+between families (int ↔ float).
 
-**Дефолтный `When`.** `hotamspec.NewScenario(t, id, title, hotamspec.WithWhen("инициализация"))` —
-убирает повтор `s.When(...)` в каждом сценарии файла. Если тест не вызвал `When` до первого
-`Then`/`Eq`/`Value`, рекордер вставляет `StepWhen(desc)` ровно перед ним — шаги (и SPEC.md)
-идентичны явному `s.When(desc)` в этой точке. Явный `When` всегда приоритетнее (дубля нет); без
-опции поведение прежнее.
+**The default `When`.** `hotamspec.NewScenario(t, id, title, hotamspec.WithWhen("initialization"))` removes the repeated
+`s.When(...)` from every scenario of a file. If the test has not called `When` before the first `Then`/`Eq`/`Value`, the
+recorder inserts `StepWhen(desc)` right before it, so the steps (and SPEC.md) are identical to an explicit
+`s.When(desc)` at that point. An explicit `When` always wins (there is no duplicate); without the option nothing changes.
 
-**Зубы `Then`/`Eq` (детектор).** Вызовы `.Then`/`.Eq` считаются assertion (teeth) ТОЛЬКО если
-тест-файл импортирует пакет с путём `hotamspec` или оканчивающимся на `/hotamspec` (любой
-алиас, кроме `_`); `.Then(...)` на постороннем типе в файле без рекордера — не зубы. Остальные
-правила (`t.Error*`/`Fatal*`/`Fail*`, `require.*`/`assert.*`) без изменений.
+**Teeth of `Then`/`Eq` (the detector).** Calls of `.Then`/`.Eq` count as assertions (teeth) ONLY if the test file
+imports a package whose path is `hotamspec` or ends in `/hotamspec` (under any alias except `_`); `.Then(...)` on an
+unrelated type in a file without the recorder is not teeth. The other rules (`t.Error*`/`Fatal*`/`Fail*`,
+`require.*`/`assert.*`) are unchanged.
 
-Обычный `go test` — ЧИСТЫЕ АССЕРТЫ: `Then` зовёт `t.Errorf` ровно как руко-написанный тест
-(удаление всех вызовов `hotamspec.*` кроме `Then` ничего не ломает — рекордер строгий надмножество
-над «тест всё ещё ассертит»); артефакт НЕ пишется. Record-режим включается ТОЛЬКО движком —
-env `HOTAM_RECORD_DIR` (`hotamspec.RecordDirEnv`), выставляемый во время `hotam gen-spec --spec`;
-тогда каждый `Scenario` сериализует записанные шаги в canonical JSON-артефакт
-(`{req_id, test, title, steps[{kind, desc, values}], verdict}`). Детерминизм: kv хранятся ordered
-slice (не map — map-order hazard закрыт структурно), значения рендерятся канонично (float через
-`strconv.FormatFloat` 'g' -1, pointer разыменовывается — никогда адрес, error через `.Error()`),
-никакого wall-clock/random в артефакте.
+An ordinary `go test` is PLAIN ASSERTIONS: `Then` calls `t.Errorf` exactly like a hand-written test, and NO artifact is
+written. Record mode is switched on ONLY by the engine, through the environment variable `HOTAM_RECORD_DIR`
+(`hotamspec.RecordDirEnv`) set during `hotam gen-spec --spec`; then every `Scenario` serializes its recorded steps into
+a canonical JSON artifact (`{req_id, test, title, steps[{kind, desc, values}], verdict}`). Determinism: key-value pairs
+are kept in an ordered slice (not a map), values are rendered canonically (a float through `strconv.FormatFloat` 'g' -1,
+a pointer is dereferenced and never printed as an address, an error through `.Error()`), and the artifact holds no
+wall-clock time and nothing random.
 
-### 8.2 Legacy one-language `SPEC.md` — scenario-generated narrative (W1.3)
+### 8.2 Legacy one-language `SPEC.md` — scenario-generated narrative
 
 This subsection describes the existing one-language `NewScenario` path.
 Multilingual atom views and explicit rule/case rendering are specified in §13.
@@ -297,174 +263,149 @@ Given/When/Then/Value steps.
 The `docs/gen/` files are mechanically regenerated, not hand-edited, but their
 ordinary normative prose is authored `Claim`/`Why`/`Context` projected from
 the graph. Only their structure (tables, IDs, statuses, links and counters) is
-generated. Prior measurements (task #402) found authored prose at ~12% of
-`docs/gen/*.md` on hotam-dev and ~49% on hotam-spec-self; one authored claim
-was ~54% of self-hosted `REQUIREMENTS.md`. In this legacy path, `SPEC.md` is
-the projection augmented by machine-recorded scenario steps; it is a derived
-view, never the source of truth.
+generated. In this legacy path, `SPEC.md` is the projection augmented by
+machine-recorded scenario steps; it is a derived view, never the source of truth.
 
-### 8.2.1 Путь requirements-as-code: оцифровка вместо prose
+### 8.2.1 The requirements-as-code path: digitizing instead of prose
 
-На пути `requirements_authority: code` нет prose/verbatim-первоисточника. Утверждение владельца
-оцифровывается целиком: атомы и методы модели (значения, отношения между ними — «по должности X,
-по факту Y», «проекты чьи и где», «по Торе, не будучи евреем» — а не пары разрозненных значений)
-плюс сценарии, которые порождают текст. Сгенерированное предложение — единственный текст;
-оно зеркалит код (`Eq` для значений, `Then` для предикатов, `WithWhen` вместо повторяющегося
-`When`) и не добавляет фактов сверх слов владельца. Потерянное или схлопнутое при оцифровке
-дописывается кодом, а заменённый/снятый факт уходит в `REJECTED` с `replaces` (граф append-only).
-`Signoff.verbatim` на этом пути не используется.
+On the `requirements_authority: code` path there is no prose or verbatim original. The owner's statement is digitized
+whole: atoms and methods of the model (the values and the relations between them, not pairs of scattered values) plus
+the scenarios that produce the text. The generated sentence is the only text; it mirrors the code (`Eq` for values,
+`Then` for predicates, `WithWhen` instead of a repeated `When`) and adds no fact beyond the owner's words. What was lost
+or collapsed while digitizing is added back as code, and a replaced or withdrawn fact goes to `REJECTED` with `replaces`
+(the graph is append-only). `Signoff.verbatim` is not used on this path.
 
-### 8.3 Scenario-proof and freshness gates (W2.1–W2.4) — independent triggers
+### 8.3 Scenario-proof and freshness gates — independent triggers
 
 Four invariants govern the legacy scenario-generated path. The scenario/model
 obligations use the domain's explicit `discipline: "full"` trigger;
 `check_spec_md_current` instead owns freshness when the legacy `SPEC.md` is
 present. No check borrows a different check's trigger.
 
-- **`check_settled_requires_scenario`** (W2.1) — in a `discipline: full`
+- **`check_settled_requires_scenario`** — in a `discipline: full`
   domain, each SETTLED requirement without an engine `enforced_by` carrier
   must have `implemented_by`, `verified_by` and at least one scenario-narrated
-  test. Without `discipline: full` this obligation is a no-op.
-- **`check_scenario_executes_impl`** (W2.2) — coverage-proof: движок гоняет `verified_by`-тест с
-  `-coverprofile` и проверяет, что строки `implemented_by`-символа исполнены ИМЕННО этим тестом
-  (>0 покрытых statement'ов) — закрывает главный вектор форжинга артефакта тестом, не зовущим
-  реальные методы.
-- **`check_spec_md_current`** (W2.3) — устаревший SPEC.md (на диске не совпадает с тем, что
-  regen-дало бы из текущего графа + сценариев) = violation, по образцу byte-identical гейтов
-  `gen-spec`. NO-OP, пока SPEC.md не закоммичен вообще (честное «сценарный слой ещё не подключён»,
-  тот же honest-no-op контракт, что у `check_recorder_current`).
-- **`check_model_complete`** (W2.4) — послойная полнота как ЗАВЕРШЁННОСТЬ, не временной порядок
-  (D5): у привязанной к дисциплине модели поля документированы, методы привязаны, сценарии есть.
-  Гейт не видит историю коммитов; механически проверяет конечную полноту.
+  test. Without `discipline: full` this obligation is a no-op. A requirement
+  that names what blocks it in `blocked_on` is exempt and listed in `COVERAGE.md`.
+- **`check_scenario_executes_impl`** — coverage proof: the engine runs the `verified_by` test with `-coverprofile` and
+  checks that the lines of the `implemented_by` symbol were executed by THIS test (more than zero covered statements).
+  This closes the main way to forge an artifact: a test that never calls the real methods.
+- **`check_spec_md_current`** — a stale SPEC.md (the file on disk differs from what regeneration would give from the
+  current graph and scenarios) is a violation, like the byte-identical gates of `gen-spec`. A NO-OP while no SPEC.md is
+  committed at all ("the scenario layer is not connected yet"), the same contract as `check_recorder_current`.
+- **`check_model_complete`** — layered completeness as a FINISHED STATE, not an order in time: a model bound to the
+  discipline has documented fields, linked methods and scenarios. The gate does not see commit history; it checks the
+  final completeness.
 
-Граница честности (§6) сохраняется буквально: движок держит структурный пол (реальные вызовы,
-coverage-proof, byte-identical SPEC.md), зеркальный аудит сертифицирует семантическую адекватность
-— семантическое суждение НИКОГДА не кодируется как лексическая/ключевая эвристика внутри слоя
-инвариантов графа (`internal/invariants`). Миграция домена на `discipline: full` — ratchet:
-остаточное «inherently prose» видно в `COVERAGE.md`, не прячется тихим исключением.
+The honesty boundary (§6) holds to the letter: the engine holds the structural floor (real calls, coverage proof,
+byte-identical SPEC.md), the mirror audit certifies semantic adequacy, and semantic judgement is NEVER encoded as a
+lexical or keyword heuristic inside `internal/invariants`. Moving a domain to `discipline: full` is a ratchet: what
+remains "inherently prose" is visible in `COVERAGE.md`, not hidden by a silent exception.
 
-## 9. Самоисполняемые атомы
+## 9. Self-executing atoms
 
-Домен включает режим явно: `"self_executing_atoms": true` в `manifest.json`.
-Существующий сценарный режим других доменов не меняется; `NewScenario` остаётся
-для многошаговых сценариев.
+A domain switches the mode on explicitly: `"self_executing_atoms": true` in `manifest.json`. The scenario mode of other
+domains does not change; `NewScenario` stays for multi-step scenarios.
 
-Атом — именованный метод без аргументов. Метод значения содержит один `return`
-с одним выражением. Его фраза — первая строка doc-комментария; заголовок метода
-вроде `BirthYear —` в эту фразу не включается. Текст требования выводится из
-фразы и реально исполненного значения: «Год рождения — 1987.».
+An atom is a named method without arguments. A value method holds one `return` with one expression. Its phrase is the
+first line of the doc comment; a method heading such as `BirthYear —` is not part of the phrase. The requirement's text
+is derived from the phrase and the value actually executed: "Year of birth — 1987.".
 
-Здесь описан legacy одноязычный Fact-режим; языковые блоки и rule/case режим
-описаны в §13.
+This section describes the legacy one-language Fact mode; language blocks and the rule/case mode are described in §13.
 
 ```go
-// год рождения
-func (h Human) BirthYear() BirthYear { return h.born }
+// year of birth
+func (h Person) BirthYear() BirthYear { return h.born }
 
 func TestBirthYear(t *testing.T) {
     hotamspec.Fact(t, Init().BirthYear, BirthYear(1987))
 }
 ```
 
-`Fact` исполняет переданный метод один раз, проверяет значение и возвращает
-`Evidence`. Замыкания, анонимные и свободные функции не являются субъектами.
-В артефакте сохраняются нормализованный `Subject` метода и исполненное значение;
-суффикс `-fm`, указатель получателя и параметры generic-типа не меняют идентичность.
+`Fact` executes the method it was given once, checks the value and returns `Evidence`. Closures, anonymous functions and
+free functions are not subjects. The artifact keeps the method's normalized `Subject` and the executed value; the `-fm`
+suffix, a pointer receiver and the parameters of a generic type do not change the identity.
 
-Отношение — отдельный `bool`-метод; оно проверяется через
-`Holds(t, predicate, evidence...)`. Доказательства — результаты `Fact`, не
-повторные исполнения методов. По умолчанию ожидается `true`; отрицательное
-отношение проверяется с `hotamspec.Expect(false)` без анонимной обёртки.
-В методе отношения разрешены ветвления.
+A relation is a separate `bool` method, checked through `Holds(t, predicate, evidence...)`. The evidence is the results
+of `Fact`, not repeated executions of the methods. `true` is expected by default; a negative relation is checked with
+`hotamspec.Expect(false)`, without an anonymous wrapper. Branches are allowed in a relation method.
 
-ID по умолчанию — `R-<receiver-kebab>-<method-kebab>`; явное переопределение
-в реестре сопоставляется по методу в `implemented_by`. Остальные ссылки
-выводятся: `implemented_by` — объединение субъектов, `verified_by` — исполнивший
-их тест. `atom_defaults` манифеста задаёт owner, status, why, created_at и
-settled_at; owner по умолчанию берётся из director, status — SETTLED.
-Реестр хранит только REJECTED и исключения. Переименование с новым выводимым
-ID требует явного REJECTED старого требования и `replaces` у нового.
-Несовпадающий ручной заголовок не подменяет выведенный текст, а является ошибкой.
+The default ID is `R-<receiver-kebab>-<method-kebab>`; an explicit override in the registry is matched by the method in
+`implemented_by`. The other links are derived: `implemented_by` is the union of the subjects, `verified_by` the test
+that executed them. The manifest's `atom_defaults` sets owner, status, why, created_at and settled_at; the default owner
+comes from director, the default status is SETTLED. The registry holds only REJECTED entries and exceptions. A rename
+that derives a new ID needs an explicit REJECTED for the old requirement and `replaces` on the new one. A handwritten
+heading that does not match does not replace the derived text; it is an error.
 
-Пакеты поддоменов находятся в `spec/model/<sub>/`; обход рекурсивный.
-Порядок атомов — авторский нарратив тестов, а не позиция метода в исходниках:
-пакеты обходятся как раньше, внутри пакета тест-файлы и `TestXxx` функции —
-в порядке исходников, внутри теста — в порядке вызовов `Fact`/`Holds`.
-Отношение `Holds` стоит на позиции своего вызова, поэтому `Fact`-доказательства,
-вложенные в его аргументы, идут сразу после отношения. Атом,
-доказанный в нескольких тестах, берёт самую раннюю позицию; ручной `DeclOrder`
-не нужен.
-`docs/gen/SPEC.md` — индекс пакетных страниц `docs/gen/spec/<pkg>.md`.
-Если inline-требования consumer-кристалла превышают 6000 символов, вместо
-пустоты выводятся ссылки на пакеты со счётчиками.
+Packages of subdomains live in `spec/model/<sub>/`; the walk is recursive. The order of atoms is the authored narrative
+of the tests, not the position of the method in the source: packages are walked in order, inside a package test files and
+`TestXxx` functions go in source order, inside a test in the order of the `Fact`/`Holds` calls. A `Holds` relation
+stands at the position of its own call, so `Fact` evidence nested in its arguments follows right after it. An atom
+proven in several tests takes the earliest position; a manual `DeclOrder` is not needed. `docs/gen/SPEC.md` is an index
+of the package pages `docs/gen/spec/<pkg>.md`. If the inline requirements of a consumer crystal exceed 6000 characters,
+links to the packages with counters are printed instead of nothing.
 
-Запись производится пакетным `go test -json`: родной кэш Go переигрывает
-канонические артефакты из stdout для неизменённых пакетов, изменённые пакеты
-исполняются заново. Собственного дискового кэша вердиктов нет.
-Проверки фразы, атомарности и единственного субъекта структурные;
-семантическое доказательство остаётся за зеркальным аудитом (§6).
+Recording runs `go test -json` per package: Go's own cache replays the canonical artifacts from stdout for unchanged
+packages, changed packages execute again. There is no verdict cache of our own on disk. The checks of the phrase,
+atomicity and single subject are structural; semantic proof stays with the mirror audit (§6).
 
-## История: переход от gen-code
+## History: leaving gen-code
 
-Ранняя версия этого контракта (`GEN-CODE-CONTRACT.md`, git-история сохраняет полный текст)
-описывала `hotam gen-code` — генератор, порождавший Go-модели/lifecycle-методы/тесты ИЗ графа
-домена. Решение resolver (2026-07-16) отменило эту
-генерацию:
+An early version of this contract (`GEN-CODE-CONTRACT.md`, its full text is in git) described `hotam gen-code`, a
+generator that produced Go models, lifecycle methods and tests FROM the domain graph. The resolver withdrew that
+generation on 2026-07-16:
 
-- **`t.Log("no structural atom")` в 10 из 22 требований prat** — под генерацией это была честная
-  пометка «генератор не может выдумать структуру», но всегда-зелёный тест создавал лишь видимость
-  исполнимого требования, не покрытие.
-- **Лексический матч ≠ смысл** — генератор угадывал структуру по словам claim'а; правильно не
-  угадывать, а авторски выражать.
-- **`internal/generator/gocode` удалён вместе с командой `gen-code`** — демотирование до
-  необязательного bootstrap-прототипа было отклонено resolver'ом (пока `gen-code` жив, существует
-  троянский путь доверия: воскрешённый каталог всегда-зелёных `t.Log`-заглушек резолвер принял бы
-  за настоящие энфорсеры). `internal/gate`'s `testFuncRoots()` не имеет ветки, доверяющей
-  сгенерированному коду.
+- **`t.Log("no structural atom")` in 10 of the 22 requirements of the pilot domain** — under generation this was an
+  honest note, "the generator cannot invent a structure", but an always-green test only looked like an executable
+  requirement and covered nothing.
+- **A lexical match is not meaning** — the generator guessed the structure from the words of the claim; the right way is
+  to author it, not to guess.
+- **`internal/generator/gocode` was removed together with the `gen-code` command** — keeping it as an optional bootstrap
+  prototype was rejected: while `gen-code` lives there is a Trojan path of trust, where a revived directory of
+  always-green `t.Log` stubs would be taken by a resolver for real enforcers. `testFuncRoots()` in `internal/gate` has
+  no branch that trusts generated code.
 
-Машинерия проверки (атом-классификатор, coverage-audit, резолвер) не пропала — она развернулась с
-«генерировать» на «верифицировать authored-код» (§5-§6 этого документа).
+The checking machinery (atom classifier, coverage audit, resolver) was not lost: it turned from "generate" to "verify
+authored code" (§5–§6).
 
-## 10. Каталог вопросов оператора → проекции
+## 10. Operator questions → projections
 
-Субстрат (граф + `gen-spec`) отвечает хорошо на одни классы вопросов оператора и структурно не
-отвечает на другие. Существующие `docs/gen/*.md` систематически являются **памятью для изменения**
-(confront/trace/status: «что нарушено», «почему отклонено раньше», «что сейчас в долге») и
-систематически НЕ являются **памятью для понимания** (обзор: «как это устроено целиком»,
-стадийность/pipeline) — два разных режима работы с одним и тем же графом, не два случайных примера.
+The substrate (the graph and `gen-spec`) answers some classes of operator questions well and structurally cannot answer
+others. The `docs/gen/*.md` files are mostly **memory for change** (confront/trace/status: "what does this break", "why
+was this rejected before", "what is in debt now") rather than **memory for understanding** (overview: "how is the whole
+thing built", its stages) — two different ways of working with the same graph.
 
-| Класс вопроса | Пример | Отвечающая проекция | Статус |
-|---|---|---|---|
-| **orient** — «что сейчас важно» | «что делать прямо сейчас, какой топ-приоритет» | Domain Map / manifest (`hotam what-now`, DOMAIN-MAP-блок CLAUDE.md) | построена |
-| **overview** — «как это устроено целиком» (стадии/pipeline) | «какие этапы у методологии PRAT», «как данные текут от заявки до релиза» | `PIPELINE.md` — собирается из Process-узлов + EntityType + pipeline-ссылок между сущностями (R-domain-overview-projection) | построена |
-| **confront** — «что это нарушает / с чем конфликтует» | «конфликтует ли эта идея с уже принятым» | `REQUIREMENTS.md` (+ `hotam confront`) | построена |
-| **trace** — «почему было отклонено раньше» | «мы уже пробовали так делать?» | `HISTORY.md` (anti-relitigation) | построена |
-| **status** — «что сейчас в долге» | «что заявлено, но не гарантировано кодом» | `what-now` / `UNENFORCED.md` | построена |
-| **authored coverage** — «на каком слое домен, что реально доказано» | «сколько требований имеют настоящий implemented_by+verified_by» | `COVERAGE.md` (§7) — carrier-разбивка + слой; `TRACEABILITY.md`/`MODELS.md` дают детальную навигацию по отдельным требованиям/объектам | построена |
+| Question class | Example | Projection that answers |
+|---|---|---|
+| **orient** — "what matters now" | "what to do right now, what is the top priority" | Domain Map / manifest (`hotam what-now`, the DOMAIN-MAP block of CLAUDE.md) |
+| **overview** — "how is the whole thing built" (stages/pipeline) | "what stages does this methodology have", "how does data flow from request to release" | `PIPELINE.md`, built from Process nodes, EntityType and the pipeline links between entities (R-domain-overview-projection) |
+| **confront** — "what does this break or conflict with" | "does this idea conflict with what is accepted" | `REQUIREMENTS.md` (and `hotam confront`) |
+| **trace** — "why was it rejected before" | "have we tried this already?" | `HISTORY.md` (anti-relitigation) |
+| **status** — "what is in debt now" | "what is claimed but not guaranteed by code" | `what-now` / `UNENFORCED.md` |
+| **authored coverage** — "which layer is the domain at, what is really proven" | "how many requirements have a real implemented_by+verified_by" | `COVERAGE.md` (§7), carriers and layer; `TRACEABILITY.md`/`MODELS.md` for detail by requirement and object |
 
-Явное правило: **если субстрат отвечает на класс вопроса ХУЖЕ, чем чтение исходного prose-документа
-руками — это обнаружимый дефект покрытия проекций, а не приемлемая деградация.** Появление нового
-класса вопросов, на который ни одна существующая проекция не отвечает, — повод завести для него
-строку в этой таблице и (если это реальная потребность) SETTLED-требование по образцу
-R-domain-overview-projection, а не молча оставить пробел.
+An explicit rule: **if the substrate answers a class of questions WORSE than reading the original prose by hand, that is
+a detectable defect of projection coverage, not an acceptable loss.** A new class of questions that no projection
+answers is a reason to add a row to this table and, if the need is real, a SETTLED requirement modelled on
+R-domain-overview-projection, not to leave the gap silently.
 
-## 11. Code-authority: требования как Go-код (`sync-domain`)
+## 11. Code authority: requirements as Go code (`sync-domain`)
 
-§1–§7 описывают домен, чьи требования живут в `graph.json` и попадают туда через mediation loop
-(`hotam apply-proposal`/`land` над JSON-профсами). Альтернатива (task #365–#367, RAC2): домен
-объявляет `"requirements_authority": "code"` в `manifest.json` и авторитативно держит требования
-как Go-литералы в своём `spec/requirements.go` (через зеркальный registry), а граф — их проекция.
+§1–§7 describe a domain whose requirements live in `graph.json` and get there through the mediation loop
+(`hotam apply-proposal`/`land` over JSON proposals). The alternative: a domain declares
+`"requirements_authority": "code"` in `manifest.json` and keeps its requirements as Go literals in its own
+`spec/requirements.go` (through a mirror registry), with the graph as their projection.
 
-Механика (consumer-домен):
-1. `hotam vendor-ontology --domain <path>` — вендорит минимальное зеркало `Requirement`+`Registry`
-   из `internal/ontology/canon` в `<domain>/spec/hotamontology/`.
-2. `hotam scaffold-registrydump --domain <path>` — пишет `<domain>/spec/registrydump/main.go`,
-   печатающий `json.Marshal(Requirements.All())`.
-3. Автор пишет требования как `[]ontology.Requirement` в `<domain>/spec/requirements.go`.
-4. `hotam sync-domain --domain <path>` — читает Go-registry (через `go run ./registrydump`),
-   dry-run по умолчанию, `--confirm-hash` для записи, зеркалируя Go→graph (тот же handshake и
-   gate-order, что у `sync-self`). `requirements_authority: "code"` затем блокирует
-   `apply-proposal`/`land` от ручного авторинга Requirement/Rejection для этого домена.
+How it works in a consumer domain:
+1. `hotam vendor-ontology --domain <path>` vendors a minimal mirror of `Requirement`+`Registry` from
+   `internal/ontology/canon` into `<domain>/spec/hotamontology/`.
+2. `hotam scaffold-registrydump --domain <path>` writes `<domain>/spec/registrydump/main.go`, which prints
+   `json.Marshal(Requirements.All())`.
+3. The author writes requirements as `[]ontology.Requirement` in `<domain>/spec/requirements.go`.
+4. `hotam sync-domain --domain <path>` reads the Go registry (through `go run ./registrydump`), dry-run by default,
+   `--confirm-hash` to write, mirroring Go→graph with the same handshake and gate order as `sync-self`.
+   `requirements_authority: "code"` then closes `apply-proposal`/`land` to hand-authored Requirement/Rejection proposals
+   for that domain.
 
 For this authorized code projection, the engine uses
 `loader.LoadGraphForCodeProjection(path)`, gated to self-hosting or
@@ -473,11 +414,11 @@ It retains strict wire, manifest and core-graph validation, deferring only
 stale Requirement-conformance checks. After the source-to-graph projection,
 callers must run `loader.ValidateGraph` before `loader.WriteGraph` persists it.
 
-Self-hosting-домен `hotam-spec-self` использует ту же механику через `sync-self` (его Go-registry —
-`internal/selfspec/requirements_*.go`, §self-hosting lock). Направление ВСЕГДА Go→graph (код —
-первоисточник), никогда graph→Go: это тот же принцип «authored spec, не генератор кода», что и §9.
+The self-hosting domain `hotam-spec-self` uses the same mechanics through `sync-self` (its Go registry is
+`internal/selfspec/requirements_*.go`). The direction is ALWAYS Go→graph (the code is the original), never graph→Go: the
+same "authored spec, not a code generator" principle.
 
-## 12. Наблюдения, находки и источники
+## 12. Observations, findings and sources
 
 `hotam evidence --domain <path> --write` executes checks and saves compact
 `EVIDENCE.md` / `FINDINGS.md` views and linked requirement/case pages beneath
@@ -521,24 +462,26 @@ Malformed selected values reject publication. Valid non-UTF-8 byte values use
 an explicit opaque-byte explanation and a link to exact evidence, never a
 counterfeit `null` or string semantic value.
 
-В `manifest.json` список `specification_sources` задаёт объекты
-`{id, path, version, sha256}`. Относительный path считается от домена,
-для self-hosting — от его Go module root. Абсолютный path задаётся явно.
-`project://upstream/spec/...` разрешается от проекта указанного домена через
-его существующие project markers, независимо от CWD и process environment.
-Пустой, абсолютный, drive/backslash-путь и выход за корень запрещены.
-Версия — авторская декларация; SHA-256 проверяется по фактическим байтам.
-`Requirement.SourceLinks` содержит `{source_id, anchor}`; anchor — существующий
-Markdown heading или диапазон `Lx-Ly`/`Lx`. Проверка существования и хэша
-структурная: она не доказывает, что метод семантически покрывает пункт.
-Старые свободные `SourceRefs` не превращаются в подтверждённые источники.
+The `specification_sources` list in `manifest.json` holds objects
+`{id, path, version, sha256}`. A relative path is counted from the domain, for
+self-hosting from its Go module root. An absolute path is given explicitly.
+`project://upstream/spec/...` resolves from the project of the given domain
+through its existing project markers, whatever the CWD and the process
+environment. An empty, absolute or drive/backslash path and a path leaving the
+root are forbidden. The version is the author's declaration; the SHA-256 is
+checked against the actual bytes. `Requirement.SourceLinks` holds
+`{source_id, anchor}`; the anchor is an existing Markdown heading or a range
+`Lx-Ly`/`Lx`. The check of existence and hash is structural: it does not prove
+that a method semantically covers the clause. Old free-form `SourceRefs` do not
+become confirmed sources.
 
-Отчёт различает `verified`, `discrepancy`, `unsupported_recommendation`,
-`unreachable`, `unverified`. Первые два состояния вычисляются из исполнения.
-Авторская `Coverage`-декларация содержит status/rationale/profile; для
-unreachable нужны обоснование, профиль и source links, для неподдерживаемой
-рекомендации — обоснование и source links. Такая декларация не подавляет
-реально наблюдённое расхождение. Неисполненное или недоступное — не verified.
+The report distinguishes `verified`, `discrepancy`, `unsupported_recommendation`,
+`unreachable` and `unverified`. The first two are computed from execution. An
+authored `Coverage` declaration holds status/rationale/profile; unreachable
+needs a rationale, a profile and source links, an unsupported recommendation a
+rationale and source links. Such a declaration does not suppress a discrepancy
+that was really observed. What was not executed or is unavailable is not
+verified.
 
 Finding preserves the norm, method, test, case, comparison, profile, target,
 producer and component provenance with a content-addressed ID. Its initial
@@ -551,13 +494,12 @@ does not change observations or verdicts. Locale selection does not affect
 finding identity or transfer a review; source/case changes follow the existing
 fingerprint rules. This is not a verdict cache.
 
-`confront` обозначает лексические совпадения как `lexical_suspicion`;
-общие implementation/source links или Relations усиливают их до
-`linked_suspicion`, но не устанавливают противоречие. `formal_conflict`
-возникает из явного unresolved Conflict carrier, перечисляющего оба
-требования. Только такой carrier блокирует запись без зафиксированного
-решения; opposite-marker слова сами по себе не блокируют и не порождают
-ложную acknowledgement history.
+`confront` labels lexical overlaps as `lexical_suspicion`; shared
+implementation/source links or Relations strengthen them to `linked_suspicion`
+but do not establish a contradiction. A `formal_conflict` comes from an explicit
+unresolved Conflict carrier that lists both requirements. Only such a carrier
+blocks a write without a recorded decision; opposite-marker words alone do not
+block and do not produce a false acknowledgement history.
 
 
 ## 13. Atomic multilingual and conformance specifications
@@ -682,10 +624,10 @@ negation phrase: a doc line after the main phrase starting with `not: ` (in
 multilingual mode, its own `not: ...` line inside each language block, paired
 with that block's phrase). A `not:` line is never part of the main phrase;
 misplaced, empty or duplicate `not:` lines are errors. Claim rendering for
-bool steps: value `true` renders the bare phrase (`Фраза.`); value `false`
-renders the authored negation phrase (`Not-фраза.`); a `false` verdict
+bool steps: value `true` renders the bare phrase (`Phrase.`); value `false`
+renders the authored negation phrase (`Negation phrase.`); a `false` verdict
 without a `not:` phrase for the language is an error — the wording is never
-auto-generated. Non-bool value-facts keep the `Фраза — значение.` form. For
+auto-generated. Non-bool value-facts keep the `Phrase — value.` form. For
 `Holds`, the claim is only the predicate's phrase; evidence methods remain in
 the artifact and SPEC observations, never concatenated into the claim.
 
@@ -1030,20 +972,38 @@ semantic review decisions, not claims of structural conformance.
   proposed diff/hash, then use the printed hash with `--confirm-hash` to
   synchronize `graph.json`. Do not hand-edit that graph.
 
-## 14. Dogfood-пилот: атомы в самохостинге (P1-1b, реализовано)
+## 14. Atoms in the self-hosting domain
 
-1. **Текущее состояние.** Пайплайн атомов (`internal/gate/atom_source.go`, `internal/gate/spec_build.go`, `internal/selfspec/atom_derive.go`) изначально был жёстко привязан к consumer-раскладке: (а) `newAtomSourceIndex` требовал `spec/go.mod` отдельного модуля и выводил `RecorderImportPath` как `<module>/hotamspec`; (б) обход методов-субъектов шёл только по `spec/model/`; (в) обнаружение тестов работало только в `spec/model/`; (г) фильтр каталогов в `discoverAtomsFromSnapshot` пропускал только `spec/model*`. Самохостинг-домен `domains/hotam-spec-self` не имеет ни `spec/`, ни собственного модуля: его код живёт в корневом модуле репозитория (`internal/...`), а `specRoot` графа — каталог домена. В P1-1b пайплайн обобщён на пакеты корневого модуля, и `self_executing_atoms: true` в манифесте самохостинг-домена работает; путь consumer-доменов (spec-модуль со `spec/model`, фикстура `internal/gate/atom_pipeline_test.go`) не изменился.
+1. **Two layouts.** The atom pipeline (`internal/gate/atom_source.go`, `internal/gate/spec_build.go`,
+   `internal/selfspec/atom_derive.go`) reads either a consumer domain, a separate `spec/go.mod` module with its subjects
+   and tests in `spec/model/` and the recorder at `<module>/hotamspec`, or an explicit list of packages of the root
+   module. The second layout exists for `domains/hotam-spec-self`, which has neither `spec/` nor a module of its own: its
+   code lives in the repository's root module (`internal/...`). The consumer layout is unchanged by it.
 
-2. **Включение — реализовано в P1-1b:**
-   - Манифест: поля `self_executing_atom_packages: ["internal/localization", ...]` — явный список пакетов корневого модуля (`SelfExecutingAtomPackages`) — и `atom_recorder_import_path` — явный путь импорта рекордера (`AtomRecorderImportPath`, для репозитория — `internal/recorder/canon`, пакет `hotamspec`). При их наличии `newAtomSourceIndex` читает корневой `go.mod` вместо `spec/go.mod`.
-   - Обход субъектов и обнаружение тестов расширены с `spec/model` на список пакетов: индекс по корневому `go.mod` и списку пакетов строится в `internal/gate/atom_source.go`, а обнаружение тестов в `internal/gate/spec_build.go` обобщено на этот список.
-   - Ссылки `implemented_by`/`verified_by` остаются в формате `file:symbol` относительно корня модуля; resolving-инварианты (`check_fact_method_has_phrase` и др.) переиспользуют тот же `AtomSourceIndex`.
-   - Синхронизация: `hotam sync-self` в `cmd/hotam/sync_self.go` перед `SyncGraph` объединяет (`mergeSelfAtoms`) реестр ручных литералов `selfspec.Requirements` с результатом `selfspec.DiscoverAtoms` — атомы добавляются, переопределения по `implemented_by[0]`, как в `sync-domain`; dry-run + `--confirm-hash` без изменений. Замена ручного требования атомом — старое в REJECTED с `replaces` (граф append-only).
-   - Пилотные атомы: `internal/localization` — `Catalog.Supported`, `Catalog.Translated`, `MissingTranslation.Message` с тестами через `hotamspec.Fact`/`Holds`.
+2. **Switching it on.**
+   - The manifest declares `self_executing_atom_packages: ["internal/localization", ...]`, the list of root-module
+     packages (`SelfExecutingAtomPackages`), and `atom_recorder_import_path`, the recorder's import path
+     (`AtomRecorderImportPath`; in this repository `internal/recorder/canon`, package `hotamspec`). With them
+     `newAtomSourceIndex` reads the root `go.mod` instead of `spec/go.mod`.
+   - The walk of subjects and the discovery of tests follow that list instead of `spec/model`.
+   - `implemented_by`/`verified_by` keep the `file:symbol` format relative to the module root; the resolving invariants
+     (`check_fact_method_has_phrase` and others) reuse the same `AtomSourceIndex`.
+   - `hotam sync-self` (`cmd/hotam/sync_self.go`) merges the registry of handwritten literals `selfspec.Requirements`
+     with the result of `selfspec.DiscoverAtoms` (`mergeSelfAtoms`) before `SyncGraph`: atoms are added, overrides are
+     matched by `implemented_by[0]`, as in `sync-domain`. To replace a handwritten requirement with an atom, move the old
+     one to REJECTED and give the atom `replaces` (the graph is append-only).
 
-3. **Пилотная подсистема — `internal/localization`** (`Supported`, `Lookup`): чистые функции, наблюдаемые значения, ноль зависимостей от онтологии; `Supported` — готовый bool-атом с `not:`-фразой, `Lookup` — атом значения («Lookup „х“ для „ru“ — перевод.»).
+3. **The first atoms** are in `internal/localization`: `Catalog.Supported`, `Catalog.Translated` and
+   `MissingTranslation.Message`, tested through `hotamspec.Fact`/`Holds`. The package has pure functions with observable
+   values and no dependency on the ontology.
 
-4. **Разделение классов требований фреймворка:**
-   - **Атомы (Fact/Holds)** — требования о чистых методах с наблюдаемым значением: инварианты предметных типов, справочники, локализация, имена/форматирование. Требование = метод + одна строка теста, текст выводится из исполнения.
-   - **Инварианты `check_*`** — требования о САМОМ ГРАФЕ и его проекциях: well-formedness узлов, разрешимость ссылок, детерминизм генерации, байт-идентичность SPEC.md. Их субъект — не возвращаемое значение метода, а структурное свойство хранилища; они остаются hand-written в `internal/diagnose`/`internal/invariants` с `enforced_by` в графе самохостинга.
-   - **PROSE-требования процесса** (медиация, роли, порядок волн) не переводятся ни в атомы, ни в check_*: их «исполнение» — поведение агента, доказуемое только сценарием или зеркальным аудитом.
+4. **Which form a framework requirement takes:**
+   - **Atoms (Fact/Holds)** — requirements about pure methods with an observable value: invariants of domain types,
+     catalogues, localization, names and formatting. A requirement is a method plus one line of test; the text comes from
+     the execution.
+   - **`check_*` invariants** — requirements about THE GRAPH ITSELF and its projections: well-formed nodes, resolvable
+     links, deterministic generation, a byte-identical SPEC.md. Their subject is a structural property of the store, not
+     the value a method returns; they stay handwritten in `internal/diagnose`/`internal/invariants` with `enforced_by` in
+     the self-hosting graph.
+   - **PROSE process requirements** (mediation, roles, wave order) become neither atoms nor `check_*`: their "execution"
+     is the behavior of an agent, provable only by a scenario or a mirror audit.

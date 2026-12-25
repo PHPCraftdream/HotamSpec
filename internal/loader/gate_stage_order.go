@@ -20,7 +20,7 @@ import (
 //
 // gate_stage_order is intentionally opaque DATA, not an engine-known enum:
 // the engine does not know or care what a "gate" is for any particular
-// domain's methodology (e.g. prat/gpsm-sm's P-G0..P-G4) — a domain that
+// domain's methodology (e.g. acme/globex's P-G0..P-G4) — a domain that
 // wants ontology.GateSignoff.State=SIGNED entries checked for monotonic
 // stage order declares its own stage vocabulary and order here, as an
 // ordered list of strings that must exactly match the Stage values that

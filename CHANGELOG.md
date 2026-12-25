@@ -6,8 +6,8 @@ project has no release/tag cadence yet, so everything lives under
 `[Unreleased]`.
 
 Scope: this file covers the **HotamSpec engine repo** only (`internal/`,
-`cmd/hotam`). Consumer-domain history (`domains/prat`, `domains/gpsm-sm` in
-the separate `PRAT-hotam` repo) is not tracked here.
+`cmd/hotam`). Consumer-domain history (`domains/acme`, `domains/globex` in
+the separate `consumer-repo` repo) is not tracked here.
 
 History predating this file is not backfilled — see `git log` and
 `docs/checkpoints/` for earlier waves. Entries below start from the
@@ -16,7 +16,23 @@ History predating this file is not backfilled — see `git log` and
 
 ## [Unreleased]
 
+### Removed
+- `docs/gen/ENGINE-VERSION.md` and `check_engine_docs_fingerprint_current`. The stamp was never written for a
+  consumer without engine source; `check_gen_docs_current` compares the documents themselves. The next
+  `hotam gen-spec` deletes the old file.
+- `hotam mirror accept` without `--pair-hash`, and several requirements in one call: an acceptance names the hash
+  `hotam mirror show` printed for the one rule that was shown. Acceptances already recorded stay valid.
+
+### Added
+- Manifest opt-in `"review_skips_guarded": true`: ENFORCED requirements and those with `blocked_on` read as GUARDED
+  in `hotam due`, `status`, `brief` and `what-now` instead of overdue. Without it every review date counts, as before.
+
 ### Changed
+- Shared `framework/` pages of a domain whose only language is not English are written as `<NAME>.<lang>.md`
+  (`framework/GLOSSARY.ru.md`), so domains in different languages no longer overwrite each other. Multilingual and
+  English domains keep their names.
+- The boot crystal says the full suite is mandatory before a change is merged, locally or in CI. Run `hotam gen-spec`.
+- `docs/AUTHORED-SPEC-CONTRACT.md` is in English; its section anchors changed.
 - `check_domain_claude_md_current` also judges the generated `AGENTS.md` and `GEMINI.md` beside
   `CLAUDE.md`. Run `hotam gen-spec`.
 - Generated documents people read (not the crystals, `live-state.md`, `AGENT-CONTEXT.md` or
@@ -24,7 +40,7 @@ History predating this file is not backfilled — see `git log` and
   evidence views included; run `hotam gen-spec --spec` and `hotam evidence --write` to refresh them.
 - `hotam all-violations` can report a new violation, `check_gen_docs_current`: a generated document of
   a single-language domain (`docs/gen/*.md`, `docs/gen/graph.json`, thinking pages, shared `framework/`
-  pages unless a sibling domain writes them in another language) differs from what `hotam gen-spec` writes now. Run `hotam gen-spec`. Absent files are not
+  pages) differs from what `hotam gen-spec` writes now. Run `hotam gen-spec`. Absent files are not
   reported. Documents rendered with a one-off `--profile` that differs from the manifest are reported.
 - The crystal's Concept Map no longer lists check and test counts; they were hand-written and stale.
 - An unknown value of `discipline`, `claim_authority`, `public_surface_authority`,
@@ -50,7 +66,6 @@ History predating this file is not backfilled — see `git log` and
 - A duplicate id in any node kind fails the load, not only a duplicate requirement id.
 - `what-now` and `status` rank violations (a broken proof included) above P0 soft debt.
 - Reading marks and finding reviews are written atomically.
-- `mirror accept` without `--pair-hash` says so and marks the entry `shown-pair:unconfirmed`.
 - `gen-spec` refuses a domain directory that does not exist.
 - `--created-at`, `--last-reviewed-at`, `--review-after` and dates in proposal JSON must be calendar dates.
 - `req search help` searches.
@@ -745,7 +760,7 @@ narrative a reader should start with.
 **Trigger.** Two independent architectural reviews (one `@oh`-delegated, one separately produced)
 converged on the same root cause: task #369 had wired a new mechanical obligation
 (`check_claim_matches_scenario`) into an already-spent opt-in trigger (`discipline:"full"`),
-breaking two real consumer domains (`PRAT-hotam/domains/prat`, `gpsm-sm`) with a live regression —
+breaking two real consumer domains (`consumer-repo/domains/acme`, `globex`) with a live regression —
 20 and 23 violations respectively, zero action on their part — while the "any information system
 describable as objects/fields/methods/tests" promise was still badly incomplete on the model side
 (interfaces/constructors/consts invisible to the scan, no mock/port classification, no
@@ -1033,7 +1048,7 @@ with another agent) informed how later tasks in this wave were verified.
     checks); `internal/selfspec/merge_test.go`'s `wantRequirementCount` and
     `internal/loader/loader_domain_test.go`'s requirement-count assertion both move 306 → 307.
   - **This wave opts NO real domain into `scenario_authority:"quality"`** — `domains/hotam-spec-self`,
-    `domains/hotam-dev`, and everything under `PRAT-hotam` stay honest no-ops for this check; `all-violations`
+    `domains/hotam-dev`, and everything under `consumer-repo` stay honest no-ops for this check; `all-violations`
     confirmed 0 on both `domains/hotam-spec-self` and `domains/hotam-dev` after landing (`domains/hotam-dev`'s
     own generated `CLAUDE.md` needed one `hotam gen-spec --claude-md` regen after `hotam-spec-self`'s SETTLED
     count bumped, mirroring task #396's own cross-domain staleness catch).
@@ -1076,8 +1091,8 @@ with another agent) informed how later tasks in this wave were verified.
     `internal/loader/loader.go`/`manifest.go`), wired into `LoadGraph` and `ontology.Graph.PublicSurfaceAuthorityLinked`
     (`json:"-"`, mirrors `ClaimAuthorityScenario`'s shape exactly). This check does NOT activate on
     `discipline:"full"` — `check_model_complete` and its three siblings plus `check_discipline_ratchet` are ALL
-    already bundled under that trigger, and two real consumer domains (`PRAT-hotam/domains/prat`,
-    `domains/gpsm-sm`) had ALREADY flipped it long before this check existed, consenting only to the
+    already bundled under that trigger, and two real consumer domains (`consumer-repo/domains/acme`,
+    `domains/globex`) had ALREADY flipped it long before this check existed, consenting only to the
     obligation set live at that time. Tacking this new obligation onto `discipline:"full"` would have
     reproduced EXACTLY the live regression task #369 caused and task #388 fixed (`R-opt-in-trigger-owns-its-
     own-obligations`): both domains would jump from 0 to many violations overnight, since neither has ever
@@ -1107,7 +1122,7 @@ with another agent) informed how later tasks in this wave were verified.
     checks); `internal/selfspec/merge_test.go`'s `wantRequirementCount` and
     `internal/loader/loader_domain_test.go`'s requirement-count assertion both move 305 → 306.
   - **This wave opts NO real domain into `public_surface_authority:"linked"`** — `domains/hotam-spec-self`,
-    `domains/hotam-dev`, and everything under `PRAT-hotam` stay honest no-ops for this check; `all-violations`
+    `domains/hotam-dev`, and everything under `consumer-repo` stay honest no-ops for this check; `all-violations`
     confirmed 0 on both `domains/hotam-spec-self` and `domains/hotam-dev` after landing.
   - New tests: `internal/loader/public_surface_authority_test.go` (`resolvePublicSurfaceAuthorityLinked`
     true/false/absent/malformed cases, `LoadGraph` end-to-end wiring),
@@ -1217,7 +1232,7 @@ with another agent) informed how later tasks in this wave were verified.
     (`extractModelFileImpl` is the one shared body both thin wrappers call; `extractModelFile`'s own public
     signature/behavior is completely unchanged), except top-level type declarations are collected regardless
     of exportedness. This one relaxation exists because a real mock is CONVENTIONALLY UNEXPORTED (confirmed
-    against `PRAT-hotam/domains/gpsm-sm`'s real `mockOcrRecognizer`/`recordingAdapter` — each an unexported
+    against `consumer-repo/domains/globex`'s real `mockOcrRecognizer`/`recordingAdapter` — each an unexported
     struct declared in a `_test.go` file, same package as but a different file from the port interface it
     implements): `extractModelFile`'s ordinary exported-only gate would otherwise make every real-world mock
     invisible, defeating this task's entire purpose. The general (non-test) scan's own behavior for
@@ -1239,7 +1254,7 @@ with another agent) informed how later tasks in this wave were verified.
     classification rules including the policy false-positive-avoidance case and the value-shaped-type-with-
     a-method fall-through, plus the mock pass's true-positive full-superset match, true-negative partial
     overlap, zero-ports short-circuit, and embedding-interface exclusion — the true-positive fixture is
-    modeled directly on the real `PRAT-hotam/domains/gpsm-sm` `OcrRecognizer`/`mockOcrRecognizer` shape,
+    modeled directly on the real `consumer-repo/domains/globex` `OcrRecognizer`/`mockOcrRecognizer` shape,
     replicated inline, never read/copied from that reference repo). `internal/generator/
     models_new_categories_test.go` gained an end-to-end rendering test proving a port and its mock both
     surface with the new heading suffixes while the test file's OTHER content (a plain test function) does
@@ -1259,7 +1274,7 @@ with another agent) informed how later tasks in this wave were verified.
   task, the scan (`internal/gate/model_scan.go`) inventoried only exported top-level types, struct fields
   (name+type only), receiver methods, and `Err*` sentinel vars — an `interface` type rendered in MODELS.md
   as a bare name with NO visible method set, so a port/mock contract with the outside world (e.g.
-  `domains/gpsm-sm`'s `OcrRecognizer` seam) looked empty even though it names a real contract. Priority #1
+  `domains/globex`'s `OcrRecognizer` seam) looked empty even though it names a real contract. Priority #1
   of this task closes exactly that gap.
   - `ModelObject` gained `InterfaceMethods []ModelInterfaceMethod` (populated only for `Kind == "interface"`
     — the interface's own declared method set, rendered as readable `Name(params) (results)` signatures, with
@@ -1338,12 +1353,12 @@ with another agent) informed how later tasks in this wave were verified.
 - **New manifest.json opt-in key `claim_authority: "scenario"` gives `check_claim_matches_scenario`
   its own opt-in trigger, fixing a live regression against two real consumer domains (task #388,
   W0.1).** `check_claim_matches_scenario` (task #369) activated for ANY domain with
-  `discipline: "full"`, but `PRAT-hotam/domains/prat` and `PRAT-hotam/domains/gpsm-sm` had both
+  `discipline: "full"`, but `consumer-repo/domains/acme` and `consumer-repo/domains/globex` had both
   flipped `discipline: "full"` long before that check existed, consenting only to the four gates
   live at that time (`check_settled_requires_scenario`, `check_scenario_executes_impl`,
   `check_spec_md_current`, `check_model_complete`) — never to a fifth. Result: `all-violations`
-  against `domains/prat` reported **20 violations before this fix (19 × `check_claim_matches_scenario`
-  + 1 pre-existing, unrelated `check_domain_claude_md_current`)**; `domains/gpsm-sm` reported
+  against `domains/acme` reported **20 violations before this fix (19 × `check_claim_matches_scenario`
+  + 1 pre-existing, unrelated `check_domain_claude_md_current`)**; `domains/globex` reported
   **23 (22 × `check_claim_matches_scenario` + 1 pre-existing `check_domain_claude_md_current`)**.
   This directly violated `R-scenario-spec-obligations-mechanically-enforced`'s own documented law
   ("each gate is an honest no-op before its own opt-in trigger fires... the discipline:\"full\"
@@ -1373,7 +1388,7 @@ with another agent) informed how later tasks in this wave were verified.
     `hotam sync-self` (confront-gate false positives on shared modal words — must/must-not/never/
     always against unrelated requirements' shared vocabulary — acknowledged via `--decision-ref`,
     the sanctioned override for exactly this class of lexical-only collision).
-  - **Verification**: `all-violations` against `PRAT-hotam/domains/prat` and `domains/gpsm-sm`
+  - **Verification**: `all-violations` against `consumer-repo/domains/acme` and `domains/globex`
     dropped from 20/23 to **1 violation each** (the pre-existing, unrelated
     `check_domain_claude_md_current` staleness, present in the baseline before this fix and
     untouched by it) — **zero `check_claim_matches_scenario` violations remain, with no hand-edit
@@ -1635,7 +1650,7 @@ with another agent) informed how later tasks in this wave were verified.
   `freshDerivedClaim` (`internal/invariants/claim_scenario_current.go`) no longer repeat a
   scenario title N times when N subscenarios inside ONE `verified_by` test share the same
   `hotamspec.NewScenario(...)` title (task #389, W0.2).** A real fixture shaped like
-  `PRAT-hotam/domains/prat`'s `R-gate-pg0-source-ready` — one test that calls `t.Run` in a loop
+  `consumer-repo/domains/acme`'s `R-gate-pg0-source-ready` — one test that calls `t.Run` in a loop
   over several sub-cases, each constructing its own `Scenario` with the IDENTICAL title, plus a
   second `verified_by` entry with a distinct title — proved a fresh derivation currently
   concatenates the repeated title once per subscenario before joining the trailing distinct
@@ -1679,7 +1694,7 @@ with another agent) informed how later tasks in this wave were verified.
   concatenate in full, unaffected by this fix) stays green unmodified. `go build ./...`,
   `go vet ./...`, `gofmt -l .` clean; full `go test ./... -timeout 45m -count=1` green (19
   packages ok, 0 FAIL); `all-violations` 0 on both `domains/hotam-spec-self` and
-  `domains/hotam-dev`. Not applied to any `PRAT-hotam` domain — out of scope for this task, whose
+  `domains/hotam-dev`. Not applied to any `consumer-repo` domain — out of scope for this task, whose
   own `claim_authority:"scenario"` opt-in (task #388) is not enabled there.
 - **`hashPackageInputs` (`internal/gate/test_exec.go`) no longer walks/hashes stray compiled
   build outputs at the module root (task #379, continuing task #378's profiling)** — task #378
@@ -1801,7 +1816,7 @@ with another agent) informed how later tasks in this wave were verified.
     one `verified_by` entry), `Claim` is replaced with the CONCATENATION of every `verified_by`
     test's recorded scenario title, in `verified_by`'s own declared order, joined by a single
     space (`ClaimDerivationSeparator`) — resolver-settled design (confirmed against the real
-    `PRAT-hotam/domains/prat/spec/model/brd_package_test.go` pilot, whose
+    `consumer-repo/domains/acme/spec/model/brd_package_test.go` pilot, whose
     `R-brd-integrity-zero-blockers` requirement carries two `verified_by` tests, each
     constructing its own `hotamspec.NewScenario`). A single `verified_by` entry is the
     trivial n=1 case of the same rule, not a separate code path. Gated a pure domain-level
@@ -2806,12 +2821,12 @@ with another agent) informed how later tasks in this wave were verified.
   - `g.SelfHosting`-gated (an honest no-op otherwise): the registry mirrors
     exactly ONE graph — this repo's own `domains/hotam-spec-self/
     graph.json` — so running the comparison against any other domain
-    (a consumer's `prat`/`gpsm-sm`, or even this repo's own non-self-hosting
+    (a consumer's `acme`/`globex`, or even this repo's own non-self-hosting
     `hotam-dev`) would report all 301 registered IDs as spuriously
     "missing", pure noise from comparing unrelated domains' requirement
     sets. Verified clean (zero advisory output) against the real
-    `hotam-spec-self` graph, `hotam-dev`, and the sibling `PRAT-hotam`
-    repo's `prat`/`gpsm-sm` domains (read-only `all-violations` runs).
+    `hotam-spec-self` graph, `hotam-dev`, and the sibling `consumer-repo`
+    repo's `acme`/`globex` domains (read-only `all-violations` runs).
   - 8 tests in `internal/invariants/selfspec_shadow_test.go`: a clean-pass
     proof against the real committed graph, a non-SelfHosting/nil-graph
     no-op proof, three mutation-based non-vacuity controls (one per drift
@@ -2989,7 +3004,7 @@ with another agent) informed how later tasks in this wave were verified.
   (task #335, R4F-req-signoff — fourth external review's final synthesis
   §4.4): task #328's landed `R-shared-projections-mode-independent`/
   `R-orientation-faq-answerable` Requirement UPDATEs recorded a real human
-  approval (Marat Karamullin, project owner/resolver, verbatim quote «Да,
+  approval (the project owner/resolver, verbatim quote «Да,
   приземлить оба как есть») only as free text in `History.summary` —
   `History.decided_by` ended up `""` despite the real quote, confirmed by
   direct read of `domains/hotam-spec-self/graph.json`. `Conflict`/
@@ -3047,8 +3062,8 @@ with another agent) informed how later tasks in this wave were verified.
   call, not something the same task that built the capability should also
   mandate). Note: `hotam-spec-self`'s own domain declares only
   `ai-agent`/`domain-user`/`framework-author`/`framework-reviewer`
-  Stakeholders — there is no Stakeholder entry for Marat Karamullin in THIS
-  domain (unlike `PRAT-hotam`'s `gpsm-sm` domain, which has one) — so the
+  Stakeholders — there is no Stakeholder entry for the project owner in THIS
+  domain (unlike `consumer-repo`'s `globex` domain, which has one) — so the
   first real use of typed signoff in `hotam-spec-self` itself needs either a
   new `ProposedStakeholder` or a resolver decision that `domain-user`/
   `framework-author` is the honest id to use.
@@ -3080,7 +3095,7 @@ with another agent) informed how later tasks in this wave were verified.
   extending task #331/R4-process-why): the "live numbers baked into durable
   authored prose" smell #331 fixed for `Process.Why`/`Step.Why` is a CLASS,
   not a one-field problem — confirmed live in the same sibling domain:
-  `prat/gpsm-sm`'s manifest `goals` field, before task #329's rewording,
+  `acme/globex`'s manifest `goals` field, before task #329's rewording,
   baked in an identical "32/32 SIGNED"-shaped snapshot. Renamed
   `internal/invariants/process_why_snapshot.go` →
   `internal/invariants/authored_prose_snapshot.go`
@@ -3096,9 +3111,9 @@ with another agent) informed how later tasks in this wave were verified.
   predicates #331 established (a snapshot-marker phrase co-occurring with an
   ISO date; or an "N из/of M" tally co-occurring with a domain-declared
   `gate_stage_order` token), no broadening of the pattern set. Verified
-  read-only against both real sibling-repo consumer manifests: `gpsm-sm`'s
+  read-only against both real sibling-repo consumer manifests: `globex`'s
   CURRENT (post-#329) goals/charter text produces zero violations, and a
-  reconstructed pre-#329-shaped goals sentence fires as expected; `prat`'s
+  reconstructed pre-#329-shaped goals sentence fires as expected; `acme`'s
   goals/charter also produce zero violations. Deliberately NOT extended to
   `Requirement.Claim`/`Conflict.Context`: a scan of `hotam-spec-self`'s own
   297-requirement graph found zero real fires of the two precise predicates
@@ -3117,7 +3132,7 @@ with another agent) informed how later tasks in this wave were verified.
   `total = tally.Signed + tally.Deferred` — a Requirement with NO gate
   signoff record at all at a stage (never evaluated) was invisible to that
   sum, so `expect:"all"` could silently pass even though some requirement
-  was never assessed. Confirmed live in `gpsm-sm`: 35 requirements total,
+  was never assessed. Confirmed live in `globex`: 35 requirements total,
   only 32 carry any gate signoff at all (the other 3 legitimately
   out-of-cohort). Two-part fix. (1) New optional manifest-level
   `gate_cohort` declaration (`internal/loader/gate_cohort.go`,
@@ -3155,13 +3170,13 @@ with another agent) informed how later tasks in this wave were verified.
   (`proposals/draft-R-gate-cohort-explicit-denominator.json`) claims this
   discipline as a graph-level requirement, pending human review per
   `R-decided-needs-human-signoff`/`R-ai-presents-not-decides`. Actually
-  declaring `gate_cohort` in `gpsm-sm`'s own manifest.json (activating the
+  declaring `gate_cohort` in `globex`'s own manifest.json (activating the
   stronger check there) is a separate follow-up, out of scope here.
 - **PIPELINE.md generated "Live state" section + advisory Process-why
   snapshot lint** (task #331, R4-process-why — fourth external review): a
   domain's `Process.Why` (durable authored prose) can carry a stale
   point-in-time status claim that nothing ever re-derives — a real,
-  confirmed instance was found in `prat/gpsm-sm`'s `Process.Why`, which
+  confirmed instance was found in `acme/globex`'s `Process.Why`, which
   literally read "27 из 32 ФТ... ТЕКУЩЕЕ ПОЛОЖЕНИЕ на 2026-07-21" while the
   graph had since moved to 32/32. Two-part fix. (1) `BuildPipeline`
   (`internal/generator/pipeline.go`) now takes a `gateOrder []string`
@@ -3202,8 +3217,8 @@ with another agent) informed how later tasks in this wave were verified.
   (`proposals/draft-R-pipeline-live-state-from-typed-carriers.json`) claims
   this discipline as a graph-level requirement, pending human review per
   `R-decided-needs-human-signoff`/`R-ai-presents-not-decides`. The actual
-  `gpsm-sm` `Process.Why` migration (rewriting the stale text in the sibling
-  `PRAT-hotam` repo) is a separate follow-up task, out of scope here.
+  `globex` `Process.Why` migration (rewriting the stale text in the sibling
+  `consumer-repo` repo) is a separate follow-up task, out of scope here.
 - **Live-graph-fact assertions for Orientation-FAQ entries** (task #321,
   R3-semantic-faq — external review): the Orientation-FAQ invariant
   (`check_orientation_faq_answered`) previously proved only that a declared
@@ -3242,7 +3257,7 @@ with another agent) informed how later tasks in this wave were verified.
   domain's own `orientation_faq` entries remain keyword/link-only — 0
   violations against `hotam all-violations --domain domains/hotam-spec-self`
   confirms the change is a pure additive capability for this domain;
-  migrating consumer-domain manifests (`PRAT-hotam`) to use `assert` is a
+  migrating consumer-domain manifests (`consumer-repo`) to use `assert` is a
   separate follow-up task. A drafted (not landed) `ProposedRequirement`
   UPDATE reflecting the new three-signal claim text lives at
   `proposals/draft-R-orientation-faq-answerable-assert.json`, pending human
@@ -3272,7 +3287,7 @@ with another agent) informed how later tasks in this wave were verified.
   mirroring `Conflict`'s existing `check_decided_by_is_known_stakeholder`).
   Both are ongoing invariants rather than proposal-time-only, matching
   `check_gate_signoff_deferred_reason_present`'s own precedent — verified
-  safe against `prat/gpsm-sm`'s 64 already-landed SIGNED gate-signoffs,
+  safe against `acme/globex`'s 64 already-landed SIGNED gate-signoffs,
   which already carry full provenance. This was blocking task #323
   (life-domain work), which needs provenance guaranteed before real
   personal signoffs land.

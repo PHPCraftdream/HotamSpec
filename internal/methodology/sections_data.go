@@ -77,7 +77,7 @@ var Invariants = Sections.MustRegister("§Invariants", Section{
 		"and welcome. Green means the contradictions are WELL-FORMED: every conflict has an axis, a context and a resolver; " +
 		"no edge dangles; every open hole states its question; every decision justifies itself. A conflict that is invisible " +
 		"(resolverless, axis-less) is the one thing forbidden.",
-	Why: "WHY return violations, not bool: dev-coin's check_* return bool because there the goal is a single pass/fail " +
+	Why: "WHY return violations, not bool: the predecessor project's check_* return bool because there the goal is a single pass/fail " +
 		"gate. Here the SAME functions feed the 'what now' diagnosis, which needs the offending id and a human imperative — " +
 		"so the richer return type (Violation) is load-bearing, and holds() recovers the boolean when a test just wants " +
 		"pass/fail.",
@@ -93,7 +93,7 @@ var Graph = Sections.MustRegister("§Graph", Section{
 		"assembled by the loader. CONTENT-FREE FRAMEWORK: this module ships ZERO business data; real domains populate " +
 		"domains/<name>/graph.json, loaded by internal/loader into an internal/ontology.Graph.",
 	Why: "WHY traversal lives here as functions (not methods on a graph class doing logic): keeps the ontology " +
-		"dataclasses pure data and the queries in one auditable place, mirroring dev-coin where chain logic is module " +
+		"dataclasses pure data and the queries in one auditable place, mirroring the predecessor project where chain logic is module " +
 		"functions over frozen dataclasses.",
 })
 

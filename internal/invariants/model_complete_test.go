@@ -124,7 +124,7 @@ func TestScore_Scenario(t *testing.T) {
 // backward-compatibility guarantee: a domain with NO discipline field (or
 // any value other than "full") sees zero violations from this check no
 // matter how partial its models' cited methods are -- exactly the
-// prat/gpsm-sm shape that must NOT go red from this wave landing.
+// acme/globex shape that must NOT go red from this wave landing.
 func TestCheckModelComplete_NoOpWithoutDisciplineFull(t *testing.T) {
 	t.Parallel()
 	domainDir := writeModelCompleteFixture(t, authoredRiskModelSrc, authoredRiskTestGoodSrc, "")

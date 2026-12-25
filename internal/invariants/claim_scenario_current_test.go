@@ -193,7 +193,7 @@ func TestCheckClaimMatchesScenario_FiresWhenClaimDiverges(t *testing.T) {
 // criterion (a)): a domain that is discipline:"full" but has NOT separately
 // opted into claim_authority:"scenario" must stay an honest no-op, even for a
 // Claim that flatly disagrees with its scenario -- exactly the shape of
-// prat's and gpsm-sm's real manifests (discipline:"full" flipped long before
+// acme's and globex's real manifests (discipline:"full" flipped long before
 // claim_authority existed, never consenting to the exact-drift gate).
 func TestCheckClaimMatchesScenario_NoOpWithDisciplineFullButNoClaimAuthority(t *testing.T) {
 	if testing.Short() {

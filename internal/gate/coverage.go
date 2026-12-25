@@ -18,7 +18,7 @@
 //	<file>:<startLine>.<startCol>,<endLine>.<endCol> <numStmt> <count>
 //
 // <file> is the block's Go IMPORT PATH joined with its base file name
-// (e.g. "prat-spec/model/forecast.go"), NOT an OS filesystem path -- this is
+// (e.g. "acme-spec/model/forecast.go"), NOT an OS filesystem path -- this is
 // why ImportPathForFile exists: a caller holding an OS path (as every
 // implemented_by entry resolves to, via ResolveSpecSymbolRange) must first
 // convert it to the import-path form before it can be matched against a
@@ -142,7 +142,7 @@ func parseLineFromLineDotCol(spec string) (int, bool) {
 // SymbolRangeCoveredByProfile reports whether blocks (already parsed via
 // ParseCoverProfile) contains at least one block whose File matches
 // importPath (exact string match -- the import-path form ImportPathForFile
-// computes, e.g. "prat-spec/model/forecast.go") AND whose [StartLine,EndLine]
+// computes, e.g. "acme-spec/model/forecast.go") AND whose [StartLine,EndLine]
 // range OVERLAPS [symbolStartLine, symbolEndLine] AND whose Count is > 0 --
 // the direct mechanical answer to "did THIS run actually execute at least one
 // statement inside this symbol's own declaration range", which is the whole

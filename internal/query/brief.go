@@ -121,6 +121,7 @@ func briefRequirement(g *ontology.Graph, id, today string) (BriefCard, error) {
 		return BriefCard{}, &ErrNotFound{ID: id}
 	}
 	ev := buildEvidence(g, r)
+	status, overdueDays := freshness.ClassifyIn(g, r, today)
 	return BriefCard{
 		Kind:                 KindRequirement,
 		ID:                   id,
@@ -130,8 +131,8 @@ func briefRequirement(g *ontology.Graph, id, today string) (BriefCard, error) {
 		Conflicts:            cc.Conflicts,
 		SharedAssumptionWith: cc.SharedAssumptionWith,
 		Freshness: &FreshnessInfo{
-			Status:      string(freshness.Classify(r, today)),
-			OverdueDays: freshness.OverdueDays(r, today),
+			Status:      string(status),
+			OverdueDays: overdueDays,
 		},
 		Signatures:    ev.signatures,
 		PortContracts: ev.portContracts,

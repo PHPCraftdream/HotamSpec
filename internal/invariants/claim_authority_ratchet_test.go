@@ -230,7 +230,7 @@ func TestWriteLock_RatchetsClaimAuthorityScenario(t *testing.T) {
 // TestClaimAuthorityRatchet_IndependentFromDisciplineRatchet proves the two
 // ratchets are independently pinned -- a domain can be discipline:full
 // (pinned) while claim_authority was never scenario (not pinned), matching
-// the real shape of prat/gpsm-sm after this task's own fix.
+// the real shape of acme/globex after this task's own fix.
 func TestClaimAuthorityRatchet_IndependentFromDisciplineRatchet(t *testing.T) {
 	t.Parallel()
 	domainDir := writeClaimAuthorityRatchetFixture(t, "full", "", true) // discipline:full, claim_authority absent

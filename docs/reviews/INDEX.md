@@ -6,6 +6,7 @@ Pre-2026-07-08 entries with no live cross-references live under `archive/`; file
 
 | Date | File | Summary |
 |---|---|---|
+| 2026-12-25 | [2026-12-25-owner-decisions.md](2026-12-25-owner-decisions.md) | Решения по вопросам, оставшимся после аудита 2026-12-24 |
 | 2026-12-24 | [2026-12-24-full-audit.md](2026-12-24-full-audit.md) | Полный аудит проекта — 2026-12-24 |
 | 2026-12-15 | [2026-12-15-analyst-plan-decisions.md](2026-12-15-analyst-plan-decisions.md) | Решения по плану «аналитик → агент → атомы» |
 | 2026-12-15 | [2026-12-15-test-speed-segmentation.md](2026-12-15-test-speed-segmentation.md) | Test-suite speed, 2026-12-15 — what was done, and why splitting by domain does not help |

@@ -1,0 +1,9 @@
+{
+  "kind": "ReviewMark",
+  "requirement_id": "R-parallel-mutating-agents-use-worktree",
+  "reviewed_at": "2026-12-25",
+  "review_after": "2027-06-25",
+  "evidence": [
+    "Followed in the audit campaign of 2026-12-24: every parallel agent that edited files worked in its own git worktree and its branch was merged after review. No spawn log exists, so nothing can enforce it."
+  ]
+}

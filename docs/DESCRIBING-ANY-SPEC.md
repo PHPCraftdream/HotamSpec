@@ -432,7 +432,8 @@ rule as it reads on the rule page — its phrase with its examples — and when
 they answer that it is right, record their words:
 
 ```bash
-hotam mirror accept R-parcel-too-heavy --by analyst \
+hotam mirror show R-parcel-too-heavy --domain domains/parcels   # prints the pair hash
+hotam mirror accept R-parcel-too-heavy --by analyst --pair-hash <hash> \
   --words "Yes, that is right: nothing over 30 kg ships." --domain domains/parcels
 ```
 
@@ -441,10 +442,8 @@ hotam mirror accept R-parcel-too-heavy --by analyst \
   hash as evidence. It lands like `hotam land`: a refused write leaves nothing.
 - `--by` must be a declared stakeholder: the analyst resolves questions about
   the rules and owns none of them, so declare them beside the business owners.
-- Pass `--pair-hash` (from `hotam mirror show`) to be sure the rule did not
-  change between showing it and recording the answer; a moved pair is refused.
-  Without it the acceptance is still recorded, the command says so, and the
-  entry carries `shown-pair:unconfirmed` next to the pair hash.
+- `--pair-hash` (from `hotam mirror show`) is required, one rule per call: a
+  rule that changed between showing it and recording the answer is refused.
 - From the first acceptance on, `hotam mirror todo` and the `what-now` band
   list the atoms **not accepted** and those **changed since accepted** — the
   phrase, the code or the examples changed after the analyst said yes. Show

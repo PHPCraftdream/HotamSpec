@@ -504,7 +504,7 @@ func TestCheckEnforcedRequiresEnforcerOrAuthoredLink_SkipsNonSettledOrNonEnforce
 
 // --- Real-domain regressions: 4 domains must stay at 0 for these checks ----
 
-const hotamDevGraphPath = "../../domains/hotam-dev/graph.json"
+const hotamDevGraphPath = "../../docs/archive/hotam-dev/graph.json"
 
 func TestAuthoredLinkChecks_RealHotamSpecSelfGraph_ZeroViolations(t *testing.T) {
 	if testing.Short() {
@@ -617,7 +617,7 @@ func TestCheckEnforcedNamesInvariant_FiresWhenAuthoredPathAlsoEmpty(t *testing.T
 // zero violations, which is exactly the guarantee the authored-spec pilot
 // (#224) needs before it can land its first authored-only ENFORCED
 // requirement. The fixture carries a real go.mod at domainDir (mirroring
-// the authored-spec design's "prat-spec" module convention for an
+// the authored-spec design's "acme-spec" module convention for an
 // ordinary domain's spec/ tree) so check_verified_by_test_passes
 // (internal/gate's RunVerifiedByTest, @fh finding F1) can actually compile
 // and run TestNewRisk_RejectsMissingOwner via `go test`, not just resolve it
@@ -631,7 +631,7 @@ func TestAuthoredOnlyEnforcedRequirement_PassesFullAllViolations(t *testing.T) {
 
 	t.Parallel()
 	domainDir := writeAuthoredSpecFixture(t, "spec/model/risk.go", authoredRiskModelSrc)
-	if err := os.WriteFile(filepath.Join(domainDir, "go.mod"), []byte("module prat-spec\n\ngo 1.21\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(domainDir, "go.mod"), []byte("module acme-spec\n\ngo 1.21\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile go.mod: %v", err)
 	}
 	// writeAuthoredSpecFixture already created domainDir/spec/model/risk.go;
@@ -785,7 +785,7 @@ func TestStructuralFloorDoesNotCatchSemanticMismatch(t *testing.T) {
 	//       this test.
 	nested := os.Getenv("HOTAM_VERIFIED_BY_EXEC_GUARD") != ""
 	domainDir := writeAuthoredSpecFixture(t, "spec/model/risk.go", authoredRiskModelSrc)
-	if err := os.WriteFile(filepath.Join(domainDir, "go.mod"), []byte("module prat-spec\n\ngo 1.21\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(domainDir, "go.mod"), []byte("module acme-spec\n\ngo 1.21\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile go.mod: %v", err)
 	}
 	testPath := filepath.Join(domainDir, "spec", "model", "arithmetic_test.go")
@@ -1001,7 +1001,7 @@ func TestBaz(t *testing.T) {
 // TestNonSelfHostingLinks_StillResolveAgainstDomainDir is the regression
 // proof at the check level: an ordinary (non-self-hosting, SelfHosting
 // false/zero-value) domain's implemented_by/verified_by entries keep
-// resolving against g.DomainDir exactly as before -- the pilot domain (prat,
+// resolving against g.DomainDir exactly as before -- the pilot domain (acme,
 // spec/model/risk.go) is not affected by the self-hosting engine-root walk.
 func TestNonSelfHostingLinks_StillResolveAgainstDomainDir(t *testing.T) {
 	t.Parallel()
@@ -1022,7 +1022,7 @@ func TestNonSelfHostingLinks_StillResolveAgainstDomainDir(t *testing.T) {
 // level ------------------------------------------------------------------
 
 // TestCheckImplementedBySymbolResolvable_ParentTraversal_Fires is the direct
-// check-level reproduction of @fh Probe D: a non-self-hosting domain (prat-
+// check-level reproduction of @fh Probe D: a non-self-hosting domain (acme-
 // shaped: DomainDir with a spec/ tree, SelfHosting=false) declaring
 // implemented_by "../HotamSpec/internal/ontology/lifecycle.go:Lifecycle"
 // used to resolve cleanly (0 violations) because the resolver just joined
@@ -1258,7 +1258,7 @@ func TestHonoredSkipWarnings_MUTATION_SkipIsVisibleNotSilent(t *testing.T) {
 	})
 
 	domainDir := writeAuthoredSpecFixture(t, "spec/model/risk.go", authoredRiskModelSrc)
-	if err := os.WriteFile(filepath.Join(domainDir, "go.mod"), []byte("module prat-spec-honored-skip\n\ngo 1.21\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(domainDir, "go.mod"), []byte("module acme-spec-honored-skip\n\ngo 1.21\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile go.mod: %v", err)
 	}
 	testPath := filepath.Join(domainDir, "spec", "model", "risk_test.go")

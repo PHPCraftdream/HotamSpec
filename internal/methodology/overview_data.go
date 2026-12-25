@@ -21,8 +21,8 @@ lifecycle. The goal is the INVERSE of a consistency proof: not to eliminate
 contradictions but to guarantee we never fail to SEE them, and to keep them
 visible over time as first-class, owned, history-bearing objects.
 
-THE CENTRAL INVERSION (vs the dev-coin reference):
-  dev-coin proves CONSISTENCY — one canon, drift forbidden, conflicts closed
+THE CENTRAL INVERSION (vs the predecessor project):
+  the predecessor proves CONSISTENCY — one canon, drift forbidden, conflicts closed
   forever (0 open mechanisms). Hotam-Spec does the OPPOSITE — it makes contradictions
   visible and KEEPS them visible. A contradiction is never silently "fixed"; it
   is a node that transitions through a lifecycle under a human resolver.
@@ -62,7 +62,7 @@ THE CLOSED LOOP (why an agent is never lost — the operating procedure):
     -> State.
   An agent dropped into the repo in ANY state runs ` + "`what_now`" + ` and deterministically
   derives the next correct action. "Being lost is structurally impossible" is the
-  generalization of dev-coin's "drift is structurally impossible".
+  generalization of the predecessor project's "drift is structurally impossible".
 
 THE AI'S THREE ROLES + THE HARD BOUNDARY:
   - Detector — proposes materializing a missing C-node ("R-114 tensions with this

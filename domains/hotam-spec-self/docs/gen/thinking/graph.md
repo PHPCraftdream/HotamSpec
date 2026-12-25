@@ -12,4 +12,4 @@ The store IS the code: a frozen TensionGraph holding tuples of Axes, Stakeholder
 
 ## Why
 
-WHY traversal lives here as functions (not methods on a graph class doing logic): keeps the ontology dataclasses pure data and the queries in one auditable place, mirroring dev-coin where chain logic is module functions over frozen dataclasses.
+WHY traversal lives here as functions (not methods on a graph class doing logic): keeps the ontology dataclasses pure data and the queries in one auditable place, mirroring the predecessor project where chain logic is module functions over frozen dataclasses.

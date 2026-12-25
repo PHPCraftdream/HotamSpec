@@ -51,7 +51,7 @@ var _ = All.MustRegister("check_agent_context_md_current", Invariant{
 		"signals the same run has already made false, and `all-violations` returning 0 coexisted with a file listing " +
 		"violations. The FLAVOR choice is load-bearing, not incidental: comparing against a full-AllViolations-flavored " +
 		"render would fire spuriously whenever an unrelated disk projection is transiently stale (e.g. a hand-tampered " +
-		"ENGINE-VERSION stamp would make the fresh render disagree even though a re-run would rewrite AGENT-CONTEXT " +
+		"REPO-MAP.md would make the fresh render disagree even though a re-run would rewrite AGENT-CONTEXT " +
 		"byte-identically), so the comparison embeds the publication flavor — the exact set genSpec threads into the " +
 		"written file. See this file's own package doc comment for why the real Go logic is wired in from cmd/hotam " +
 		"rather than implemented directly in this package.",

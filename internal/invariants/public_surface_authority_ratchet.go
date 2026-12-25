@@ -27,7 +27,7 @@ var _ = All.MustRegister("check_public_surface_authority_ratchet", Invariant{
 	Why: "task #396 (W1.4): public_surface_authority:\"linked\" is check_public_surface_linked_or_marked's own opt-in " +
 		"trigger (a BRAND NEW, wholly independent trigger, deliberately not co-gated with discipline:\"full\" -- see " +
 		"loader.PublicSurfaceAuthorityLinked's own doc comment for why R-opt-in-trigger-owns-its-own-obligations " +
-		"forbids riding in on the already-spent discipline:\"full\" trigger prat/gpsm-sm consented to before this check " +
+		"forbids riding in on the already-spent discipline:\"full\" trigger acme/globex consented to before this check " +
 		"existed). Once a domain has made that explicit promise, silently withdrawing it would be the identical class " +
 		"of quiet regression check_discipline_ratchet (F2, task W7.2) and check_claim_authority_ratchet (task #388/" +
 		"W0.1) already closed for their own triggers -- a resolver could otherwise flip " +

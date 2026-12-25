@@ -11,7 +11,6 @@ import (
 // test working directory.
 var realDomainsRoot = []string{
 	"../../domains/hotam-spec-self",
-	"../../domains/hotam-dev",
 }
 
 // TestDomainHasDocsDir_RealDomains enforces R-domain-has-docs-dir: every

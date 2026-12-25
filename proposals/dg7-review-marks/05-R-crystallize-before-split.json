@@ -1,0 +1,9 @@
+{
+  "kind": "ReviewMark",
+  "requirement_id": "R-crystallize-before-split",
+  "reviewed_at": "2026-12-25",
+  "review_after": "2027-06-25",
+  "evidence": [
+    "ReflectOverBudgetOperators in internal/diagnose/finding.go still says to crystallize first and delegate only if still over budget. The self crystal is at about 24 thousand of 150 thousand characters, so the rule has not been needed recently, and nothing contradicts it."
+  ]
+}

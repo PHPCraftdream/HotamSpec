@@ -362,7 +362,6 @@ internal/
   paths/              project-root resolution
 domains/
   hotam-spec-self/    the methodology modeling itself
-  hotam-dev/          development of this very repository
 docs/                 reference docs (incl. PROPOSAL-REFERENCE.md, QUICKSTART-CONSUMER.md)
 ```
 

@@ -166,3 +166,47 @@ func TestLocalizedBundleRefusesEmptySecondaryClaim(t *testing.T) {
 		t.Fatalf("empty secondary claim did not refuse the entire bundle: docs=%v err=%v", docs, err)
 	}
 }
+
+// framework/ is shared by every domain of a project: whichever domain writes a
+// language, the path and the bytes are the same, and only English is unsuffixed.
+func TestSharedFrameworkPagesDoNotDependOnTheWritingDomain(t *testing.T) {
+	t.Parallel()
+	pages := func(languages ...string) map[string]string {
+		g := loadFixtureGraph(t)
+		g.Languages, g.DefaultLanguage = languages, languages[0]
+		for i := range g.Requirements {
+			g.Requirements[i].ClaimTexts = ontology.LocalizedText{}
+			for _, language := range languages {
+				g.Requirements[i].ClaimTexts[language] = g.Requirements[i].Claim
+			}
+		}
+		docs, err := BuildLocalizedDocumentsWithSnapshot(g, "fixture-domain", t.TempDir(), "2026-10-04", nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		shared := map[string]string{}
+		for path, content := range docs {
+			if strings.HasPrefix(path, "framework/") {
+				shared[path] = content
+			}
+		}
+		return shared
+	}
+	russian, both, english := pages("ru"), pages("en", "ru"), pages("en")
+	if len(russian) == 0 || len(english) == 0 {
+		t.Fatal("a full-profile domain must write framework/ pages")
+	}
+	for path, content := range russian {
+		if !strings.HasSuffix(path, ".ru.md") {
+			t.Errorf("a Russian domain writes the unsuffixed %s", path)
+		}
+		if both[path] != content {
+			t.Errorf("%s differs between a Russian and a bilingual domain", path)
+		}
+	}
+	for path := range english {
+		if _, clash := russian[path]; clash {
+			t.Errorf("English and Russian domains both write %s", path)
+		}
+	}
+}

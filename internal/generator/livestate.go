@@ -129,7 +129,7 @@ func buildLiveStateWithViolations(g *ontology.Graph, domainName string, claudeMD
 	}
 
 	// budgetDeclared is false both when a domain declares no Operator at all
-	// (g.Operators empty, e.g. gpsm-sm — a consumer domain with no OP-...
+	// (g.Operators empty, e.g. globex — a consumer domain with no OP-...
 	// node yet) and when an Operator exists but its ContextBudget.Limit is
 	// genuinely the zero-value (never configured). Either way, computing
 	// "headroom" against a 0 budget yields a large NEGATIVE number that

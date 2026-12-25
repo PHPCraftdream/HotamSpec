@@ -1,0 +1,9 @@
+{
+  "kind": "ReviewMark",
+  "requirement_id": "R-presented-pending-decision-type",
+  "reviewed_at": "2026-12-25",
+  "review_after": "2027-06-25",
+  "evidence": [
+    "proposals/ was listed: folders are named for waves or for tasks, several single drafts lie at the root, and no pending/applied split exists. The claim named only waveN folders and was reworded in the same change."
+  ]
+}

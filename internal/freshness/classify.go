@@ -2,6 +2,7 @@ package freshness
 
 import (
 	"sort"
+	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
@@ -24,6 +25,10 @@ const (
 	// review_after is empty — reviewed at least once with no next-review
 	// date scheduled, treated as not currently due.
 	Fresh Status = "FRESH"
+	// Guarded means the domain asks no calendar review of the requirement
+	// (manifest "review_skips_guarded"): a failing enforcer or the arrival of
+	// what blocks it reopens it instead.
+	Guarded Status = "GUARDED"
 )
 
 // DueSoonWindowDays is the width of the DUE-SOON lookahead window in days:
@@ -67,6 +72,14 @@ func Classify(r ontology.Requirement, today string) Status {
 	return Fresh
 }
 
+// ClassifyIn is Classify under g's own review policy.
+func ClassifyIn(g *ontology.Graph, r ontology.Requirement, today string) (Status, int) {
+	if g.ReviewSkipsGuarded && (r.Enforcement == ontology.EnforcementENFORCED || strings.TrimSpace(r.BlockedOn) != "") {
+		return Guarded, 0
+	}
+	return Classify(r, today), OverdueDays(r, today)
+}
+
 // OverdueDays returns how many days r's review_after lies before today, or
 // 0 if r is not OVERDUE (or the dates fail to parse). today and
 // r.ReviewAfter are both expected in YYYY-MM-DD form.
@@ -83,19 +96,19 @@ func OverdueDays(r ontology.Requirement, today string) int {
 
 // ClassifyGraph classifies every SETTLED requirement in g as of today and
 // returns the results sorted most-urgent-first: OVERDUE (oldest
-// review_after first) before NEVER-REVIEWED before DUE-SOON before FRESH,
-// with ties broken by requirement ID for determinism.
+// review_after first) before NEVER-REVIEWED before DUE-SOON before FRESH
+// before GUARDED, with ties broken by requirement ID for determinism.
 func ClassifyGraph(g *ontology.Graph, today string) []Classification {
 	out := make([]Classification, 0, len(g.Requirements))
 	for _, r := range g.Requirements {
 		if r.Status != ontology.StatusSETTLED {
 			continue
 		}
-		status := Classify(r, today)
+		status, overdueDays := ClassifyIn(g, r, today)
 		out = append(out, Classification{
 			Requirement: r,
 			Status:      status,
-			OverdueDays: OverdueDays(r, today),
+			OverdueDays: overdueDays,
 		})
 	}
 	sort.SliceStable(out, func(i, j int) bool {
@@ -119,8 +132,10 @@ func statusRank(s Status) int {
 		return 1
 	case DueSoon:
 		return 2
-	default:
+	case Fresh:
 		return 3
+	default:
+		return 4
 	}
 }
 

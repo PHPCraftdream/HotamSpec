@@ -40,15 +40,15 @@ Usage:
         hotam what-now shows the same as a short band; neither is a diagnosis.
         Once anyone has accepted a rule, it also lists the atoms not accepted
         and the accepted ones that changed since.
-  hotam mirror accept <requirement-id>... --by <stakeholder> --words <their words>
-        [--pair-hash <hash>] [--pipeline-run <run>] [--instrument personal|DEL]
+  hotam mirror accept <requirement-id> --by <stakeholder> --words <their words>
+        --pair-hash <hash> [--pipeline-run <run>] [--instrument personal|DEL]
         [--today YYYY-MM-DD] [--domain <path>]
-        Record that a person (the analyst) accepted the rules as shown: their
-        phrase with their examples. Each gets a gate_signoffs entry at stage
-        "acceptance", SIGNED, with --words verbatim and the current pair hash as
+        Record that a person (the analyst) accepted the rule as shown: its
+        phrase with its examples. It gets a gate_signoffs entry at stage
+        "acceptance", SIGNED, with --words verbatim and the pair hash as
         evidence, landed like 'hotam land'. When the phrase, the code or the
         examples change, the acceptance reads "changed since accepted".
-        --pair-hash (one requirement) refuses if the pair moved since it was shown.
+        --pair-hash is the hash 'show' printed; a pair that moved since is refused.
 
 Readings are append-only in docs/reviews/mirror-marks.json; they never change the graph.
 Acceptances are a person's decisions, so they live in the graph, as gate_signoffs.
@@ -343,7 +343,7 @@ func formatMirrorTodo(s mirror.Survey) string {
 			fmt.Fprintf(&b, "  %s — %s\n", q.RequirementID, q.Note)
 		}
 	}
-	list("not accepted — show the analyst the rule (its phrase with its examples) and record their answer with `hotam mirror accept <id> --by <analyst> --words \"<their words>\"`:", s.Unaccepted)
+	list("not accepted — show the analyst the rule (its phrase with its examples) and record their answer with `hotam mirror accept <id> --by <analyst> --pair-hash <hash from hotam mirror show> --words \"<their words>\"`:", s.Unaccepted)
 	list("changed since accepted — the phrase, the code or the examples changed after the analyst accepted; show the rule again:", s.AcceptedChanged)
 	list(mirror.OldFingerprintNote+" — nothing may have changed, but it cannot be checked:", s.OldFingerprint)
 	return b.String()

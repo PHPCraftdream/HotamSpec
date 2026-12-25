@@ -55,7 +55,9 @@ func (l Layout) LanguagesForViews() []string {
 }
 
 // DocumentPath applies the shared suffix rule to a domain document path such
-// as docs/gen/REQUIREMENTS.md. Single-language output preserves its old path.
+// as docs/gen/REQUIREMENTS.md. Single-language output preserves its old path,
+// except under the project-shared framework/: there only English is unsuffixed,
+// so domains in different languages never write the same file.
 func (l Layout) DocumentPath(basePath, language string) (string, error) {
 	if !safeRelativePath(basePath) || !strings.HasSuffix(basePath, ".md") {
 		return "", fmt.Errorf("invalid generated document path %q", basePath)
@@ -63,7 +65,8 @@ func (l Layout) DocumentPath(basePath, language string) (string, error) {
 	if !l.hasLanguage(language) {
 		return "", fmt.Errorf("language %q is not declared in the output layout", language)
 	}
-	if !l.Multilingual() {
+	shared := strings.HasPrefix(basePath, "framework/") && language != "" && language != "en"
+	if !l.Multilingual() && !shared {
 		return basePath, nil
 	}
 	return strings.TrimSuffix(basePath, ".md") + "." + language + ".md", nil
@@ -507,8 +510,9 @@ var knownLocales = []string{"en", "ru", "zh"}
 var domainMachineFiles = map[string]struct{}{"evidence.json": {}, "graph.json": {}}
 
 var domainDocumentStems = map[string]struct{}{
-	"AGENT-CONTEXT.md": {}, "CONSTITUTION.md": {}, "COVERAGE.md": {}, "DECISIONS.md": {},
-	"ENTITIES.md": {}, "ENGINE-VERSION.md": {}, "EVIDENCE.md": {}, "FINDINGS.md": {},
+	"ENGINE-VERSION.md": {}, // retired; listed so gen-spec removes old copies
+	"AGENT-CONTEXT.md":  {}, "CONSTITUTION.md": {}, "COVERAGE.md": {}, "DECISIONS.md": {},
+	"ENTITIES.md": {}, "EVIDENCE.md": {}, "FINDINGS.md": {},
 	"FRAMEWORK-INVARIANTS.md": {}, "GLOSSARY.md": {}, "HISTORY.md": {}, "MODELS.md": {},
 	"OPEN.md": {}, "PIPELINE.md": {}, "REPO-MAP.md": {}, "REQUIREMENTS.md": {}, "SPEC.md": {},
 	"TENSIONS.md": {}, "TRACEABILITY.md": {}, "UNENFORCED.md": {}, "atoms-check.md": {},

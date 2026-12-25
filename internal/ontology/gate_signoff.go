@@ -3,7 +3,7 @@ package ontology
 // GateSignoff is one domain-declared gate-passage FACT attached to a
 // Requirement: "this Requirement passed (or was explicitly deferred at) gate
 // stage X, in pipeline run Y." It exists so a domain that runs its
-// Requirements through a staged review methodology (e.g. prat/gpsm-sm's
+// Requirements through a staged review methodology (e.g. acme/globex's
 // P-G0..P-G4 gates) has ONE typed carrier on the graph recording per-stage
 // passage, instead of that fact being reconstructed from prose scattered
 // across History entries, ticket bodies, and commit messages (the drift this
@@ -11,7 +11,7 @@ package ontology
 //
 // Stage is a plain string, NOT a hardcoded enum of engine constants. The
 // engine must not know the specific stage names or their order — that is
-// ONE domain's methodology (prat/gpsm-sm's P-G0..P-G4), while this same
+// ONE domain's methodology (acme/globex's P-G0..P-G4), while this same
 // engine also serves domains with a different staged-gate vocabulary or no
 // gate discipline at all (hotam-spec-self, hotam-dev). A domain that wants
 // its gate stages validated for monotonic order declares that order as DATA

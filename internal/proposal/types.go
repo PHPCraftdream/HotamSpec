@@ -412,7 +412,7 @@ type GateSignoffEntry struct {
 // ProposedGateSignoffBatch is a MULTI-TARGET proposal: it applies N
 // GateSignoffEntry transitions, each appending ONE new ontology.GateSignoff
 // to the named Requirement's GateSignoffs list, in a SINGLE apply-proposal —
-// the shape a staged-gate methodology (e.g. prat/gpsm-sm's P-G0..P-G4) needs
+// the shape a staged-gate methodology (e.g. acme/globex's P-G0..P-G4) needs
 // when an entire wave of requirements clears the same stage together (32
 // requirements signing off P-G1 in one sitting should not require 32
 // separate single-target proposals). It is intentionally its OWN Proposal

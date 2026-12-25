@@ -1,7 +1,6 @@
 package generator
 
 import (
-	"errors"
 	"fmt"
 	"path/filepath"
 	"sort"
@@ -129,10 +128,7 @@ func renderLocalizedView(outputs map[string]string, g *ontology.Graph, layout do
 		}
 		return filepath.Base(path)
 	}
-	localizedOutput := func(content string) string {
-		if !layout.Multilingual() {
-			return content
-		}
+	withBanner := func(content string) string {
 		banner := localizedBanner(g)
 		if strings.HasPrefix(content, banner+"\n") {
 			return content
@@ -142,6 +138,21 @@ func renderLocalizedView(outputs map[string]string, g *ontology.Graph, layout do
 			content = strings.TrimPrefix(content, header+"\n")
 		}
 		return banner + "\n" + content
+	}
+	localizedOutput := func(content string) string {
+		if !layout.Multilingual() {
+			return content
+		}
+		return withBanner(content)
+	}
+	// One path, one content: a suffixed framework/ page reads the same whichever
+	// domain wrote it.
+	putShared := func(base, content string) {
+		path := localizedPath(base)
+		if path != base {
+			content = withBanner(content)
+		}
+		outputs[path] = content
 	}
 	put := func(filename, content string) {
 		outputs[localizedPath("docs/gen/"+filename)] = localizedOutput(content)
@@ -237,20 +248,11 @@ func renderLocalizedView(outputs map[string]string, g *ontology.Graph, layout do
 		put("MODELS.md", modelsMD)
 		repoMapDocs = append(repoMapDocs, GenDocEntry{Filename: localizedName("MODELS.md"), Content: modelsMD})
 	}
-	engineVersion, engineVersionErr := BuildEngineVersionMDLocalized(repoRoot, language)
-	if engineVersionErr == nil {
-		put("ENGINE-VERSION.md", engineVersion)
-	} else {
-		var missing *localization.MissingTranslation
-		if errors.As(engineVersionErr, &missing) {
-			return fmt.Errorf("render %s engine-version: %w", language, engineVersionErr)
-		}
-	}
 
 	if !consumer {
 		glossary := BuildGlossary(g, consumer)
-		frameworkDocs = append(frameworkDocs, GenDocEntry{Filename: localizedName("GLOSSARY.md"), Content: glossary})
-		outputs[localizedPath("framework/GLOSSARY.md")] = localizedOutput(glossary)
+		frameworkDocs = append(frameworkDocs, GenDocEntry{Filename: filepath.Base(localizedPath("framework/GLOSSARY.md")), Content: glossary})
+		putShared("framework/GLOSSARY.md", glossary)
 	}
 	specIndexPath, err := layout.SpecIndexPath(language)
 	if err != nil {
@@ -329,13 +331,13 @@ func renderLocalizedView(outputs map[string]string, g *ontology.Graph, layout do
 			return fmt.Errorf("render %s tool docs: %w", language, err)
 		}
 		for command, content := range toolDocs {
-			outputs[localizedPath("framework/tools/"+command+".md")] = localizedOutput(content)
+			putShared("framework/tools/"+command+".md", content)
 		}
 		index, err := BuildToolDocsIndexLocalized(language, false)
 		if err != nil {
 			return fmt.Errorf("render %s tool index: %w", language, err)
 		}
-		outputs[localizedPath("framework/tools/INDEX.md")] = localizedOutput(index)
+		putShared("framework/tools/INDEX.md", index)
 	}
 
 	override := &ViolationsOverride{For: g, Violations: violations}

@@ -35,7 +35,7 @@
 // THIS repo's own domains/hotam-spec-self/graph.json — by construction (see
 // .scratch/selfspec-codegen, the throwaway generator that produced
 // requirements_<topic>.go from that exact file). Running this comparison
-// against any OTHER domain (a consumer's domains/prat, domains/gpsm-sm, or
+// against any OTHER domain (a consumer's domains/acme, domains/globex, or
 // even this repo's own domains/hotam-dev, which does not set
 // self_hosting=true — see domains/hotam-dev/manifest.json) would report
 // every one of the registry's 301+ IDs as "registered but absent from this

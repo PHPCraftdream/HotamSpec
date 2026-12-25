@@ -1,0 +1,9 @@
+{
+  "kind": "ReviewMark",
+  "requirement_id": "R-check-method-is-atomic",
+  "reviewed_at": "2026-12-25",
+  "review_after": "2027-06-25",
+  "evidence": [
+    "The audit_atomicity tool is still Planned (internal/methodology/planned_tools.go), so nothing measures this. The practice holds in this change: the manifest contract is four one-rule checks plus a delegator, not one compound check."
+  ]
+}

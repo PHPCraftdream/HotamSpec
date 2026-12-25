@@ -724,9 +724,9 @@ func renderDomainMapBlockWithLanguage(language, repoRoot string, domainGraphs ma
 		// SIGNED/DEFERRED tally, surfaced ALONGSIDE atoms-count/open-actions
 		// so a sibling domain's Domain Map entry carries actual gate-passage
 		// progress, not just its top-action headline — the gap V1's black-box
-		// evaluation found (a root-level "what stage is gpsm-sm at" answer
+		// evaluation found (a root-level "what stage is globex at" answer
 		// was less accurate than the same question asked from inside
-		// gpsm-sm, because this line did not exist yet). Honest no-op
+		// globex, because this line did not exist yet). Honest no-op
 		// (line omitted entirely, not rendered empty) when the domain never
 		// declared gate_stage_order or has never recorded a single
 		// GateSignoff — same pattern as the crystal-link line above.
@@ -1166,6 +1166,9 @@ func RenderClaudeMDFromTemplateWithViolations(g *ontology.Graph, domainName, rep
 	// *.md + GLOSSARY.md were promoted from per-domain framework/ to the
 	// project root). tools/INDEX.md is always written under EITHER profile, so
 	// this replace is unconditional too.
+	if g != nil && g.RenderLanguage != "" {
+		out = strings.ReplaceAll(out, "spec/framework/tools/INDEX.md", localizedDocumentPath(g, "framework/tools/INDEX.md"))
+	}
 	out = strings.ReplaceAll(out, "spec/framework/", "framework/")
 
 	return out

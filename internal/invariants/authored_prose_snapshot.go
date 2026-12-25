@@ -4,13 +4,13 @@
 // smell — a point-in-time STATUS SNAPSHOT embedded in durable authored
 // prose, the kind that inevitably goes stale because nothing regenerates
 // prose. The design consult behind #331 found a real, confirmed instance:
-// prat/gpsm-sm's Process.Why literally read "27 из 32 ФТ... ТЕКУЩЕЕ
+// acme/globex's Process.Why literally read "27 из 32 ФТ... ТЕКУЩЕЕ
 // ПОЛОЖЕНИЕ на 2026-07-21" while the graph had since moved to 32/32 — the
 // claim was true when written and false by the time anyone read it again.
 // Task #333 (the fourth external review's §4.1 synthesis) found the SAME
 // smell is not unique to Process.Why/Step.Why — it is a CLASS affecting any
 // authored text field: manifest.json's `goals`/`charter` fields carry the
-// identical risk (gpsm-sm's own `goals` field, before task #329's rewording,
+// identical risk (globex's own `goals` field, before task #329's rewording,
 // baked in a "32/32 SIGNED"-shaped snapshot). This file now scans BOTH
 // families with the exact same two predicates — Process.Why/Step.Why (#331's
 // original scope) AND manifest.json's goals/charter (#333's extension).
@@ -54,7 +54,7 @@
 // date, a real deadline, or an unrelated count with no snapshot claim
 // attached — see this file's own test for the true-negative shapes the
 // design named (a plain resolution date, a contract due-date, a prose count
-// with no stage-token co-occurrence, gpsm-sm's REAL post-#329-reworded goals
+// with no stage-token co-occurrence, globex's REAL post-#329-reworded goals
 // text). The whole point of ADVISORY here is that it must stay LOW-NOISE
 // across 300+ existing graph nodes, or operators learn to ignore it.
 package invariants
@@ -80,7 +80,7 @@ var snapshotMarkerPhrases = []string{
 }
 
 // isoDatePattern matches an ISO-shaped date (\d{4}-\d{2}-\d{2}) — the exact
-// shape gpsm-sm's stale sentence carried ("на 2026-07-21").
+// shape globex's stale sentence carried ("на 2026-07-21").
 var isoDatePattern = regexp.MustCompile(`\d{4}-\d{2}-\d{2}`)
 
 // tallyPattern matches a "N из M" / "N of M" tally shape (Cyrillic "из" or

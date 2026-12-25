@@ -39,6 +39,7 @@ jobs:
           if [ -n "$(gofmt -l .)" ]; then
             echo "::error::The following files are not gofmt-formatted:"
             gofmt -l .
+            gofmt -d . # another local Go version may format differently: apply this diff
             exit 1
           fi
 
@@ -97,7 +98,7 @@ jobs:
 
       - uses: ./.github/actions/tree-untouched
 
-  # Freshness of every committed projection plus zero violations in both domains.
+  # Freshness of every committed projection plus zero violations.
   gen-spec-idempotency:
     runs-on: ubuntu-latest
     needs: lint-and-build
@@ -131,10 +132,6 @@ jobs:
       - name: all-violations (hotam-spec-self)
         if: ${{ !cancelled() }}
         run: go run ./cmd/hotam all-violations --domain domains/hotam-spec-self
-
-      - name: all-violations (hotam-dev)
-        if: ${{ !cancelled() }}
-        run: go run ./cmd/hotam all-violations --domain domains/hotam-dev
 
   # The owner's working platform: build, vet and the -short tests.
   windows:

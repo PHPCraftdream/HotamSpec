@@ -76,7 +76,7 @@ The atomic requirements that govern how the substrate (graph + generated docs) b
 
 **Claim.** The generated docs/gen/*.md shall equal the regeneration of the current spec/content + framework docstrings, byte-for-byte.
 
-**Why.** Anti-drift meta-test (tests/test_docs_gen.py) — direct lift of dev-coin's pattern. The human layer cannot be hand-edited.
+**Why.** Anti-drift meta-test (tests/test_docs_gen.py) — direct lift of the predecessor project's pattern. The human layer cannot be hand-edited.
 
 **Enforced by:** `test_docs_gen.py::test_requirements_md_up_to_date`, `test_docs_gen.py::test_tensions_md_up_to_date`, `test_docs_gen.py::test_open_md_up_to_date`, `test_docs_gen.py::test_unenforced_md_up_to_date`
 

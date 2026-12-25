@@ -9,7 +9,7 @@ import (
 
 // consumerCategorizationFixtureGraph builds a small SETTLED-requirement set
 // whose ids are deliberately non-semantic (R-FR-01..R-FR-04, mirroring
-// gpsm-sm's real CSV-derived id shape — sequential, not topic-coded) so
+// globex's real CSV-derived id shape — sequential, not topic-coded) so
 // id-prefix bucketing (digestCategories) would dump ALL of them into
 // "Other", the exact failure mode task #337 / external review R4 §4.6
 // found. Enforcement varies across the four so every consumer category
@@ -87,12 +87,12 @@ func TestCategorizeRequirementByEnforcement_UnknownFallsBackToOther(t *testing.T
 
 // TestBuildConstitutionBlock_ConsumerRendersEnforcementCategories is the
 // end-to-end smoke: BuildConstitutionBlock(consumer=true) against a
-// gpsm-sm-shaped fixture must render the Enforced/Structural/Prose category
+// globex-shaped fixture must render the Enforced/Structural/Prose category
 // line, not "Other (N)" alone.
 func TestBuildConstitutionBlock_ConsumerRendersEnforcementCategories(t *testing.T) {
 	t.Parallel()
 	g := consumerCategorizationFixtureGraph()
-	out := BuildConstitutionBlock(g, "gpsm-sm-like", true)
+	out := BuildConstitutionBlock(g, "globex-like", true)
 	for _, want := range []string{"Enforced (2)", "Structural (1)", "Prose (1)"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("consumer CONSTITUTION block missing %q, got:\n%s", want, out)
