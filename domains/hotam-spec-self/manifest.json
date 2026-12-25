@@ -9,7 +9,8 @@
   "director": "director",
   "self_executing_atoms": true,
   "self_executing_atom_packages": [
-    "internal/localization"
+    "internal/localization",
+    "internal/freshness"
   ],
   "atom_recorder_import_path": "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon",
   "atom_defaults": {
