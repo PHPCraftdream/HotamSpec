@@ -4,7 +4,7 @@
 
 54 tools registered — **27 Implemented** (real `hotam` CLI subcommands) · **27 Planned** (methodology surface only; no Go command exists yet).
 
-This index splits the tool registry so a browser of `docs/gen/tools/` can tell at a glance which entries are real commands versus aspirational methodology surface. The root crystal's Tool reference block (`EMBEDDED-TOOLS`) collapses the Planned tools into a one-line summary; each per-tool `.md` file below carries full Status/Canon/Purpose detail.
+This index splits the tool registry so a browser of `framework/tools/` can tell at a glance which entries are real commands versus aspirational methodology surface. The root crystal's Tool reference block (`EMBEDDED-TOOLS`) collapses the Planned tools into a one-line summary; each command below has its own page with usage and purpose.
 
 ## Implemented (real commands)
 
@@ -19,7 +19,7 @@ These 27 are real `hotam` CLI subcommands wired in `cmd/hotam/main.go` — runni
 - [`hotam findings`](findings.md) — Reads findings from the latest generated evidence report and stores explicit human classifications, statuses, rationale, and decision references separately from the immutable observed evidence.
 - [`hotam gaps`](gaps.md) — Advisory cards for atom domains: what the recorded examples leave out.
 - [`hotam gate`](gate.md) — T1 tiered LAND gate (internal/gate): selects a targeted enforcer subset for a target node instead of the full test suite.
-- [`hotam gen-spec`](gen_spec.md) — Regenerates docs/gen/*.md + graph.json for a domain graph from the executable model (internal/generator + internal/ontology), making drift structurally impossible.
+- [`hotam gen-spec`](gen_spec.md) — Regenerates docs/gen/*.md for a domain graph from the executable model (internal/generator + internal/ontology), making drift structurally impossible.
 - [`hotam init`](init.md) — Scaffolds a new domain: minimal graph.json (seed Stakeholder + seed SETTLED Requirement, all-violations=0 immediately), manifest.json, docs/gen/, and a README.md pointing at the next commands to run. \<dir> may be anywhere on disk.
 - [`hotam init-project`](init_project.md) — Bootstraps an external business project's full Hotam-Spec layout in one call: scaffolds a base domain under \<dir>/domains/\<name> (default main) via init, writes the project-root marker (.hotam-spec-project), and renders the root crystal (CLAUDE.md/AGENTS.md/GEMINI.md) + all docs/gen/* via gen-spec. Refuses, before writing anything, if the project marker, a hand-written CLAUDE.md, AGENTS.md or GEMINI.md, or a scaffold file it would overwrite already exists.
 - [`hotam inspect`](inspect.md) — Advisory listing of semantic conflict candidates with evidence (internal/diagnose): shared-assumption clusters, entity-state suspects, lexical claim overlap, axis co-reference. --min-score (default 5) suppresses low-signal candidates; 0 shows all. Never gates; exit code always 0.
@@ -40,32 +40,32 @@ These 27 are real `hotam` CLI subcommands wired in `cmd/hotam/main.go` — runni
 
 ## Planned (methodology surface only — no command exists)
 
-These 27 are registered in the methodology registry (`internal/methodology/tools_data.go`) as future-work surface. Invoking any of them as `hotam <name>` fails with "unknown command". Their per-tool `.md` files exist for design-continuity reference only.
+These 27 are registered in the methodology registry (`internal/methodology/tools_data.go`) as future-work surface. Invoking any of them as `hotam <name>` fails with "unknown command".
 
-- [`hotam attention`](attention.md) — Not implemented. Historically: the agent-agnostic CLI over the attention core.
-- [`hotam attention-hook`](attention_hook.md) — Not implemented (the Python hook was removed in f61a574). Historically: the Claude adapter that injects the attention list into context.
-- [`hotam audit-atomicity`](audit_atomicity.md) — Not implemented. Historically: surfaces Requirements with compound claims and check_* functions with compound conditions, both structural signals for decomposition.
-- [`hotam audit-tensions`](audit_tensions.md) — Not implemented. Historically: the generative-audit tool, a deterministic, LLM-free shortlist of latent-connector suspects.
-- [`hotam claude-md-diff-watch`](claude_md_diff_watch.md) — Not implemented (the Python hook was removed in f61a574). Historically: auto-injects the diff of CLAUDE.md since the operator's last turn into session context via a UserPromptSubmit hook.
-- [`hotam closure`](closure.md) — Not implemented. Historically: per-action verify — did the proposal remove its diagnosis?
-- [`hotam context`](context.md) — Not implemented. Historically: the operator's working-context measurement (reader + CLI dispatcher).
-- [`hotam context-producer`](context_producer.md) — Not implemented (the Python hook was removed in f61a574). Historically: the producer half of the context cipher, writing a runtime context snapshot.
-- [`hotam create-agent`](create_agent.md) — Not implemented. Historically: scaffolds domains/\<domain>/agents/\<name>/ as a self-contained sub-operator directory with its own CLAUDE.md, scope, tools/, agents/, and README.md.
-- [`hotam create-axis`](create_axis.md) — Not implemented. Historically: scaffolds a new Axis into the active domain's controlled-vocabulary.
-- [`hotam create-domain`](create_domain.md) — Not implemented. Historically: scaffolds domains/\<name>/ as a self-contained business domain with a manifest, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md.
-- [`hotam create-entity-type`](create_entity_type.md) — Not implemented. Historically: scaffolds an EntityType declaration into the active domain's graph via apply-proposal.
-- [`hotam emit-cipher`](emit_cipher.md) — Not implemented (the Python hook was removed in f61a574). Historically: emits the three-cipher pulse (top action / debt / context) directly from the active domain's graph.
-- [`hotam gate-status`](gate_status.md) — Not implemented. Historically: reads the runtime land-log and answers the commit-boundary question.
-- [`hotam invoke-agent`](invoke_agent.md) — Not implemented. Historically: invokes a sub-agent by loading its CLAUDE.md as the operator-prompt and printing it to stdout.
-- [`hotam mark-revisit-evaluated`](mark_revisit_evaluated.md) — Not implemented. Historically: records that a DECIDED conflict's revisit_marker was evaluated.
-- [`hotam review`](review.md) — Not implemented. Historically: single CLI entry point over the low-traffic review tools.
-- [`hotam setup-context-hook`](setup_context_hook.md) — Not implemented. Historically: installs/removes the project-local hook that feeds the context producer.
-- [`hotam setup-hooks`](setup_hooks.md) — Not implemented. Historically: generates the committable, portable project sensorium.
-- [`hotam spawn-agent`](spawn_agent.md) — Not implemented. Historically: composes a sub-agent's task prompt by prepending the agent's CLAUDE.md crystal, so the subagent boots from substrate (not from raw text).
-- [`hotam spawn-log-isolation-status`](spawn_log_isolation_status.md) — Not implemented. Historically: reads the runtime spawn-log and flags mutating agents recorded without worktree isolation.
-- [`hotam ticket-comment`](ticket_comment.md) — Not implemented. Historically: appends a stamped comment to a ticket (and a History 'commented' entry).
-- [`hotam ticket-create`](ticket_create.md) — Not implemented. Historically: creates a new on-disk ticket (auto-id, initial status, first History entry).
-- [`hotam ticket-edit`](ticket_edit.md) — Not implemented. Historically: edits a ticket's title/body, snapshotting the prior text into History.
-- [`hotam ticket-list`](ticket_list.md) — Not implemented. Historically: lists tickets, optionally filtered by status or assignee (read-only).
-- [`hotam ticket-move`](ticket_move.md) — Not implemented. Historically: moves a ticket to a new status (relocates the file + records the transition in History).
-- [`hotam ticket-show`](ticket_show.md) — Not implemented. Historically: prints one ticket's header, body, comments and full History (read-only).
+- `hotam attention` — Not implemented. Historically: the agent-agnostic CLI over the attention core.
+- `hotam attention-hook` — Not implemented (the Python hook was removed in f61a574). Historically: the Claude adapter that injects the attention list into context.
+- `hotam audit-atomicity` — Not implemented. Historically: surfaces Requirements with compound claims and check_* functions with compound conditions, both structural signals for decomposition.
+- `hotam audit-tensions` — Not implemented. Historically: the generative-audit tool, a deterministic, LLM-free shortlist of latent-connector suspects.
+- `hotam claude-md-diff-watch` — Not implemented (the Python hook was removed in f61a574). Historically: auto-injects the diff of CLAUDE.md since the operator's last turn into session context via a UserPromptSubmit hook.
+- `hotam closure` — Not implemented. Historically: per-action verify — did the proposal remove its diagnosis?
+- `hotam context` — Not implemented. Historically: the operator's working-context measurement (reader + CLI dispatcher).
+- `hotam context-producer` — Not implemented (the Python hook was removed in f61a574). Historically: the producer half of the context cipher, writing a runtime context snapshot.
+- `hotam create-agent` — Not implemented. Historically: scaffolds domains/\<domain>/agents/\<name>/ as a self-contained sub-operator directory with its own CLAUDE.md, scope, tools/, agents/, and README.md.
+- `hotam create-axis` — Not implemented. Historically: scaffolds a new Axis into the active domain's controlled-vocabulary.
+- `hotam create-domain` — Not implemented. Historically: scaffolds domains/\<name>/ as a self-contained business domain with a manifest, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md.
+- `hotam create-entity-type` — Not implemented. Historically: scaffolds an EntityType declaration into the active domain's graph via apply-proposal.
+- `hotam emit-cipher` — Not implemented (the Python hook was removed in f61a574). Historically: emits the three-cipher pulse (top action / debt / context) directly from the active domain's graph.
+- `hotam gate-status` — Not implemented. Historically: reads the runtime land-log and answers the commit-boundary question.
+- `hotam invoke-agent` — Not implemented. Historically: invokes a sub-agent by loading its CLAUDE.md as the operator-prompt and printing it to stdout.
+- `hotam mark-revisit-evaluated` — Not implemented. Historically: records that a DECIDED conflict's revisit_marker was evaluated.
+- `hotam review` — Not implemented. Historically: single CLI entry point over the low-traffic review tools.
+- `hotam setup-context-hook` — Not implemented. Historically: installs/removes the project-local hook that feeds the context producer.
+- `hotam setup-hooks` — Not implemented. Historically: generates the committable, portable project sensorium.
+- `hotam spawn-agent` — Not implemented. Historically: composes a sub-agent's task prompt by prepending the agent's CLAUDE.md crystal, so the subagent boots from substrate (not from raw text).
+- `hotam spawn-log-isolation-status` — Not implemented. Historically: reads the runtime spawn-log and flags mutating agents recorded without worktree isolation.
+- `hotam ticket-comment` — Not implemented. Historically: appends a stamped comment to a ticket (and a History 'commented' entry).
+- `hotam ticket-create` — Not implemented. Historically: creates a new on-disk ticket (auto-id, initial status, first History entry).
+- `hotam ticket-edit` — Not implemented. Historically: edits a ticket's title/body, snapshotting the prior text into History.
+- `hotam ticket-list` — Not implemented. Historically: lists tickets, optionally filtered by status or assignee (read-only).
+- `hotam ticket-move` — Not implemented. Historically: moves a ticket to a new status (relocates the file + records the transition in History).
+- `hotam ticket-show` — Not implemented. Historically: prints one ticket's header, body, comments and full History (read-only).

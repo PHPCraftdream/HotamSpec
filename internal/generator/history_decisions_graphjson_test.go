@@ -26,17 +26,3 @@ func TestBuildDecisions_ByteIdenticalToFixture(t *testing.T) {
 	}
 	diffReport(t, "DECISIONS.md", got, string(want))
 }
-
-func TestBuildGraphJSON_ByteIdenticalToFixture(t *testing.T) {
-	t.Parallel()
-	g := loadFixtureGraph(t)
-	got, err := BuildGraphJSON(g)
-	if err != nil {
-		t.Fatalf("BuildGraphJSON: %v", err)
-	}
-	want, err := os.ReadFile("testdata/fixture/docs-gen-graph.json")
-	if err != nil {
-		t.Fatalf("read reference: %v", err)
-	}
-	diffReport(t, "docs-gen-graph.json", got, string(want))
-}

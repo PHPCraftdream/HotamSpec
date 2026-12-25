@@ -407,3 +407,24 @@ func TestMergeIntoGraphDerivesClaimFromDefaultLanguageClaimText(t *testing.T) {
 		t.Fatalf("REJECTED Claim was derived/modified: %q", got)
 	}
 }
+
+func TestAtomOverrideLeavesDerivedFieldsToTheCode(t *testing.T) {
+	node := ontology.Requirement{
+		ID: "R-rule", Claim: "Derived.", AtomDiscovered: true, DeclOrder: 4, Why: "old",
+		ImplementedBy: []string{"pkg/a.go:T.M", "pkg/a.go:T.N"}, VerifiedBy: []string{"pkg/a_test.go:TestM"},
+	}
+	entry := ontology.Requirement{ID: "R-rule", Why: "why", ImplementedBy: []string{"pkg/a.go:T.M"}}
+	got := WithDerivedFields(entry, node)
+	if got.Claim != "Derived." || got.Why != "why" || got.DeclOrder != 4 || !got.AtomDiscovered ||
+		len(got.ImplementedBy) != 2 || len(got.VerifiedBy) != 1 {
+		t.Errorf("override not completed from the atom: %+v", got)
+	}
+	entry.Claim = "Written by hand."
+	if got := WithDerivedFields(entry, node); got.Claim != "Written by hand." {
+		t.Errorf("an authored claim was hidden, so its drift would be too: %q", got.Claim)
+	}
+	entry.ImplementedBy = []string{"pkg/a.go:T.Other"}
+	if got := WithDerivedFields(entry, node); got.AtomDiscovered {
+		t.Error("an entry for another method took this atom's fields")
+	}
+}

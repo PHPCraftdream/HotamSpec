@@ -4,7 +4,7 @@
 
 ## Canon
 
-The agent-agnostic registry of attention-codes (ATTENTION_SOURCES): collect() runs the sources and returns typed AttentionSignals.
+What asks for the operator's attention now, as typed signals ranked by priority band; `hotam what-now` prints them.
 
 ## Narrative
 

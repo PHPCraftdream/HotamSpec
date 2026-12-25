@@ -28,22 +28,22 @@ listed in REQUIREMENTS.md / TENSIONS.md — not duplicated here.
 | `§Loop` | The closed loop: State→Diagnosis→Next-action→Action→regenerate→State. |
 | `§Glossary` | The methodology's controlled vocabulary (this module). |
 | `§Scope` | An operator's sub-domain as a PROJECTION (id-set view) over the shared graph, not a copy; overlaps with another operator's projection are computed and rendered, never hidden. |
-| `§Ticket` | A durable on-disk work item (tickets/\<status>/T-\<n>.md): frontmatter header + Markdown body, mutated only through the ticket_* tools which auto-maintain its status-and-text History. |
+| `§Ticket` | A durable on-disk work item (tickets/\<status>/T-\<n>.md): a header + Markdown body + history, kept by hand. |
 | `§Proposal` | Structured operator-→-resolver change proposals: the closed loop's ACT half. |
-| `§Closure` | Per-action verify: after apply-proposal writes + regens + tests-green, asserts the triggering diagnosis was actually removed. |
-| `§Tick` | The closed-loop diagnostic driver (advisory, M32 conservative): one cycle loads the graph, diagnoses, and emits a TickReport for resolver attention. |
-| `§Conscience` | The Hypothesis property-test sweep over the critical-core invariants (M7) — does my OWN edit introduce a contradiction? |
+| `§Closure` | Per-action verify: after a proposal lands, `hotam what-now` no longer shows the diagnosis that triggered it. |
+| `§Tick` | One advisory pass of the loop: load the graph, diagnose, show the resolver what needs attention. Run by hand as `hotam what-now`. |
+| `§Conscience` | The question an operator asks of every own edit: does it introduce a contradiction? Answered by `hotam all-violations`. |
 | `§Constitution` | The operator's boot sequence — the generated reconstitution from the substrate's SETTLED laws. |
 | `§Reflection` | The operator self-diagnosis band (P0) — diagnoses the operator's OWN readiness: DRAFT-overhang, UNENFORCED-SETTLED debt, over-budget operators, dead-assumption-on-enforcer, derived-but-unbuilt. |
 | `§Process` | The opt-in behavioral aspect (M12): a Lifecycle + ordered Steps + roles_required + drives_entities — the richest contradiction surface. |
 | `§Goal` | A first-class target-state type (M19): distinct from a static Requirement because it carries a MOVING TARGET that yields a Gap driving a Process. |
-| `§Context` | The operator's working-context fullness measurement — MEASURED from a runtime stamp, never guessed (R-measure-context-size). |
-| `§Atoms` | The atomized methodology docs generated under docs/methodology/atoms/ from SETTLED requirements grouped by topic. |
+| `§Context` | The operator's working-context fullness — MEASURED from a runtime stamp when the host gives one, else reported UNMEASURED, never guessed (R-measure-context-size). |
+| `§Atoms` | The atomized methodology docs generated as docs/gen/atoms-*.md from SETTLED requirements grouped by topic. |
 | `§Agent` | A scoped sub-operator directory (domains/\<domain>/agents/\<name>/) with a scope definition, CLAUDE.md, tools/, agents/, and docs/ subdirectories. |
-| `§Domain` | A self-contained business domain directory (domains/\<name>/) with manifest.json, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md. |
+| `§Domain` | A self-contained business domain directory (domains/\<name>/) with a manifest, graph.json, docs/gen/ and its authored spec/; tools/ and agents/ appear only when used. |
 | `§Entity` | Domain-declared business concept with its own lifecycle (M12 opt-in aspect): EntityType + EntityField + EntityInstance; check_entity_* covers every declared type by iteration. |
 | `§Signoff` | The frozen provenance payload (decided_by + date + verbatim + instrument + chosen_variant) attached to a node a human resolver decided on; not a node type, a payload like Variant. |
-| `§Attention` | The agent-agnostic registry of attention-codes (ATTENTION_SOURCES): collect() runs the sources and returns typed AttentionSignals. Graph sources are deterministic (the diagnose subset the substrate consumes); runtime-fs sources are injected by the live consumer to form the agent superset. |
+| `§Attention` | What asks for the operator's attention now, as typed signals ranked by priority band; `hotam what-now` prints them. |
 | `§Generator` | The projection of the executable model into generated documents (gen-spec), which are never hand-edited. |
 | `§Harness` | The diagnosis layer (what-now) that derives the prioritized next action from any graph state. |
 

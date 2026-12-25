@@ -4,7 +4,7 @@
 
 ## Canon
 
-A self-contained business domain directory (domains/\<name>/) with a manifest, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md.
+A self-contained business domain directory (domains/\<name>/) with a manifest, graph.json, docs/gen/ and its authored spec/; tools/ and agents/ appear only when used.
 
 ## Narrative
 

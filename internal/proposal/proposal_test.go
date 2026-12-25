@@ -2201,18 +2201,32 @@ func TestApply_Goal(t *testing.T) {
 	}
 }
 
-// TestApply_Goal_DuplicateIdFails proves there is no UPDATE mode: a second
-// Goal proposal with the same id as an already-landed one is rejected as a
-// duplicate, and the graph on disk is unchanged.
-func TestApply_Goal_DuplicateIdFails(t *testing.T) {
+// A second proposal with the same id replaces what the goal asks for and keeps
+// its lifecycle and, when none is given, its why.
+func TestApply_Goal_UpdateReplacesTheTarget(t *testing.T) {
 	t.Parallel()
 	base := graphWithOperator()
+	base.Goals = []ontology.Goal{{
+		ID: "GOAL-burn-down-zero", Owner: "OP-1", Lifecycle: "MET", Why: "old why", DeclOrder: 3,
+		TargetState: ontology.TargetState{Kind: ontology.TargetKindGraphProperty, Predicate: "old", Target: "old"},
+	}}
 	path := writeTempGraph(t, base)
-	first := validGoalProposal()
-	if err := Apply(path, today, first); err != nil {
-		t.Fatalf("Apply (first): %v", err)
+	p := validGoalProposal()
+	p.Why = ""
+	if err := Apply(path, today, p); err != nil {
+		t.Fatalf("Apply: %v", err)
 	}
-	assertApplyFails(t, path, first, "already exists")
+	g := reload(t, path)
+	if len(g.Goals) != 1 {
+		t.Fatalf("want one goal, got %d", len(g.Goals))
+	}
+	got := g.Goals[0]
+	if got.TargetState.Target != "enforcement-gradient" || got.TargetState.Predicate == "old" {
+		t.Errorf("target not replaced: %+v", got.TargetState)
+	}
+	if got.Lifecycle != "MET" || got.Why != "old why" || got.DeclOrder != 3 {
+		t.Errorf("lifecycle, why or order lost: %+v", got)
+	}
 }
 
 // TestApply_Goal_MissingRequiredFieldsFails covers validate()'s shape checks:

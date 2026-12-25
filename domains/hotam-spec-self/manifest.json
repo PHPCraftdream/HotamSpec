@@ -2,14 +2,15 @@
   "self_hosting": true,
   "purpose": "Hotam-Spec describing itself — its own requirements written as executable code.",
   "goals": [
-    "burn down SETTLED-unenforced to zero",
+    "no SETTLED requirement that can be enforced today is left unenforced",
     "atomize all compound check_*",
     "every CLAUDE.md section auto-generated from substrate"
   ],
   "director": "director",
   "self_executing_atoms": true,
   "self_executing_atom_packages": [
-    "internal/localization"
+    "internal/localization",
+    "internal/freshness"
   ],
   "atom_recorder_import_path": "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon",
   "atom_defaults": {

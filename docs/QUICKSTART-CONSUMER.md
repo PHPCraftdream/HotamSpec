@@ -396,9 +396,11 @@ load error). Under `requirements_authority: "code"` the Go registry is the
 only requirement authority — `apply-proposal`/`land` cannot hand-author
 Requirement proposals for the domain — and `requirements.go` holds only
 REJECTED entries and explicit overrides. IDs default to
-`R-<receiver-kebab>-<method-kebab>`; when renaming a method, explicitly
-reject the old ID and give the successor a `replaces` relation (the graph
-remains append-only). Tests under `spec/model/` are discovered recursively,
+`R-<receiver-kebab>-<method-kebab>`. After renaming a method or a type run
+`sync-domain`: it lists every requirement that lost its method and prints the
+registry entries for both ways out — keep the old ID (only the code was
+renamed) or reject it with a `replaces` relation on its successor (the rule
+changed). The graph remains append-only. Tests under `spec/model/` are discovered recursively,
 requirements follow source order, and recording uses native
 `go test -json` caching. See the
 [contract §11](AUTHORED-SPEC-CONTRACT.md#11-code-authority-requirements-as-go-code-sync-domain)

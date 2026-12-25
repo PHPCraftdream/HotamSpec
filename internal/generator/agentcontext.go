@@ -134,7 +134,7 @@ func renderAgentContextWhatNow(g *ontology.Graph, domainName string, violations 
 		end = len(signals)
 	}
 	for _, signal := range signals[:end] {
-		out = append(out, serviceText(g, "- [P%d] %s on `%s` — %s", signal.Priority, serviceText(g, bandLabel[signal.Priority]), signal.Target, projectionMessage(g, domainName, signal.Message)))
+		out = append(out, serviceText(g, "- [P%d] %s on `%s` — %s", signal.Priority, serviceText(g, bandLabel[signal.Priority]), signal.Target, projectionMessage(g, domainName, signalText(g, signal))))
 	}
 	if len(signals) > end {
 		out = append(out, "", serviceText(g, "_(showing %d of %d — full list: `hotam what-now`)_", end, len(signals)))
@@ -177,13 +177,6 @@ func renderAgentContextCounters(g *ontology.Graph) []string {
 // docs/gen files from optional/historical ones without reading every one; this
 // closes that gap in the generator source (not a hand-edit of the output) so
 // the index regenerates and can never drift from the actual boot text above.
-// docs/gen/graph.json is explicitly ARCHIVAL/self-contained here, NOT deadweight: its
-// existence is mandated by R-drift-structurally-impossible ("The generated
-// docs/gen/*.md and graph.json shall equal the regeneration of the current
-// graph, byte-for-byte") and verified by
-// TestBuildGraphJSON_ByteIdenticalToFixture — it is a read-only, portable,
-// human-browsable snapshot of the domain graph co-located with its own
-// markdown shadow, not something any tool reads back at runtime.
 //
 // tensionsWritten gates whether the TENSIONS.md entry appears at all: a domain
 // with no conflict/axis nodes does not write TENSIONS.md, so listing it as
@@ -225,7 +218,6 @@ func renderAgentContextDocsGenIndex(g *ontology.Graph, domainName string, tensio
 		"",
 		serviceText(g, "ARCHIVAL (historical/self-contained — read only when investigating past decisions, never at boot):"),
 		serviceText(g, "- `%s` — REJECTED + DECIDED change-log; anti-relitigation lookup only.", domainPath("HISTORY.md")),
-		serviceText(g, "- `domains/%s/docs/gen/graph.json` — regenerated copy of the live graph `domains/%s/graph.json`, for archival/portability; tools read the live graph, not this copy.", domainName, domainName),
 	)
 	return mandatory
 }

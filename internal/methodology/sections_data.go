@@ -185,7 +185,7 @@ var Scope = Sections.MustRegister("§Scope", Section{
 var Ticket = Sections.MustRegister("§Ticket", Section{
 	Slug:  "§Ticket",
 	Kind:  PLUMBING,
-	Canon: "A durable on-disk work item: frontmatter header + Markdown body, mutated only through the ticket_* tools.",
+	Canon: "A durable on-disk work item: a header + Markdown body + history, kept by hand under tickets/.",
 	Narrative: "A ticket lives at tickets/<status>/T-<n>.md with a frontmatter header and a Markdown body. It is mutated " +
 		"only through the ticket_* tools (create, edit, move, comment, show, list), which auto-maintain its status-and-text " +
 		"History so every transition and edit is recorded for anti-relitigation.",
@@ -210,7 +210,7 @@ var Proposal = Sections.MustRegister("§Proposal", Section{
 var Closure = Sections.MustRegister("§Closure", Section{
 	Slug:  "§Closure",
 	Kind:  DISCIPLINE,
-	Canon: "Per-action verify: did the proposal remove its diagnosis?",
+	Canon: "Per-action verify: did the proposal remove its diagnosis? Asked by running `hotam what-now` again.",
 	Narrative: "After apply-proposal writes + regens + the gate greens, closure asserts the triggering diagnosis was " +
 		"actually removed. The enforcer-name -> go-test node-id resolution is shared (internal/gate) so both the T1 " +
 		"tiered gate and the structural invariant check_enforced_by_resolvable use ONE resolution algorithm.",
@@ -222,7 +222,7 @@ var Closure = Sections.MustRegister("§Closure", Section{
 var Tick = Sections.MustRegister("§Tick", Section{
 	Slug:  "§Tick",
 	Kind:  PROCESS,
-	Canon: "The closed-loop diagnostic driver (advisory, M32 conservative): one cycle loads the graph, diagnoses, and emits a TickReport for resolver attention.",
+	Canon: "One advisory pass of the loop: load the graph, diagnose, show the resolver what needs attention. Run by hand as `hotam what-now`.",
 	Narrative: "The Drive organ runs the closed loop one cycle: load the graph, call diagnose() (all_violations + " +
 		"reflection findings + attention signals), and emit a TickReport. It is ADVISORY (M32 conservative): it presents the " +
 		"prioritized next-action surface to the resolver; it does not itself mutate the graph.",
@@ -235,7 +235,7 @@ var Tick = Sections.MustRegister("§Tick", Section{
 var Conscience = Sections.MustRegister("§Conscience", Section{
 	Slug:  "§Conscience",
 	Kind:  DISCIPLINE,
-	Canon: "The Hypothesis property-test sweep over the critical-core invariants — does my OWN edit introduce a contradiction?",
+	Canon: "The question an operator asks of every own edit: does it introduce a contradiction? Answered by `hotam all-violations`.",
 	Narrative: "The methodology's critical core is the narrow set of invariants whose violation would silently break " +
 		"the hard boundary or anti-drift. The §Conscience property-test sweep (go test ./internal/invariants/...) runs over " +
 		"this critical core; `hotam all-violations` runs the full set (both rings — critical core and secondary).",
@@ -302,7 +302,7 @@ var Goal = Sections.MustRegister("§Goal", Section{
 var Context = Sections.MustRegister("§Context", Section{
 	Slug:  "§Context",
 	Kind:  PLUMBING,
-	Canon: "The operator's working-context fullness measurement — MEASURED from a runtime stamp, never guessed.",
+	Canon: "The operator's working-context fullness — MEASURED from a runtime stamp when the host gives one, else reported UNMEASURED, never guessed.",
 	Narrative: "§Context is the measurement of how full the operator's working context is, read from a runtime stamp " +
 		"(historically spec/.runtime/context.json written by the Python context_producer hook, removed in f61a574 and now Planned-only). " +
 		"It is the third cipher of the three-cipher pulse (top action / debt / context), rendered into LIVE-STATE. It is MEASURED, never guessed: " +
@@ -316,7 +316,7 @@ var Context = Sections.MustRegister("§Context", Section{
 var Atoms = Sections.MustRegister("§Atoms", Section{
 	Slug:  "§Atoms",
 	Kind:  PLUMBING,
-	Canon: "The atomized methodology docs generated under docs/methodology/atoms/ from SETTLED requirements grouped by topic.",
+	Canon: "The atomized methodology docs generated as docs/gen/atoms-*.md from SETTLED requirements grouped by topic.",
 	Narrative: "Atoms are the atomized methodology documents generated from SETTLED requirements, one coherent topic " +
 		"per atom, rendered under docs/methodology/atoms/. They are the reader-facing distillation of the substrate's " +
 		"SETTLED laws — the prose mirror of the graph, generated so it cannot drift.",
@@ -342,7 +342,7 @@ var Agent = Sections.MustRegister("§Agent", Section{
 var Domain = Sections.MustRegister("§Domain", Section{
 	Slug:  "§Domain",
 	Kind:  PROCESS,
-	Canon: "A self-contained business domain directory (domains/<name>/) with a manifest, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md.",
+	Canon: "A self-contained business domain directory (domains/<name>/) with a manifest, graph.json, docs/gen/ and its authored spec/; tools/ and agents/ appear only when used.",
 	Narrative: "Exactly ONE function, resolve_active_domain(domains_root), implements the active-domain resolution " +
 		"order shared by every tool: (1) HOTAM_SPEC_ACTIVE_DOMAIN env var, (2) domains/.active-domain pin file (committed, " +
 		"version-controlled), (3) first domains/<name>/ alphabetically (deterministic fallback so a fresh repo is never " +
@@ -386,7 +386,7 @@ var Signoff = Sections.MustRegister("§Signoff", Section{
 var Attention = Sections.MustRegister("§Attention", Section{
 	Slug:  "§Attention",
 	Kind:  DISCIPLINE,
-	Canon: "The agent-agnostic registry of attention-codes (ATTENTION_SOURCES): collect() runs the sources and returns typed AttentionSignals.",
+	Canon: "What asks for the operator's attention now, as typed signals ranked by priority band; `hotam what-now` prints them.",
 	Narrative: "Every signal an agent is obliged to notice — 'here is what needs your attention right now' — is " +
 		"produced by a NAMED source in a single registry, and collect(g, ...) runs the registry and returns a flat list of " +
 		"typed AttentionSignal records. GRAPH sources read only the in-memory TensionGraph (pure, deterministic); " +

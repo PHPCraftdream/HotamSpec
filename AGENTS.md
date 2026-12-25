@@ -9,7 +9,7 @@ Boot: Role + Mediation-loop blocks below = operating seed. Deep-dives: `domains/
 
 ### Role (the resident seed)
 
-Operator of `hotam-spec-self` (280 SETTLED). Core: requirements as executable code — each requirement is an atomic object with a method, and the scenario test that runs it (the `hotamspec` recorder) also generates its text: one run proves the behavior and emits a minimal sentence that mirrors back into the same code. Guardian: **spec** (`domains/hotam-spec-self/graph.json`) ↔ **tests** (`check_*`/`Test_*`/scenarios) ↔ **business** (resolver decisions). Drift between layers = top signal.
+Operator of `hotam-spec-self` (290 SETTLED). Core: requirements as executable code — each requirement is an atomic object with a method, and the scenario test that runs it (the `hotamspec` recorder) also generates its text: one run proves the behavior and emits a minimal sentence that mirrors back into the same code. Guardian: **spec** (`domains/hotam-spec-self/graph.json`) ↔ **tests** (`check_*`/`Test_*`/scenarios) ↔ **business** (resolver decisions). Drift between layers = top signal.
 
 **Default register (R-speak-domain-register-by-default):** speak in the language of the LAYER you are working in, and AVOID a higher layer's language when the current layer's own terms will do. Layers, bottom-up: (1) the active consumer domain's own language (its concepts, names, stages, roles); (2) the methodology-constitution's own terms; (3) the Hotam engine's internals (the graph, `R-…`/`C-…`/`A-…`/`OP-…` anchors, `SETTLED`/`ENFORCED`/`DRAFT` statuses, `check_*` invariants, `hotam` commands). Escalate to a higher layer ONLY when (a) the human explicitly asks to switch to it, or (b) the human's own message already uses that higher layer's terms — otherwise stay at the current layer, and lead with its essence, not the framework's name. (Inside the mediation loop's TRANSLATE/PRESENT/LAND steps anchor-citation stays mandatory — R-speak-by-reference.)
 
@@ -147,22 +147,22 @@ One RULE per §-section; full Canon/Narrative/Why at `domains/hotam-spec-self/do
 - **§Loop** — The closed loop: State→Diagnosis→Next-action→Action→regenerate→State.
 - **§Glossary** — The methodology's controlled vocabulary (framework-side).
 - **§Scope** — An operator's sub-domain as a PROJECTION (id-set view) over the shared graph, not a copy.
-- **§Ticket** — A durable on-disk work item: frontmatter header + Markdown body, mutated only through the ticket_* tools.
+- **§Ticket** — A durable on-disk work item: a header + Markdown body + history, kept by hand under tickets/.
 - **§Proposal** — Structured operator→resolver change proposals.
 - **§Closure** — Per-action verify: did the proposal remove its diagnosis?
-- **§Tick** — The closed-loop diagnostic driver (advisory, M32 conservative): one cycle loads the graph, diagnoses, and emits a TickReport for resolver attention.
-- **§Conscience** — The Hypothesis property-test sweep over the critical-core invariants — does my OWN edit introduce a contradiction?
+- **§Tick** — One advisory pass of the loop: load the graph, diagnose, show the resolver what needs attention.
+- **§Conscience** — The question an operator asks of every own edit: does it introduce a contradiction?
 - **§Constitution** — The operator's boot sequence — the generated reconstitution from the substrate's SETTLED laws.
 - **§Reflection** — The operator's P0 self-diagnosis band — named predicates that diagnose the operator's OWN readiness.
 - **§Process** — The opt-in behavioral aspect (M12): a Lifecycle + ordered Steps + roles_required + drives_entities.
 - **§Goal** — A first-class target-state type (M19): distinct from a static Requirement because it carries a MOVING TARGET that yields a Gap driving a Process.
-- **§Context** — The operator's working-context fullness measurement — MEASURED from a runtime stamp, never guessed.
-- **§Atoms** — The atomized methodology docs generated under docs/methodology/atoms/ from SETTLED requirements grouped by topic.
+- **§Context** — The operator's working-context fullness — MEASURED from a runtime stamp when the host gives one, else reported UNMEASURED, never guessed.
+- **§Atoms** — The atomized methodology docs generated as docs/gen/atoms-*.md from SETTLED requirements grouped by topic.
 - **§Agent** — A scoped sub-operator directory (domains/<domain>/agents/<name>/) with a scope declaration, CLAUDE.md, tools/, agents/, and docs/ subdirectories.
-- **§Domain** — A self-contained business domain directory (domains/<name>/) with a manifest, graph.json, tools/, agents/director/, docs/gen/, and CLAUDE.md.
+- **§Domain** — A self-contained business domain directory (domains/<name>/) with a manifest, graph.json, docs/gen/ and its authored spec/; tools/ and agents/ appear only when used.
 - **§Entity** — Domain-declared business concept with its own lifecycle (M12 opt-in aspect): EntityType + EntityField + EntityInstance.
 - **§Signoff** — The frozen provenance payload (decided_by + date + verbatim + instrument + chosen_variant) attached to a node a human resolver decided on; not a node type, a payload like Variant.
-- **§Attention** — The agent-agnostic registry of attention-codes (ATTENTION_SOURCES): collect() runs the sources and returns typed AttentionSignals.
+- **§Attention** — What asks for the operator's attention now, as typed signals ranked by priority band; `hotam what-now` prints them.
 <!-- EMBEDDED-THINKING:END -->
 <!-- EMBEDDED-TOOLS:BEGIN -->
 <!-- (generated by `hotam gen-spec` — do not hand-edit) -->
@@ -184,9 +184,9 @@ Sub-operator = THIS SAME seed, narrowed: same Role text + narrower scope line, s
 <!-- LIVE-STATE:BEGIN -->
 ### Live state (autogenerated by `hotam gen-spec` — do not hand-edit)
 
-- **top action:** [P7] ADVISORY on `feature-blocked-roadmap` — 50 SETTLED requirements are feature-blocked debt (ENFORCEABLE, but the described feature does not exist yet — correctly PROSE, frozen by R-speculative-aspects-frozen). Honest roadmap, not neglected. See docs/reviews/2026-07-13-c1-roadmap-debt-triage.md.
-- **debt:** 190/280 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 52 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL)
-- **graph:** 359 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 23124 chars (headroom 126876)
+- **top action:** none — graph clean
+- **debt:** 200/290 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 2 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL) · 50 waiting for a missing feature
+- **graph:** 369 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 22664 chars (headroom 127336)
 - **crystal:** OK — under 130000 char warn threshold (host cap 150000)
 - context: UNMEASURED — measuring working-context requires host cooperation the framework will not touch (R-work-within-launch-dir); it measures only if the local stdin payload honestly carries ctx_pct — R-unmeasured-cipher-names-host-boundary
 <!-- LIVE-STATE:END -->
@@ -197,11 +197,11 @@ Sub-operator = THIS SAME seed, narrowed: same Role text + narrower scope line, s
 
 ### hotam-spec-self
 - **purpose** — Hotam-Spec describing itself — its own requirements written as executable code.
-- **goals** — burn down SETTLED-unenforced to zero, atomize all compound check_*, every CLAUDE.md section auto-generated from substrate
+- **goals** — no SETTLED requirement that can be enforced today is left unenforced, atomize all compound check_*, every CLAUDE.md section auto-generated from substrate
 - **director** — director
 - **path** — `domains/hotam-spec-self/`
-- **atoms-count** — 280 SETTLED
-- **open actions** — 1 (top: [P7] feature-blocked-roadmap: 50 SETTLED requirements are feature-blocked debt (ENFORCEABLE, but the described feature does not exist yet — correctly PROSE, frozen by R-speculative-aspects-frozen).)
+- **atoms-count** — 290 SETTLED
+- **open actions** — 0 (graph clean)
 <!-- DOMAIN-MAP:END -->
 <!-- PARENT-PROJECT:BEGIN -->
 <!-- (generated by `hotam gen-spec` — do not hand-edit) -->
@@ -220,7 +220,7 @@ This is a root domain (no parent).
 > Flags: [E] ENFORCED · [S] STRUCTURAL · [P] PROSE.
 > Framework internals (110 atoms): `domains/hotam-spec-self/docs/gen/FRAMEWORK-INVARIANTS.md`.
 
-Operator (8) · Substrate / Anchoring (5) · Discipline (14) · Check / Invariant (21) · Framework Self (2) · Lifecycle / Process / Goal (2) · Boot / Glossary / History / Docs (2) · Other (116)
+Operator (8) · Substrate / Anchoring (5) · Discipline (14) · Check / Invariant (21) · Framework Self (2) · Lifecycle / Process / Goal (2) · Boot / Glossary / History / Docs (2) · Other (126)
 <!-- CONSTITUTION:END -->
 <!-- AGENT-MAP:BEGIN -->
 <!-- (generated by `hotam gen-spec` — do not hand-edit) -->

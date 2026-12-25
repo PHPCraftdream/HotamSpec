@@ -3,8 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -15,7 +13,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
@@ -133,13 +130,8 @@ func syncDomain(args []string, stdout, stderr io.Writer) error {
 		if err != nil {
 			return fmt.Errorf("sync-domain: discover atoms: %w", err)
 		}
-		for _, previous := range before.Requirements {
-			if previous.Status == "REJECTED" {
-				continue
-			}
-			if _, exists := reg.Get(previous.ID); !exists {
-				return fmt.Errorf("sync-domain: requirement %s no longer has an executed atom; declare explicit REJECTED/replaces metadata for method removal or rename", previous.ID)
-			}
+		if err := refuseLostAtoms(before.Requirements, reg, "hotamontology"); err != nil {
+			return fmt.Errorf("sync-domain: %w", err)
 		}
 	}
 
@@ -192,58 +184,29 @@ func syncDomain(args []string, stdout, stderr io.Writer) error {
 		return fmt.Errorf("sync-domain: validate projected graph: %w", err)
 	}
 
-	diffHash, err := computeDomainSyncDiffHash(gp, report, addedStk)
+	diffHash, err := computeSyncDiffHash(gp, report, addedStk)
 	if err != nil {
 		return fmt.Errorf("sync-domain: compute diff hash: %w", err)
 	}
 
 	ackOpts := landAckOptions{AckConflict: *ackConflict, DecisionRef: *decisionRef}
-	gateReport, gateErr := runDomainSyncGates(domainDir, reg, before, after, report, ackOpts)
+	gateReport, gateErr := runSyncGates(domainDir, before, after, report, ackOpts)
 
-	out := stdout
-	if *asJSON {
-		out = stderr
-	}
-
-	ratchets, err := domainRatchetViolations(domainDir, syncToday)
+	gateReport.RatchetViolations, err = domainRatchetViolations(domainDir, syncToday)
 	if err != nil {
 		return fmt.Errorf("sync-domain: check ratchets: %w", err)
 	}
-	if gateReport != nil {
-		gateReport.RatchetViolations = ratchets
-	}
 
-	if *confirmHash == "" {
-		renderDomainSyncDryRun(out, report, addedStk, diffHash, gateReport, gateErr, claimNotes)
-		if *asJSON {
-			return printJSONTo(stdout, newSyncDomainResult(false, report, diffHash, gateReport, gateErr, nil, claimNotes).withStakeholders(addedStk))
-		}
-		return nil
+	run := &syncRun{
+		cmd: "sync-domain", source: "the domain's spec/requirements.go registry",
+		domainDir: domainDir, graphPath: gp, after: after, report: report,
+		addedStk: addedStk, notes: claimNotes, diffHash: diffHash,
+		gates: gateReport, gateErr: gateErr, ratchets: true, ack: ackOpts, out: stdout,
 	}
-
-	if *today == "" {
-		return fmt.Errorf("sync-domain: --today is required with --confirm-hash (YYYY-MM-DD)")
+	if *asJSON {
+		run.out, run.jsonOut = stderr, stdout
 	}
-	if report.Empty() && len(addedStk) == 0 {
-		return fmt.Errorf("sync-domain: nothing to sync — the domain's spec/requirements.go registry already matches %s", relPathForDisplay(gp))
-	}
-	if *confirmHash != diffHash {
-		return fmt.Errorf(
-			"sync-domain: diff changed since PRESENT; re-run --dry-run — supplied --confirm-hash %s does not match the freshly recomputed diff-hash %s (graph.json on disk changed, or the registry changed, since the dry-run that produced the supplied hash)",
-			*confirmHash, diffHash)
-	}
-	if gateErr != nil {
-		return fmt.Errorf("sync-domain: refusing to write: %w", gateErr)
-	}
-	if len(ratchets) > 0 {
-		return fmt.Errorf("sync-domain: refusing to write, nothing changed: the domain already breaks a one-way door that a sync cannot clear:\n%s", formatSyncViolations(ratchets))
-	}
-
-	var baseline invariants.Baseline
-	if gateReport != nil {
-		baseline = gateReport.baseline
-	}
-	return runSyncDomainWrite(domainDir, gp, before, after, report, addedStk, diffHash, syncToday, *reason, ackOpts, out, stdout, *asJSON, claimNotes, baseline)
+	return run.finish(*confirmHash, *today, *reason)
 }
 
 // domainRatchetViolations returns the one-way-door (`*_ratchet`) violations the
@@ -440,384 +403,4 @@ func boundedForError(b []byte) string {
 		return s
 	}
 	return "...(truncated)...\n" + s[len(s)-maxErrorOutputBytes:]
-}
-
-// --- diff-hash (byte-identical shape to sync-self's computeSyncDiffHash) ---
-
-// computeDomainSyncDiffHash is sync-domain's own "hash of the diff": sha256
-// over the canonical JSON of {base_graph_sha256, diff}, the SAME shape and
-// algorithm as sync-self's computeSyncDiffHash (cmd/hotam/sync_self.go) —
-// duplicated here rather than shared because the two commands' diff-hash
-// payloads are independent artifacts of independent commands, and sharing a
-// helper across them would couple two otherwise-unrelated CLI surfaces for
-// no behavioral benefit.
-func computeDomainSyncDiffHash(graphPath string, report *selfspec.SyncReport, addedStk []ontology.Stakeholder) (string, error) {
-	baseHash, err := sha256HexFile(graphPath)
-	if err != nil {
-		return "", fmt.Errorf("hash base graph %s: %w", graphPath, err)
-	}
-
-	entries := append([]selfspec.SyncReportEntry(nil), report.Entries...)
-	sort.Slice(entries, func(i, j int) bool { return entries[i].ID < entries[j].ID })
-
-	payload := struct {
-		BaseGraphSHA256 string              `json:"base_graph_sha256"`
-		Diff            selfspec.SyncReport `json:"diff"`
-		// omitempty: a requirements-only sync hashes byte-identically to before.
-		AddedStakeholders []ontology.Stakeholder `json:"added_stakeholders,omitempty"`
-	}{
-		BaseGraphSHA256:   baseHash,
-		Diff:              selfspec.SyncReport{Entries: entries, Reordered: report.Reordered},
-		AddedStakeholders: addedStk,
-	}
-	data, err := json.Marshal(payload)
-	if err != nil {
-		return "", fmt.Errorf("marshal diff-hash payload: %w", err)
-	}
-	sum := sha256.Sum256(data)
-	return hex.EncodeToString(sum[:]), nil
-}
-
-// --- gates 7-9 (byte-identical LOGIC to sync-self's runSyncGates, just
-// parameterized over reg instead of reading selfspec.Requirements directly)
-// ---
-
-// domainSyncGateReport mirrors syncGateReport (sync_self.go) exactly — kept
-// as sync-domain's own type (rather than reusing syncGateReport) so the two
-// commands' JSON envelopes stay independently versionable, the same
-// reasoning computeDomainSyncDiffHash's doc comment gives for not sharing
-// that helper either.
-type domainSyncGateReport struct {
-	ConfrontBlockers []confrontBlockerDigest `json:"confront_blockers,omitempty"`
-	ConfrontAcked    bool                    `json:"confront_acked"`
-	NewViolations    []invariants.Violation  `json:"new_violations,omitempty"`
-	// baseline is the graph's violations before the sync (gate 8's "before"),
-	// handed to the write so its post-regeneration check fails only on what
-	// the sync introduced.
-	baseline          invariants.Baseline
-	AppendOnlyChecked bool `json:"append_only_checked"`
-	// RatchetViolations are one-way-door violations the domain already has on
-	// disk (see domainRatchetViolations): a sync cannot clear them, so a write
-	// would be rolled back.
-	RatchetViolations []invariants.Violation `json:"ratchet_violations,omitempty"`
-}
-
-// runDomainSyncGates runs gates 7-9 against the (before, after) graph pair,
-// the same three gates and the same order as sync-self's runSyncGates
-// (cmd/hotam/sync_self.go) — see that function's doc comment for the full
-// per-gate rationale, unchanged here. The only difference is gate 7's claim
-// lookup for an ADDED entry: sync-self's claimForConfront reads the
-// package-global selfspec.Requirements directly; domainClaimForConfront
-// (below) reads the reg parameter this function receives instead, so the
-// exact same gate semantics apply to whichever registry this call was built
-// from (subprocess-dumped, for sync-domain).
-func runDomainSyncGates(domainDir string, reg *registry.Registry[ontology.Requirement], before, after *ontology.Graph, report *selfspec.SyncReport, ackOpts landAckOptions) (*domainSyncGateReport, error) {
-	gr := &domainSyncGateReport{}
-
-	// Gate 7: confront.
-	var blockers []confrontBlockerDigest
-	requirements := syncConfrontRequirements(after, report)
-	for _, entry := range report.Entries {
-		claim, ok := domainClaimForConfront(reg, entry)
-		if !ok {
-			continue
-		}
-		result := diagnose.ConfrontRequirement(after, syncConfrontCandidate(requirements, entry.ID, claim))
-		for _, h := range result.FormalConflicts {
-			if !diagnose.IsBlockingHit(h) {
-				continue
-			}
-			if h.ID == entry.ID {
-				continue
-			}
-			blockers = append(blockers, confrontBlockerDigest{
-				EntryID:        entry.ID,
-				HitID:          h.ID,
-				HitClaim:       h.Claim,
-				Classification: h.Classification,
-				Confidence:     h.Confidence,
-				Reasons:        h.Reasons,
-				ConflictIDs:    h.ConflictIDs,
-			})
-		}
-	}
-	gr.ConfrontBlockers = blockers
-
-	if len(blockers) > 0 {
-		if err := validateAckConflict(domainDir, ackOpts); err != nil {
-			return gr, err
-		}
-		if err := validateSyncConflictCoverage(ackOpts, blockers); err != nil {
-			return gr, err
-		}
-		if !ackOpts.hasAck() {
-			return gr, formatConfrontBlockersError(blockers)
-		}
-		gr.ConfrontAcked = true
-	}
-
-	// Gate 8: pre/post violation diff.
-	beforeViolations := invariants.NewBaseline(invariants.AllViolationsForProposalGate(before))
-	afterViolations := invariants.AllViolationsForProposalGate(after)
-	newViolations := newSyncViolationsSince(beforeViolations, afterViolations)
-	gr.NewViolations = newViolations
-	gr.baseline = beforeViolations
-	if len(newViolations) > 0 {
-		return gr, fmt.Errorf("sync-domain: SyncGraph would introduce %d new invariant violation(s):\n%s",
-			len(newViolations), formatSyncViolations(newViolations))
-	}
-
-	// Gate 9: append-only (last resort — only reached once 7/8 are clean).
-	gr.AppendOnlyChecked = true
-	if err := selfspec.VerifyAppendOnly(before, after); err != nil {
-		return gr, fmt.Errorf("sync-domain: append-only guard: %w", err)
-	}
-
-	return gr, nil
-}
-
-// domainClaimForConfront mirrors claimForConfront (sync_self.go) exactly,
-// parameterized over reg instead of reading the package-global
-// selfspec.Requirements — see that function's doc comment for the full
-// ADDED-vs-CHANGED trigger-condition rationale, unchanged here.
-func domainClaimForConfront(reg *registry.Registry[ontology.Requirement], entry selfspec.SyncReportEntry) (string, bool) {
-	switch entry.Kind {
-	case selfspec.SyncKindAdded:
-		r, ok := reg.Get(entry.ID)
-		if !ok {
-			return "", false
-		}
-		return r.Claim, true
-	case selfspec.SyncKindChanged:
-		for _, d := range entry.FieldDiffs {
-			if d.Field == "Claim" {
-				if s, ok := d.New.(string); ok {
-					return s, true
-				}
-			}
-		}
-		return "", false
-	default:
-		return "", false
-	}
-}
-
-// --- confirm-mode write (reusing land.go's transactional machinery) ---
-
-// runSyncDomainWrite is the confirm-mode write path, reached only after
-// every gate has already passed — the domain-generalized counterpart of
-// runSyncSelfWrite, see its doc comment.
-func runSyncDomainWrite(domainDir, gp string, before, after *ontology.Graph, report *selfspec.SyncReport, addedStk []ontology.Stakeholder, diffHash, today, reason string, ackOpts landAckOptions, out, jsonOut io.Writer, asJSON bool, claimNotes []string, baseline invariants.Baseline) error {
-	claudeMDPath := resolveClaudeMDPath(domainDir, "")
-	snapshot, err := snapshotDomain(domainDir, claudeMDPath)
-	if err != nil {
-		return fmt.Errorf("sync-domain: pre-write snapshot failed, nothing synced: %w", err)
-	}
-
-	added, changed := countSyncKinds(report)
-	shortHash := diffHash
-	if len(shortHash) > 12 {
-		shortHash = shortHash[:12]
-	}
-	note := fmt.Sprintf("sync-domain: %d changed, %d added; diff-hash %s", changed, added, shortHash)
-	if len(addedStk) > 0 {
-		note = fmt.Sprintf("sync-domain: %d changed, %d added, %d stakeholder(s) added; diff-hash %s", changed, added, len(addedStk), shortHash)
-	}
-	if n := len(report.Reordered); n > 0 {
-		note += fmt.Sprintf("; %d reordered", n)
-	}
-	if reason != "" {
-		note += "; reason: " + reason
-	}
-	if err := loader.WriteGraphWithNote(gp, after, note); err != nil {
-		return snapshot.abort("sync-domain: write failed", err)
-	}
-	for _, n := range claimNotes {
-		fmt.Fprintln(out, n)
-	}
-	fmt.Fprintf(out, "synced %d changed, %d added requirement(s), %d stakeholder(s) added into %s\n", changed, added, len(addedStk), relPathForDisplay(gp))
-	if len(report.Reordered) > 0 {
-		fmt.Fprintln(out, reorderLine(report))
-	}
-
-	if ackOpts.hasAck() {
-		if err := appendDomainSyncAckHistory(gp, report, today, ackOpts); err != nil {
-			return snapshot.rollback("ack history append failed", err)
-		}
-	}
-
-	written, _, err := genSpec(domainDir, claudeMDPath, today, "", true)
-	if err != nil {
-		return snapshot.rollback("doc regeneration failed", err)
-	}
-	fmt.Fprintf(out, "regenerated %d doc(s)\n", len(written))
-
-	violations, err := allViolationsAsOf(domainDir, today)
-	if err != nil {
-		return snapshot.rollback("violation check failed to run", err)
-	}
-	introduced, carried := splitCarried(violations, baseline)
-	if len(introduced) > 0 {
-		for _, v := range introduced {
-			fmt.Fprintf(out, "[%s] %s: %s\n", v.Check, v.ID, v.Message)
-		}
-		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this sync (sync already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not the sync itself)", len(introduced))
-		return snapshot.rollback("graph invalid after gen-spec", cause)
-	}
-	printCarried(out, carried)
-
-	fmt.Fprintln(out, "sync-domain landed: graph synced, docs regenerated, "+landedTail(carried))
-	if asJSON {
-		return printJSONTo(jsonOut, newSyncDomainResult(true, report, diffHash, nil, nil, violations, claimNotes).withStakeholders(addedStk))
-	}
-	return nil
-}
-
-// appendDomainSyncAckHistory mirrors appendSyncAckHistory (sync_self.go)
-// exactly, parameterized over report only (it never needs the registry
-// itself — the ack summary text is registry-independent).
-func appendDomainSyncAckHistory(graphPath string, report *selfspec.SyncReport, today string, ackOpts landAckOptions) error {
-	if len(report.Entries) == 0 {
-		return nil
-	}
-	g, err := loader.LoadGraph(graphPath)
-	if err != nil {
-		return fmt.Errorf("load graph for sync ack history: %w", err)
-	}
-	flagged := syncConfrontFlaggedEntries(g, report)
-	if len(flagged) == 0 {
-		return nil
-	}
-
-	var summary string
-	switch {
-	case ackOpts.AckConflict != "" && ackOpts.DecisionRef != "":
-		summary = fmt.Sprintf("semantic conflict acknowledged via Conflict %s; decision ref: %s", ackOpts.AckConflict, ackOpts.DecisionRef)
-	case ackOpts.AckConflict != "":
-		summary = fmt.Sprintf("semantic conflict acknowledged via Conflict %s", ackOpts.AckConflict)
-	default:
-		summary = fmt.Sprintf("semantic conflict acknowledged — human decision recorded: %s", ackOpts.DecisionRef)
-	}
-
-	touched := false
-	for i, r := range g.Requirements {
-		if !flagged[r.ID] {
-			continue
-		}
-		g.Requirements[i].History = append(g.Requirements[i].History, ontology.HistoryEntry{
-			At:      today,
-			Summary: summary,
-		})
-		touched = true
-	}
-	if !touched {
-		return nil
-	}
-	if err := loader.WriteGraph(graphPath, g); err != nil {
-		return fmt.Errorf("write graph for sync ack history: %w", err)
-	}
-	return nil
-}
-
-// --- dry-run render (byte-identical SHAPE to sync-self's renderSyncDryRun)
-// ---
-
-func renderDomainSyncDryRun(out io.Writer, report *selfspec.SyncReport, addedStk []ontology.Stakeholder, diffHash string, gateReport *domainSyncGateReport, gateErr error, claimNotes []string) {
-	fmt.Fprintln(out, "hotam sync-domain — DRY RUN (default mode; pass --confirm-hash <hex> to write)")
-	fmt.Fprintln(out)
-	if report.Empty() && len(addedStk) == 0 {
-		fmt.Fprintln(out, "no differences: the domain's spec/requirements.go registry already matches the on-disk graph")
-	}
-	for _, s := range addedStk {
-		fmt.Fprintf(out, "[ADDED stakeholder] %s\n", s.ID)
-		fmt.Fprintf(out, "    name: %s\n    domain: %s\n", abbrevSyncValue(s.Name), abbrevSyncValue(s.Domain))
-	}
-	for _, entry := range report.Entries {
-		fmt.Fprintf(out, "[%s] %s\n", entry.Kind, entry.ID)
-		for _, d := range entry.Initial {
-			fmt.Fprintf(out, "    %s: %s\n", d.Field, abbrevSyncValue(d.New))
-		}
-		for _, d := range entry.FieldDiffs {
-			fmt.Fprintf(out, "    field %s: %s -> %s\n", d.Field, abbrevSyncValue(d.Old), abbrevSyncValue(d.New))
-		}
-	}
-	if len(report.Reordered) > 0 {
-		fmt.Fprintln(out, reorderLine(report))
-	}
-	fmt.Fprintln(out)
-	fmt.Fprintln(out, "gate preview (7-10 — what a real --confirm-hash run would enforce):")
-	if len(gateReport.ConfrontBlockers) == 0 {
-		fmt.Fprintln(out, "  [7 confront] clear — no unresolved formal conflict carriers")
-	} else {
-		for _, h := range gateReport.ConfrontBlockers {
-			fmt.Fprintf(out, "  [7 confront] BLOCKED: %s vs %s: conflicts: [%s]; reasons: [%s]\n",
-				h.EntryID, h.HitID, strings.Join(h.ConflictIDs, ", "), strings.Join(h.Reasons, "; "))
-		}
-	}
-	if len(gateReport.NewViolations) == 0 {
-		fmt.Fprintln(out, "  [8 pre/post-violations] clear — no new invariant violations")
-	} else {
-		for _, v := range gateReport.NewViolations {
-			fmt.Fprintf(out, "  [8 pre/post-violations] BLOCKED: [%s] %s: %s\n", v.Check, v.ID, v.Message)
-		}
-	}
-	if gateErr != nil && len(gateReport.ConfrontBlockers) == 0 && len(gateReport.NewViolations) == 0 {
-		fmt.Fprintf(out, "  [9 append-only] BLOCKED: %v\n", gateErr)
-	} else {
-		fmt.Fprintln(out, "  [9 append-only] clear")
-	}
-	if len(gateReport.RatchetViolations) == 0 {
-		fmt.Fprintln(out, "  [10 ratchets] clear — no one-way door is broken on disk")
-	} else {
-		for _, v := range gateReport.RatchetViolations {
-			fmt.Fprintf(out, "  [10 ratchets] BLOCKED: [%s] %s: %s\n", v.Check, v.ID, v.Message)
-		}
-		fmt.Fprintln(out, "  a real run would refuse to write: fix manifest.json (or the lock) first, a sync cannot clear this")
-	}
-	for _, n := range claimNotes {
-		fmt.Fprintln(out, n)
-	}
-	fmt.Fprintln(out)
-	fmt.Fprintf(out, "diff-hash: %s\n", diffHash)
-}
-
-// syncDomainResult is the --json envelope for `hotam sync-domain`, mirroring
-// syncSelfResult's shape.
-type syncDomainResult struct {
-	Landed     bool                       `json:"landed"`
-	DiffHash   string                     `json:"diff_hash"`
-	Added      int                        `json:"added"`
-	Changed    int                        `json:"changed"`
-	Entries    []selfspec.SyncReportEntry `json:"entries"`
-	Reordered  []selfspec.SyncReorder     `json:"reordered,omitempty"`
-	GateReport *domainSyncGateReport      `json:"gate_report,omitempty"`
-	GateError  string                     `json:"gate_error,omitempty"`
-	Violations []invariants.Violation     `json:"violations,omitempty"`
-	Notes      []string                   `json:"notes,omitempty"`
-
-	AddedStakeholders []ontology.Stakeholder `json:"added_stakeholders,omitempty"`
-}
-
-func (r *syncDomainResult) withStakeholders(added []ontology.Stakeholder) *syncDomainResult {
-	r.AddedStakeholders = added
-	return r
-}
-
-func newSyncDomainResult(landed bool, report *selfspec.SyncReport, diffHash string, gateReport *domainSyncGateReport, gateErr error, violations []invariants.Violation, notes []string) *syncDomainResult {
-	added, changed := countSyncKinds(report)
-	res := &syncDomainResult{
-		Landed:     landed,
-		DiffHash:   diffHash,
-		Added:      added,
-		Changed:    changed,
-		Entries:    report.Entries,
-		Reordered:  report.Reordered,
-		GateReport: gateReport,
-		Violations: violations,
-		Notes:      notes,
-	}
-	if gateErr != nil {
-		res.GateError = gateErr.Error()
-	}
-	return res
 }

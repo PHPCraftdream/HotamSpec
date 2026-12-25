@@ -2,6 +2,7 @@ package diagnose
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -40,6 +41,28 @@ type Signal struct {
 	Check    string `json:"check"`
 	Target   string `json:"target"`
 	Message  string `json:"message"`
+	phrase   phrase
+}
+
+// phrase is what a message was made of, so a translated document can say it in
+// its own language. Empty for a violation: check messages are not translated.
+type phrase struct {
+	template string
+	args     []any
+}
+
+func (s Signal) saying(template string, args ...any) Signal {
+	s.phrase = phrase{template, args}
+	s.Message = fmt.Sprintf(template, args...)
+	return s
+}
+
+// Say renders the message with text, a translator of Sprintf templates.
+func (s Signal) Say(text func(template string, args ...any) string) string {
+	if s.phrase.template == "" {
+		return s.Message
+	}
+	return text(s.phrase.template, s.phrase.args...)
 }
 
 func extractOpenQuestion(status string) string {
@@ -137,6 +160,7 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 			Check:    f.Condition,
 			Target:   f.Target,
 			Message:  f.Imperative,
+			phrase:   f.phrase,
 		})
 	}
 
@@ -162,11 +186,8 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 				Priority: PDriftFallout,
 				Check:    "dead_assumption_fallout_req",
 				Target:   r.ID,
-				Message: fmt.Sprintf(
-					"assumption '%s' is DEAD (%s); revisit requirement '%s' which rests on it",
-					a.ID, pyRepr(a.Statement), r.ID,
-				),
-			})
+			}.saying("assumption '%s' is DEAD (%s); revisit requirement '%s' which rests on it",
+				a.ID, pyRepr(a.Statement), r.ID))
 		}
 		for _, c := range depCons {
 			out = append(out, Signal{
@@ -174,11 +195,8 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 				Priority: PDriftFallout,
 				Check:    "dead_assumption_fallout_conflict",
 				Target:   c.ID,
-				Message: fmt.Sprintf(
-					"assumption '%s' is DEAD; revive conflict cluster '%s' whose shared_assumption was '%s'",
-					a.ID, c.ID, a.ID,
-				),
-			})
+			}.saying("assumption '%s' is DEAD; revive conflict cluster '%s' whose shared_assumption was '%s'",
+				a.ID, c.ID, a.ID))
 		}
 	}
 
@@ -189,22 +207,16 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 				Priority: PConflictStalled,
 				Check:    "conflict_detected_stalled",
 				Target:   c.ID,
-				Message: fmt.Sprintf(
-					"conflict '%s' on axis '%s' is DETECTED with no resolver movement; resolver '%s' must ACKNOWLEDGE it",
-					c.ID, c.Axis, c.Resolver,
-				),
-			})
+			}.saying("conflict '%s' on axis '%s' is DETECTED with no resolver movement; resolver '%s' must ACKNOWLEDGE it",
+				c.ID, c.Axis, c.Resolver))
 		} else if c.Lifecycle == ontology.ConflictACKNOWLEDGED {
 			out = append(out, Signal{
 				Source:   "diagnose",
 				Priority: PConflictStalled,
 				Check:    "conflict_acknowledged_stalled",
 				Target:   c.ID,
-				Message: fmt.Sprintf(
-					"conflict '%s' is ACKNOWLEDGED but undecided; resolver '%s' must DECIDE (rationale) or set REVISIT_WHEN",
-					c.ID, c.Resolver,
-				),
-			})
+			}.saying("conflict '%s' is ACKNOWLEDGED but undecided; resolver '%s' must DECIDE (rationale) or set REVISIT_WHEN",
+				c.ID, c.Resolver))
 		}
 	}
 
@@ -219,11 +231,8 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 				Priority: POpenItem,
 				Check:    "open_requirement",
 				Target:   r.ID,
-				Message: fmt.Sprintf(
-					"OPEN requirement '%s' (owner '%s') awaits a decision: %s",
-					r.ID, r.Owner, question,
-				),
-			})
+			}.saying("OPEN requirement '%s' (owner '%s') awaits a decision: %s",
+				r.ID, r.Owner, question))
 		}
 	}
 
@@ -235,11 +244,8 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 					Priority: POpenItem,
 					Check:    "held_variant_choice",
 					Target:   c.ID,
-					Message: fmt.Sprintf(
-						"choose a variant: '%s' — %s",
-						v.ID, c.Axis,
-					),
-				})
+				}.saying("choose a variant: '%s' — %s",
+					v.ID, c.Axis))
 			}
 		}
 	}
@@ -254,11 +260,8 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 			Priority: POpenItem,
 			Check:    "uncertain_assumption_aging",
 			Target:   a.ID,
-			Message: fmt.Sprintf(
-				"review assumption '%s' (%s): still UNCERTAIN with %d dependent requirements — resolve the doubt (transition to DEAD or re-affirm HOLDS) or it drifts",
-				a.ID, pyRepr(a.Statement), len(depReqs),
-			),
-		})
+		}.saying("review assumption '%s' (%s): still UNCERTAIN with %d dependent requirements — resolve the doubt (transition to DEAD or re-affirm HOLDS) or it drifts",
+			a.ID, pyRepr(a.Statement), len(depReqs)))
 	}
 
 	for _, cl := range ontology.LatentConnectorClusters(g) {
@@ -268,11 +271,8 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 			Priority: PLatentConnector,
 			Check:    "latent_connector_cluster",
 			Target:   strings.Join(cl.Assumptions, ","),
-			Message: fmt.Sprintf(
-				"[HEURISTIC, for AI review] assumption(s) %s shared by %d requirements (%s) with no mediating Conflict node — review the cluster as ONE item: consider splitting the assumption or materializing a connector (%d pair(s); detail: docs/gen/TENSIONS.md)",
-				sig, len(cl.Requirements), strings.Join(cl.Requirements, ", "), len(cl.Pairs),
-			),
-		})
+		}.saying("[HEURISTIC, for AI review] assumption(s) %s shared by %d requirements (%s) with no mediating Conflict node — review the cluster as ONE item: consider splitting the assumption or materializing a connector (%d pair(s); detail: docs/gen/TENSIONS.md)",
+			sig, len(cl.Requirements), strings.Join(cl.Requirements, ", "), len(cl.Pairs)))
 	}
 
 	for _, s := range ontology.EntityStateConflictSuspects(g) {
@@ -281,8 +281,7 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 			Priority: PLatentConnector,
 			Check:    "entity_state_suspect",
 			Target:   fmt.Sprintf("%s~%s", s.Left, s.Right),
-			Message:  fmt.Sprintf("[HEURISTIC, entity-state conflict] %s", s.Hint),
-		})
+		}.saying("[HEURISTIC, entity-state conflict] %s", s.Hint))
 	}
 
 	out = append(out, FreshnessSignals(g, today)...)
@@ -311,9 +310,23 @@ func bandRank(priority int) int {
 }
 
 func TopAction(g *ontology.Graph, today string) string {
-	signals := DiagnoseSignals(g, today)
-	if len(signals) == 0 {
+	top, ok := NextAction(DiagnoseSignals(g, today))
+	if !ok {
 		return "none — graph clean"
 	}
-	return signals[0].Message
+	return top.Message
+}
+
+// Actions leaves out the roadmap note: a requirement waiting for a feature that
+// does not exist is worth listing, but there is nothing to do about it now.
+func Actions(signals []Signal) []Signal {
+	return slices.DeleteFunc(slices.Clone(signals), func(s Signal) bool { return s.Check == featureBlockedCondition })
+}
+
+// NextAction is the first of Actions, false when there is nothing to do.
+func NextAction(signals []Signal) (Signal, bool) {
+	if actions := Actions(signals); len(actions) > 0 {
+		return actions[0], true
+	}
+	return Signal{}, false
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
+	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
 )
 
 const selfDomainGraph = "../../domains/hotam-spec-self/graph.json"
@@ -296,7 +297,8 @@ func copySelfDomainManifestSansLocalOptIns(t *testing.T, dst string) {
 // R-missing-translation-message) verify against internal/localization
 // symbols resolvable only in the real repo, so invariants like
 // check_self_requirements_match_registry would fire against a copy that kept
-// them while the manifest no longer opts in.
+// them while the manifest no longer opts in. An atom the registry overrides
+// stays as its registry entry, which that same check expects in the graph.
 func stripSelfAtomRequirements(t *testing.T, domainDir string) {
 	t.Helper()
 	manifest, err := loader.LoadManifest(selfDomainManifest)
@@ -333,6 +335,11 @@ func stripSelfAtomRequirements(t *testing.T, domainDir string) {
 		}
 		if !atom {
 			kept = append(kept, r)
+		} else if hand, ok := selfspec.Requirements.Get(r.ID); ok {
+			// Without atoms the registry entry is all there is.
+			plain := ontology.CloneRequirementMetadata(*hand)
+			plain.History = r.History
+			kept = append(kept, plain)
 		}
 	}
 	g.Requirements = kept
@@ -430,7 +437,7 @@ func TestGenSpec_SmokeWritesByteIdenticalFiles(t *testing.T) {
 		"FRAMEWORK-INVARIANTS.md", "HISTORY.md", "CONSTITUTION.md",
 		"PIPELINE.md", "TRACEABILITY.md", "MODELS.md", "COVERAGE.md",
 		"REPO-MAP.md", "atoms-operator.md", "atoms-substrate.md",
-		"atoms-discipline.md", "atoms-check.md", "graph.json",
+		"atoms-discipline.md", "atoms-check.md",
 	}
 	for _, filename := range filenames {
 		got, err := os.ReadFile(filepath.Join(genDir, filename))

@@ -89,9 +89,5 @@ func committedDocuments(g *ontology.Graph) (projection, []projectedFile, error) 
 	if err != nil {
 		return p, nil, err
 	}
-	graphFiles, err := p.graphJSONFiles()
-	if err != nil {
-		return p, nil, err
-	}
-	return p, append(append(files, graphFiles...), p.selfDocFiles()...), nil
+	return p, append(files, p.selfDocFiles()...), nil
 }

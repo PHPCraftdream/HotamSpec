@@ -80,6 +80,7 @@ Registered in the methodology but not yet implemented as `hotam` subcommands: at
 - `domains/hotam-spec-self/docs/gen/TRACEABILITY.md` — requirement -> implemented_by -> verified_by
 - `domains/hotam-spec-self/docs/gen/UNENFORCED.md` — Burn-down meter
 - `domains/hotam-spec-self/docs/gen/spec/cmd/hotam.md` — generated normative text
+- `domains/hotam-spec-self/docs/gen/spec/internal/freshness.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/internal/gaps.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/internal/gate.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/internal/generator.md` — generated normative text

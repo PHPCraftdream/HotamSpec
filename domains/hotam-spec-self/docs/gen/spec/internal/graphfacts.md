@@ -13,7 +13,7 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ## `R-gate-cohort-explicit-denominator`
 
-**Claim:** A `gate_signoff_count` orientation_faq assert (loader.OrientationFAQAssert) that ALSO declares a manifest-level `gate_cohort` ({"statuses": [...], "exclude": [...]}) answers a STRONGER question than the assert's pre-existing bare form: 'have ALL cohort requirements passed this stage' -- a cohort member that was NEVER ASSESSED at the target stage (no GateSignoff record at all, neither SIGNED nor DEFERRED) MUST count AGAINST `expect:"all"`, never be silently invisible to it. Absent a declared `gate_cohort`, the assert's denominator stays `total = tally.Signed + tally.Deferred` (today's semantics, byte-identical -- a Requirement never evaluated at the stage is invisible to that sum by construction, and this weaker form remains valid for a domain that has not opted into an explicit cohort declaration). Separately, a `gate_signoff_count` assert MUST tally FAIL CLOSED -- refuse to silently conflate distinct pipeline executions -- when its target stage carries GateSignoffs from more than one distinct `pipeline_run` and the assert itself does not declare which `pipeline_run` it means; declaring `pipeline_run` on the assert disambiguates and tallies only that one run's signoffs.
+**Claim:** When a domain declares gate_cohort, a gate_signoff_count assert MUST count a cohort requirement that was never assessed at the stage as not passed, and MUST refuse to add up signoffs of different pipeline runs unless it names the run.
 
 **Status:** DRAFT · **Enforcement:** PROSE
 

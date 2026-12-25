@@ -4,7 +4,7 @@
 
 ## Canon
 
-The Hypothesis property-test sweep over the critical-core invariants — does my OWN edit introduce a contradiction?
+The question an operator asks of every own edit: does it introduce a contradiction? Answered by `hotam all-violations`.
 
 ## Narrative
 

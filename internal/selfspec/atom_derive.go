@@ -77,6 +77,64 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 	if sources == nil {
 		return nil, fmt.Errorf("atom discovery snapshot has no source index")
 	}
+	d := &atomDiscovery{
+		specRoot: specRoot, manifest: manifest, overrides: overrides, snapshot: snapshot, sources: sources,
+		defaults:      atomDefaults(manifest),
+		packages:      map[string]string{},
+		tests:         map[string]map[string]string{},
+		expectedTests: map[string]bool{}, recordedTests: map[string]bool{},
+		proofOrder: map[string]proofSeq{}, scenarioTests: map[string]string{},
+		byID: map[string]int{}, usedOverrides: map[string]bool{}, evidenceLinks: map[string][]string{},
+		caseByID: map[string]ontology.CaseDefinition{}, caseAtoms: map[string]map[string]bool{},
+	}
+	for _, step := range []func() error{d.scanTests, d.readRecordings, d.checkAllRecorded, d.linkEvidence} {
+		if err := step(); err != nil {
+			return nil, err
+		}
+	}
+	return d.registry()
+}
+
+// atomDiscovery turns the recordings of one snapshot into requirements: the
+// authored tests give the order, the recordings the text and the links, the
+// registry what an author overrides.
+type atomDiscovery struct {
+	specRoot  string
+	manifest  *loader.DomainManifest
+	overrides *registry.Registry[ontology.Requirement]
+	snapshot  *gate.AtomExecutionSnapshot
+	sources   *gate.AtomSourceIndex
+	defaults  loader.AtomDefaults
+
+	dirs          []string
+	packages      map[string]string            // package -> one of its files, for messages
+	tests         map[string]map[string]string // package -> test -> file
+	expectedTests map[string]bool
+	recordedTests map[string]bool
+	// The authored narrative order of Fact/Holds calls: test files keep their
+	// package order, TestXxx functions follow source order, proofs inside a test
+	// follow call order. A Holds relation sits at its own call site, so evidence
+	// Facts nested in its arguments follow it.
+	proofOrder        map[string]proofSeq
+	hasRuleCaseOption bool
+	// Requirement ID of every NewScenario call -> the test that makes it: a
+	// scenario of no requirement is refused, not silently left out of the text.
+	scenarioTests map[string]string
+
+	atoms         []discoveredAtom
+	byID          map[string]int
+	usedOverrides map[string]bool
+	evidenceLinks map[string][]string
+	caseByID      map[string]ontology.CaseDefinition
+	caseAtoms     map[string]map[string]bool
+}
+
+type discoveredAtom struct {
+	r        ontology.Requirement
+	position string
+}
+
+func atomDefaults(manifest *loader.DomainManifest) loader.AtomDefaults {
 	defaults := loader.AtomDefaults{Owner: manifest.Director, Status: "SETTLED"}
 	if manifest.AtomDefaults != nil {
 		defaults = *manifest.AtomDefaults
@@ -87,38 +145,27 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 			defaults.Status = "SETTLED"
 		}
 	}
-	packages := map[string]string{}
-	tests := map[string]map[string]string{}
-	expectedTests := map[string]bool{}
-	recordedTests := map[string]bool{}
-	// proofOrder captures the authored narrative order of Fact/Holds calls:
-	// test files keep their package order, TestXxx functions follow source
-	// order, and proofs inside a test follow call order. A Holds relation
-	// sits at its own call site, so evidence Facts nested in its arguments
-	// follow it.
-	proofOrder := map[string]proofSeq{}
-	hasRuleCaseOption := false
-	// scenarioTests maps the requirement ID of every NewScenario call to the test
-	// that makes it: a scenario that belongs to no requirement is refused below
-	// instead of silently appearing in no generated text.
-	scenarioTests := map[string]string{}
-	dirs := make([]string, 0, len(snapshot.TestFiles))
-	for dir := range snapshot.TestFiles {
-		if snapshotDirAllowed(dir, manifest.SelfExecutingAtomPackages) {
-			dirs = append(dirs, dir)
+	return defaults
+}
+
+// scanTests reads the authored tests of every atom package.
+func (d *atomDiscovery) scanTests() error {
+	for dir := range d.snapshot.TestFiles {
+		if snapshotDirAllowed(dir, d.manifest.SelfExecutingAtomPackages) {
+			d.dirs = append(d.dirs, dir)
 		}
 	}
-	sort.Strings(dirs)
-	for _, dir := range dirs {
-		file := snapshot.PackageFiles[dir]
+	sort.Strings(d.dirs)
+	for _, dir := range d.dirs {
+		file := d.snapshot.PackageFiles[dir]
 		if file == "" {
-			return nil, fmt.Errorf("atom package %s has test references but no package file", dir)
+			return fmt.Errorf("atom package %s has test references but no package file", dir)
 		}
-		packages[dir] = file
-		tests[dir] = snapshot.TestFiles[dir]
-		testFiles := make([]string, 0, len(tests[dir]))
-		seenFiles := make(map[string]bool, len(tests[dir]))
-		for _, testFile := range tests[dir] {
+		d.packages[dir] = file
+		d.tests[dir] = d.snapshot.TestFiles[dir]
+		testFiles := make([]string, 0, len(d.tests[dir]))
+		seenFiles := make(map[string]bool, len(d.tests[dir]))
+		for _, testFile := range d.tests[dir] {
 			if !seenFiles[testFile] {
 				testFiles = append(testFiles, testFile)
 				seenFiles[testFile] = true
@@ -126,347 +173,408 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 		}
 		sort.Strings(testFiles)
 		for _, testFile := range testFiles {
-			fset := token.NewFileSet()
-			path := filepath.Join(specRoot, filepath.FromSlash(testFile))
-			f, err := parser.ParseFile(fset, path, nil, 0)
-			if err != nil {
-				return nil, err
-			}
-			recorderAliases := map[string]bool{}
-			testingAliases := map[string]bool{}
-			for _, imp := range f.Imports {
-				value, err := strconv.Unquote(imp.Path.Value)
-				if err != nil {
-					return nil, err
-				}
-				name := filepath.Base(value)
-				if imp.Name != nil {
-					name = imp.Name.Name
-				}
-				recorderPath := sources.RecorderImportPath
-				if recorderPath == "" {
-					recorderPath = manifest.AtomRecorderImportPath
-				}
-				if value == recorderPath {
-					recorderAliases[name] = true
-				}
-				if value == "testing" {
-					testingAliases[name] = true
-				}
-			}
-			for _, decl := range f.Decls {
-				fn, ok := decl.(*ast.FuncDecl)
-				if !ok || !isAtomTest(fn, testingAliases) {
-					continue
-				}
-				collectScenarioIDs(fn, recorderAliases, testFile, scenarioTests)
-				mapped, recorded := tests[dir][fn.Name.Name]
-				if !recorded && !callsAtomRecorder(fn, recorderAliases) {
-					// A plain test or a scenario-only test: it records no atom, so
-					// it is not in the snapshot map and proves no atom here.
-					continue
-				}
-				if mapped != testFile {
-					return nil, fmt.Errorf("snapshot test map for %s is inconsistent at %s", fn.Name.Name, testFile)
-				}
-				seq := proofSeq{fnOffset: fset.Position(fn.Pos()).Offset}
-				ast.Inspect(fn.Body, func(n ast.Node) bool {
-					call, ok := n.(*ast.CallExpr)
-					if !ok {
-						return true
-					}
-					fun := call.Fun
-					if indexed, ok := fun.(*ast.IndexExpr); ok {
-						fun = indexed.X
-					}
-					sel, ok := fun.(*ast.SelectorExpr)
-					if !ok {
-						return true
-					}
-					qualifier, ok := sel.X.(*ast.Ident)
-					if !ok || !recorderAliases[qualifier.Name] {
-						return true
-					}
-					if sel.Sel.Name == "WithCase" {
-						hasRuleCaseOption = true
-					}
-
-					if sel.Sel.Name == "Fact" || sel.Sel.Name == "Holds" {
-						expectedTests[testFile+":"+fn.Name.Name] = true
-						if len(call.Args) > 1 {
-							subject := ast.Unparen(call.Args[1])
-							if subjectSel, ok := subject.(*ast.SelectorExpr); ok {
-								seq.sites = append(seq.sites, proofSite{
-									method: subjectSel.Sel.Name,
-									offset: fset.Position(call.Pos()).Offset,
-								})
-							}
-						}
-					}
-					return true
-				})
-				proofOrder[testFile+":"+fn.Name.Name] = seq
+			if err := d.scanTestFile(dir, testFile); err != nil {
+				return err
 			}
 		}
 	}
-	if hasRuleCaseOption && (manifest.Conformance == nil || !manifest.Conformance.RuleCases) {
-		return nil, fmt.Errorf("hotamspec.WithCase requires conformance.rule_cases (add \"conformance\": {\"rule_cases\": true} to the domain's manifest.json)")
+	if d.hasRuleCaseOption && (d.manifest.Conformance == nil || !d.manifest.Conformance.RuleCases) {
+		return fmt.Errorf("hotamspec.WithCase requires conformance.rule_cases (add \"conformance\": {\"rule_cases\": true} to the domain's manifest.json)")
 	}
-	type discovered struct {
-		r        ontology.Requirement
-		position string
-	}
-	var atoms []discovered
-	byID := map[string]int{}
-	usedOverrides := map[string]bool{}
-	evidenceLinks := map[string][]string{}
-	caseByID := map[string]ontology.CaseDefinition{}
-	caseAtoms := map[string]map[string]bool{}
+	return nil
+}
 
-	for _, dir := range dirs {
-		result, found := snapshot.PackageRuns[dir]
+func (d *atomDiscovery) scanTestFile(dir, testFile string) error {
+	fset := token.NewFileSet()
+	path := filepath.Join(d.specRoot, filepath.FromSlash(testFile))
+	f, err := parser.ParseFile(fset, path, nil, 0)
+	if err != nil {
+		return err
+	}
+	recorderAliases, testingAliases, err := d.testImports(f)
+	if err != nil {
+		return err
+	}
+	for _, decl := range f.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || !isAtomTest(fn, testingAliases) {
+			continue
+		}
+		collectScenarioIDs(fn, recorderAliases, testFile, d.scenarioTests)
+		mapped, recorded := d.tests[dir][fn.Name.Name]
+		if !recorded && !callsAtomRecorder(fn, recorderAliases) {
+			// A plain test or a scenario-only test: it records no atom, so
+			// it is not in the snapshot map and proves no atom here.
+			continue
+		}
+		if mapped != testFile {
+			return fmt.Errorf("snapshot test map for %s is inconsistent at %s", fn.Name.Name, testFile)
+		}
+		d.proofOrder[testFile+":"+fn.Name.Name] = d.proofSequence(fset, fn, testFile, recorderAliases)
+	}
+	return nil
+}
+
+// testImports finds the names under which a test file imports the recorder and testing.
+func (d *atomDiscovery) testImports(f *ast.File) (recorderAliases, testingAliases map[string]bool, err error) {
+	recorderAliases = map[string]bool{}
+	testingAliases = map[string]bool{}
+	for _, imp := range f.Imports {
+		value, err := strconv.Unquote(imp.Path.Value)
+		if err != nil {
+			return nil, nil, err
+		}
+		name := filepath.Base(value)
+		if imp.Name != nil {
+			name = imp.Name.Name
+		}
+		recorderPath := d.sources.RecorderImportPath
+		if recorderPath == "" {
+			recorderPath = d.manifest.AtomRecorderImportPath
+		}
+		if value == recorderPath {
+			recorderAliases[name] = true
+		}
+		if value == "testing" {
+			testingAliases[name] = true
+		}
+	}
+	return recorderAliases, testingAliases, nil
+}
+
+// proofSequence lists the recorder calls of one test in source order.
+func (d *atomDiscovery) proofSequence(fset *token.FileSet, fn *ast.FuncDecl, testFile string, recorderAliases map[string]bool) proofSeq {
+	seq := proofSeq{fnOffset: fset.Position(fn.Pos()).Offset}
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		fun := call.Fun
+		if indexed, ok := fun.(*ast.IndexExpr); ok {
+			fun = indexed.X
+		}
+		sel, ok := fun.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		qualifier, ok := sel.X.(*ast.Ident)
+		if !ok || !recorderAliases[qualifier.Name] {
+			return true
+		}
+		if sel.Sel.Name == "WithCase" {
+			d.hasRuleCaseOption = true
+		}
+
+		if sel.Sel.Name == "Fact" || sel.Sel.Name == "Holds" {
+			d.expectedTests[testFile+":"+fn.Name.Name] = true
+			if len(call.Args) > 1 {
+				subject := ast.Unparen(call.Args[1])
+				if subjectSel, ok := subject.(*ast.SelectorExpr); ok {
+					seq.sites = append(seq.sites, proofSite{
+						method: subjectSel.Sel.Name,
+						offset: fset.Position(call.Pos()).Offset,
+					})
+				}
+			}
+		}
+		return true
+	})
+	return seq
+}
+
+// readRecordings turns every recorded atom of every package into a requirement.
+func (d *atomDiscovery) readRecordings() error {
+	for _, dir := range d.dirs {
+		result, found := d.snapshot.PackageRuns[dir]
 		if !found {
-			return nil, fmt.Errorf("atom package %s was not recorded in the shared snapshot", dir)
+			return fmt.Errorf("atom package %s was not recorded in the shared snapshot", dir)
 		}
 		if result.Skipped || result.Err != nil || result.CompileFailed || !result.Passed {
-			return nil, fmt.Errorf("atom recording %s failed or skipped: %+v", packages[dir], result.TestRunResult)
+			return fmt.Errorf("atom recording %s failed or skipped: %+v", d.packages[dir], result.TestRunResult)
 		}
 		atomArtifacts := make([]gate.AtomArtifact, len(result.Artifacts))
 		for i, raw := range result.Artifacts {
 			a, err := gate.DecodeAtomArtifact(raw.RawJSON)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			atomArtifacts[i] = a
 		}
-		callOffsets := rankAtomCallOffsets(atomArtifacts, proofOrder, tests[dir])
+		callOffsets := rankAtomCallOffsets(atomArtifacts, d.proofOrder, d.tests[dir])
 		for ai, a := range atomArtifacts {
 			if a.Mode == "" {
 				continue
 			}
-			if a.Mode == "rule" && (manifest.Conformance == nil || !manifest.Conformance.RuleCases) {
-				return nil, fmt.Errorf("rule atom %s requires conformance.rule_cases (add \"conformance\": {\"rule_cases\": true} to the domain's manifest.json)", a.ReqID)
-			}
-			claimTexts, err := sources.DeriveClaims(a)
-			if err != nil {
-				return nil, err
-			}
-			primaryLanguage := manifest.DefaultLanguage
-			if primaryLanguage == "" && len(manifest.Languages) == 1 {
-				primaryLanguage = manifest.Languages[0]
-			}
-			claim, ok := claimTexts[primaryLanguage]
-			if !ok {
-				return nil, fmt.Errorf("atom %s has no primary claim for language %q", a.ReqID, primaryLanguage)
-			}
-			test := a.Test
-			if test == "" {
-				return nil, fmt.Errorf("atom %s artifact omits executed test identity", a.ReqID)
-			}
-			rootTest := strings.SplitN(test, "/", 2)[0]
-			file := tests[dir][rootTest]
-			if file == "" {
-				return nil, fmt.Errorf("atom %s has unresolved test %q", a.ReqID, test)
-			}
-			recordedTests[file+":"+rootTest] = true
-			links := make([]string, 0, len(a.Steps))
-			seen := map[string]bool{}
-			position := ""
-			for _, step := range a.Steps {
-				source, err := sources.Resolve(step.Subject)
-				if err != nil {
-					return nil, err
-				}
-				link := source.Link()
-				if !seen[link] {
-					links = append(links, link)
-					seen[link] = true
-				}
-				if position == "" {
-					// Narrative order: the atom sits at its first proof call
-					// site (for Holds -- at the Holds call itself, before its
-					// nested evidence Facts), keyed by test file, TestXxx
-					// source order, and call order. Falls back to the test
-					// declaration when the subject is not statically resolvable.
-					method := source.Symbol
-					if i := strings.LastIndex(method, "."); i >= 0 {
-						method = method[i+1:]
-					}
-					seq := proofOrder[file+":"+rootTest]
-					callOffset := seq.fnOffset
-					if ranked, ok := callOffsets[ai]; ok {
-						callOffset = ranked
-					} else {
-						for _, site := range seq.sites {
-							if site.method == method {
-								callOffset = site.offset
-								break
-							}
-						}
-					}
-					position = fmt.Sprintf("%s:%09d:%09d", file, seq.fnOffset, callOffset)
-				}
-			}
-			r := ontology.Requirement{
-				ID: a.ReqID, Claim: claim, Owner: defaults.Owner, Status: defaults.Status,
-				Why: defaults.Why, CreatedAt: defaults.CreatedAt, SettledAt: defaults.SettledAt,
-				ImplementedBy: links, VerifiedBy: []string{file + ":" + rootTest},
-				Enforcement: "ENFORCED", Enforceability: "ENFORCEABLE",
-				// Provenance marker: ONLY discovery sets this; the registry-
-				// override merge below overrides specific fields but never
-				// resets it, so the marker survives renames/overrides.
-				AtomDiscovered: true,
-			}
-			if len(manifest.Languages) > 0 {
-				r.ClaimTexts = claimTexts
-			}
-			if a.Mode == "rule" {
-				r.AtomKind = "rule"
-				caseDef, err := a.CaseDefinition(file + ":" + test)
-				if err != nil {
-					return nil, err
-				}
-				caseByID[caseDef.ID], err = registerCaseDescriptor(caseByID, *caseDef)
-				if err != nil {
-					return nil, err
-				}
-				if caseAtoms[caseDef.ID] == nil {
-					caseAtoms[caseDef.ID] = map[string]bool{}
-				}
-				r.Cases = []ontology.CaseDefinition{*caseDef}
-			}
-			var matches []ontology.Requirement
-			for _, override := range overrides.All() {
-				if override.Status == "REJECTED" {
-					continue
-				}
-				match := override.ID == r.ID
-				if len(override.ImplementedBy) > 0 {
-					match = override.ImplementedBy[0] == links[0]
-				}
-				if match {
-					matches = append(matches, override)
-				}
-			}
-			if len(matches) > 1 {
-				return nil, fmt.Errorf("multiple registry overrides for %s", r.ID)
-			}
-			if len(matches) == 1 {
-				o := matches[0]
-				usedOverrides[o.ID] = true
-				if o.Claim != "" && o.Claim != claim {
-					return nil, fmt.Errorf("atom %s explicit Claim conflicts with derived claim", o.ID)
-				}
-				if o.AtomKind != "" && o.AtomKind != r.AtomKind {
-					return nil, fmt.Errorf("atom %s explicit AtomKind conflicts with recorded mode", o.ID)
-				}
-				if len(o.ClaimTexts) > 0 && !reflect.DeepEqual(o.ClaimTexts, r.ClaimTexts) {
-					return nil, fmt.Errorf("atom %s explicit ClaimTexts conflict with derived claims", o.ID)
-				}
-				r.ID = o.ID
-				if a.Mode == "rule" && len(r.Cases) > 0 && len(r.Cases[0].AtomIDs) > 0 && !containsString(r.Cases[0].AtomIDs, r.ID) {
-					return nil, fmt.Errorf("case %s does not include overridden atom %s", r.Cases[0].ID, r.ID)
-				}
-				if o.Owner != "" {
-					r.Owner = o.Owner
-				}
-				if o.Status != "" {
-					r.Status = o.Status
-				}
-				if o.Why != "" {
-					r.Why = o.Why
-				}
-				if o.CreatedAt != "" {
-					r.CreatedAt = o.CreatedAt
-				}
-				if o.SettledAt != "" {
-					r.SettledAt = o.SettledAt
-				}
-				r.Assumptions = o.Assumptions
-				r.Relations = o.Relations
-				r.SourceRefs = o.SourceRefs
-				r.SourceLinks = o.SourceLinks
-				r.Coverage = o.Coverage
-				r.Summary = o.Summary
-				if o.MTag != "" {
-					r.MTag = o.MTag
-				}
-				if o.Enforcement != "" {
-					r.Enforcement = o.Enforcement
-				}
-				if o.Enforceability != "" {
-					r.Enforceability = o.Enforceability
-				}
-				r.EnforcedBy = o.EnforcedBy
-				r.ClauseLinks = o.ClauseLinks
-				r.Strength = o.Strength
-				r.Applicability = o.Applicability
-				r.Precedence = o.Precedence
-				if len(o.Cases) > 0 {
-					r.Cases, err = mergeCaseDefinitions(r.Cases, o.Cases)
-					if err != nil {
-						return nil, fmt.Errorf("atom %s registry cases: %w", o.ID, err)
-					}
-				}
-			}
-			for i := range r.Cases {
-				if r.Cases[i].ID == "" {
-					continue
-				}
-				r.Cases[i], err = registerCaseDescriptor(caseByID, r.Cases[i])
-				if err != nil {
-					return nil, err
-				}
-				if caseAtoms[r.Cases[i].ID] == nil {
-					caseAtoms[r.Cases[i].ID] = map[string]bool{}
-				}
-				caseAtoms[r.Cases[i].ID][r.ID] = true
-			}
-			if idx, ok := byID[r.ID]; ok {
-				old := &atoms[idx].r
-				if old.Claim != r.Claim || !reflect.DeepEqual(old.ClaimTexts, r.ClaimTexts) ||
-					old.AtomKind != r.AtomKind || len(old.ImplementedBy) == 0 || len(r.ImplementedBy) == 0 ||
-					old.ImplementedBy[0] != r.ImplementedBy[0] {
-					return nil, fmt.Errorf("%s", atomConflictMessage(*old, r))
-				}
-				old.VerifiedBy = appendUnique(old.VerifiedBy, r.VerifiedBy...)
-				old.ImplementedBy = appendUnique(old.ImplementedBy, r.ImplementedBy...)
-				old.Cases, err = mergeCaseDefinitions(old.Cases, r.Cases)
-				if err != nil {
-					return nil, fmt.Errorf("atom %s: %w", r.ID, err)
-				}
-				// The atom keeps the earliest narrative position across all its
-				// proving tests, so ordering stays deterministic regardless of
-				// artifact file-name order.
-				if position < atoms[idx].position {
-					atoms[idx].position = position
-				}
-			} else {
-				byID[r.ID] = len(atoms)
-				atoms = append(atoms, discovered{r: r, position: position})
-			}
-			if a.Mode == "holds" || a.Mode == "rule" {
-				evidenceLinks[r.ID] = appendUnique(evidenceLinks[r.ID], links[1:]...)
+			if err := d.addArtifact(dir, a, callOffsets, ai); err != nil {
+				return err
 			}
 		}
 	}
-	expectedTestNames := make([]string, 0, len(expectedTests))
-	for test := range expectedTests {
+	return nil
+}
+
+// addArtifact derives one requirement from one recording.
+func (d *atomDiscovery) addArtifact(dir string, a gate.AtomArtifact, callOffsets map[int]int, ai int) error {
+	if a.Mode == "rule" && (d.manifest.Conformance == nil || !d.manifest.Conformance.RuleCases) {
+		return fmt.Errorf("rule atom %s requires conformance.rule_cases (add \"conformance\": {\"rule_cases\": true} to the domain's manifest.json)", a.ReqID)
+	}
+	claimTexts, err := d.sources.DeriveClaims(a)
+	if err != nil {
+		return err
+	}
+	primaryLanguage := d.manifest.DefaultLanguage
+	if primaryLanguage == "" && len(d.manifest.Languages) == 1 {
+		primaryLanguage = d.manifest.Languages[0]
+	}
+	claim, ok := claimTexts[primaryLanguage]
+	if !ok {
+		return fmt.Errorf("atom %s has no primary claim for language %q", a.ReqID, primaryLanguage)
+	}
+	test := a.Test
+	if test == "" {
+		return fmt.Errorf("atom %s artifact omits executed test identity", a.ReqID)
+	}
+	rootTest := strings.SplitN(test, "/", 2)[0]
+	file := d.tests[dir][rootTest]
+	if file == "" {
+		return fmt.Errorf("atom %s has unresolved test %q", a.ReqID, test)
+	}
+	d.recordedTests[file+":"+rootTest] = true
+	links, position, err := d.subjectLinks(a, ai, file, rootTest, callOffsets)
+	if err != nil {
+		return err
+	}
+	r := ontology.Requirement{
+		ID: a.ReqID, Claim: claim, Owner: d.defaults.Owner, Status: d.defaults.Status,
+		Why: d.defaults.Why, CreatedAt: d.defaults.CreatedAt, SettledAt: d.defaults.SettledAt,
+		ImplementedBy: links, VerifiedBy: []string{file + ":" + rootTest},
+		Enforcement: "ENFORCED", Enforceability: "ENFORCEABLE",
+		// Provenance marker: ONLY discovery sets this; the registry-
+		// override merge below overrides specific fields but never
+		// resets it, so the marker survives renames/overrides.
+		AtomDiscovered: true,
+	}
+	if len(d.manifest.Languages) > 0 {
+		r.ClaimTexts = claimTexts
+	}
+	if a.Mode == "rule" {
+		r.AtomKind = "rule"
+		caseDef, err := a.CaseDefinition(file + ":" + test)
+		if err != nil {
+			return err
+		}
+		d.caseByID[caseDef.ID], err = registerCaseDescriptor(d.caseByID, *caseDef)
+		if err != nil {
+			return err
+		}
+		if d.caseAtoms[caseDef.ID] == nil {
+			d.caseAtoms[caseDef.ID] = map[string]bool{}
+		}
+		r.Cases = []ontology.CaseDefinition{*caseDef}
+	}
+	if err := d.applyOverride(&r, a, links, claim); err != nil {
+		return err
+	}
+	for i := range r.Cases {
+		if r.Cases[i].ID == "" {
+			continue
+		}
+		r.Cases[i], err = registerCaseDescriptor(d.caseByID, r.Cases[i])
+		if err != nil {
+			return err
+		}
+		if d.caseAtoms[r.Cases[i].ID] == nil {
+			d.caseAtoms[r.Cases[i].ID] = map[string]bool{}
+		}
+		d.caseAtoms[r.Cases[i].ID][r.ID] = true
+	}
+	if err := d.mergeAtom(r, position); err != nil {
+		return err
+	}
+	if a.Mode == "holds" || a.Mode == "rule" {
+		d.evidenceLinks[r.ID] = appendUnique(d.evidenceLinks[r.ID], links[1:]...)
+	}
+	return nil
+}
+
+// subjectLinks resolves the methods a recording ran and the place of the atom in
+// the narrative: its first proof call site, for Holds the Holds call itself.
+func (d *atomDiscovery) subjectLinks(a gate.AtomArtifact, ai int, file, rootTest string, callOffsets map[int]int) (links []string, position string, err error) {
+	links = make([]string, 0, len(a.Steps))
+	seen := map[string]bool{}
+	for _, step := range a.Steps {
+		source, err := d.sources.Resolve(step.Subject)
+		if err != nil {
+			return nil, "", err
+		}
+		link := source.Link()
+		if !seen[link] {
+			links = append(links, link)
+			seen[link] = true
+		}
+		if position == "" {
+			// Narrative order: the atom sits at its first proof call
+			// site (for Holds -- at the Holds call itself, before its
+			// nested evidence Facts), keyed by test file, TestXxx
+			// source order, and call order. Falls back to the test
+			// declaration when the subject is not statically resolvable.
+			method := source.Symbol
+			if i := strings.LastIndex(method, "."); i >= 0 {
+				method = method[i+1:]
+			}
+			seq := d.proofOrder[file+":"+rootTest]
+			callOffset := seq.fnOffset
+			if ranked, ok := callOffsets[ai]; ok {
+				callOffset = ranked
+			} else {
+				for _, site := range seq.sites {
+					if site.method == method {
+						callOffset = site.offset
+						break
+					}
+				}
+			}
+			position = fmt.Sprintf("%s:%09d:%09d", file, seq.fnOffset, callOffset)
+		}
+	}
+	return links, position, nil
+}
+
+// applyOverride completes r from the one registry entry written for its method.
+func (d *atomDiscovery) applyOverride(r *ontology.Requirement, a gate.AtomArtifact, links []string, claim string) error {
+	var matches []ontology.Requirement
+	for _, override := range d.overrides.All() {
+		if override.Status == "REJECTED" {
+			continue
+		}
+		match := override.ID == r.ID
+		if len(override.ImplementedBy) > 0 {
+			match = override.ImplementedBy[0] == links[0]
+		}
+		if match {
+			matches = append(matches, override)
+		}
+	}
+	if len(matches) > 1 {
+		return fmt.Errorf("multiple registry overrides for %s", r.ID)
+	}
+	if len(matches) == 1 {
+		o := matches[0]
+		d.usedOverrides[o.ID] = true
+		if o.Claim != "" && o.Claim != claim {
+			return fmt.Errorf("atom %s explicit Claim conflicts with derived claim", o.ID)
+		}
+		if o.AtomKind != "" && o.AtomKind != r.AtomKind {
+			return fmt.Errorf("atom %s explicit AtomKind conflicts with recorded mode", o.ID)
+		}
+		if len(o.ClaimTexts) > 0 && !reflect.DeepEqual(o.ClaimTexts, r.ClaimTexts) {
+			return fmt.Errorf("atom %s explicit ClaimTexts conflict with derived claims", o.ID)
+		}
+		r.ID = o.ID
+		if a.Mode == "rule" && len(r.Cases) > 0 && len(r.Cases[0].AtomIDs) > 0 && !containsString(r.Cases[0].AtomIDs, r.ID) {
+			return fmt.Errorf("case %s does not include overridden atom %s", r.Cases[0].ID, r.ID)
+		}
+		if o.Owner != "" {
+			r.Owner = o.Owner
+		}
+		if o.Status != "" {
+			r.Status = o.Status
+		}
+		if o.Why != "" {
+			r.Why = o.Why
+		}
+		if o.CreatedAt != "" {
+			r.CreatedAt = o.CreatedAt
+		}
+		if o.SettledAt != "" {
+			r.SettledAt = o.SettledAt
+		}
+		r.Assumptions = o.Assumptions
+		r.Relations = o.Relations
+		r.SourceRefs = o.SourceRefs
+		r.SourceLinks = o.SourceLinks
+		r.Coverage = o.Coverage
+		r.Summary = o.Summary
+		if o.MTag != "" {
+			r.MTag = o.MTag
+		}
+		if o.Enforcement != "" {
+			r.Enforcement = o.Enforcement
+		}
+		if o.Enforceability != "" {
+			r.Enforceability = o.Enforceability
+		}
+		r.EnforcedBy = o.EnforcedBy
+		r.ClauseLinks = o.ClauseLinks
+		r.Strength = o.Strength
+		r.Applicability = o.Applicability
+		r.Precedence = o.Precedence
+		if len(o.Cases) > 0 {
+			merged, err := mergeCaseDefinitions(r.Cases, o.Cases)
+			if err != nil {
+				return fmt.Errorf("atom %s registry cases: %w", o.ID, err)
+			}
+			r.Cases = merged
+		}
+	}
+	return nil
+}
+
+// mergeAtom adds r, or joins it with the same atom proven by another test.
+func (d *atomDiscovery) mergeAtom(r ontology.Requirement, position string) error {
+	if idx, ok := d.byID[r.ID]; ok {
+		old := &d.atoms[idx].r
+		if old.Claim != r.Claim || !reflect.DeepEqual(old.ClaimTexts, r.ClaimTexts) ||
+			old.AtomKind != r.AtomKind || len(old.ImplementedBy) == 0 || len(r.ImplementedBy) == 0 ||
+			old.ImplementedBy[0] != r.ImplementedBy[0] {
+			return fmt.Errorf("%s", atomConflictMessage(*old, r))
+		}
+		old.VerifiedBy = appendUnique(old.VerifiedBy, r.VerifiedBy...)
+		old.ImplementedBy = appendUnique(old.ImplementedBy, r.ImplementedBy...)
+		var err error
+		old.Cases, err = mergeCaseDefinitions(old.Cases, r.Cases)
+		if err != nil {
+			return fmt.Errorf("atom %s: %w", r.ID, err)
+		}
+		// The atom keeps the earliest narrative position across all its
+		// proving tests, so ordering stays deterministic regardless of
+		// artifact file-name order.
+		if position < d.atoms[idx].position {
+			d.atoms[idx].position = position
+		}
+	} else {
+		d.byID[r.ID] = len(d.atoms)
+		d.atoms = append(d.atoms, discoveredAtom{r: r, position: position})
+	}
+	return nil
+}
+
+// checkAllRecorded refuses a test that calls the recorder but recorded nothing.
+func (d *atomDiscovery) checkAllRecorded() error {
+	expectedTestNames := make([]string, 0, len(d.expectedTests))
+	for test := range d.expectedTests {
 		expectedTestNames = append(expectedTestNames, test)
 	}
 	sort.Strings(expectedTestNames)
 	for _, test := range expectedTestNames {
-		if !recordedTests[test] {
-			return nil, fmt.Errorf("atom test %s produced no recording (skipped or not executed)", test)
+		if !d.recordedTests[test] {
+			return fmt.Errorf("atom test %s produced no recording (skipped or not executed)", test)
 		}
 	}
-	for i := range atoms {
-		for j := range atoms[i].r.Cases {
-			caseDef := &atoms[i].r.Cases[j]
+	return nil
+}
+
+// linkEvidence names the atoms of each case and connects a relation with the
+// atoms that support it.
+func (d *atomDiscovery) linkEvidence() error {
+	for i := range d.atoms {
+		for j := range d.atoms[i].r.Cases {
+			caseDef := &d.atoms[i].r.Cases[j]
 			if len(caseDef.AtomIDs) != 0 {
 				continue
 			}
-			for id := range caseAtoms[caseDef.ID] {
+			for id := range d.caseAtoms[caseDef.ID] {
 				caseDef.AtomIDs = append(caseDef.AtomIDs, id)
 			}
 			sort.Strings(caseDef.AtomIDs)
@@ -475,46 +583,53 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 	// Supporting atoms remain independent requirements. Structural dependency
 	// edges connect shared-test proofs without changing authored_links semantics.
 	primaryIDs := map[string]string{}
-	for _, a := range atoms {
+	for _, a := range d.atoms {
 		if len(a.r.ImplementedBy) > 0 {
 			primaryIDs[a.r.ImplementedBy[0]] = a.r.ID
 		}
 	}
-	for i := range atoms {
-		for _, link := range evidenceLinks[atoms[i].r.ID] {
+	for i := range d.atoms {
+		for _, link := range d.evidenceLinks[d.atoms[i].r.ID] {
 			target, ok := primaryIDs[link]
 			if !ok {
-				return nil, fmt.Errorf("atom %s supporting evidence %s has no independently recorded requirement", atoms[i].r.ID, link)
+				return fmt.Errorf("atom %s supporting evidence %s has no independently recorded requirement", d.atoms[i].r.ID, link)
 			}
 			relation := ontology.Relation{Kind: "depends_on", Target: target}
 			found := false
-			for _, old := range atoms[i].r.Relations {
+			for _, old := range d.atoms[i].r.Relations {
 				if old == relation {
 					found = true
 					break
 				}
 			}
 			if !found {
-				atoms[i].r.Relations = append(atoms[i].r.Relations, relation)
+				d.atoms[i].r.Relations = append(d.atoms[i].r.Relations, relation)
 			}
 		}
 	}
-	sort.SliceStable(atoms, func(i, j int) bool { return atoms[i].position < atoms[j].position })
+	return nil
+}
+
+// registry returns the atoms in narrative order, then the entries of the
+// registry that are not atoms.
+func (d *atomDiscovery) registry() (*registry.Registry[ontology.Requirement], error) {
+	sort.SliceStable(d.atoms, func(i, j int) bool { return d.atoms[i].position < d.atoms[j].position })
 	out := registry.New[ontology.Requirement]()
-	for i, a := range atoms {
+	for i, a := range d.atoms {
 		a.r.DeclOrder = i + 1
 		out.MustRegister(a.r.ID, a.r)
 	}
-	for _, o := range overrides.All() {
+	var unmatched []string
+	for _, o := range d.overrides.All() {
 		if o.Status == "REJECTED" {
 			if _, exists := out.Get(o.ID); exists {
 				return nil, fmt.Errorf("rejected requirement %s still has an executed atom", o.ID)
 			}
 			out.MustRegister(o.ID, o)
-		} else if usedOverrides[o.ID] {
+		} else if d.usedOverrides[o.ID] {
 			continue
 		} else if gate.AtomLinkShaped(o.ImplementedBy) {
-			return nil, fmt.Errorf("registry override %s has no executed atom; method renames require explicit REJECTED/replaces", o.ID)
+			unmatched = append(unmatched, fmt.Sprintf("%s (%s)", o.ID, o.ImplementedBy[0]))
 		} else {
 			// Hand-authored requirement (self-hosting pilot): legacy
 			// entries implement via package-level invariant funcs (no
@@ -523,14 +638,17 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 			out.MustRegister(o.ID, o)
 		}
 	}
-	ids := make([]string, 0, len(scenarioTests))
-	for id := range scenarioTests {
+	if len(unmatched) > 0 {
+		return nil, fmt.Errorf("registry override has no executed atom: %s; after a rename point its ImplementedBy at the new method, or declare the ID REJECTED with replaces on its successor", strings.Join(unmatched, ", "))
+	}
+	ids := make([]string, 0, len(d.scenarioTests))
+	for id := range d.scenarioTests {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
 	for _, id := range ids {
 		if _, known := out.Get(id); !known {
-			return nil, fmt.Errorf("scenario %s (recorded by %s) belongs to no requirement: it would appear in no generated text. Give it a Fact/Holds atom with the same ID, point it at an existing requirement ID, or remove it", id, scenarioTests[id])
+			return nil, fmt.Errorf("scenario %s (recorded by %s) belongs to no requirement: it would appear in no generated text. Give it a Fact/Holds atom with the same ID, point it at an existing requirement ID, or remove it", id, d.scenarioTests[id])
 		}
 	}
 	return out, nil

@@ -1,0 +1,11 @@
+{
+  "kind": "Goal",
+  "id": "GOAL-burn-down-zero",
+  "owner": "OP-director",
+  "target_state": {
+    "kind": "GRAPH_PROPERTY",
+    "predicate": "no SETTLED requirement is ENFORCEABLE, unblocked and not ENFORCED",
+    "target": "enforcement-gradient"
+  },
+  "why": "Every SETTLED requirement that can be enforced today should be ENFORCED. The earlier target counted all of them, so it could never be met: rules of human conduct are INHERENTLY_PROSE by definition, and a requirement blocked on a missing feature has nothing to test yet (docs/reviews/2026-12-25-framework-review.md, P2-3)."
+}

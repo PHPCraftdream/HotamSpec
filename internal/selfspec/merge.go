@@ -70,7 +70,7 @@ func MergeIntoGraph(g *ontology.Graph, reg *registry.Registry[ontology.Requireme
 			return fmt.Errorf("selfspec: MergeIntoGraph: registered requirement %q not found in graph — this package never creates graph nodes, only mirrors existing ones", id)
 		}
 		existing := g.Requirements[idx]
-		merged := ontology.CloneRequirementMetadata(*entry)
+		merged := ontology.CloneRequirementMetadata(WithDerivedFields(*entry, existing))
 		// Event fields pass through untouched from the graph's existing node.
 		merged.LastReviewedAt = existing.LastReviewedAt
 		merged.ReviewAfter = existing.ReviewAfter
@@ -99,4 +99,30 @@ func registeredIDsSorted(reg *registry.Registry[ontology.Requirement]) []string 
 		ids[i] = r.ID
 	}
 	return ids
+}
+
+// WithDerivedFields completes a registry entry that only overrides an atom: what
+// discovery derives from the code (the claim, the links, the order, the kind)
+// is taken from node, the discovered requirement in the graph, wherever the
+// entry leaves it empty. Every other entry is returned as it is.
+func WithDerivedFields(entry, node ontology.Requirement) ontology.Requirement {
+	if !node.AtomDiscovered || entry.AtomDiscovered || entry.Status == ontology.StatusREJECTED ||
+		len(entry.ImplementedBy) == 0 || len(node.ImplementedBy) == 0 || entry.ImplementedBy[0] != node.ImplementedBy[0] {
+		return entry
+	}
+	entry.AtomDiscovered = true
+	entry.ImplementedBy, entry.VerifiedBy, entry.DeclOrder = node.ImplementedBy, node.VerifiedBy, node.DeclOrder
+	if entry.Claim == "" {
+		entry.Claim = node.Claim
+	}
+	if len(entry.ClaimTexts) == 0 {
+		entry.ClaimTexts = node.ClaimTexts
+	}
+	if entry.AtomKind == "" {
+		entry.AtomKind = node.AtomKind
+	}
+	if len(entry.Cases) == 0 {
+		entry.Cases = node.Cases
+	}
+	return entry
 }

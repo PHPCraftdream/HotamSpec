@@ -452,7 +452,7 @@ type ProposedTargetState struct {
 	Target    string `json:"target"`
 }
 
-// ProposedGoal is a CREATE-only proposal for a Goal node (the §Goal
+// ProposedGoal is a CREATE or UPDATE proposal for a Goal node (the §Goal
 // first-class target-state type, M19: a moving target that yields a Gap
 // driving a Process — internal/ontology/process.go). It is the JSON-proposal
 // path resolved for Goal (task #392/W0.5): Goal is a typed node with its own
@@ -462,13 +462,8 @@ type ProposedTargetState struct {
 // applyToGraph is reserved for Requirement/Rejection only and does not touch
 // Goal at all).
 //
-// There is no UPDATE mode (unlike EntityType/Process): a duplicate ID is
-// always rejected as a re-declaration via errDuplicate, mirroring
-// ProposedConflict/ProposedAssumption/ProposedStakeholder's CREATE-only
-// shape — a first iteration, narrower than EntityType/Process's CREATE+UPDATE
-// split, since there is exactly one worked Goal example in the wild
-// (GOAL-burn-down-zero in domains/hotam-spec-self/graph.json) and no UPDATE
-// use case has yet emerged.
+// UPDATE (the id already names a Goal): owner, target_state and why are
+// replaced, an empty why keeps the old one, the lifecycle is untouched.
 //
 // Lifecycle is NOT author-supplied, mirroring ProposedProcess's Lifecycle
 // field: every Goal in this codebase uses the single shared
@@ -505,9 +500,8 @@ func (p ProposedGoal) TargetAnchor() string { return p.ID }
 // round-trips through JSON directly with no intermediate type needed.
 //
 // There is no UPDATE mode: a duplicate ID is always rejected as a
-// re-declaration via errDuplicate, mirroring ProposedGoal's CREATE-only
-// shape above (see its doc comment for the same rationale -- no UPDATE use
-// case has yet emerged for a single-instance-at-a-time proposal kind).
+// re-declaration via errDuplicate, no UPDATE use case
+// has yet emerged for a single-instance-at-a-time proposal kind.
 //
 // There is no Why field: ontology.EntityInstance itself carries no Why (only
 // EntityType does, at the type-declaration level) -- an instance's

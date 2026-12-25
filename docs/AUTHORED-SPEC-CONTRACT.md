@@ -334,7 +334,9 @@ The default ID is `R-<receiver-kebab>-<method-kebab>`; an explicit override in t
 `implemented_by`. The other links are derived: `implemented_by` is the union of the subjects, `verified_by` the test
 that executed them. The manifest's `atom_defaults` sets owner, status, why, created_at and settled_at; the default owner
 comes from director, the default status is SETTLED. The registry holds only REJECTED entries and exceptions. A rename
-that derives a new ID needs an explicit REJECTED for the old requirement and `replaces` on the new one. A handwritten
+that derives a new ID needs one of two entries: an override that keeps the old ID and names the new method in
+`implemented_by` (the rule is the same, its history and acceptances stay), or an explicit REJECTED for the old
+requirement and `replaces` on the new one. `sync-domain` lists all lost requirements at once and prints both. A handwritten
 heading that does not match does not replace the derived text; it is an error.
 
 Packages of subdomains live in `spec/model/<sub>/`; the walk is recursive. The order of atoms is the authored narrative

@@ -676,18 +676,18 @@ func TestDomainRegistryFromSubprocess_DuplicateIDIsClearError(t *testing.T) {
 }
 
 // TestSyncDomainResult_JSONShape is a light structural check that
-// newSyncDomainResult's JSON envelope round-trips through encoding/json —
+// newSyncResult's JSON envelope round-trips through encoding/json —
 // primarily a compile-time/shape guard for the --json flag.
 func TestSyncDomainResult_JSONShape(t *testing.T) {
 	report := &selfspec.SyncReport{Entries: []selfspec.SyncReportEntry{{ID: "R-fixture-one", Kind: selfspec.SyncKindAdded}}}
-	res := newSyncDomainResult(true, report, "deadbeef", nil, nil, nil, nil)
+	res := newSyncResult(&syncRun{report: report, diffHash: "deadbeef"}, true, nil)
 	data, err := json.Marshal(res)
 	if err != nil {
-		t.Fatalf("marshal syncDomainResult: %v", err)
+		t.Fatalf("marshal syncResult: %v", err)
 	}
 	var decoded map[string]any
 	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Fatalf("unmarshal syncDomainResult: %v", err)
+		t.Fatalf("unmarshal syncResult: %v", err)
 	}
 	if decoded["diff_hash"] != "deadbeef" {
 		t.Errorf("decoded diff_hash = %v, want deadbeef", decoded["diff_hash"])

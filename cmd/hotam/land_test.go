@@ -67,8 +67,7 @@ func TestCmdLand_AppliesRegeneratesAndVerifies(t *testing.T) {
 		t.Fatalf("cmdLand: %v", err)
 	}
 
-	// graph.json (source of truth, sibling of manifest.json — NOT
-	// docs/gen/graph.json) must contain the newly applied node.
+	// graph.json (source of truth, sibling of manifest.json) must contain the newly applied node.
 	graphData, err := os.ReadFile(graphPathForDomain(domainDir))
 	if err != nil {
 		t.Fatalf("read graph.json: %v", err)
@@ -87,15 +86,6 @@ func TestCmdLand_AppliesRegeneratesAndVerifies(t *testing.T) {
 		t.Error("docs/gen/REQUIREMENTS.md was not regenerated with the new requirement after land")
 	}
 
-	// docs/gen/graph.json (the rendered copy gen-spec writes) must also be
-	// current, not just the domain-root graph.json apply-proposal wrote.
-	genGraphData, err := os.ReadFile(filepath.Join(genDir, "graph.json"))
-	if err != nil {
-		t.Fatalf("read docs/gen/graph.json: %v", err)
-	}
-	if !strings.Contains(string(genGraphData), "R-land-e2e-smoke") {
-		t.Error("docs/gen/graph.json was not regenerated after land")
-	}
 }
 
 // TestCmdLand_MissingRequiredFlags mirrors apply-proposal's own flag

@@ -101,7 +101,10 @@ func formatSignals(signals []diagnose.Signal, limit int) string {
 	limited := signals[:end]
 
 	groups := groupSignals(limited)
-	out := make([]string, 0, len(groups))
+	out := make([]string, 0, len(groups)+1)
+	if _, ok := diagnose.NextAction(signals); !ok {
+		out = append(out, "none — graph clean")
+	}
 	for _, grp := range groups {
 		if isCollapsible(grp) {
 			out = append(out, formatCollapsedGroup(grp))

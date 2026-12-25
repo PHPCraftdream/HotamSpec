@@ -498,7 +498,7 @@ func TestOneValue(t *testing.T) {
 		ImplementedBy: []string{"spec/model/value.go:Box.Gone"},
 	})
 	_, err := DiscoverAtoms(root, root, hand)
-	if err == nil || !strings.Contains(err.Error(), "R-box-value has no executed atom") {
+	if err == nil || !strings.Contains(err.Error(), "registry override has no executed atom: R-box-value") {
 		t.Fatalf("atom-shaped override without its method should fail; got %v", err)
 	}
 

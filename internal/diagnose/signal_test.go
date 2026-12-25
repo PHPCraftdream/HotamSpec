@@ -1,6 +1,8 @@
 package diagnose
 
 import (
+	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -74,7 +76,7 @@ func TestDiagnoseSignals_SameTodayIsByteIdentical(t *testing.T) {
 		t.Fatalf("DiagnoseSignals with the same today value produced different signal counts across two calls: %d vs %d", len(a), len(b))
 	}
 	for i := range a {
-		if a[i] != b[i] {
+		if !reflect.DeepEqual(a[i], b[i]) {
 			t.Fatalf("DiagnoseSignals with the same today value produced different signal[%d] across two calls: %+v vs %+v", i, a[i], b[i])
 		}
 	}
@@ -459,5 +461,28 @@ func TestPriorityConstants(t *testing.T) {
 	}
 	if PAdvisory != 7 {
 		t.Errorf("PAdvisory: got %d, want 7", PAdvisory)
+	}
+}
+
+func TestNextActionSkipsTheRoadmapNote(t *testing.T) {
+	t.Parallel()
+	waiting := settledReq("R-waiting")
+	waiting.BlockedOn = "a feature that does not exist"
+	g := &ontology.Graph{Requirements: []ontology.Requirement{waiting}}
+	signals := DiagnoseSignalsWithViolations(g, "2026-07-12", nil)
+	if !slices.ContainsFunc(signals, func(s Signal) bool { return s.Check == featureBlockedCondition }) {
+		t.Fatalf("the roadmap must stay listed, got %+v", signals)
+	}
+	for _, a := range Actions(signals) {
+		if a.Check == featureBlockedCondition {
+			t.Error("the roadmap note was offered as an action")
+		}
+	}
+	real := Signal{Check: "conflict_detected_stalled", Target: "C-1"}
+	if got, ok := NextAction([]Signal{{Check: featureBlockedCondition}, real}); !ok || got.Target != "C-1" {
+		t.Errorf("NextAction = %+v, %v, want C-1", got, ok)
+	}
+	if _, ok := NextAction([]Signal{{Check: featureBlockedCondition}}); ok {
+		t.Error("only the roadmap note is left, so there is no action")
 	}
 }

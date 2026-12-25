@@ -133,7 +133,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: go run ./cmd/hotam all-violations --domain domains/hotam-spec-self
 
-  # The owner's working platform: build, vet and the -short tests.
+  # The owner's working platform: build, vet, the -short tests and the consumer path.
   windows:
     runs-on: windows-latest
     needs: lint-and-build
@@ -152,3 +152,26 @@ jobs:
 
       - name: go test -short
         run: go test -short -count=1 -timeout 30m ./...
+
+      - name: consumer path end to end
+        run: go test -count=1 -timeout 15m -run "^TestExternal_(Quickstart|RenamedType)" ./cmd/hotam
+
+  # The release publishes macOS binaries: build, process handling and the consumer path.
+  macos:
+    runs-on: macos-latest
+    needs: lint-and-build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: ./.github/actions/setup-go
+
+      - name: Build
+        run: go build ./...
+
+      - name: process handling
+        run: go test -count=1 -timeout 10m -run "^TestRunBounded" ./internal/gate
+
+      - name: consumer path end to end
+        run: go test -count=1 -timeout 15m -run "^TestExternal_(Quickstart|RenamedType)" ./cmd/hotam

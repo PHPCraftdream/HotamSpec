@@ -507,6 +507,7 @@ func uniqueSorted(items []string) []string {
 
 var knownLocales = []string{"en", "ru", "zh"}
 
+// graph.json is retired; listed so gen-spec removes old copies.
 var domainMachineFiles = map[string]struct{}{"evidence.json": {}, "graph.json": {}}
 
 var domainDocumentStems = map[string]struct{}{

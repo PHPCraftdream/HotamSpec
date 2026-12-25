@@ -1,0 +1,125 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+const (
+	largeSpecEnv      = "HOTAM_LARGE_SPEC"
+	largeSpecPackages = 30
+	largeSpecTypes    = 7 // per package
+	largeSpecMethods  = 5 // per type
+)
+
+// largeSpecPackage writes one package: every method is an atom with its own fact.
+func largeSpecPackage(pkg, bonus int) (model, test string) {
+	var m, tt strings.Builder
+	fmt.Fprintf(&m, "package p%02d\n", pkg)
+	fmt.Fprintf(&tt, "package p%02d\n\nimport (\n\t\"testing\"\n\n\t\"main-spec/hotamspec\"\n)\n", pkg)
+	for i := range largeSpecTypes {
+		typ := fmt.Sprintf("Order%02dx%d", pkg, i)
+		fmt.Fprintf(&m, "\ntype %s struct{ Base int }\n", typ)
+		for k := range largeSpecMethods {
+			add := k
+			if i == 0 && k == 0 {
+				add += bonus
+			}
+			fmt.Fprintf(&m, "\n// Amount %d of order kind %d in area %d\nfunc (o %s) Amount%d() int { return o.Base + %d }\n", k, i, pkg, typ, k, add)
+			fmt.Fprintf(&tt, "\nfunc Test%sAmount%d(t *testing.T) { hotamspec.Fact(t, %s{Base: 100}.Amount%d, %d) }\n", typ, k, typ, k, 100+add)
+		}
+	}
+	return m.String(), tt.String()
+}
+
+// TestLargeSpec measures the everyday commands on about a thousand atoms in
+// thirty packages. It runs only when asked (.github/workflows/large-spec.yml):
+// it is a measurement, not a gate, and heavy for a developer's machine.
+func TestLargeSpec(t *testing.T) {
+	if os.Getenv(largeSpecEnv) == "" {
+		t.Skip("a measurement: set " + largeSpecEnv + "=1 to run it, normally in CI")
+	}
+	bin, dir := buildSharedHotamBinary(t), t.TempDir()
+	env := filteredEnv(t, "HOTAM_SPEC_PROJECT_ROOT", "HOTAM_SPEC_DOMAINS_ROOT")
+	project := filepath.Join(dir, "big")
+	const today = "2026-12-25"
+	var rows []string
+	run := func(what, cwd string, args ...string) string {
+		t.Helper()
+		cmd := exec.Command(bin, args...)
+		cmd.Dir, cmd.Env = cwd, env
+		start := time.Now()
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", what, err, boundedForError(out))
+		}
+		rows = append(rows, fmt.Sprintf("| %s | %.1f s |", what, time.Since(start).Seconds()))
+		return string(out)
+	}
+	run("init-project", dir, "init-project", project, "--today", today)
+	write := func(pkg, bonus int) {
+		t.Helper()
+		model, test := largeSpecPackage(pkg, bonus)
+		base := filepath.Join(project, "domains", "main", "spec", "model", fmt.Sprintf("p%02d", pkg))
+		if err := os.MkdirAll(base, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for name, body := range map[string]string{"model.go": model, "model_test.go": test} {
+			if err := os.WriteFile(filepath.Join(base, name), []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for pkg := range largeSpecPackages {
+		write(pkg, 0)
+	}
+	dryRun := func(what string) (report, hash string) {
+		t.Helper()
+		report = run(what, project, "sync-domain", "--domain", "domains/main", "--today", today)
+		_, hash, _ = strings.Cut(report, "diff-hash: ")
+		return report, strings.TrimSpace(hash)
+	}
+	confirm := func(what, hash string) {
+		t.Helper()
+		run(what, project, "sync-domain", "--domain", "domains/main", "--today", today, "--confirm-hash", hash)
+	}
+
+	atoms := largeSpecPackages * largeSpecTypes * largeSpecMethods
+	report, hash := dryRun("sync-domain, dry run, everything new")
+	if got := strings.Count(report, "[ADDED] R-"); got != atoms {
+		t.Fatalf("%d atoms reported, want %d", got, atoms)
+	}
+	confirm("sync-domain, write", hash)
+	if report, _ = dryRun("sync-domain, dry run, no change"); !strings.Contains(report, "no differences") {
+		t.Errorf("a second run found differences:\n%s", boundedForError([]byte(report)))
+	}
+	run("gen-spec --spec, no change", project, "gen-spec", "--domain", "domains/main", "--spec", "--claude-md", "CLAUDE.md", "--today", today)
+	run("all-violations, no change", project, "all-violations", "--domain", "domains/main")
+	run("what-now", project, "what-now", "--domain", "domains/main")
+
+	write(0, 1000)
+	report, hash = dryRun("sync-domain, dry run, one atom changed")
+	if got := strings.Count(report, "[CHANGED] R-"); got != 1 {
+		t.Errorf("%d atoms changed, want 1", got)
+	}
+	confirm("sync-domain, write, one atom changed", hash)
+	run("all-violations, after the change", project, "all-violations", "--domain", "domains/main")
+
+	table := fmt.Sprintf("### %d atoms in %d packages\n\n| Command | Time |\n|---|---:|\n%s\n", atoms, largeSpecPackages, strings.Join(rows, "\n"))
+	t.Log("\n" + table)
+	if path := os.Getenv("GITHUB_STEP_SUMMARY"); path != "" {
+		f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = f.Close() }()
+		if _, err := f.WriteString(table); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

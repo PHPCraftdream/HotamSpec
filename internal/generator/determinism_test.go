@@ -38,19 +38,3 @@ func TestGenerator_DoubleRegenerateIsIdentical(t *testing.T) {
 		}
 	}
 }
-
-func TestGenerator_GraphJSONDoubleRegenerateIsIdentical(t *testing.T) {
-	t.Parallel()
-	g := loadDomainGraph(t)
-	a, err := BuildGraphJSON(g)
-	if err != nil {
-		t.Fatalf("first BuildGraphJSON failed: %v", err)
-	}
-	b, err := BuildGraphJSON(g)
-	if err != nil {
-		t.Fatalf("second BuildGraphJSON failed: %v", err)
-	}
-	if a != b {
-		t.Fatal("BuildGraphJSON is non-deterministic: two consecutive builds produced different bytes")
-	}
-}

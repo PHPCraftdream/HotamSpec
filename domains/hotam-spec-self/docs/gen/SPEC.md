@@ -6,6 +6,7 @@ reader: domain-user
 | Package | Requirements |
 |---|---:|
 | [cmd/hotam](spec/cmd/hotam.md) | 4 |
+| [internal/freshness](spec/internal/freshness.md) | 5 |
 | [internal/gaps](spec/internal/gaps.md) | 1 |
 | [internal/gate](spec/internal/gate.md) | 1 |
 | [internal/generator](spec/internal/generator.md) | 2 |
@@ -16,4 +17,4 @@ reader: domain-user
 | [internal/ontology](spec/internal/ontology.md) | 3 |
 | [internal/proposal](spec/internal/proposal.md) | 3 |
 | [internal/recorder/canon](spec/internal/recorder/canon.md) | 2 |
-| [root](spec/root.md) | 256 |
+| [root](spec/root.md) | 261 |

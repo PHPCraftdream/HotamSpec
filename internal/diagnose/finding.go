@@ -17,6 +17,13 @@ type Finding struct {
 	Target     string
 	Imperative string
 	Advisory   bool
+	phrase     phrase
+}
+
+func (f Finding) saying(template string, args ...any) Finding {
+	f.phrase = phrase{template, args}
+	f.Imperative = fmt.Sprintf(template, args...)
+	return f
 }
 
 func graphSize(g *ontology.Graph) int {
@@ -34,14 +41,11 @@ func ReflectDraftOverhang(g *ontology.Graph) []Finding {
 		}
 	}
 	if settledN > 0 && float64(draftN) >= float64(settledN)/2 {
-		return []Finding{{
+		return []Finding{Finding{
 			Condition: "reflect_draft_overhang",
 			Target:    "burn-down",
-			Imperative: fmt.Sprintf(
-				"DRAFT-overhang: %d DRAFT vs %d SETTLED — promote DRAFTs toward ENFORCED before crystallizing more (R-crystallize-before-split, C-06e2d84e).",
-				draftN, settledN,
-			),
-		}}
+		}.saying("DRAFT-overhang: %d DRAFT vs %d SETTLED — promote DRAFTs toward ENFORCED before crystallizing more (R-crystallize-before-split, C-06e2d84e).",
+			draftN, settledN)}
 	}
 	return nil
 }
@@ -59,17 +63,17 @@ func ReflectUnenforcedSettled(g *ontology.Graph) []Finding {
 		}
 	}
 	if nCloseableNow > 5 {
-		return []Finding{{
+		return []Finding{Finding{
 			Condition: "reflect_unenforced_settled",
 			Target:    "enforcement-gradient",
-			Imperative: fmt.Sprintf(
-				"%d SETTLED requirements are closeable now (ENFORCEABLE, no feature blocker, still PROSE/STRUCTURAL) — claimed but not guaranteed, soft context-debt. See docs/gen/UNENFORCED.md.",
-				nCloseableNow,
-			),
-		}}
+		}.saying("%d SETTLED requirements are closeable now (ENFORCEABLE, no feature blocker, still PROSE/STRUCTURAL) — claimed but not guaranteed, soft context-debt. See docs/gen/UNENFORCED.md.",
+			nCloseableNow)}
 	}
 	return nil
 }
+
+// featureBlockedCondition is the one finding nobody can act on now.
+const featureBlockedCondition = "reflect_feature_blocked_debt"
 
 // ReflectFeatureBlockedDebt surfaces feature-blocked closeable debt as a
 // lower-priority Advisory (P7): these ENFORCEABLE requirements stay PROSE
@@ -93,15 +97,12 @@ func ReflectFeatureBlockedDebt(g *ontology.Graph) []Finding {
 		origin = ", frozen by R-speculative-aspects-frozen"
 		roadmap = " See docs/reviews/2026-07-13-c1-roadmap-debt-triage.md."
 	}
-	return []Finding{{
-		Condition: "reflect_feature_blocked_debt",
+	return []Finding{Finding{
+		Condition: featureBlockedCondition,
 		Target:    "feature-blocked-roadmap",
 		Advisory:  true,
-		Imperative: fmt.Sprintf(
-			"%d SETTLED requirements are feature-blocked debt (ENFORCEABLE, but the described feature does not exist yet — correctly PROSE%s). Honest roadmap, not neglected.%s",
-			nFeatureBlocked, origin, roadmap,
-		),
-	}}
+	}.saying("%d SETTLED requirements are feature-blocked debt (ENFORCEABLE, but the described feature does not exist yet — correctly PROSE%s). Honest roadmap, not neglected.%s",
+		nFeatureBlocked, origin, roadmap)}
 }
 
 func ReflectOverBudgetOperators(g *ontology.Graph) []Finding {
@@ -121,11 +122,8 @@ func ReflectOverBudgetOperators(g *ontology.Graph) []Finding {
 			out = append(out, Finding{
 				Condition: "reflect_over_budget_operators",
 				Target:    op.ID,
-				Imperative: fmt.Sprintf(
-					"Operator '%s' holds %d %s > budget %d; crystallize first (R-crystallize-before-split); if still over, delegate a sub-domain (R-context-bounded-delegation).",
-					op.ID, size, unit, limit,
-				),
-			})
+			}.saying("Operator '%s' holds %d %s > budget %d; crystallize first (R-crystallize-before-split); if still over, delegate a sub-domain (R-context-bounded-delegation).",
+				op.ID, size, unit, limit))
 		}
 	}
 	return out
@@ -151,11 +149,8 @@ func ReflectDeadAssumptionOnEnforcer(g *ontology.Graph) []Finding {
 				out = append(out, Finding{
 					Condition: "reflect_dead_assumption_on_enforcer",
 					Target:    r.ID,
-					Imperative: fmt.Sprintf(
-						"R-stale-substrate signal: enforced requirement '%s' rests on DEAD assumption '%s'; its enforcer may be enforcing a now-wrong premise.",
-						r.ID, aid,
-					),
-				})
+				}.saying("R-stale-substrate signal: enforced requirement '%s' rests on DEAD assumption '%s'; its enforcer may be enforcing a now-wrong premise.",
+					r.ID, aid))
 			}
 		}
 	}
@@ -187,11 +182,8 @@ func ReflectDerivedButUnbuilt(g *ontology.Graph) []Finding {
 				out = append(out, Finding{
 					Condition: "reflect_derived_but_unbuilt",
 					Target:    derivedID,
-					Imperative: fmt.Sprintf(
-						"DECIDED conflict '%s' spawned '%s' but it remains DRAFT/unbuilt — derived-but-unbuilt debt.",
-						c.ID, derivedID,
-					),
-				})
+				}.saying("DECIDED conflict '%s' spawned '%s' but it remains DRAFT/unbuilt — derived-but-unbuilt debt.",
+					c.ID, derivedID))
 			}
 		}
 	}
@@ -228,11 +220,8 @@ func ReflectImplementsDecay(g *ontology.Graph, todayStr string) []Finding {
 			out = append(out, Finding{
 				Condition: "reflect_implements_decay",
 				Target:    a.ID,
-				Imperative: fmt.Sprintf(
-					"IMPLEMENTS aspiration '%s' is %d days old (last stamped %s) without re-affirmation — re-affirm (transition to HOLDS if achieved) or downgrade (to DEAD if abandoned). An aspiration that ages silently is the invisible corner IMPLEMENTS created (Ontology K2(c)).",
-					a.ID, ageDays, stampStr,
-				),
-			})
+			}.saying("IMPLEMENTS aspiration '%s' is %d days old (last stamped %s) without re-affirmation — re-affirm (transition to HOLDS if achieved) or downgrade (to DEAD if abandoned). An aspiration that ages silently is the invisible corner IMPLEMENTS created (Ontology K2(c)).",
+				a.ID, ageDays, stampStr))
 		}
 	}
 	return out
@@ -256,12 +245,9 @@ func ReflectReplacesEdgeMigration(g *ontology.Graph) []Finding {
 		out = append(out, Finding{
 			Condition: "reflect_replaces_edge_migration",
 			Target:    r.ID,
-			Imperative: fmt.Sprintf(
-				"REJECTED requirement '%s' claims a REPLACES successor in prose but has NO structural `replaces` edge — migrate it via a ProposedRejection (with replaced_by) so the anti-relitigation relation becomes machine-traversable (R-rejected-preserved-not-deleted). Advisory; never a gate.",
-				r.ID,
-			),
-			Advisory: true,
-		})
+			Advisory:  true,
+		}.saying("REJECTED requirement '%s' claims a REPLACES successor in prose but has NO structural `replaces` edge — migrate it via a ProposedRejection (with replaced_by) so the anti-relitigation relation becomes machine-traversable (R-rejected-preserved-not-deleted). Advisory; never a gate.",
+			r.ID))
 	}
 	return out
 }
@@ -291,12 +277,9 @@ func ReflectAllMembersRejected(g *ontology.Graph) []Finding {
 			out = append(out, Finding{
 				Condition: "reflect_all_members_rejected",
 				Target:    c.ID,
-				Imperative: fmt.Sprintf(
-					"Conflict '%s' is live (%s) but ALL its members are REJECTED (%s). The tension's parties are gone; DECIDE it (mark exhausted) or REVISIT_WHEN (park) so the graph stops holding a ghost connector. Advisory; never a gate (the resolver closes a conflict, never the harness — R-decided-needs-human-signoff).",
-					c.ID, c.Lifecycle, pyListRepr(c.Members),
-				),
-				Advisory: true,
-			})
+				Advisory:  true,
+			}.saying("Conflict '%s' is live (%s) but ALL its members are REJECTED (%s). The tension's parties are gone; DECIDE it (mark exhausted) or REVISIT_WHEN (park) so the graph stops holding a ghost connector. Advisory; never a gate (the resolver closes a conflict, never the harness — R-decided-needs-human-signoff).",
+				c.ID, c.Lifecycle, pyListRepr(c.Members)))
 		}
 	}
 	return out
@@ -350,11 +333,8 @@ func ReflectOrphanEntityType(g *ontology.Graph) []Finding {
 			Condition: "reflect_orphan_entity_type",
 			Target:    slug,
 			Advisory:  true,
-			Imperative: fmt.Sprintf(
-				"orphan detail: EntityType '%s' is not driven by any Process.drives_entities in this domain — wire it into a Process (or confirm it is deliberately free-standing). Advisory; never a gate (skeleton-first: artifacts should follow the Process wave that drives them).",
-				slug,
-			),
-		})
+		}.saying("orphan detail: EntityType '%s' is not driven by any Process.drives_entities in this domain — wire it into a Process (or confirm it is deliberately free-standing). Advisory; never a gate (skeleton-first: artifacts should follow the Process wave that drives them).",
+			slug))
 	}
 	return out
 }

@@ -4,7 +4,7 @@
 
 ## Canon
 
-The closed-loop diagnostic driver (advisory, M32 conservative): one cycle loads the graph, diagnoses, and emits a TickReport for resolver attention.
+One advisory pass of the loop: load the graph, diagnose, show the resolver what needs attention. Run by hand as `hotam what-now`.
 
 ## Narrative
 

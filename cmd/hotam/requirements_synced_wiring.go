@@ -94,10 +94,12 @@ func projectDomainSync(g *ontology.Graph) (*ontology.Graph, *selfspec.SyncReport
 		if err != nil {
 			return nil, nil, fmt.Errorf("discover atoms: %w", err)
 		}
-		for _, r := range g.Requirements {
-			if _, ok := reg.Get(r.ID); !ok && r.Status != ontology.StatusREJECTED {
-				return nil, nil, fmt.Errorf("requirement %s no longer has an executed atom; declare an explicit REJECTED/replaces entry", r.ID)
+		if lost := lostAtoms(g.Requirements, reg); len(lost) > 0 {
+			ids := make([]string, len(lost))
+			for i, l := range lost {
+				ids[i] = l.req.ID
 			}
+			return nil, nil, fmt.Errorf("%d requirement(s) no longer have an executed atom: %s; `hotam sync-domain` prints the registry entries that settle them", len(ids), shortIDList(ids))
 		}
 	} else if g.Discipline == loader.DisciplineFull {
 		// sync-domain derives the claim from the scenario title. An empty

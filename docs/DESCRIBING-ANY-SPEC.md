@@ -291,9 +291,10 @@ status `UNCERTAIN`. `--json` gives the same report to an agent.
 
 - **Rejected.** An idea you chose not to follow stays in the graph so nobody
   proposes it again. Register it with `Status: "REJECTED"` and state in `Why`
-  which requirement replaces it (`REPLACES R-…`). When you rename an atom's
-  method, reject the old ID and give the new one a `replaces` relation: the
-  graph is append-only.
+  which requirement replaces it (`REPLACES R-…`). When you only rename an atom's
+  method or type, keep the old ID: `sync-domain` prints the registry entry that
+  binds it to the new name. When the rule itself changed, reject the old ID and
+  give the new one a `replaces` relation: the graph is append-only.
 - **Assumptions, axes, conflicts.** These are not requirements, so they go
   through the ordinary proposals (`hotam apply-proposal`, see
   [PROPOSAL-REFERENCE.md](PROPOSAL-REFERENCE.md)). Land the assumptions a

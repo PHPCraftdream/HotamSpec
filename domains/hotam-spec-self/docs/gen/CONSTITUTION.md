@@ -117,7 +117,7 @@ graph is malformed — investigate the root cause; do not edit by hand.
 |---|---|---|
 | **Closed loop & operator role** | | |
 | `R-agent-never-lost` | ENFORCED | The system shall let an agent dropped into the repo in any state, at any moment, deterministically derive the next correct action via `hotam what-now`. |
-| `R-drift-structurally-impossible` | ENFORCED | The generated docs/gen/*.md and graph.json shall equal the regeneration of the current graph, byte-for-byte. |
+| `R-drift-structurally-impossible` | ENFORCED | The generated docs/gen/*.md shall equal the regeneration of the current graph, byte-for-byte. |
 | `R-conflict-is-connector-node` | ENFORCED | A contradiction shall be modeled as a first-class Conflict NODE carrying axis + context + shared_assumption + resolver, never as a `conflicts_with` edge between requirements. |
 | `R-deterministic-generation` | ENFORCED | The Go generator (internal/generator, surfaced as `hotam gen-spec`) shall produce byte-stable LF utf-8 output with no timestamps or randomness — two runs over an unchanged graph yield identical bytes. |
 | `R-empty-content-is-legitimate` | ENFORCED | A freshly-cloned framework with no spec/content/graph.py shall be structurally well-formed; what_now renders a calm 'no content yet' banner and gen_spec emits the same notice. |

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
@@ -77,7 +78,7 @@ func TestCmdWhatNow_JSON(t *testing.T) {
 		t.Errorf("JSON signal count = %d, want %d (full list has %d, limit 3)", len(signals), end, len(full))
 	}
 	for i := 0; i < len(signals) && i < end; i++ {
-		if signals[i] != full[i] {
+		if !reflect.DeepEqual(signals[i], full[i]) {
 			t.Errorf("signal[%d] mismatch:\n got: %+v\nwant: %+v", i, signals[i], full[i])
 		}
 	}
