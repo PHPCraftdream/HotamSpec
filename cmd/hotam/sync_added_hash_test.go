@@ -26,18 +26,14 @@ func TestSyncDiffHashCoversTheContentOfAddedRequirements(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		hash, err := computeSyncDiffHash(graphPath, report)
+		hash, err := computeSyncDiffHash(graphPath, report, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
-		domainHash, err := computeDomainSyncDiffHash(graphPath, report, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if hash == "" || domainHash == "" {
+		if hash == "" {
 			t.Fatal("empty hash")
 		}
-		return hash + "/" + domainHash
+		return hash
 	}
 	if hashFor("Orders ship only after payment") == hashFor("Orders ship before payment") {
 		t.Fatal("the diff-hash did not change when the claim of an ADDED requirement changed")

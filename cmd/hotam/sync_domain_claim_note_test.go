@@ -39,7 +39,7 @@ func TestCmdSyncDomain_ClaimNotePrintedForIgnoredRegistryClaim(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dry-run --json failed: %v\n%s", err, jsonOut)
 	}
-	var res syncDomainResult
+	var res syncResult
 	if err := json.Unmarshal([]byte(jsonOut), &res); err != nil {
 		t.Fatalf("decode --json output: %v\n%s", err, jsonOut)
 	}
@@ -98,7 +98,7 @@ func TestCmdSyncDomain_ClaimNoteNotPrintedForEmptyClaim(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dry-run --json failed: %v\n%s", err, jsonOut)
 	}
-	var res syncDomainResult
+	var res syncResult
 	if err := json.Unmarshal([]byte(jsonOut), &res); err != nil {
 		t.Fatalf("decode --json output: %v\n%s", err, jsonOut)
 	}

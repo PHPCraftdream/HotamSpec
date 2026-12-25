@@ -119,8 +119,8 @@ func TestMergeSelfAtomsRefusesUnmatchedManualRequirement(t *testing.T) {
 		{ID: "R-legacy-manual", Claim: "manual", Status: "SETTLED"},
 	}
 	_, err := mergeSelfAtoms(before, hand)
-	if err == nil || !strings.Contains(err.Error(), "REJECTED/replaces") {
-		t.Fatalf("graph requirement dropped by the merged registry must be refused with REJECTED/replaces guidance, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "R-legacy-manual") || !strings.Contains(err.Error(), "REJECTED, with replaces") {
+		t.Fatalf("graph requirement dropped by the merged registry must be refused with REJECTED and replaces guidance, got %v", err)
 	}
 }
 

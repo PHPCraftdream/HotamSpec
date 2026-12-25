@@ -505,6 +505,7 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 		a.r.DeclOrder = i + 1
 		out.MustRegister(a.r.ID, a.r)
 	}
+	var unmatched []string
 	for _, o := range overrides.All() {
 		if o.Status == "REJECTED" {
 			if _, exists := out.Get(o.ID); exists {
@@ -514,7 +515,7 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 		} else if usedOverrides[o.ID] {
 			continue
 		} else if gate.AtomLinkShaped(o.ImplementedBy) {
-			return nil, fmt.Errorf("registry override %s has no executed atom; method renames require explicit REJECTED/replaces", o.ID)
+			unmatched = append(unmatched, fmt.Sprintf("%s (%s)", o.ID, o.ImplementedBy[0]))
 		} else {
 			// Hand-authored requirement (self-hosting pilot): legacy
 			// entries implement via package-level invariant funcs (no
@@ -522,6 +523,9 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 			// implemented_by names a method must keep an executed atom.
 			out.MustRegister(o.ID, o)
 		}
+	}
+	if len(unmatched) > 0 {
+		return nil, fmt.Errorf("registry override has no executed atom: %s; after a rename point its ImplementedBy at the new method, or declare the ID REJECTED with replaces on its successor", strings.Join(unmatched, ", "))
 	}
 	ids := make([]string, 0, len(scenarioTests))
 	for id := range scenarioTests {

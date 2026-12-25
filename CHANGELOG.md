@@ -24,10 +24,13 @@ History predating this file is not backfilled — see `git log` and
   `hotam mirror show` printed for the one rule that was shown. Acceptances already recorded stay valid.
 
 ### Added
+- After a rename `hotam sync-domain` and `sync-self` list every requirement that lost its atom, name the likely
+  successor and print the registry entries that keep the ID or retire it. Before, they stopped at the first one.
 - Manifest opt-in `"review_skips_guarded": true`: ENFORCED requirements and those with `blocked_on` read as GUARDED
   in `hotam due`, `status`, `brief` and `what-now` instead of overdue. Without it every review date counts, as before.
 
 ### Changed
+- `hotam sync-self` checks requirements derived from new atoms against open conflicts, as `sync-domain` always did.
 - `hotam -h` names every flag of every command (it missed `gen-spec --spec`, `mirror accept` and flags of nine other
   commands). The usage line has one source, `methodology.Tool.Usage`, which the `framework/tools/` pages show too: run
   `hotam gen-spec`.
