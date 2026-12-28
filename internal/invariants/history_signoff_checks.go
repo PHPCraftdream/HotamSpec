@@ -31,9 +31,12 @@ package invariants
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 // historySignoffEntry pairs one HistoryEntry with an identifying label for
@@ -91,13 +94,7 @@ func checkHistorySignoffHasProvenance(g *ontology.Graph) []Violation {
 		if s == nil {
 			continue
 		}
-		var missing []string
-		if s.DecidedBy == "" {
-			missing = append(missing, "signoff.decided_by")
-		}
-		if s.Verbatim == "" {
-			missing = append(missing, "signoff.verbatim")
-		}
+		missing := rules.Testimony{DecidedBy: s.DecidedBy, Words: s.Verbatim}.Missing()
 		if len(missing) > 0 {
 			out = append(out, Violation{
 				Check: "check_history_signoff_has_provenance",
@@ -116,10 +113,8 @@ func checkHistorySignoffHasProvenance(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_history_signoff_has_provenance", Invariant{
 	Name:  "check_history_signoff_has_provenance",
 	Canon: methodology.Signoff,
-	Claim: "every HistoryEntry.Signoff, when non-nil, carries non-empty decided_by and verbatim.",
-	Rule: "for every HistoryEntry (on any Requirement/Assumption/Axis/EntityType/Process) whose signoff is non-nil, " +
-		"signoff.decided_by MUST be non-empty AND signoff.verbatim MUST be non-empty. No-ops trivially when no " +
-		"HistoryEntry in the graph carries a signoff.",
+	Claim: "every HistoryEntry.Signoff passes rules.Testimony.IsAttributed.",
+	Rule:  "for every HistoryEntry (on any Requirement/Assumption/Axis/EntityType/Process) with a signoff, rules.Testimony.IsAttributed.",
 	Why: "a typed History signoff exists to make a real human decision auditable (task #335, R4F-req-signoff, closing " +
 		"the gap where task #328's landed Requirement UPDATEs recorded real human approval only as free text in " +
 		"History.Summary, with History.DecidedBy left empty) -- a signoff record with no named decider or no record of " +
@@ -139,14 +134,14 @@ var _ = All.MustRegister("check_history_signoff_has_provenance", Invariant{
 // check only adds the referential-integrity half once DecidedBy is present,
 // avoiding a double-report of the same underlying gap.
 func checkHistorySignoffDecidedByIsKnownStakeholder(g *ontology.Graph) []Violation {
-	sids := ontology.StakeholderIDs(g)
+	stakeholders := slices.Collect(maps.Keys(ontology.StakeholderIDs(g)))
 	var out []Violation
 	for _, he := range allHistoryEntries(g) {
 		s := he.entry.Signoff
-		if s == nil || s.DecidedBy == "" {
+		if s == nil {
 			continue
 		}
-		if _, ok := sids[s.DecidedBy]; !ok {
+		if !(rules.Testimony{DecidedBy: s.DecidedBy, Stakeholders: stakeholders}).IsByStakeholder() {
 			out = append(out, Violation{
 				Check: "check_history_signoff_decided_by_is_known_stakeholder",
 				ID:    he.nodeLabel,
@@ -162,11 +157,8 @@ func checkHistorySignoffDecidedByIsKnownStakeholder(g *ontology.Graph) []Violati
 var _ = All.MustRegister("check_history_signoff_decided_by_is_known_stakeholder", Invariant{
 	Name:  "check_history_signoff_decided_by_is_known_stakeholder",
 	Canon: methodology.Signoff,
-	Claim: "a HistoryEntry.Signoff's decided_by, when non-empty, resolves to a known Stakeholder.",
-	Rule: "for every HistoryEntry (on any Requirement/Assumption/Axis/EntityType/Process) with a non-nil signoff and a " +
-		"non-empty signoff.decided_by, decided_by MUST be in stakeholder_ids(g). A HistoryEntry with an empty " +
-		"decided_by is skipped here (check_history_signoff_has_provenance owns that case). An unresolvable decider is " +
-		"a dangling reference that cannot be audited.",
+	Claim: "every HistoryEntry.Signoff passes rules.Testimony.IsByStakeholder.",
+	Rule:  "for every HistoryEntry (on any Requirement/Assumption/Axis/EntityType/Process) with a signoff, rules.Testimony.IsByStakeholder over stakeholder_ids(g).",
 	Why: "mirrors check_gate_signoff_decided_by_is_known_stakeholder (GateSignoff) and " +
 		"check_decided_by_is_known_stakeholder (Conflict) applied to HistoryEntry.Signoff -- free-text decided_by (a " +
 		"typo'd name, an email address, a role label with no Stakeholder node) cannot be traced back to a real " +

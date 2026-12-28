@@ -5,6 +5,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 // doorRatchet checks one one-way manifest opt-in: graph.lock pins that the
@@ -22,7 +23,7 @@ func (r doorRatchet) check(g *ontology.Graph) []Violation {
 		return nil
 	}
 	observed, exists := r.pin(graphPathForDomainDir(g.DomainDir))
-	if !exists || !observed || r.open(g) {
+	if !exists || (rules.Door{Pinned: observed, Open: r.open(g)}).StaysOpen() {
 		return nil
 	}
 	return []Violation{{Check: r.name, ID: g.DomainDir, Message: r.message(g)}}
