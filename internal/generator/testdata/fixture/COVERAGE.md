@@ -8,19 +8,29 @@ Generated from this domain's `graph.json` plus its authored `spec/` tree: which 
 
 ---
 
+## How each accepted requirement is proven
+
+| proven by | requirements |
+|---|---:|
+| an engine check (`check_*`) | 1 |
+| nothing yet: a check could be written now | 1 |
+| nothing: only a person can judge it | 1 |
+
+**Linked to code: 0. Checked: 1. Text taken from the code: 0.** Who read a rule against its code is shown by `hotam mirror todo`.
+
 ## Layer — where this domain's authored spec/ tree currently sits
 
-Per R-authored-spec-layer-progression, extended with a fifth rung: a domain is founded general-before-specific — ALL models before any one model's fields, ALL fields before any one model's methods, ALL methods before tests, ALL tests before scenario narratives. The first five columns are read from the same `go/ast` scan MODELS.md performs (`ScanModelLayerCounts`); the `scenarios` column is the CHEAP AST-only count of verified_by tests whose body calls `hotamspec.NewScenario(...)` (gate.ResolveSpecTest's HasScenario, no test execution) — see the ratchet counter below for the honest remaining tail.
+Per R-authored-spec-layer-progression, extended with a fifth rung: a domain is founded general-before-specific — ALL models before any one model's fields, ALL fields before any one model's methods, ALL methods before tests, ALL tests before scenario narratives. The first five columns are read from the same `go/ast` scan MODELS.md performs (`ScanModelLayerCounts`); the `scenarios` column counts the requirements whose linked test records a scenario or examples.
 
 **Layer 0 — no authored spec/ yet.** No authored model file was found (ordinary domain: nothing under `spec/`; self-hosting domain: no requirement names an engine file via `implemented_by`/`verified_by` yet). Layer 1 (authoring the models) has not started.
 
-## Scenario ratchet — SETTLED requirements still without a narrative
+## Scenarios and examples — requirements whose tests record none
 
-The honest remaining tail of SETTLED requirements that carry at least one `verified_by` entry but no test body yet calls `hotamspec.NewScenario(...)` — a RATCHET, not a promise: this count is reported so it is visible and trending down, never silently hidden. A requirement with NO `verified_by` at all is roadmap debt already reported above (and in TRACEABILITY.md's prose/roadmap-debt section), not counted again here — this ratchet only tracks requirements that DO have a test but that test does not yet narrate.
+Requirements with a `verified_by` test that records neither a scenario (`NewScenario`) nor examples (`Fact`, `Holds`), so SPEC.md shows only their claim. A plain test is a valid proof, not debt; only `discipline: "full"` asks for a recorded one (`check_settled_requires_scenario`). Requirements without `verified_by` are in the tables below.
 
-**0/0 SETTLED requirement(s) with `verified_by` carry a scenario narrative; 0 remain in the ratchet tail.**
+**0 of 0 requirements with a linked test record a scenario or examples; 0 do not.**
 
-_No SETTLED requirement in this domain carries `verified_by` yet — the ratchet has nothing to count._
+_No accepted requirement in this domain has a linked test yet._
 
 ## Authored-carrier (implemented_by + verified_by both resolve)
 

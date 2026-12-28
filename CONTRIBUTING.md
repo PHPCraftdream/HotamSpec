@@ -101,7 +101,12 @@ Before writing a claim by hand, ask what kind of rule it is:
   the method. It never repeats the condition.
 - A rule about the whole graph at once or about files on disk is an **invariant** alone: a `check_*` with a hand-written
   claim that promises no more than the check proves.
+- Several steps in order (a write that rolls back, a sync) are a **scenario**: `NewScenario` in the test of the operation.
 - A rule of human or agent conduct is **prose**: `INHERENTLY_PROSE`, never ENFORCED.
+
+One decision is one atom: when the code reports the parts of a rule separately, write an atom for each. Do not write a
+method only to have an atom. The full table is in
+[AUTHORED-SPEC-CONTRACT.md](docs/AUTHORED-SPEC-CONTRACT.md), section 14.
 
 Everything else (conflicts, assumptions, review marks, entity types) stays a `Proposed*` JSON landed
 with `hotam land <file.json> --domain <path> --today <YYYY-MM-DD>`; see

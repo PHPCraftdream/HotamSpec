@@ -1004,11 +1004,24 @@ semantic review decisions, not claims of structural conformance.
    is an atom is rendered like a consumer's rule page: grouped by object, with a table of examples
    (`domains/hotam-spec-self/docs/gen/spec/internal/rules.md`).
 
-4. **Which form a framework requirement takes:**
-   - **Atoms (Fact/Holds)** — a rule one small object can answer about itself, whether the object is a value, a node of
-     the graph or a node with what it refers to. The text comes from the method's phrase and the executed examples.
-   - **`check_*` invariants** — a rule about the graph as a whole or about files: resolvable links to code and tests,
-     deterministic generation, a byte-identical SPEC.md. The claim stays handwritten, with `enforced_by`. A check that
-     only asks every node the same question calls an atom and is named in that atom's `enforced_by`.
-   - **PROSE process requirements** (mediation, roles, wave order) become neither atoms nor `check_*`: their "execution"
-     is the behavior of an agent, provable only by a scenario or a mirror audit.
+4. **Which form a requirement takes.** The same table serves the framework and a consumer's domain; `COVERAGE.md` counts the
+   requirements of each form.
+
+   | Form | When | Where the text comes from | What runs | What it proves |
+   |---|---|---|---|---|
+   | `Fact` | an object has one observable value | the method's phrase and the value | the method | the value |
+   | `Holds` | an object answers yes or no | the method's phrase, `// not:` for the "no" | the method | this one case |
+   | `Fact` or `Holds` with `WithCase` | the answer depends on the fields | the phrase and a table of cases | the method on every case | the listed cases, not all possible ones |
+   | `NewScenario` | several steps in order: a write, a rollback, a sync | the recorded steps | the operation itself | this course of events |
+   | `check_*` | the graph as a whole, files, links to code | written by hand, promises no more than the check does | the check, on the real graph | the state of this graph |
+   | prose, `INHERENTLY_PROSE` | conduct of people and agents | written by hand | nothing | nothing; a person judges |
+   | prose with `blocked_on` | the feature does not exist yet | written by hand | nothing yet | nothing yet |
+
+   - **One decision, one atom.** If the working code reports the parts of a rule separately, each part is an atom of its own.
+     A method that joins them is an atom only when the working code calls it as a whole.
+   - **The working code calls the atom.** A check that asks every node the same question calls the method and never repeats
+     its condition; the atom names that check in `enforced_by`.
+   - **No wrappers for the count.** An atom exists because something decides by it. A method written only so that a
+     requirement has one proves nothing: leave the requirement in the form it has.
+   - **A requirement that promises more than its atom keeps its own proof.** Extract the decision inside it as a new atom;
+     do not hand the atom the wider requirement's id.

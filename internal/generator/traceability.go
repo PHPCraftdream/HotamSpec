@@ -108,7 +108,7 @@ func BuildTraceability(g *ontology.Graph) string {
 	lines = append(lines,
 		serviceText(g, "Generated from `implemented_by`/`verified_by` on each requirement in this domain's `graph.json`.")+" "+
 			serviceText(g, "Each authored link is RE-RESOLVED here (same resolver the mechanical gate uses — internal/gate/spec_resolver.go) purely for display: `resolves` means the named file:symbol / file:test was found by parsing that file; `ORPHANED` means it was not (stale reference, typo, or renamed/deleted symbol) — the mechanical gate (internal/invariants/authored_links.go) is the actual enforcement point, this doc only reports its verdict for navigation.")+" "+
-			serviceText(g, "The `scenario` column is a CHEAP, AST-only signal (no test execution) that a verified_by test's body calls `hotamspec.NewScenario(...)` — this is the only scenario signal this document ever renders, so it stays byte-identical on every `gen-spec` run.")+" "+
+			serviceText(g, "The `scenario` tag means the source of the test calls `NewScenario`, `Fact` or `Holds`. It is read, never run, so this document is the same on every `gen-spec`.")+" "+
 			serviceText(g, "The REAL, executed narrative — Given/When/Then/Value steps from an actually-passing `go test` run — lives in `docs/gen/SPEC.md`, generated only by `hotam gen-spec --spec` (real, but expensive: a full compile+run per verified_by entry); that file's own freshness is separately enforced by `check_spec_md_current`, so this document does not need to (and must not) overlay its outcome here."),
 	)
 	lines = append(lines, "")
@@ -135,10 +135,10 @@ func BuildTraceability(g *ontology.Graph) string {
 			}
 			continue
 		}
-		verifiedRes := resolveTraceabilityLinks(specRoot, r.VerifiedBy, false)
+		verifiedRes := resolveTraceabilityLinks(g, specRoot, r.VerifiedBy, false)
 		linked = append(linked, traceabilityRow{
 			req:            r,
-			implementedRes: resolveTraceabilityLinks(specRoot, r.ImplementedBy, true),
+			implementedRes: resolveTraceabilityLinks(g, specRoot, r.ImplementedBy, true),
 			verifiedRes:    verifiedRes,
 		})
 	}
@@ -207,7 +207,7 @@ func BuildTraceability(g *ontology.Graph) string {
 // (isSymbol == true, for implemented_by) / gate.ResolveSpecTest (isSymbol ==
 // false, for verified_by) the mechanical invariants use, so this doc's
 // resolves/ORPHANED verdict never diverges from the actual gate's.
-func resolveTraceabilityLinks(specRoot string, raw []string, isSymbol bool) []traceabilityLink {
+func resolveTraceabilityLinks(g *ontology.Graph, specRoot string, raw []string, isSymbol bool) []traceabilityLink {
 	out := make([]traceabilityLink, 0, len(raw))
 	for _, entry := range raw {
 		trimmed := strings.TrimSpace(entry)
@@ -225,7 +225,7 @@ func resolveTraceabilityLinks(specRoot string, raw []string, isSymbol bool) []tr
 			out = append(out, traceabilityLink{raw: trimmed, resolved: result.Found()})
 			continue
 		}
-		result, err := gate.ResolveSpecTest(specRoot, file, symbol)
+		result, err := gate.ResolveSpecTestForGraph(g, specRoot, file, symbol)
 		if err != nil {
 			out = append(out, traceabilityLink{raw: trimmed, resolved: false, detail: "parse error"})
 			continue

@@ -378,6 +378,13 @@ func ResolveSpecTest(specRoot, file, testName string, declaredRecorderImportPath
 	return resolveSpecTest(astFile, testName, declaredRecorderImportPaths...), nil
 }
 
+// ResolveSpecTestForGraph is ResolveSpecTest with the recorder the graph's
+// domain declares. Without it a domain of atom packages has tests that seem to
+// prove nothing, so callers that hold a graph use this one.
+func ResolveSpecTestForGraph(g *ontology.Graph, specRoot, file, testName string) (SpecTestResult, error) {
+	return ResolveSpecTest(specRoot, file, testName, g.AtomRecorderImportPath)
+}
+
 func resolveSpecTest(astFile *ast.File, testName string, declaredRecorderImportPaths ...string) SpecTestResult {
 
 	for _, decl := range astFile.Decls {

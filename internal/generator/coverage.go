@@ -83,7 +83,7 @@ func BuildCoverage(g *ontology.Graph) string {
 	lines = append(lines,
 		serviceText(g, "Generated from this domain's `graph.json` plus its authored `spec/` tree: which SETTLED requirements have a real carrier (authored `implemented_by`+`verified_by`, re-resolved here the same way TRACEABILITY.md does; or engine `enforced_by`) versus honest roadmap debt versus permanent discipline, and which LAYER (models -> fields -> methods -> tests, §4/§8 step 3-6) this domain's authored spec/ tree currently sits at, read from the same `go/ast` scan MODELS.md performs."),
 		serviceText(g, "Not an enforcement gate itself — `internal/invariants/authored_links.go` is the actual mechanical floor; this doc only reports its verdict for orientation (R-authored-spec-projections-are-derived)."),
-		serviceText(g, "Every scenario signal below (the Layer table's scenarios column, the scenario ratchet) is the CHEAP, AST-only `hotamspec.NewScenario(...)` detection — never a real executed verdict — so this document stays byte-identical regardless of mode."),
+		serviceText(g, "Every scenario signal below comes from reading the test source for calls of `NewScenario`, `Fact` and `Holds`, never from a run, so this document does not depend on the mode."),
 		serviceText(g, "The REAL, executed narrative lives in `docs/gen/SPEC.md` (`hotam gen-spec --spec` only); its freshness is separately enforced by `check_spec_md_current`."),
 	)
 	lines = append(lines, "")
@@ -117,7 +117,7 @@ func BuildCoverage(g *ontology.Graph) string {
 	var authoredCarrier, engineCarrier, roadmapDebt, permanentDiscipline []ontology.Requirement
 	for _, r := range settled {
 		switch {
-		case r.Enforcement == ontology.EnforcementENFORCED && authoredLinksAllResolve(specRoot, r):
+		case r.Enforcement == ontology.EnforcementENFORCED && authoredLinksAllResolve(g, specRoot, r):
 			authoredCarrier = append(authoredCarrier, r)
 		case r.Enforcement == ontology.EnforcementENFORCED && len(r.EnforcedBy) > 0:
 			engineCarrier = append(engineCarrier, r)
@@ -135,10 +135,11 @@ func BuildCoverage(g *ontology.Graph) string {
 	lines = append(lines, "")
 	lines = append(lines, "---")
 	lines = append(lines, "")
+	lines = append(lines, renderProofWays(g, specRoot, settled)...)
 
 	lines = append(lines, serviceText(g, "## Layer — where this domain's authored spec/ tree currently sits"))
 	lines = append(lines, "")
-	lines = append(lines, serviceText(g, "Per R-authored-spec-layer-progression, extended with a fifth rung: a domain is founded general-before-specific — ALL models before any one model's fields, ALL fields before any one model's methods, ALL methods before tests, ALL tests before scenario narratives. The first five columns are read from the same `go/ast` scan MODELS.md performs (`ScanModelLayerCounts`); the `scenarios` column is the CHEAP AST-only count of verified_by tests whose body calls `hotamspec.NewScenario(...)` (gate.ResolveSpecTest's HasScenario, no test execution) — see the ratchet counter below for the honest remaining tail."))
+	lines = append(lines, serviceText(g, "Per R-authored-spec-layer-progression, extended with a fifth rung: a domain is founded general-before-specific — ALL models before any one model's fields, ALL fields before any one model's methods, ALL methods before tests, ALL tests before scenario narratives. The first five columns are read from the same `go/ast` scan MODELS.md performs (`ScanModelLayerCounts`); the `scenarios` column counts the requirements whose linked test records a scenario or examples."))
 	lines = append(lines, "")
 	if layerErr != nil {
 		lines = append(lines, serviceText(g, "_Layer could not be determined: %s_", layerErr.Error()))
@@ -157,17 +158,17 @@ func BuildCoverage(g *ontology.Graph) string {
 		lines = append(lines, "")
 	}
 
-	lines = append(lines, serviceText(g, "## Scenario ratchet — SETTLED requirements still without a narrative"))
+	lines = append(lines, serviceText(g, "## Scenarios and examples — requirements whose tests record none"))
 	lines = append(lines, "")
-	lines = append(lines, serviceText(g, "The honest remaining tail of SETTLED requirements that carry at least one `verified_by` entry but no test body yet calls `hotamspec.NewScenario(...)` — a RATCHET, not a promise: this count is reported so it is visible and trending down, never silently hidden. A requirement with NO `verified_by` at all is roadmap debt already reported above (and in TRACEABILITY.md's prose/roadmap-debt section), not counted again here — this ratchet only tracks requirements that DO have a test but that test does not yet narrate."))
+	lines = append(lines, serviceText(g, "Requirements with a `verified_by` test that records neither a scenario (`NewScenario`) nor examples (`Fact`, `Holds`), so SPEC.md shows only their claim. A plain test is a valid proof, not debt; only `discipline: \"full\"` asks for a recorded one (`check_settled_requires_scenario`). Requirements without `verified_by` are in the tables below."))
 	lines = append(lines, "")
-	lines = append(lines, serviceText(g, "**%d/%d SETTLED requirement(s) with `verified_by` carry a scenario narrative; %d remain in the ratchet tail.**", ratchet.withScenario, ratchet.total, ratchet.withoutScenario))
+	lines = append(lines, serviceText(g, "**%d of %d requirements with a linked test record a scenario or examples; %d do not.**", ratchet.withScenario, ratchet.total, ratchet.withoutScenario))
 	lines = append(lines, "")
 	if ratchet.withoutScenario == 0 {
 		if ratchet.total == 0 {
-			lines = append(lines, serviceText(g, "_No SETTLED requirement in this domain carries `verified_by` yet — the ratchet has nothing to count._"))
+			lines = append(lines, serviceText(g, "_No accepted requirement in this domain has a linked test yet._"))
 		} else {
-			lines = append(lines, serviceText(g, "_None — every SETTLED requirement with `verified_by` in this domain already carries a scenario narrative._"))
+			lines = append(lines, serviceText(g, "_None — every requirement with a linked test records a scenario or examples._"))
 		}
 		lines = append(lines, "")
 	} else {
@@ -214,11 +215,11 @@ func BuildCoverage(g *ontology.Graph) string {
 		for _, r := range roadmapDebt {
 			implCell := "—"
 			if len(r.ImplementedBy) > 0 {
-				implCell = renderTraceabilityLinks(resolveTraceabilityLinks(specRoot, r.ImplementedBy, true), g.RenderLanguage)
+				implCell = renderTraceabilityLinks(resolveTraceabilityLinks(g, specRoot, r.ImplementedBy, true), g.RenderLanguage)
 			}
 			verifCell := "—"
 			if len(r.VerifiedBy) > 0 {
-				verifCell = renderTraceabilityLinks(resolveTraceabilityLinks(specRoot, r.VerifiedBy, false), g.RenderLanguage)
+				verifCell = renderTraceabilityLinks(resolveTraceabilityLinks(g, specRoot, r.VerifiedBy, false), g.RenderLanguage)
 			}
 			lines = append(lines, "| `"+r.ID+"` | "+localizedStatus(g, r.Enforcement)+" | `"+r.Owner+"` | "+implCell+" | "+verifCell+" | "+Cell(requirementClaim(g, r))+" |")
 		}
@@ -255,7 +256,7 @@ func BuildCoverage(g *ontology.Graph) string {
 		var disciplineExempt []ontology.Requirement
 		for _, r := range settled {
 			if r.Enforceability == ontology.EnforceabilityINHERENTLY_PROSE &&
-				requirementLacksDisciplineCarrier(specRoot, r) {
+				requirementLacksDisciplineCarrier(g, specRoot, r) {
 				disciplineExempt = append(disciplineExempt, r)
 			}
 		}
@@ -279,7 +280,7 @@ func BuildCoverage(g *ontology.Graph) string {
 	if g.Discipline == loader.DisciplineFull {
 		var blocked []ontology.Requirement
 		for _, r := range settled {
-			if invariants.IsAcceptedButBlocked(r) && requirementLacksDisciplineCarrier(specRoot, r) {
+			if invariants.IsAcceptedButBlocked(r) && requirementLacksDisciplineCarrier(g, specRoot, r) {
 				blocked = append(blocked, r)
 			}
 		}
@@ -314,14 +315,14 @@ func BuildCoverage(g *ontology.Graph) string {
 // the carrier-less subset is). Reuses resolveTraceabilityLinks's per-entry
 // hasScenario signal (the same AST-only signal computeScenarioRatchet uses
 // and the gate's anyVerifiedByEntryHasScenario re-derives independently).
-func requirementLacksDisciplineCarrier(specRoot string, r ontology.Requirement) bool {
+func requirementLacksDisciplineCarrier(g *ontology.Graph, specRoot string, r ontology.Requirement) bool {
 	if len(r.EnforcedBy) > 0 {
 		return false
 	}
 	if len(r.ImplementedBy) == 0 || len(r.VerifiedBy) == 0 {
 		return true
 	}
-	for _, l := range resolveTraceabilityLinks(specRoot, r.VerifiedBy, false) {
+	for _, l := range resolveTraceabilityLinks(g, specRoot, r.VerifiedBy, false) {
 		if l.hasScenario {
 			return false
 		}
@@ -338,16 +339,16 @@ func requirementLacksDisciplineCarrier(specRoot string, r ontology.Requirement) 
 // deliberately NOT counted as authored-carrier here — it surfaces instead in
 // the roadmap-debt table so staleness is visible, not hidden behind a
 // carrier count that no longer reflects the code on disk.
-func authoredLinksAllResolve(specRoot string, r ontology.Requirement) bool {
+func authoredLinksAllResolve(g *ontology.Graph, specRoot string, r ontology.Requirement) bool {
 	if len(r.ImplementedBy) == 0 || len(r.VerifiedBy) == 0 {
 		return false
 	}
-	for _, l := range resolveTraceabilityLinks(specRoot, r.ImplementedBy, true) {
+	for _, l := range resolveTraceabilityLinks(g, specRoot, r.ImplementedBy, true) {
 		if !l.resolved {
 			return false
 		}
 	}
-	for _, l := range resolveTraceabilityLinks(specRoot, r.VerifiedBy, false) {
+	for _, l := range resolveTraceabilityLinks(g, specRoot, r.VerifiedBy, false) {
 		if !l.resolved {
 			return false
 		}
@@ -367,8 +368,8 @@ func renderCoverageAuthoredTable(g *ontology.Graph, specRoot string, rows []onto
 	b.WriteString(serviceText(g, "| id | implemented_by | verified_by | claim |") + "\n")
 	b.WriteString("|---|---|---|---|\n")
 	for _, r := range rows {
-		implCell := renderTraceabilityLinks(resolveTraceabilityLinks(specRoot, r.ImplementedBy, true), g.RenderLanguage)
-		verifCell := renderTraceabilityLinks(resolveTraceabilityLinks(specRoot, r.VerifiedBy, false), g.RenderLanguage)
+		implCell := renderTraceabilityLinks(resolveTraceabilityLinks(g, specRoot, r.ImplementedBy, true), g.RenderLanguage)
+		verifCell := renderTraceabilityLinks(resolveTraceabilityLinks(g, specRoot, r.VerifiedBy, false), g.RenderLanguage)
 		b.WriteString("| `" + r.ID + "` | " + implCell + " | " + verifCell + " | " + Cell(requirementClaim(g, r)) + " |\n")
 	}
 	return b.String()
@@ -399,11 +400,11 @@ func layerVerdict(g *ontology.Graph, c ModelLayerCounts, ratchet scenarioRatchet
 	case ratchet.total == 0:
 		return serviceText(g, "Layer 3 or later — models, fields, and methods all exist. See the authored-carrier table below for which SETTLED requirements this domain has actually proven with tests (layer 4).")
 	case ratchet.withScenario == 0:
-		return serviceText(g, "Layer 4 — models, fields, methods, and tests (verified_by) all exist for at least one SETTLED requirement; none of them narrate a scenario yet (layer 5 has not started, see the ratchet counter above).")
+		return serviceText(g, "Layer 4 — models, fields, methods and linked tests exist; no test records a scenario or examples yet.")
 	case ratchet.withoutScenario == 0:
-		return serviceText(g, "Layer 5 — every SETTLED requirement carrying verified_by also narrates a scenario (ratchet tail is zero).")
+		return serviceText(g, "Layer 5 — every requirement with a linked test records a scenario or examples.")
 	default:
-		return serviceText(g, "Layer 5-in-progress — at least one SETTLED requirement narrates a scenario, and the ratchet tail above names the rest still to migrate.")
+		return serviceText(g, "Layer 5-in-progress — some linked tests record a scenario or examples; the section below names the requirements whose tests do not.")
 	}
 }
 
@@ -443,7 +444,7 @@ func computeScenarioRatchet(g *ontology.Graph) scenarioRatchet {
 		ratchet.total++
 
 		narrated := false
-		for _, l := range resolveTraceabilityLinks(specRoot, r.VerifiedBy, false) {
+		for _, l := range resolveTraceabilityLinks(g, specRoot, r.VerifiedBy, false) {
 			if l.hasScenario {
 				narrated = true
 				break

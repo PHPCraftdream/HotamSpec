@@ -177,7 +177,7 @@ func checkVerifiedByTestResolvable(g *ontology.Graph) []Violation {
 				})
 				continue
 			}
-			result, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol, g.AtomRecorderImportPath)
+			result, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol)
 			if err != nil {
 				out = append(out, Violation{
 					Check: "check_verified_by_test_resolvable",
@@ -242,7 +242,7 @@ func checkVerifiedByTestHasTeeth(g *ontology.Graph) []Violation {
 				// authored scope.
 				continue
 			}
-			result, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol, g.AtomRecorderImportPath)
+			result, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol)
 			if err != nil || !result.Found {
 				continue
 			}
@@ -305,7 +305,7 @@ func checkVerifiedByTestNoSkip(g *ontology.Graph) []Violation {
 				// outside the domain's own authored scope.
 				continue
 			}
-			result, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol, g.AtomRecorderImportPath)
+			result, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol)
 			if err != nil || !result.Found {
 				continue
 			}
@@ -451,7 +451,7 @@ func collectVerifiedByTestJobs(g *ontology.Graph, specRoot string) []verifiedByT
 			if ok, _ := gate.EntryWithinSpecScope(specRoot, e.file, g.SelfHosting); !ok {
 				continue
 			}
-			resolved, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol, g.AtomRecorderImportPath)
+			resolved, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol)
 			if err != nil || !resolved.Found {
 				continue
 			}
