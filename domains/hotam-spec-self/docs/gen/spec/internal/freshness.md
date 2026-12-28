@@ -67,7 +67,7 @@ Review is what the calendar says about one requirement today. Its methods are th
 
 <a id="rule-R-review-due-soon-window"></a>
 
-### Days ahead within which a review counts as due soon — 30.
+### A review is due soon when fewer days than this are left to its date — 30.
 
 **Domain operation:** `Review.DueSoonWindow`
 
@@ -79,7 +79,7 @@ Review is what the calendar says about one requirement today. Its methods are th
 
 <a id="rule-R-review-is-due-soon"></a>
 
-### A review is due soon on its date and in the window before it
+### A review is due soon on its date and while fewer days are left to it than the window has
 
 **Domain operation:** `Review.IsDueSoon`
 

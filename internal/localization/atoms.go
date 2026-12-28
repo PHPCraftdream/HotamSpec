@@ -11,12 +11,12 @@ type Catalog struct {
 	Template string
 }
 
-// The catalog covers the language
-// not: The catalog does not cover the language
+// Service text exists in English, also when no language is named, and in every language with a catalog
+// not: A language without a catalog has no service text
 func (c Catalog) Supported() bool { return Supported(c.Language) }
 
-// The template has an authored translation
-// not: The template has no authored translation
+// A service text can be written in English, its source, and in a language that has an authored translation of it
+// not: A text without an authored translation is refused, never replaced by English
 func (c Catalog) Translated() bool {
 	_, err := Lookup(c.Language, c.Template)
 	return err == nil

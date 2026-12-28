@@ -5,7 +5,7 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API: the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**3 requirement(s) carry `verified_by`; 1 have at least one recorded scenario narrative; 2 carry no `verified_by` yet (no code carrier, honest gap).**
+**4 requirement(s) carry `verified_by`; 2 have at least one recorded scenario narrative; 1 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
@@ -46,6 +46,24 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 - When checkImplementedBySymbolResolvable runs against the restored fixture
 - Then no staleness violation is reported again (the break->fix round-trip closed) — **held**
 
+## `R-language-bundle-complete`
+
+**Claim:** For a domain declaring more than one language, each atom has exactly one non-empty source phrase for every declared language; malformed, duplicate, unknown, or missing language blocks are reported. This is structural translation completeness, not semantic equivalence.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `internal/invariants/language_bundle_test.go:TestCheckLanguageBundleComplete_SecondLanguage`
+
+**A domain that declares a second language is refused until every rule has a phrase in it**
+
+- Given a domain that declares two languages, English and Russian
+- Given one rule in its code described only in English
+- When the domain is checked
+- Then the check refuses — **held**
+- Then the refusal says the Russian phrase is missing — **held**
+- When the Russian phrase is added and the domain is checked again
+- Then nothing is reported — **held**
+
 ## `R-structural-floor-vs-mirror-audit`
 
 **Claim:** The engine shall certify only that a cited symbol and test exist, run and are not empty; that the test proves what the claim says is certified by a reader, and shall NEVER be replaced by a keyword heuristic.
@@ -63,4 +81,3 @@ Requirements with no `verified_by` entry at all: SETTLED without a code carrier 
 | id | status | claim |
 |---|---|---|
 | `R-conformance-audit-own-fields` | SETTLED | The conformance audit is triggered only by its own declared rule_cases, clauses, profiles, compositions, or requirement atom_kind, cases, clause_links, strength, applicability, or precedence fields. It validates and reports declared structural conformance evidence without claiming semantic completeness, corpus-wide compliance, or automatic implementation blame. |
-| `R-language-bundle-complete` | SETTLED | For a domain declaring more than one language, each atom has exactly one non-empty source phrase for every declared language; malformed, duplicate, unknown, or missing language blocks are reported. This is structural translation completeness, not semantic equivalence. |

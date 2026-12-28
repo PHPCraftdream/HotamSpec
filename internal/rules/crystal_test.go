@@ -44,8 +44,9 @@ func TestDiscardIsHistory(t *testing.T) {
 func TestRulingIsHistory(t *testing.T) {
 	decided := Ruling{Lifecycle: "DECIDED(ship weekly)"}
 	parked := Ruling{Lifecycle: "REVISIT_WHEN(the team doubles)"}
-	detected := Ruling{Lifecycle: "DETECTED"}
+	detected, held := Ruling{Lifecycle: "DETECTED"}, Ruling{Lifecycle: "HELD(both sides stand)"}
 	canon.Holds(t, decided.IsHistory, yes("history-decided", decided)...)
 	canon.Holds(t, parked.IsHistory, yes("history-parked", parked)...)
 	canon.Holds(t, detected.IsHistory, no("history-detected", detected)...)
+	canon.Holds(t, held.IsHistory, no("history-held-open", held)...)
 }

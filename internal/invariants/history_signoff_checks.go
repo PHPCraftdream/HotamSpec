@@ -113,8 +113,8 @@ func checkHistorySignoffHasProvenance(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_history_signoff_has_provenance", Invariant{
 	Name:  "check_history_signoff_has_provenance",
 	Canon: methodology.Signoff,
-	Claim: "every HistoryEntry.Signoff passes rules.Testimony.IsAttributed.",
-	Rule:  "for every HistoryEntry (on any Requirement/Assumption/Axis/EntityType/Process) with a signoff, rules.Testimony.IsAttributed.",
+	Claim: "every HistoryEntry.Signoff passes rules.Testimony.NamesDecider and rules.Testimony.KeepsWords.",
+	Rule:  "for every HistoryEntry (on any Requirement/Assumption/Axis/EntityType/Process) with a signoff, rules.Testimony.NamesDecider and rules.Testimony.KeepsWords.",
 	Why: "a typed History signoff exists to make a real human decision auditable (task #335, R4F-req-signoff, closing " +
 		"the gap where task #328's landed Requirement UPDATEs recorded real human approval only as free text in " +
 		"History.Summary, with History.DecidedBy left empty) -- a signoff record with no named decider or no record of " +

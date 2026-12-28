@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 func defaultStr(v, def string) string {
@@ -329,6 +330,7 @@ func (p ProposedRequirement) mutate(g *ontology.Graph, today string) error {
 		applied.Evidence = coalesceSlice(p.Evidence, existing.Evidence)
 		applied.SourceRefs = coalesceSlice(p.SourceRefs, existing.SourceRefs)
 		applied.BlockedOn = resolveBlockedOn(p.BlockedOn, existing.BlockedOn)
+		applied.Topic = resolveMetadataString(p.Topic, existing.Topic)
 		if err := validateRequirementLocalizedClaim(g, applied); err != nil {
 			return err
 		}
@@ -428,6 +430,7 @@ func (p ProposedRequirement) mutate(g *ontology.Graph, today string) error {
 		Evidence:       append([]string(nil), p.Evidence...),
 		SourceRefs:     append([]string(nil), p.SourceRefs...),
 		BlockedOn:      p.BlockedOn,
+		Topic:          p.Topic,
 		ClaimTexts:     p.ClaimTexts,
 		AtomKind:       p.AtomKind,
 		Cases:          p.Cases,
@@ -866,7 +869,7 @@ func (p ProposedConflictMemberUpdate) mutate(g *ontology.Graph, today string) er
 	for _, m := range kept {
 		distinct[m] = struct{}{}
 	}
-	if len(distinct) < 2 {
+	if !(rules.Sides{Members: kept}).AreAtLeastTwo() {
 		return errTooFewMembers(p.ConflictID, len(distinct))
 	}
 	c.Members = kept

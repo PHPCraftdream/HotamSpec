@@ -12,7 +12,7 @@ type Abridged struct {
 	Summary string
 }
 
-// The short form of a text is its summary, else its first whole sentence, never a cut through a word
+// The short form of a text is its summary, else its first sentence when it is plain where that sentence ends, else the whole text
 func (a Abridged) Short() string {
 	if summary := strings.TrimSpace(a.Summary); summary != "" {
 		return summary
@@ -33,6 +33,9 @@ func firstWholeSentence(text string) string {
 			for end < len(runes) && strings.ContainsRune(sentenceClosers, runes[end]) {
 				end++
 			}
+			if end > i+1 && end < len(runes) { // a quote inside a sentence that goes on
+				continue
+			}
 			return string(runes[:end])
 		case '.', '!', '?':
 			end := i + 1
@@ -42,7 +45,7 @@ func firstWholeSentence(text string) string {
 			if end == len(runes) || !unicode.IsSpace(runes[end]) {
 				continue
 			}
-			if runes[i] == '.' && abbreviationBefore(runes[:i]) {
+			if runes[i] == '.' && (abbreviationBefore(runes[:i]) || isListNumber(runes[:i])) {
 				continue
 			}
 			next, newline := end, false
@@ -61,6 +64,9 @@ func firstWholeSentence(text string) string {
 	return string(runes)
 }
 
+// isListNumber: the text starts "1." or "1.1." and goes on.
+func isListNumber(before []rune) bool { return strings.Trim(string(before), "0123456789.") == "" }
+
 const (
 	sentenceClosers = ")]}\"'»”’`*_」』）】"
 	sentenceOpeners = "([{\"'«“‘„`*_§"
@@ -70,7 +76,8 @@ const (
 // a capitalized word.
 var longAbbreviations = map[string]bool{
 	"approx": true, "art": true, "cf": true, "etc": true, "fig": true, "inc": true, "ltd": true,
-	"prof": true, "sec": true, "напр": true, "прим": true, "просп": true, "рис": true, "руб": true,
+	"prof": true, "sec": true, "vol": true, "mrs": true, "vols": true,
+	"dept": true, "univ": true, "corp": true, "capt": true, "gen": true, "sen": true, "rev": true, "eds": true, "напр": true, "прим": true, "просп": true, "рис": true, "руб": true,
 	"коп": true, "тыс": true, "млн": true, "млрд": true, "стр": true, "таб": true, "пер": true,
 	"обл": true, "пос": true, "наб": true, "тел": true, "доп": true, "мин": true, "макс": true,
 }

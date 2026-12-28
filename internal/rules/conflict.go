@@ -14,14 +14,16 @@ type Tension struct {
 	Resolver string
 }
 
-// A conflict names its axis, the context where its sides collide and its resolver
-// not: A conflict without an axis, a context or a resolver is not visible
-func (t Tension) IsVisible() bool { return t.HasAxis() && t.HasContext() && t.HasResolver() }
-
+// A conflict names the axis on which its sides collide
+// not: A conflict with a blank axis is refused
 func (t Tension) HasAxis() bool { return !isBlank(t.Axis) }
 
+// A conflict describes the context where its sides collide
+// not: A conflict with a blank context is refused
 func (t Tension) HasContext() bool { return !isBlank(t.Context) }
 
+// A conflict names the resolver who holds it
+// not: A conflict with a blank resolver is refused
 func (t Tension) HasResolver() bool { return !isBlank(t.Resolver) }
 
 // Sides are the requirements a conflict stands between.
@@ -83,10 +85,10 @@ type Outcome struct {
 	Derived   []string
 }
 
-// A decided conflict records why, or names the requirement it led to
+// A decided conflict records why in parentheses, or names the requirement it led to
 // not: A decision with neither a reason nor a derived requirement is refused
 func (o Outcome) IsJustified() bool {
-	return !o.isDecided() || o.reason() != "" || len(o.Derived) > 0
+	return !o.isDecided() || o.reason() != "" || namesAny(o.Derived)
 }
 
 func (o Outcome) isDecided() bool {
@@ -104,12 +106,12 @@ type Decider struct {
 
 // A conflict that is decided, parked or held open names the person who did it
 // not: A conflict closed or held open by nobody is refused
-func (d Decider) IsNamed() bool { return !d.isNeeded() || d.DecidedBy != "" }
+func (d Decider) IsNamed() bool { return !d.isNeeded() || !isBlank(d.DecidedBy) }
 
-// The person who decided, parked or holds a conflict is a stakeholder of the graph
+// A person named as having decided, parked or held open a conflict is a stakeholder of the graph
 // not: A decision by someone the graph does not know is refused
 func (d Decider) IsKnown() bool {
-	return !d.isNeeded() || d.DecidedBy == "" || slices.Contains(d.Stakeholders, d.DecidedBy)
+	return !d.isNeeded() || isBlank(d.DecidedBy) || slices.Contains(d.Stakeholders, d.DecidedBy)
 }
 
 func (d Decider) isNeeded() bool {
@@ -125,7 +127,7 @@ type Choice struct {
 	Variants  []string
 }
 
-// A conflict held open carries at least two different ways out to choose from
+// A conflict held open carries at least two ways out with different ids to choose from
 // not: A conflict held open with fewer than two ways out leaves nothing to choose
 func (c Choice) IsOpen() bool {
 	return !strings.HasPrefix(c.Lifecycle, ontology.ConflictHELDPrefix) || atLeastTwo(c.Variants)

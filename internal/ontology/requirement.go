@@ -164,6 +164,9 @@ type Requirement struct {
 	Applicability *Applicability `json:"applicability,omitempty"`
 	// Precedence declares scoped strict order, not dependency or file order.
 	Precedence []PrecedenceLink `json:"precedence,omitempty"`
+	// Topic names the entry of the manifest's topics this requirement is read
+	// under; empty means the file of its method (see TopicOf).
+	Topic string `json:"topic,omitempty"`
 }
 
 func (r *Requirement) UnmarshalJSON(data []byte) error {

@@ -172,3 +172,19 @@ func TestNewAtomSourceIndexForGraphRootModulePackagesRequiresRecorderPath(t *tes
 		t.Fatal("index without an explicit recorder import path must fail")
 	}
 }
+
+// A requirement proven by a scenario may cite a method of ordinary code; only
+// the methods of the listed packages must carry a phrase.
+func TestPhraseIsAskedOnlyOfTheListedPackages(t *testing.T) {
+	t.Parallel()
+	index, err := NewAtomSourceIndexForGraph(rootModuleAtomGraph(writeRootModuleAtomFixture(t)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := index.ValidatePhraseLanguages([]string{"cmd/tool/write.go:snapshot.restore", "internal/dogfood/dogfood.go:Speaker.Speak"}); err != nil {
+		t.Errorf("a method outside the atom packages needs no phrase: %v", err)
+	}
+	if err := index.ValidatePhraseLanguages([]string{"internal/dogfood/dogfood.go:Speaker.Shout"}); err == nil {
+		t.Error("a missing method of an atom package must still be refused")
+	}
+}

@@ -5,7 +5,7 @@ reader: domain-user
 
 Domain rules are authored by executable model methods and grouped by the object they belong to. Each rule states its required behavior in this language; its examples show the case, what went in and the required result, and a failed check shows what the code returned. Technical evidence holds the execution context and full observations. Passing examples do not prove exhaustive coverage.
 
-**Domain rules:** 65; **with recorded checks:** 65; **without a declared check:** 0.
+**Domain rules:** 86; **with recorded checks:** 86; **without a declared check:** 0.
 
 ---
 
@@ -67,20 +67,44 @@ Tension is what a conflict knows that none of its requirements does.
 
 **Fields:** Axis (`string`), Context (`string`), Resolver (`string`)
 
-<a id="rule-R-conflict-structurally-visible"></a>
+<a id="rule-R-conflict-names-its-axis"></a>
 
-### A conflict names its axis, the context where its sides collide and its resolver
+### A conflict names the axis on which its sides collide
 
-**Domain operation:** `Tension.IsVisible`
+**Domain operation:** `Tension.HasAxis`
 
 | Case | Axis | Context | Resolver | Result |
 |---|---|---|---|---|
-| tension-named | speed-vs-rigor | the first release | carol | yes |
-| tension-no-axis | "" | the first release | carol | no |
-| tension-blank-context | speed-vs-rigor |   | carol | no |
+| tension-with-axis | speed-vs-rigor | "" | "" | yes |
+| tension-blank-axis |   | the first release | "" | no |
+
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-conflict-names-its-context"></a>
+
+### A conflict describes the context where its sides collide
+
+**Domain operation:** `Tension.HasContext`
+
+| Case | Axis | Context | Resolver | Result |
+|---|---|---|---|---|
+| tension-with-context | "" | the first release | "" | yes |
+| tension-blank-context | speed-vs-rigor |   | "" | no |
+
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-conflict-names-its-resolver"></a>
+
+### A conflict names the resolver who holds it
+
+**Domain operation:** `Tension.HasResolver`
+
+| Case | Axis | Context | Resolver | Result |
+|---|---|---|---|---|
+| tension-with-resolver | "" | "" | carol | yes |
 | tension-no-resolver | speed-vs-rigor | the first release | "" | no |
 
-**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Sides
 
@@ -187,7 +211,7 @@ Outcome is where a conflict ended and what came of it.
 
 <a id="rule-R-decided-conflict-justifies-itself"></a>
 
-### A decided conflict records why, or names the requirement it led to
+### A decided conflict records why in parentheses, or names the requirement it led to
 
 **Domain operation:** `Outcome.IsJustified`
 
@@ -198,8 +222,9 @@ Outcome is where a conflict ended and what came of it.
 | outcome-not-decided-yet | DETECTED | [] | yes |
 | outcome-silent | DECIDED | [] | no |
 | outcome-empty-reason | DECIDED( ) | [] | no |
+| outcome-reason-without-parentheses | DECIDED: ship weekly | [] | no |
 
-**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Decider
 
@@ -218,23 +243,27 @@ Decider is the person named for a conflict a human decided, parked or holds open
 | decider-named | DECIDED(ship weekly) | carol | [] | yes |
 | decider-not-needed-yet | ACKNOWLEDGED | "" | [] | yes |
 | decider-missing-decided | DECIDED(ship weekly) | "" | [] | no |
+| decider-blank-name | DECIDED(ship weekly) |   | [] | no |
 | decider-missing-parked | REVISIT_WHEN(a defect ships) | "" | [] | no |
 | decider-missing-held | HELD(both sides stand) | "" | [] | no |
 
-**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 <a id="rule-R-trust-anchor-mechanism"></a>
 
-### The person who decided, parked or holds a conflict is a stakeholder of the graph
+### A person named as having decided, parked or held open a conflict is a stakeholder of the graph
 
 **Domain operation:** `Decider.IsKnown`
 
 | Case | Lifecycle | DecidedBy | Stakeholders | Result |
 |---|---|---|---|---|
 | decider-stakeholder | DECIDED(ship weekly) | carol | [alice, carol] | yes |
+| decider-names-nobody | DECIDED(ship weekly) | "" | [alice, carol] | yes |
+| decider-stranger-before-a-decision | DETECTED | mallory | [alice, carol] | yes |
 | decider-stranger | DECIDED(ship weekly) | mallory | [alice, carol] | no |
+| decider-stranger-holds | HELD(both sides stand) | mallory | [alice, carol] | no |
 
-**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Choice
 
@@ -244,7 +273,7 @@ Choice is a conflict held open and the ways out recorded for it.
 
 <a id="rule-R-held-carries-variants"></a>
 
-### A conflict held open carries at least two different ways out to choose from
+### A conflict held open carries at least two ways out with different ids to choose from
 
 **Domain operation:** `Choice.IsOpen`
 
@@ -253,8 +282,10 @@ Choice is a conflict held open and the ways out recorded for it.
 | choice-two-ways | HELD(both sides stand) | [V-weekly, V-daily] | yes |
 | choice-not-held | DETECTED | [] | yes |
 | choice-one-way | HELD(both sides stand) | [V-weekly] | no |
+| choice-same-way-twice | HELD(both sides stand) | [V-weekly, V-weekly] | no |
+| choice-no-way | HELD(both sides stand) | [] | no |
 
-**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Stage
 
@@ -321,7 +352,7 @@ Rejection is a requirement's status, its recorded why and the requirements repla
 
 <a id="rule-R-recently-rejected-surfaced"></a>
 
-### A rejected requirement with a known replacement is surfaced as recently rejected
+### A rejected requirement with a recorded replacement qualifies for the short list of recently rejected ones
 
 **Domain operation:** `Rejection.IsSurfaced`
 
@@ -361,7 +392,7 @@ Ruling is the lifecycle text of a conflict.
 
 <a id="rule-R-history-generated-from-decided"></a>
 
-### The history keeps every conflict that was decided or parked
+### The history lists every conflict that now stands decided or parked
 
 **Domain operation:** `Ruling.IsHistory`
 
@@ -370,8 +401,9 @@ Ruling is the lifecycle text of a conflict.
 | history-decided | DECIDED(ship weekly) | yes |
 | history-parked | REVISIT_WHEN(the team doubles) | yes |
 | history-detected | DETECTED | no |
+| history-held-open | HELD(both sides stand) | no |
 
-**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Jurisdiction
 
@@ -420,19 +452,31 @@ Body is the size of the code of an atom or of its helper.
 
 **Fields:** Statements (`int`), Depth (`int`)
 
-<a id="rule-R-body-fits-strict-size"></a>
+<a id="rule-R-body-fits-statement-limit"></a>
 
-### The strict shape holds a body to five statements, nested ones counted, and to one level of branching
+### The strict shape holds a body to five statements, nested ones counted
 
-**Domain operation:** `Body.FitsStrictSize`
+**Domain operation:** `Body.FitsStatements`
 
 | Case | Statements | Depth | Result |
 |---|---|---|---|
-| body-at-the-limit | 5 | 1 | yes |
-| body-six-statements | 6 | 1 | no |
-| body-nested-branch | 3 | 2 | no |
+| body-five-statements | 5 | 0 | yes |
+| body-six-statements | 6 | 0 | no |
 
-**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-body-fits-branch-depth"></a>
+
+### The strict shape allows one level of branching
+
+**Domain operation:** `Body.FitsDepth`
+
+| Case | Statements | Depth | Result |
+|---|---|---|---|
+| body-one-branch-level | 0 | 1 | yes |
+| body-nested-branch | 0 | 2 | no |
+
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Citation
 
@@ -481,19 +525,50 @@ Revision is one entry of a requirement's history and the latest date before it.
 
 **Fields:** At (`string`), Summary (`string`), Previous (`string`)
 
-<a id="rule-R-revision-is-well-formed"></a>
+<a id="rule-R-revision-is-dated"></a>
 
-### An entry of a requirement's history is dated, says what changed and is not older than the entries before it
+### An entry of a requirement's history carries its date
 
-**Domain operation:** `Revision.IsWellFormed`
+**Domain operation:** `Revision.IsDated`
 
 | Case | At | Summary | Previous | Result |
 |---|---|---|---|---|
-| revision-first | 2026-07-01 | claim reworded | "" | yes |
-| revision-same-day | 2026-07-01 | owner changed | 2026-07-01 | yes |
+| revision-dated | 2026-07-01 | "" | "" | yes |
 | revision-undated | "" | claim reworded | "" | no |
+| revision-date-is-a-word | TBD | "" | "" | no |
+| revision-date-with-a-tail | 2026-07-01banana | "" | "" | no |
+| revision-with-time-of-day | 2026-07-01T10:00:00Z | "" | "" | yes |
+| revision-blank-date |   | "" | "" | no |
+
+**Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-revision-says-what-changed"></a>
+
+### An entry of a requirement's history says what changed
+
+**Domain operation:** `Revision.SaysWhatChanged`
+
+| Case | At | Summary | Previous | Result |
+|---|---|---|---|---|
+| revision-told | "" | claim reworded | "" | yes |
 | revision-silent | 2026-07-01 | "" | "" | no |
-| revision-backwards | 2026-06-01 | claim reworded | 2026-07-01 | no |
+| revision-blank-summary | "" |   | "" | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-revision-is-not-backdated"></a>
+
+### A dated entry of a requirement's history is not older than the dates before it
+
+**Domain operation:** `Revision.IsInOrder`
+
+| Case | At | Summary | Previous | Result |
+|---|---|---|---|---|
+| revision-same-day-without-time | 2026-07-01 | "" | 2026-07-01T10:00:00Z | yes |
+| revision-later | 2026-07-02 | "" | 2026-07-01 | yes |
+| revision-same-day | 2026-07-01 | "" | 2026-07-01 | yes |
+| revision-without-a-place | "" | "" | 2026-07-01 | yes |
+| revision-backwards | 2026-06-30 | "" | 2026-07-01 | no |
 
 **Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
@@ -622,7 +697,63 @@ false
 false
 ```
 
-**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Input**
+
+```json5
+{
+  Cyclic: false,
+  Moves: [
+    "new -pay-\u003e paid",
+    "paid -ship-\u003e shipped",
+    "new -pay-\u003e paid"
+  ],
+  Rests: [
+    "shipped"
+  ],
+  Start: "new",
+  States: [
+    "new",
+    "paid",
+    "shipped"
+  ]
+}
+```
+
+**Expected result**
+
+```json5
+false
+```
+
+**Input**
+
+```json5
+{
+  Cyclic: false,
+  Moves: [
+    "new -pay-\u003e paid",
+    "paid -ship-\u003e shipped",
+    "new -pay-\u003e shipped if  "
+  ],
+  Rests: [
+    "shipped"
+  ],
+  Start: "new",
+  States: [
+    "new",
+    "paid",
+    "shipped"
+  ]
+}
+```
+
+**Expected result**
+
+```json5
+false
+```
+
+**Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 <a id="rule-R-statemachine-reachable"></a>
 
@@ -639,16 +770,16 @@ false
 
 <a id="rule-R-statemachine-terminal-or-cyclic"></a>
 
-### A machine goes round, or can come to rest in a final state
+### A machine is declared cyclic, or can reach a state it may rest in
 
 **Domain operation:** `Machine.CanRest`
 
-| Case | Start | States | Rests | Moves | Cyclic | Result |
-|---|---|---|---|---|---|---|
-| machine-ends | new | [new, paid, shipped] | [shipped] | [new -pay-> paid, paid -ship-> shipped] | no | yes |
-| machine-goes-round | new | [new, paid, shipped] | [] | [new -pay-> paid, paid -ship-> shipped] | yes | yes |
-| machine-never-rests | new | [new, paid, shipped] | [] | [new -pay-> paid, paid -ship-> shipped] | no | no |
-| machine-end-out-of-reach | new | [new, paid, shipped] | [shipped] | [new -pay-> paid] | no | no |
+| Case | Input | Result |
+|---|---|---|
+| machine-ends | Cyclic: no, Moves: [new -pay-> paid, paid -ship-> shipped], Rests: [shipped], Start: new, States: [new, paid, shipped] | yes |
+| machine-goes-round | Cyclic: yes, Moves: [new -pay-> paid, paid -ship-> shipped, shipped -reorder-> new], Rests: [], Start: new, States: [new, paid, shipped] | yes |
+| machine-never-rests | Cyclic: no, Moves: [new -pay-> paid, paid -ship-> shipped], Rests: [], Start: new, States: [new, paid, shipped] | no |
+| machine-end-out-of-reach | Cyclic: no, Moves: [new -pay-> paid], Rests: [shipped], Start: new, States: [new, paid, shipped] | no |
 
 **Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
@@ -811,7 +942,7 @@ Load is what an operator holds in context beside its limit.
 
 <a id="rule-R-context-budget-rule"></a>
 
-### What an operator holds in context stays within its limit; a limit of 0 means no limit
+### What an operator holds in context stays within its limit; a limit of 0 or less means no limit
 
 **Domain operation:** `Load.IsWithinLimit`
 
@@ -820,9 +951,10 @@ Load is what an operator holds in context beside its limit.
 | load-below | 100 | 99 | yes |
 | load-at-limit | 100 | 100 | yes |
 | load-unlimited | 0 | 5000 | yes |
+| load-negative-limit | -1 | 5000 | yes |
 | load-over | 100 | 101 | no |
 
-**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## GoalStage
 
@@ -851,22 +983,61 @@ Reading is one recorded verdict on whether a phrase says what its code does.
 
 **Fields:** ReviewerKind (`string`), Reviewer (`string`), Verdict (`string`), Rationale (`string`)
 
-<a id="rule-R-mirror-mark-shape"></a>
+<a id="rule-R-reading-by-person-or-model"></a>
 
-### A reading names the person or model that read, one of the known verdicts and why it follows
+### A reading is made by a person or a language model, never by the engine
 
-**Domain operation:** `Reading.IsComplete`
+**Domain operation:** `Reading.HasReaderKind`
 
 | Case | ReviewerKind | Reviewer | Verdict | Rationale | Result |
 |---|---|---|---|---|---|
-| reading-by-person | human | carol | matches | The edge is shown. | yes |
-| reading-by-model | llm | a model | cannot_judge | The rule depends on a file. | yes |
-| reading-by-engine | engine | hotam | matches | The test passed. | no |
-| reading-by-nobody | human |   | matches | The edge is shown. | no |
-| reading-unknown-verdict | human | carol | fine | The edge is shown. | no |
-| reading-without-reason | human | carol | matches | "" | no |
+| reading-by-person | human | "" | "" | "" | yes |
+| reading-by-model | llm | "" | "" | "" | yes |
+| reading-by-engine | engine | "" | "" | "" | no |
 
-**Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-reading-names-its-reader"></a>
+
+### A reading names who read
+
+**Domain operation:** `Reading.HasReader`
+
+| Case | ReviewerKind | Reviewer | Verdict | Rationale | Result |
+|---|---|---|---|---|---|
+| reading-named-reader | "" | carol | "" | "" | yes |
+| reading-by-nobody | "" |   | "" | "" | no |
+
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-reading-gives-known-verdict"></a>
+
+### A reading gives one of the four verdicts: matches, partial, mismatch or cannot judge
+
+**Domain operation:** `Reading.HasVerdict`
+
+| Case | ReviewerKind | Reviewer | Verdict | Rationale | Result |
+|---|---|---|---|---|---|
+| reading-matches | "" | "" | matches | "" | yes |
+| reading-partial | "" | "" | partial | "" | yes |
+| reading-mismatch | "" | "" | mismatch | "" | yes |
+| reading-cannot-judge | "" | "" | cannot_judge | "" | yes |
+| reading-unknown-verdict | "" | "" | fine | "" | no |
+
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-reading-gives-its-reason"></a>
+
+### A reading says why its verdict follows
+
+**Domain operation:** `Reading.HasReason`
+
+| Case | ReviewerKind | Reviewer | Verdict | Rationale | Result |
+|---|---|---|---|---|---|
+| reading-with-reason | "" | "" | "" | The edge is shown. | yes |
+| reading-without-reason | "" | "" | "" |   | no |
+
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Qualification
 
@@ -876,21 +1047,61 @@ Qualification is what an author says about a requirement that is not simply veri
 
 <a id="rule-R-coverage-qualification-is-authored"></a>
 
-### An author may call a requirement unsupported, unreachable or unverified, with a reason; the first two name their source, and unreachable its profile
+### An author may call a requirement only unsupported, unreachable or unverified
 
-**Domain operation:** `Qualification.IsJustified`
+**Domain operation:** `Qualification.IsAuthored`
 
 | Case | Status | Rationale | Profile | Sources | Result |
 |---|---|---|---|---|---|
-| qualified-unsupported | unsupported_recommendation | the recommendation needs a printer | "" | 1 | yes |
-| qualified-unreachable | unreachable | 32-bit only | wasm32 | 1 | yes |
-| qualified-unverified | unverified | no device to test on | "" | 0 | yes |
+| qualified-unsupported | unsupported_recommendation | "" | "" | 0 | yes |
+| qualified-unreachable | unreachable | "" | "" | 0 | yes |
+| qualified-unverified | unverified | "" | "" | 0 | yes |
 | qualified-as-verified | verified | trust me | "" | 0 | no |
-| qualified-without-reason | unverified | "" | "" | 0 | no |
-| qualified-without-profile | unreachable | 32-bit only | "" | 1 | no |
-| qualified-without-source | unsupported_recommendation | the recommendation needs a printer | "" | 0 | no |
 
-**Executed checks:** 7 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-coverage-qualification-gives-its-reason"></a>
+
+### A coverage qualification gives its reason
+
+**Domain operation:** `Qualification.HasRationale`
+
+| Case | Status | Rationale | Profile | Sources | Result |
+|---|---|---|---|---|---|
+| qualified-with-reason | unverified | no device to test on | "" | 0 | yes |
+| qualified-without-reason | unverified |   | "" | 0 | no |
+
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-unreachable-coverage-names-its-profile"></a>
+
+### A requirement called unreachable names the profile where it cannot be reached
+
+**Domain operation:** `Qualification.NamesProfile`
+
+| Case | Status | Rationale | Profile | Sources | Result |
+|---|---|---|---|---|---|
+| qualified-with-profile | unreachable | "" | wasm32 | 0 | yes |
+| qualified-needs-no-profile | unverified | "" | "" | 0 | yes |
+| qualified-without-profile | unreachable | "" |   | 0 | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-coverage-qualification-names-its-source"></a>
+
+### A requirement called unsupported or unreachable names at least one source
+
+**Domain operation:** `Qualification.NamesSource`
+
+| Case | Status | Rationale | Profile | Sources | Result |
+|---|---|---|---|---|---|
+| qualified-with-source | unsupported_recommendation | "" | "" | 1 | yes |
+| qualified-needs-no-source | unverified | "" | "" | 0 | yes |
+| qualified-verified-needs-no-source | verified | "" | "" | 0 | yes |
+| qualified-without-source | unsupported_recommendation | "" | "" | 0 | no |
+| qualified-unreachable-without-source | unreachable | "" | "" | 0 | no |
+
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Introduction
 
@@ -898,20 +1109,45 @@ Introduction is what a domain says about itself in its manifest.
 
 **Fields:** Purpose (`string`), Goals (`[]string`), Director (`string`)
 
-<a id="rule-R-domain-has-manifest"></a>
+<a id="rule-R-domain-manifest-states-purpose"></a>
 
-### The manifest of a domain states its purpose, at least one goal and who directs it
+### The manifest of a domain states what the domain is for
 
-**Domain operation:** `Introduction.IsComplete`
+**Domain operation:** `Introduction.HasPurpose`
 
 | Case | Purpose | Goals | Director | Result |
 |---|---|---|---|---|
-| introduction-full | a lending library | [no book is lost] | alice | yes |
-| introduction-no-purpose | "" | [no book is lost] | alice | no |
-| introduction-no-goal | a lending library | [ ] | alice | no |
-| introduction-no-director | a lending library | [no book is lost] | "" | no |
+| introduction-with-purpose | a lending library | [] | "" | yes |
+| introduction-no-purpose |   | [] | alice | no |
 
-**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-domain-manifest-states-a-goal"></a>
+
+### The manifest of a domain states at least one goal
+
+**Domain operation:** `Introduction.HasGoal`
+
+| Case | Purpose | Goals | Director | Result |
+|---|---|---|---|---|
+| introduction-with-goal | "" | [no book is lost] | "" | yes |
+| introduction-blank-goal | "" | [ ] | "" | no |
+| introduction-no-goal | a lending library | [] | "" | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-domain-manifest-names-its-director"></a>
+
+### The manifest of a domain names who directs it
+
+**Domain operation:** `Introduction.HasDirector`
+
+| Case | Purpose | Goals | Director | Result |
+|---|---|---|---|---|
+| introduction-with-director | "" | [] | alice | yes |
+| introduction-no-director | a lending library | [] |   | no |
+
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## MarkedPair
 
@@ -941,7 +1177,7 @@ Acceptance is the latest acceptance entry of a requirement, the pair it names an
 
 <a id="rule-R-acceptance-standing"></a>
 
-### A signed acceptance holds while it names the current pair and reads as changed otherwise; without a signed one the rule is not accepted
+### The latest acceptance, when signed, holds while it names the current pair and reads as changed otherwise; when it is not signed, or there is none, the rule is not accepted
 
 **Domain operation:** `Acceptance.Standing`
 
@@ -963,7 +1199,7 @@ RequirementStage is the status text of a requirement.
 
 <a id="rule-R-lifecycle-validates-requirement"></a>
 
-### A requirement is a draft, settled, open with a question, or rejected
+### A requirement is a draft, settled, open or rejected
 
 **Domain operation:** `RequirementStage.IsKnown`
 
@@ -972,10 +1208,11 @@ RequirementStage is the status text of a requirement.
 | requirement-draft | DRAFT | yes |
 | requirement-settled | SETTLED | yes |
 | requirement-open | OPEN(who pays?) | yes |
+| requirement-open-without-question | OPEN | yes |
 | requirement-rejected | REJECTED | yes |
 | requirement-unknown-status | DONE | no |
 
-**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Question
 
@@ -1006,7 +1243,7 @@ Enforcement is how firmly a requirement says it is held.
 
 <a id="rule-R-enforcement-levels-declared"></a>
 
-### A requirement is enforced by a check, visible in the structure, or prose
+### A requirement says how it is held: by a check, by the structure, or only as prose
 
 **Domain operation:** `Enforcement.IsKnown`
 
@@ -1016,8 +1253,9 @@ Enforcement is how firmly a requirement says it is held.
 | enforcement-structural | STRUCTURAL | yes |
 | enforcement-prose | PROSE | yes |
 | enforcement-unknown | MAYBE | no |
+| enforcement-unsaid | "" | no |
 
-**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Enforceability
 
@@ -1057,9 +1295,11 @@ Proof is what an enforced requirement rests on. Checks leaves out the checks tha
 | proof-code-and-test | ENFORCED | [] | [spec/model/risk.go:Risk.Owner] | [spec/model/risk_test.go:TestRiskOwner] | yes |
 | proof-not-promised | PROSE | [] | [] | [] | yes |
 | proof-code-without-test | ENFORCED | [] | [spec/model/risk.go:Risk.Owner] | [] | no |
+| proof-test-without-code | ENFORCED | [] | [] | [spec/model/risk_test.go:TestRiskOwner] | no |
+| proof-blank-check | ENFORCED | [ ] | [] | [] | no |
 | proof-nothing | ENFORCED | [] | [] | [] | no |
 
-**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 7 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## DecisionTag
 
@@ -1069,19 +1309,45 @@ DecisionTag is the number of an open decision on a requirement; TakenBy are the 
 
 <a id="rule-R-m-tag-format-valid"></a>
 
-### A decision tag reads M and a number, belongs to one requirement and stands only on an open one
+### A decision tag reads M followed by a positive number without leading zeros
 
-**Domain operation:** `DecisionTag.IsWellPlaced`
+**Domain operation:** `DecisionTag.HasForm`
 
 | Case | Tag | Status | TakenBy | Result |
 |---|---|---|---|---|
-| tag-placed | M12 | OPEN(who pays?) | [] | yes |
-| tag-absent | "" | SETTLED | [] | yes |
-| tag-malformed | M0 | OPEN(who pays?) | [] | no |
-| tag-taken | M12 | OPEN(who pays?) | [R-refund] | no |
-| tag-on-settled | M12 | SETTLED | [] | no |
+| tag-first | M1 | "" | [] | yes |
+| tag-two-digits | M12 | "" | [] | yes |
+| tag-zero | M0 | "" | [] | no |
+| tag-leading-zero | M012 | "" | [] | no |
+| tag-empty | "" | "" | [] | no |
 
 **Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-m-tag-unique"></a>
+
+### A decision tag belongs to one requirement only
+
+**Domain operation:** `DecisionTag.IsFree`
+
+| Case | Tag | Status | TakenBy | Result |
+|---|---|---|---|---|
+| tag-free | M12 | "" | [] | yes |
+| tag-taken | M12 | "" | [R-refund] | no |
+
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-m-tag-only-on-open"></a>
+
+### A decision tag stands only on an open requirement
+
+**Domain operation:** `DecisionTag.IsOnOpen`
+
+| Case | Tag | Status | TakenBy | Result |
+|---|---|---|---|---|
+| tag-on-open | M12 | OPEN(who pays?) | [] | yes |
+| tag-on-settled | M12 | SETTLED | [] | no |
+
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Attestation
 
@@ -1131,7 +1397,7 @@ DraftBacklog is the drafts of a graph beside its settled requirements.
 
 <a id="rule-R-draft-backlog-is-overhung"></a>
 
-### Drafts that reach half the number of settled requirements are an overhang to burn down
+### Once something is settled, drafts that reach half the number of settled requirements are an overhang to burn down
 
 **Domain operation:** `DraftBacklog.IsOverhung`
 
@@ -1139,9 +1405,10 @@ DraftBacklog is the drafts of a graph beside its settled requirements.
 |---|---|---|---|
 | backlog-half | 5 | 10 | yes |
 | backlog-under-half | 4 | 10 | no |
+| backlog-under-half-of-odd | 2 | 5 | no |
 | backlog-nothing-settled | 3 | 0 | no |
 
-**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## CloseableDebt
 
@@ -1253,15 +1520,29 @@ Testimony is what a signoff kept in a node's history says, beside the stakeholde
 
 <a id="rule-R-testimony-is-attributed"></a>
 
-### A signoff in a node's history names who decided and keeps what the person said
+### A signoff in a node's history names who decided
 
-**Domain operation:** `Testimony.IsAttributed`
+**Domain operation:** `Testimony.NamesDecider`
 
 | Case | DecidedBy | Words | Stakeholders | Result |
 |---|---|---|---|---|
-| testimony-full | carol | land it | [] | yes |
+| testimony-named | carol | "" | [] | yes |
 | testimony-nameless | "" | land it | [] | no |
+| testimony-blank-name |   | "" | [] | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-testimony-keeps-the-words"></a>
+
+### A signoff in a node's history keeps what the person said
+
+**Domain operation:** `Testimony.KeepsWords`
+
+| Case | DecidedBy | Words | Stakeholders | Result |
+|---|---|---|---|---|
+| testimony-quoted | "" | land it | [] | yes |
 | testimony-wordless | carol | "" | [] | no |
+| testimony-blank-words | "" |   | [] | no |
 
 **Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
@@ -1274,9 +1555,10 @@ Testimony is what a signoff kept in a node's history says, beside the stakeholde
 | Case | DecidedBy | Words | Stakeholders | Result |
 |---|---|---|---|---|
 | testimony-stakeholder | carol | "" | [alice, carol] | yes |
+| testimony-names-nobody | "" | "" | [alice, carol] | yes |
 | testimony-stranger | mallory | "" | [alice, carol] | no |
 
-**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Standoff
 
@@ -1286,17 +1568,18 @@ Standoff is a conflict's state, its requirements and the settled requirements of
 
 <a id="rule-R-constituting-requirements-converge"></a>
 
-### No unresolved conflict stands between two settled requirements of the framework
+### No conflict that is only detected or acknowledged stands between two settled requirements of the framework
 
 **Domain operation:** `Standoff.IsConverged`
 
 | Case | Lifecycle | Members | Settled | Result |
 |---|---|---|---|---|
 | standoff-decided | DECIDED(ship weekly) | [R-ship-fast, R-verify-all] | [R-ship-fast, R-verify-all] | yes |
+| standoff-held-open | HELD(both sides stand) | [R-ship-fast, R-verify-all] | [R-ship-fast, R-verify-all] | yes |
 | standoff-one-settled | DETECTED | [R-ship-fast, R-draft] | [R-ship-fast, R-verify-all] | yes |
 | standoff-two-settled | DETECTED | [R-ship-fast, R-verify-all] | [R-ship-fast, R-verify-all] | no |
 
-**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Postponement
 
@@ -1306,19 +1589,37 @@ Postponement is a stage a requirement did not pass yet and the conflicts of its 
 
 <a id="rule-R-deferred-gate-names-its-reason"></a>
 
-### A postponed stage gives its reason, and a conflict named in the reason exists
+### A postponed stage gives its reason
 
-**Domain operation:** `Postponement.IsExplained`
+**Domain operation:** `Postponement.HasReason`
 
 | Case | State | Reason | Conflicts | Result |
 |---|---|---|---|---|
 | postponed-with-reason | DEFERRED | waits for the load test | [] | yes |
-| postponed-by-conflict | DEFERRED | blocked by C-0e8eb1bb | [C-0e8eb1bb] | yes |
 | postponed-not-at-all | SIGNED | "" | [] | yes |
 | postponed-silently | DEFERRED |   | [] | no |
-| postponed-by-missing-conflict | DEFERRED | blocked by C-00000001 | [C-0e8eb1bb] | no |
 
-**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-deferred-gate-names-a-real-conflict"></a>
+
+### Every conflict named in the reason for a postponed stage exists
+
+**Domain operation:** `Postponement.NamesRealConflict`
+
+| Case | State | Reason | Conflicts | Result |
+|---|---|---|---|---|
+| postponed-by-a-part-number | DEFERRED | waits for USB-C-2 certification | [] | yes |
+| postponed-by-a-document | DEFERRED | waits for RFC-20251231 | [] | yes |
+| postponed-by-a-conflict-with-a-wrong-letter | DEFERRED | blocked by C-0e8eb1bg | [C-0e8eb1bb] | no |
+| postponed-by-a-mistyped-conflict | DEFERRED | blocked by C-0e8eb1b | [C-0e8eb1bb] | no |
+| postponed-by-conflict | DEFERRED | blocked by C-0e8eb1bb | [C-0e8eb1bb] | yes |
+| postponed-naming-no-conflict | DEFERRED | waits for the load test | [] | yes |
+| passed-stage-ignores-the-conflict | SIGNED | blocked by C-00000001 | [] | yes |
+| postponed-by-missing-conflict | DEFERRED | blocked by C-00000001 | [C-0e8eb1bb] | no |
+| postponed-by-one-missing-of-two | DEFERRED | blocked by C-0e8eb1bb and C-00000001 | [C-0e8eb1bb] | no |
+
+**Executed checks:** 9 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Passage
 
@@ -1328,20 +1629,62 @@ Passage is a stage a person let a requirement through.
 
 <a id="rule-R-signed-gate-names-its-signer"></a>
 
-### A passed stage carries evidence, the words of the decision and the stakeholder who gave it
+### A passed stage names who gave the decision
 
-**Domain operation:** `Passage.IsSigned`
+**Domain operation:** `Passage.NamesSigner`
 
 | Case | State | DecidedBy | Words | Evidence | Stakeholders | Result |
 |---|---|---|---|---|---|---|
-| passage-signed | SIGNED | carol | Approved. | [docs/review.md] | [alice, carol] | yes |
-| passage-postponed | DEFERRED | "" | "" | [] | [] | yes |
-| passage-by-nobody | SIGNED | "" | Approved. | [docs/review.md] | [alice, carol] | no |
-| passage-without-words | SIGNED | carol | "" | [docs/review.md] | [alice, carol] | no |
-| passage-without-evidence | SIGNED | carol | Approved. | [ ] | [alice, carol] | no |
-| passage-by-stranger | SIGNED | mallory | Approved. | [docs/review.md] | [alice, carol] | no |
+| passage-signed | SIGNED | carol | "" | [] | [] | yes |
+| passage-postponed-needs-no-signer | DEFERRED | "" | "" | [] | [] | yes |
+| passage-by-nobody | SIGNED | "" | Approved. | [] | [] | no |
+| passage-by-a-blank-name | SIGNED |   | "" | [] | [] | no |
 
-**Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-signed-gate-keeps-the-words"></a>
+
+### A passed stage keeps the words of the decision
+
+**Domain operation:** `Passage.KeepsWords`
+
+| Case | State | DecidedBy | Words | Evidence | Stakeholders | Result |
+|---|---|---|---|---|---|---|
+| passage-with-words | SIGNED | "" | Approved. | [] | [] | yes |
+| passage-postponed-needs-no-words | DEFERRED | "" | "" | [] | [] | yes |
+| passage-without-words | SIGNED | "" |   | [] | [] | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-signed-gate-carries-evidence"></a>
+
+### A passed stage carries at least one piece of evidence that is not blank
+
+**Domain operation:** `Passage.CarriesEvidence`
+
+| Case | State | DecidedBy | Words | Evidence | Stakeholders | Result |
+|---|---|---|---|---|---|---|
+| passage-with-evidence | SIGNED | "" | "" | [docs/review.md] | [] | yes |
+| passage-postponed-needs-no-evidence | DEFERRED | "" | "" | [] | [] | yes |
+| passage-blank-evidence | SIGNED | "" | "" | [ ] | [] | no |
+| passage-without-evidence | SIGNED | "" | "" | [] | [] | no |
+
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-signed-gate-signer-is-known"></a>
+
+### The person who passed a stage is a stakeholder of the graph
+
+**Domain operation:** `Passage.IsByStakeholder`
+
+| Case | State | DecidedBy | Words | Evidence | Stakeholders | Result |
+|---|---|---|---|---|---|---|
+| passage-by-stakeholder | SIGNED | carol | "" | [] | [alice, carol] | yes |
+| passage-postponed-by-stranger | DEFERRED | mallory | "" | [] | [] | yes |
+| passage-signer-not-named | SIGNED | "" | "" | [] | [] | yes |
+| passage-by-stranger | SIGNED | mallory | "" | [] | [alice, carol] | no |
+
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Step
 
@@ -1351,7 +1694,7 @@ Step is one stage passed in a run, the order of the stages and those already pas
 
 <a id="rule-R-gate-signoff-single-carrier"></a>
 
-### Within one run a stage is passed only after every earlier stage
+### A stage signed in a run has every earlier stage signed in the same run
 
 **Domain operation:** `Step.IsInOrder`
 
@@ -1371,7 +1714,7 @@ GatePlace is a signed stage and the stage order its domain declares.
 
 <a id="rule-R-acceptance-stage-outside-gate-order"></a>
 
-### A signed stage of the declared order is checked in its turn; acceptance left out of the order is a signal, any other stage left out is undeclared
+### A signed stage of the declared order is checked in its turn; acceptance may stay outside the order, any other stage left out is undeclared
 
 **Domain operation:** `GatePlace.Treatment`
 
@@ -1379,7 +1722,7 @@ GatePlace is a signed stage and the stage order its domain declares.
 |---|---|---|---|
 | gate-place-declared | review | [draft, review] | ordered |
 | gate-place-acceptance-declared | acceptance | [draft, acceptance] | ordered |
-| gate-place-acceptance-outside | acceptance | [draft, review] | signal |
+| gate-place-acceptance-outside | acceptance | [draft, review] | outside |
 | gate-place-typo | reveiw | [draft, review] | undeclared |
 
 **Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
@@ -1392,15 +1735,43 @@ Abridged is a text and the summary its author gave it, if any.
 
 <a id="rule-R-crystal-carries-short-form"></a>
 
-### The short form of a text is its summary, else its first whole sentence, never a cut through a word
+### The short form of a text is its summary, else its first sentence when it is plain where that sentence ends, else the whole text
 
 **Domain operation:** `Abridged.Short`
 
-| Case | Text | Summary | Result |
-|---|---|---|---|
-| short-summary | First sentence. Second sentence. | The short version | The short version |
-| short-first-sentence | Ship weekly. Verify everything. | "" | Ship weekly. |
-| short-decimal | The value is 3.14 exactly | "" | The value is 3.14 exactly |
-| short-abbreviation | Compare e.g. The first release. | "" | Compare e.g. The first release. |
+| Case | Input | Result |
+|---|---|---|
+| short-summary | Summary: The short version, Text: First sentence. Second sentence. | The short version |
+| short-first-sentence | Summary: "", Text: Ship weekly. Verify everything. | Ship weekly. |
+| short-decimal | Summary: "", Text: The value is 3.14 exactly | The value is 3.14 exactly |
+| short-abbreviation | Summary: "", Text: Compare e.g. The first release. | Compare e.g. The first release. |
+| short-listed-abbreviation | Summary: "", Text: See Vol. Two covers it. | See Vol. Two covers it. |
+| short-person-title | Summary: "", Text: Ask Mrs. Smith first. | Ask Mrs. Smith first. |
+| short-no-capital-follows | Summary: "", Text: Ship weekly. 2 reviewers sign each release. | Ship weekly. 2 reviewers sign each release. |
+| short-chinese-sentence | Summary: "", Text: 先发布。再验证。 | 先发布。 |
+| short-quote-inside-a-sentence | Summary: "", Text: 他说“好。”然后走了。 | 他说“好。”然后走了。 |
+| short-list-number | Summary: "", Text: 1. Open the file. Read it. | 1. Open the file. |
+| short-nested-list-number | Summary: "", Text: 1.1. Open the file. Read it. | 1.1. Open the file. |
+| short-two-letter-word | Summary: "", Text: We say no. Then we stop. | We say no. Then we stop. |
 
-**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 12 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## Shelf
+
+Shelf is the topic of a requirement and the topics its domain's table of contents lists.
+
+**Fields:** Topic (`string`), Listed (`[]string`)
+
+<a id="rule-R-shelf-is-in-contents"></a>
+
+### In a domain with a table of contents, a requirement that is not rejected is read under a topic the contents list
+
+**Domain operation:** `Shelf.IsInContents`
+
+| Case | Topic | Listed | Result |
+|---|---|---|---|
+| shelf-listed-topic | fees | [parcels, fees] | yes |
+| shelf-unlisted-topic | fee | [parcels, fees] | no |
+| shelf-no-topic | "" | [parcels, fees] | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.

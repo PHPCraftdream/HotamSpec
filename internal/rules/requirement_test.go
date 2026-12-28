@@ -8,10 +8,11 @@ import (
 
 func TestRequirementStageIsKnown(t *testing.T) {
 	draft, settled, rejected := RequirementStage{"DRAFT"}, RequirementStage{"SETTLED"}, RequirementStage{"REJECTED"}
-	open, unknown := RequirementStage{"OPEN(who pays?)"}, RequirementStage{"DONE"}
+	open, unasked, unknown := RequirementStage{"OPEN(who pays?)"}, RequirementStage{"OPEN"}, RequirementStage{"DONE"}
 	canon.Holds(t, draft.IsKnown, yes("requirement-draft", draft)...)
 	canon.Holds(t, settled.IsKnown, yes("requirement-settled", settled)...)
 	canon.Holds(t, open.IsKnown, yes("requirement-open", open)...)
+	canon.Holds(t, unasked.IsKnown, yes("requirement-open-without-question", unasked)...)
 	canon.Holds(t, rejected.IsKnown, yes("requirement-rejected", rejected)...)
 	canon.Holds(t, unknown.IsKnown, no("requirement-unknown-status", unknown)...)
 }
@@ -31,6 +32,8 @@ func TestEnforcementIsKnown(t *testing.T) {
 	canon.Holds(t, structural.IsKnown, yes("enforcement-structural", structural)...)
 	canon.Holds(t, prose.IsKnown, yes("enforcement-prose", prose)...)
 	canon.Holds(t, unknown.IsKnown, no("enforcement-unknown", unknown)...)
+	unsaid := Enforcement{""}
+	canon.Holds(t, unsaid.IsKnown, no("enforcement-unsaid", unsaid)...)
 }
 
 func TestEnforceabilityIsKnown(t *testing.T) {
@@ -46,24 +49,42 @@ func TestProofIsReal(t *testing.T) {
 	prose := Proof{Enforcement: "PROSE"}
 	codeOnly := Proof{Enforcement: "ENFORCED", Code: []string{"spec/model/risk.go:Risk.Owner"}}
 	nothing := Proof{Enforcement: "ENFORCED"}
+	testOnly := Proof{Enforcement: "ENFORCED", Tests: []string{"spec/model/risk_test.go:TestRiskOwner"}}
+	blank := Proof{Enforcement: "ENFORCED", Checks: []string{" "}}
 	canon.Holds(t, check.IsReal, yes("proof-check", check)...)
 	canon.Holds(t, authored.IsReal, yes("proof-code-and-test", authored)...)
 	canon.Holds(t, prose.IsReal, yes("proof-not-promised", prose)...)
 	canon.Holds(t, codeOnly.IsReal, no("proof-code-without-test", codeOnly)...)
+	canon.Holds(t, testOnly.IsReal, no("proof-test-without-code", testOnly)...)
+	canon.Holds(t, blank.IsReal, no("proof-blank-check", blank)...)
 	canon.Holds(t, nothing.IsReal, no("proof-nothing", nothing)...)
 }
 
-func TestDecisionTagIsWellPlaced(t *testing.T) {
-	placed := DecisionTag{Tag: "M12", Status: "OPEN(who pays?)"}
-	absent := DecisionTag{Status: "SETTLED"}
-	malformed := DecisionTag{Tag: "M0", Status: "OPEN(who pays?)"}
-	twice := DecisionTag{Tag: "M12", Status: "OPEN(who pays?)", TakenBy: []string{"R-refund"}}
+func TestDecisionTagHasForm(t *testing.T) {
+	first := DecisionTag{Tag: "M1"}
+	later := DecisionTag{Tag: "M12"}
+	zero := DecisionTag{Tag: "M0"}
+	padded := DecisionTag{Tag: "M012"}
+	absent := DecisionTag{}
+	canon.Holds(t, first.HasForm, yes("tag-first", first)...)
+	canon.Holds(t, later.HasForm, yes("tag-two-digits", later)...)
+	canon.Holds(t, zero.HasForm, no("tag-zero", zero)...)
+	canon.Holds(t, padded.HasForm, no("tag-leading-zero", padded)...)
+	canon.Holds(t, absent.HasForm, no("tag-empty", absent)...)
+}
+
+func TestDecisionTagIsFree(t *testing.T) {
+	free := DecisionTag{Tag: "M12"}
+	twice := DecisionTag{Tag: "M12", TakenBy: []string{"R-refund"}}
+	canon.Holds(t, free.IsFree, yes("tag-free", free)...)
+	canon.Holds(t, twice.IsFree, no("tag-taken", twice)...)
+}
+
+func TestDecisionTagIsOnOpen(t *testing.T) {
+	open := DecisionTag{Tag: "M12", Status: "OPEN(who pays?)"}
 	settled := DecisionTag{Tag: "M12", Status: "SETTLED"}
-	canon.Holds(t, placed.IsWellPlaced, yes("tag-placed", placed)...)
-	canon.Holds(t, absent.IsWellPlaced, yes("tag-absent", absent)...)
-	canon.Holds(t, malformed.IsWellPlaced, no("tag-malformed", malformed)...)
-	canon.Holds(t, twice.IsWellPlaced, no("tag-taken", twice)...)
-	canon.Holds(t, settled.IsWellPlaced, no("tag-on-settled", settled)...)
+	canon.Holds(t, open.IsOnOpen, yes("tag-on-open", open)...)
+	canon.Holds(t, settled.IsOnOpen, no("tag-on-settled", settled)...)
 }
 
 func TestAttestationIsGiven(t *testing.T) {

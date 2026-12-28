@@ -192,6 +192,16 @@ func TestCheckRequirementHistoryWellformed_FiresOnBackwardsStamp(t *testing.T) {
 	}
 }
 
+func TestCheckRequirementHistoryWellformed_ComparesWithTheLatestStamp(t *testing.T) {
+	t.Parallel()
+	r := req("R-1", "sa")
+	r.History = []ontology.HistoryEntry{{At: "2024-01-05", Summary: "a"}, {At: "2024-01-01", Summary: "b"}, {At: "2024-01-02", Summary: "c"}}
+	g := &ontology.Graph{Stakeholders: []ontology.Stakeholder{sA}, Requirements: []ontology.Requirement{r}}
+	if vs := runCheck(t, "check_requirement_history_wellformed", g); len(vs) != 2 {
+		t.Fatalf("expected both later entries older than the first one reported, got %v", vs)
+	}
+}
+
 func TestCheckConflictLifecycleInLifecycle_OK(t *testing.T) {
 	t.Parallel()
 	for _, lc := range []string{ontology.ConflictDETECTED, ontology.ConflictACKNOWLEDGED, "DECIDED(chose A)", "REVISIT_WHEN(x>1)", "HELD(awaiting)"} {

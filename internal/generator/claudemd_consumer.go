@@ -15,6 +15,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 // Lightweight CONSUMER crystal. The full profile (self-hosting domains)
@@ -45,12 +46,12 @@ func RequirementsMDWritten(g *ontology.Graph, consumer bool) bool {
 // requirement was REJECTED or a conflict is decided/parked.
 func ConsumerHistoryMDHasContent(g *ontology.Graph) bool {
 	for _, r := range g.Requirements {
-		if r.Status == ontology.StatusREJECTED {
+		if (rules.Discard{Status: r.Status}).IsHistory() {
 			return true
 		}
 	}
 	for _, c := range g.Conflicts {
-		if c.IsDecided() || strings.HasPrefix(c.Lifecycle, ontology.ConflictREVISITPrefix) {
+		if (rules.Ruling{Lifecycle: c.Lifecycle}).IsHistory() {
 			return true
 		}
 	}

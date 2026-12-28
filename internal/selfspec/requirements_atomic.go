@@ -7,6 +7,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-language-bundle-complete", ontology.Requirement{
 	ID:             "R-language-bundle-complete",
+	Topic:          "language",
 	Claim:          "For a domain declaring more than one language, each atom has exactly one non-empty source phrase for every declared language; malformed, duplicate, unknown, or missing language blocks are reported. This is structural translation completeness, not semantic equivalence.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -20,10 +21,12 @@ var _ = Requirements.MustRegister("R-language-bundle-complete", ontology.Require
 	SourceRefs:     []string{"docs/PLAN-atomic-multilingual-spec.md", "docs/AUTHORED-SPEC-CONTRACT.md"},
 	DeclOrder:      0,
 	ImplementedBy:  []string{"internal/invariants/language_bundle.go:checkLanguageBundleComplete"},
+	VerifiedBy:     []string{"internal/invariants/language_bundle_test.go:TestCheckLanguageBundleComplete_SecondLanguage"},
 })
 
 var _ = Requirements.MustRegister("R-language-outputs-current", ontology.Requirement{
 	ID:             "R-language-outputs-current",
+	Topic:          "language",
 	Claim:          "Whenever a domain explicitly declares a language list, the expected generated language bundle is fresh across every emitted localized document, SPEC index and shard, and boot crystal; the one-language layout keeps its existing filenames.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -41,6 +44,7 @@ var _ = Requirements.MustRegister("R-language-outputs-current", ontology.Require
 
 var _ = Requirements.MustRegister("R-conformance-audit-own-fields", ontology.Requirement{
 	ID:             "R-conformance-audit-own-fields",
+	Topic:          "source",
 	Claim:          "The conformance audit is triggered only by its own declared rule_cases, clauses, profiles, compositions, or requirement atom_kind, cases, clause_links, strength, applicability, or precedence fields. It validates and reports declared structural conformance evidence without claiming semantic completeness, corpus-wide compliance, or automatic implementation blame.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

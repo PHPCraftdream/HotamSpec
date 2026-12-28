@@ -2,8 +2,8 @@
 <!-- hotam-publication-date: 2026-12-15 -->
 
 - **generated:** 2026-12-15
-- **top action:** none — graph clean
-- **debt:** 218/308 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 2 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL) · 50 waiting for a missing feature
-- **graph:** 387 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 22796 chars (headroom 127204)
+- **top action:** [P7] ADVISORY on `review-freshness` — 1 SETTLED requirement(s) have NEVER been reviewed (no last_reviewed_at, no review_after) — run `hotam due` for the list; freshness metadata is currently unpopulated (R-requirement-freshness-fields).
+- **debt:** 243/331 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 0 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL) · 48 waiting for a missing feature
+- **graph:** 416 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 23857 chars (headroom 126143)
 - **crystal:** OK — under 130000 char warn threshold (host cap 150000)
 - context: UNMEASURED — measuring working-context requires host cooperation the framework will not touch (R-work-within-launch-dir); it measures only if the local stdin payload honestly carries ctx_pct — R-unmeasured-cipher-names-host-boundary

@@ -28,7 +28,7 @@ func reviewOf(r ontology.Requirement, today string) Review {
 	}
 }
 
-// Days ahead within which a review counts as due soon
+// A review is due soon when fewer days than this are left to its date
 func (r Review) DueSoonWindow() int { return DueSoonWindowDays }
 
 // A domain that skips guarded reviews asks no date of a requirement that is proven or waits for a missing feature
@@ -51,7 +51,7 @@ func (r Review) IsOverdue() bool {
 	return r.ReviewAfter != "" && r.ReviewAfter < r.Today
 }
 
-// A review is due soon on its date and in the window before it
+// A review is due soon on its date and while fewer days are left to it than the window has
 // not: A review is not due soon once overdue, beyond the window, or without a date
 func (r Review) IsDueSoon() bool {
 	return !r.IsOverdue() && r.ReviewAfter != "" && r.ReviewAfter < addDays(r.Today, r.DueSoonWindow())

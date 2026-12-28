@@ -148,7 +148,7 @@ var _ = All.MustRegister("check_method_matches_docstring", Invariant{
 		"edit, reviewed in the same diff. The equivalent of docstring-body coherence is enforced at code-review time (the " +
 		"Claim/Rule/Why text sits directly above the Check function in the same var block) and structurally by the " +
 		"registry_complete_test which asserts no Claim/Rule/Why is empty. " +
-		"References: R-method-matches-docstring.",
+		"References: R-method-matches-docstring (rejected).",
 	Check: checkMethodMatchesDocstring,
 	Stub:  true,
 })

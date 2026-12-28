@@ -111,7 +111,7 @@ func ReflectOverBudgetOperators(g *ontology.Graph) []Finding {
 	var out []Finding
 	for _, op := range g.Operators {
 		limit := op.ContextBudget.Limit
-		if op.ContextBudget.Measure == ontology.BudgetMeasureCRYSTAL_CHARS {
+		if op.ContextBudget.Measure != ontology.BudgetMeasureNODE_COUNT {
 			continue
 		}
 		size := nodeSize

@@ -20,10 +20,11 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-dependency-drives-parallel", ontology.Requirement{
 	ID:             "R-dependency-drives-parallel",
+	Topic:          "requirement",
 	Claim:          "Independent sub-graphs in the dependency network may be delegated to parallel sub-operators.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-dependency-graph-parallelism (parallel concern). Independent components can run concurrently without coordination overhead. DEMOTED to PROSE (delegation DG-7, 2026-12-25): the named test proves a helper no command calls, so it proves nothing about how work is delegated.",
+	Why:            "Independent components can run concurrently without coordination overhead. No check proves this: the only test covers a helper that no command calls.",
 	Assumptions:    []string{"A-finite-context-operators"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-dependency-graph-parallelism"}},
 	Enforcement:    "PROSE",
@@ -40,10 +41,11 @@ var _ = Requirements.MustRegister("R-dependency-drives-parallel", ontology.Requi
 
 var _ = Requirements.MustRegister("R-dependency-drives-sequential", ontology.Requirement{
 	ID:             "R-dependency-drives-sequential",
+	Topic:          "requirement",
 	Claim:          "Dependency chains in the network shall be processed sequentially.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-dependency-graph-parallelism (sequential concern). Coupled requirements need ordering to avoid stale inputs. DEMOTED to PROSE (delegation DG-7, 2026-12-25): the named test proves a helper no command calls, so it proves nothing about the order work is processed in.",
+	Why:            "Coupled requirements need ordering to avoid stale inputs. No check proves this: the only test covers a helper that no command calls.",
 	Assumptions:    []string{"A-finite-context-operators"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-dependency-graph-parallelism"}},
 	Enforcement:    "PROSE",
@@ -79,10 +81,11 @@ var _ = Requirements.MustRegister("R-dependency-graph-parallelism", ontology.Req
 
 var _ = Requirements.MustRegister("R-dependency-tracked", ontology.Requirement{
 	ID:             "R-dependency-tracked",
-	Claim:          "The system shall track the dependency network between requirements via Requirement.relations (depends_on, refines).",
+	Topic:          "requirement",
+	Claim:          "Every entry of Requirement.relations shall use a known relation kind and name an existing requirement.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-dependency-graph-parallelism (tracking concern). Relations are the data that makes dependency-driven delegation possible. (D2, 2026-07-10: claim text updated -- 'supports' was merged into 'refines', so the vocabulary named here shrank from three kinds to two supportive kinds; 'replaces' is the separate anti-relitigation kind, not part of this dependency-network claim.)",
+	Why:            "Relations are the data that makes dependency-driven delegation possible. The 'replaces' kind is for anti-relitigation and is not part of the dependency network.",
 	Assumptions:    []string{"A-finite-context-operators"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-dependency-graph-parallelism"}},
 	Enforcement:    "ENFORCED",
@@ -98,10 +101,11 @@ var _ = Requirements.MustRegister("R-dependency-tracked", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-pipeline-live-state-from-typed-carriers", ontology.Requirement{
 	ID:             "R-pipeline-live-state-from-typed-carriers",
+	Topic:          "document",
 	Claim:          "PIPELINE.md's current-status content (which stage a domain's requirements have reached, how many are SIGNED/DEFERRED at each declared gate stage, how many Conflicts are DECIDED/HELD/UNRESOLVED) MUST be generated from typed carriers ON EVERY `hotam gen-spec` run -- Requirement.gate_signoffs and Conflict lifecycle state, read live via internal/graphfacts's GateSignoffTally/GateFrontier/ConflictLifecycleTally -- NEVER carried as a point-in-time snapshot embedded in a Process's or Step's authored `why` prose. Authored `why` text holds DURABLE rationale only (why a stage exists, why this order, why this process matters) -- a live tally or a dated status claim frozen into that prose inevitably goes stale, because nothing regenerates prose the way `hotam gen-spec` regenerates a projection.",
 	Owner:          "framework-author",
 	Status:         "DRAFT",
-	Why:            "Task #331 (R4-process-why), fourth external review: acme/globex's Process.Why literally read \"27 из 32 ФТ... ТЕКУЩЕЕ ПОЛОЖЕНИЕ на 2026-07-21\" while the graph had since moved to 32/32 -- a real, confirmed contradiction between durable authored prose and live graph state, because the prose captured a snapshot nothing ever re-derived. The fix has two enforcement halves. (1) PIPELINE.md now renders a generated \"Live state\" section (internal/generator/pipeline.go's renderPipelineLiveState, called from BuildPipeline) placed BEFORE the first `## Process` section (R-domain-overview-projection's own \"where are we now\" before \"how does this work\" ordering) -- a pure function of graph.json state only (no `today`/date parameter, so gen-spec stays byte-reproducible run to run), rendering one line per gate_stage_order stage (SIGNED/DEFERRED tally via GateSignoffTally, honest \"not started\" beyond the GateFrontier) plus a Conflicts DECIDED/HELD/UNRESOLVED line via ConflictLifecycleTally, omitted entirely when the domain has no declared gate_stage_order and no Conflicts (honest no-op, not an empty placeholder). (2) A narrow, ADVISORY-ONLY lint (internal/invariants/process_why_snapshot.go's check_process_why_snapshot_prose, exported as ProcessWhySnapshotWarnings, wired into cmd/hotam's non-blocking ADVISORY section -- mirrors HonoredSkipWarnings' identical never-registered-in-All shape) flags a Process.Why or Step.Why text that either (a) co-occurs a fixed snapshot-marker phrase (\"текущее положение\" / \"по состоянию на\" / \"as of\" / \"current status\") with an ISO date, or (b) co-occurs a \"N из/of M\" tally with any stage token from the domain's OWN declared gate_stage_order. Deliberately scoped to Process.Why/Step.Why only (never Requirement.Why) and deliberately a small fixed pattern set, not a general number/date heuristic, verified against hotam-spec-self's own 253-requirement graph producing zero false positives. The actual globex Process.Why migration (rewriting PR-globex-ott-delivery's stale text in the sibling consumer repo) is intentionally OUT of this requirement's scope -- a separate follow-up task, not this engine-portion change.",
+	Why:            "A status tally or dated claim frozen into authored why-text goes stale, because nothing regenerates prose, and it then contradicts the live graph. Authored why holds only durable rationale. The related lint on Process and Step why-texts is advisory: it never blocks and does not look at Requirement.Why.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-domain-overview-projection"}},
 	Enforcement:    "PROSE",
@@ -138,6 +142,7 @@ var _ = Requirements.MustRegister("R-process-aspect-first", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-process-drives-existing-entities", ontology.Requirement{
 	ID:             "R-process-drives-existing-entities",
+	Topic:          "entity",
 	Claim:          "Every entity slug referenced in a Process.drives_entities shall resolve to a declared EntityType slug in g.entity_types.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -157,10 +162,11 @@ var _ = Requirements.MustRegister("R-process-drives-existing-entities", ontology
 
 var _ = Requirements.MustRegister("R-process-goal-owner-is-operator-aspect", ontology.Requirement{
 	ID:             "R-process-goal-owner-is-operator-aspect",
+	Topic:          "entity",
 	Claim:          "Every Goal.owner shall reference an existing Operator.id, validated by check_goal_owner_is_operator.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-process-aspect-first (goal-owner concern). A Goal without a valid operator owner is unresolverable.",
+	Why:            "A Goal without a valid operator owner is unresolverable.",
 	Assumptions:    []string{"A-text-grounded-in-models", "A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-process-aspect-first"}},
 	Enforcement:    "ENFORCED",
@@ -176,10 +182,11 @@ var _ = Requirements.MustRegister("R-process-goal-owner-is-operator-aspect", ont
 
 var _ = Requirements.MustRegister("R-process-lifecycle-wellformed-aspect", ontology.Requirement{
 	ID:             "R-process-lifecycle-wellformed-aspect",
+	Topic:          "entity",
 	Claim:          "Every Process node shall have a well-formed lifecycle validated by check_process_lifecycle_wellformed.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-process-aspect-first (lifecycle wellformedness concern). A Process with an invalid lifecycle is structurally broken.",
+	Why:            "A Process with an invalid lifecycle is structurally broken.",
 	Assumptions:    []string{"A-text-grounded-in-models", "A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-process-aspect-first"}},
 	Enforcement:    "ENFORCED",
@@ -195,10 +202,11 @@ var _ = Requirements.MustRegister("R-process-lifecycle-wellformed-aspect", ontol
 
 var _ = Requirements.MustRegister("R-process-opt-in", ontology.Requirement{
 	ID:             "R-process-opt-in",
+	Topic:          "entity",
 	Claim:          "The Process aspect shall be opt-in: a graph that declares no Process has none.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-process-aspect-first (opt-in concern). Core cost must not be imposed on domains that do not model processes. ENFORCED 2026-07-13: TestProcessIsOptIn in internal/ontology/process_opt_in_test.go mechanically verifies this claim: a zero-value ontology.Graph defaults to an empty Processes slice (the Process aspect is opt-in; the loader injects no default Process).",
+	Why:            "Domains that do not model processes must not pay their cost.",
 	Assumptions:    []string{"A-text-grounded-in-models", "A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-process-aspect-first"}},
 	Enforcement:    "ENFORCED",
@@ -214,10 +222,11 @@ var _ = Requirements.MustRegister("R-process-opt-in", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-process-roles-declared-aspect", ontology.Requirement{
 	ID:             "R-process-roles-declared-aspect",
+	Topic:          "entity",
 	Claim:          "Every role referenced in a Process step shall be declared in the Process roles_required tuple.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-process-aspect-first (roles-declared concern). Undeclared roles are dangling references in the behavioral model.",
+	Why:            "Undeclared roles are dangling references in the behavioral model.",
 	Assumptions:    []string{"A-text-grounded-in-models", "A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-process-aspect-first"}},
 	Enforcement:    "ENFORCED",
@@ -233,10 +242,11 @@ var _ = Requirements.MustRegister("R-process-roles-declared-aspect", ontology.Re
 
 var _ = Requirements.MustRegister("R-process-typed-anchors-extended", ontology.Requirement{
 	ID:             "R-process-typed-anchors-extended",
+	Topic:          "entity",
 	Claim:          "check_typed_anchors shall validate PR- and GOAL- prefixes for Process and Goal nodes.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-process-aspect-first (typed-anchors concern). Without prefix validation, Process and Goal nodes escape the anchoring discipline.",
+	Why:            "Without prefix validation, Process and Goal nodes escape the anchoring discipline.",
 	Assumptions:    []string{"A-text-grounded-in-models", "A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-process-aspect-first"}},
 	Enforcement:    "ENFORCED",
@@ -252,10 +262,11 @@ var _ = Requirements.MustRegister("R-process-typed-anchors-extended", ontology.R
 
 var _ = Requirements.MustRegister("R-process-types-exist", ontology.Requirement{
 	ID:             "R-process-types-exist",
+	Topic:          "entity",
 	Claim:          "internal/ontology/process.go shall define Process, Step, Goal, TargetState structs, plus ProcessLifecycle and GoalLifecycle canonical lifecycle variables.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-process-aspect-first (type-existence concern). All six types are defined in internal/ontology/process.go: Process (struct: ID, Lifecycle, Steps, RolesRequired, DrivesEntities, Why, DeclOrder), Step (struct: Name, RequiresRole, Invokes, Why), Goal (struct: ID, Owner, TargetState, Lifecycle, Why, DeclOrder), TargetState (struct: Kind, Predicate, Target), plus the canonical ProcessLifecycle (READY -> RUNNING -> DONE/ABANDONED) and GoalLifecycle (ACTIVE -> MET/ABANDONED) variables. Enforced by TestCanonicalLifecyclesSanity (internal/ontology/graph_smoke_test.go), which verifies every canonical lifecycle -- including ProcessLifecycle and GoalLifecycle -- is structurally well-formed (non-empty states, valid transition endpoints, reachable terminal, single INITIAL). These types are the behavioral surface of the first opt-in aspect. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "These types are the behavioral surface of the first opt-in aspect, so they and their canonical lifecycles have to exist in the ontology.",
 	Assumptions:    []string{"A-text-grounded-in-models", "A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-process-aspect-first"}},
 	Enforcement:    "ENFORCED",
@@ -271,6 +282,7 @@ var _ = Requirements.MustRegister("R-process-types-exist", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-step-invokes-known-transition", ontology.Requirement{
 	ID:             "R-step-invokes-known-transition",
+	Topic:          "entity",
 	Claim:          "Every Step.transition (when non-empty) shall name a transition event declared in the driven EntityType.lifecycle.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

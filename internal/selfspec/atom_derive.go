@@ -521,6 +521,7 @@ func (d *atomDiscovery) applyOverride(r *ontology.Requirement, a gate.AtomArtifa
 		r.Strength = o.Strength
 		r.Applicability = o.Applicability
 		r.Precedence = o.Precedence
+		r.Topic = o.Topic
 		if len(o.Cases) > 0 {
 			merged, err := mergeCaseDefinitions(r.Cases, o.Cases)
 			if err != nil {

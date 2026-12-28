@@ -36,10 +36,11 @@ func TestDelegateHasPlace(t *testing.T) {
 
 func TestLoadIsWithinLimit(t *testing.T) {
 	below, full, over := Load{Limit: 100, Size: 99}, Load{Limit: 100, Size: 100}, Load{Limit: 100, Size: 101}
-	unlimited := Load{Limit: 0, Size: 5000}
+	unlimited, negative := Load{Limit: 0, Size: 5000}, Load{Limit: -1, Size: 5000}
 	canon.Holds(t, below.IsWithinLimit, yes("load-below", below)...)
 	canon.Holds(t, full.IsWithinLimit, yes("load-at-limit", full)...)
 	canon.Holds(t, unlimited.IsWithinLimit, yes("load-unlimited", unlimited)...)
+	canon.Holds(t, negative.IsWithinLimit, yes("load-negative-limit", negative)...)
 	canon.Holds(t, over.IsWithinLimit, no("load-over", over)...)
 }
 

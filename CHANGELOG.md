@@ -16,7 +16,18 @@ No version is released yet; everything below is on the default branch. In short,
 
 ## [Unreleased]
 
+### Added
+- A table of contents for a domain: list `topics` in the manifest and give a requirement its `topic`. `SPEC.md` then opens
+  with the topics, and each topic has a page with its rules, examples, reasons and links to the code and the tests.
+
 ### Changed
+- The framework's atoms are one decision each: ten that joined several are split, and a test fails when production code does
+  not call an atom's method.
+- Checks refuse more empty answers: a name, words, date or summary of only spaces counts as missing, an ENFORCED
+  requirement of any status needs a check that can fail, every conflict named in a postponed gate must exist, a
+  history entry needs a real date, and a strict atom may not hide a nested branch inside a closure.
+- `what-now` no longer compares a budget in tokens or complexity with the number of nodes.
+- A requirement's `why` holds only today's reason; its history stays in git.
 - `COVERAGE.md` shows how each accepted requirement is proven (atom, recorded scenario, plain test, check, or why nothing
   proves it) and no longer calls a plain test a debt.
 - Checks of a package with many atoms are faster: a requirement decodes only the artifacts of its own tests, not those of

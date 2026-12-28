@@ -86,7 +86,7 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 					Check: "check_requirement_history_wellformed",
 					ID:    r.ID,
 					Message: fmt.Sprintf(
-						"history entry [%d] has an empty `at` stamp -- every HistoryEntry MUST be dated (sub-rule 1).",
+						"history entry [%d] has no YYYY-MM-DD date in `at` -- every HistoryEntry MUST be dated (sub-rule 1).",
 						idx),
 				})
 			}
@@ -104,13 +104,13 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 					Check: "check_requirement_history_wellformed",
 					ID:    r.ID,
 					Message: fmt.Sprintf(
-						"history entry [%d] stamp `at` %q is earlier than the preceding entry stamp %q -- "+
+						"history entry [%d] stamp `at` %q is earlier than the stamp %q of an entry before it -- "+
 							"the append-only history trail MUST be monotonically non-decreasing (sub-rule 3).",
 						idx, entry.At, prevAt),
 				})
 			}
-			if entry.At != "" {
-				prevAt = entry.At
+			if revision.IsDated() {
+				prevAt = max(prevAt, entry.At)
 			}
 		}
 	}
@@ -120,8 +120,8 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_requirement_history_wellformed", Invariant{
 	Name:  "check_requirement_history_wellformed",
 	Canon: methodology.Requirement,
-	Claim: "every Requirement history entry passes rules.Revision.IsWellFormed.",
-	Rule:  "for each entry of each Requirement's history, the parts of rules.Revision.IsWellFormed, each reported on its own.",
+	Claim: "every Requirement history entry passes rules.Revision.IsDated, SaysWhatChanged and IsInOrder.",
+	Rule:  "for each entry of each Requirement's history, rules.Revision.IsDated, SaysWhatChanged and IsInOrder, each reported on its own.",
 	Why: "only structure, never content: this history check deliberately does NOT judge whether a summary is 'accurate' or " +
 		"a review is 'current'. The history trail is derived from the field diff; the only thing this check_* can honestly " +
 		"guarantee is that each derived history record is shaped correctly (dated, non-empty, ordered), not that its prose " +
@@ -243,14 +243,7 @@ func checkCanonicalLifecyclesWellformed(g *ontology.Graph) []Violation {
 	}
 	var out []Violation
 	for _, lc := range canonical {
-		issues := lifecycleWellformedIssues(lc)
-		machine := rules.MachineOf(lc)
-		for _, move := range machine.Ambiguous() {
-			issues = append(issues, fmt.Sprintf("%s: event %q leads two ways from %q and the guards do not tell them apart", lc.Slug, move.Event, move.From))
-		}
-		for _, state := range machine.Unreachable() {
-			issues = append(issues, fmt.Sprintf("%s: state %q cannot be reached from the initial state", lc.Slug, state))
-		}
+		issues := append(lifecycleWellformedIssues(lc), machineIssues(lc)...)
 		for _, issue := range issues {
 			out = append(out, Violation{
 				Check:   "check_canonical_lifecycles_wellformed",
@@ -260,6 +253,23 @@ func checkCanonicalLifecyclesWellformed(g *ontology.Graph) []Violation {
 		}
 	}
 	return out
+}
+
+// machineIssues reports the moves and states that break a machine.
+func machineIssues(lc ontology.Lifecycle) []string {
+	var issues []string
+	machine := rules.MachineOf(lc)
+	if !machine.IsDeterministic() {
+		for _, move := range machine.Ambiguous() {
+			issues = append(issues, fmt.Sprintf("%s: event %q leads two ways from %q and the guards do not tell them apart", lc.Slug, move.Event, move.From))
+		}
+	}
+	if !machine.IsReachable() {
+		for _, state := range machine.Unreachable() {
+			issues = append(issues, fmt.Sprintf("%s: state %q cannot be reached from the initial state", lc.Slug, state))
+		}
+	}
+	return issues
 }
 
 var _ = All.MustRegister("check_canonical_lifecycles_wellformed", Invariant{

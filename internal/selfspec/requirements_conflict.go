@@ -39,6 +39,7 @@ var _ = Requirements.MustRegister("R-axes-as-module-constant", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-axis-controlled-vocab", ontology.Requirement{
 	ID:             "R-axis-controlled-vocab",
+	Topic:          "conflict",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Conflicts CLUSTER by axis — many C-nodes on one axis = one architectural choice. Free-text axes would fragment the cluster and hide the clustering signal.",
@@ -58,10 +59,11 @@ var _ = Requirements.MustRegister("R-axis-controlled-vocab", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-axis-gatekeeper-policy", ontology.Requirement{
 	ID:             "R-axis-gatekeeper-policy",
+	Topic:          "conflict",
 	Claim:          "Axis-duplicate gatekeeping shall be a mandatory part of the axis-creation path (confront-style similarity check at creation time), refusing near-duplicate axes unless overridden by an explicit --force-new justification.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
-	Why:            "M3. Resolver accepted the operator's recommendation 2026-07-02: the gatekeeper is born WITH the door -- it is not an optional toggle to switch on later, it is built into the axis-creation tool's own admission path from the moment that tool exists. The confront engine that would power the similarity check IS implemented (internal/diagnose/confront.go, `hotam confront`), but the create-axis command itself is Planned (internal/methodology/tools_data.go). The policy stands for the moment create-axis is built: it would reuse confront's lexical token/stem overlap scorer against every existing Axis's slug+description, refuse on a score >= threshold (default 0.35, naming the nearest existing axis), and admit only via --force-new '<justification>' folded into the landed proposal's why field (never a silent override). Exact-slug duplicates would be refused unconditionally (no --force-new escape -- that is re-declaration, not creation). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "Resolver accepted 2026-07-02: the duplicate gatekeeper is born with the axis-creation door, not switched on later, because near-duplicate axes split conflict clusters. The create-axis command is not built yet.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "PROSE",
@@ -78,10 +80,11 @@ var _ = Requirements.MustRegister("R-axis-gatekeeper-policy", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-conflict-addressing-resolves-variables", ontology.Requirement{
 	ID:             "R-conflict-addressing-resolves-variables",
+	Topic:          "conflict",
 	Claim:          "`hotam apply-proposal` shall locate the Conflict a proposal addresses by its exact string ID and shall refuse an unknown ID, leaving the graph unchanged.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The C-8600b1b8 lesson: an earlier executable-graph design bound each Conflict's axis/context to local variables (c1_axis..c6_axis / c1_ctx..c6_ctx in domains/hotam-spec-self/graph.py), so literal-only matching in _find_conflict_call made every existing Conflict unaddressable and the standing P3 CONFLICT_STALLED action mechanically unlandable; the fix folded module/function-level `name = \"literal\"` assignments. This concern is structurally moot today: the graph is plain JSON data (graph.json), not executable source, so Conflict nodes carry plain string IDs with no variable indirection. findConflictIndex (internal/proposal/mutate.go) locates a conflict by exact ID match on the JSON graph -- no variable resolution is needed. This repairs the ACT half of the mediation loop for conflict transitions (R-active-loop-apply-tool). ENFORCED 2026-07-13: TestApply_ConflictTransition_DirectIDResolves_UnknownIDErrors in internal/proposal/proposal_test.go mechanically verifies this claim. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the variable-style alias belonged to the executable-graph design and has no counterpart in a JSON graph.",
+	Why:            "A conflict that cannot be addressed cannot be transitioned, and the standing stalled-conflict action could never be landed; an unknown id must change nothing.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -97,14 +100,15 @@ var _ = Requirements.MustRegister("R-conflict-addressing-resolves-variables", on
 
 var _ = Requirements.MustRegister("R-conflict-held-state", ontology.Requirement{
 	ID:             "R-conflict-held-state",
-	Claim:          "Conflict.lifecycle shall admit a HELD(reason) state, entered only via a human-signed ConflictTransition, for tensions not resolvable by amending the member requirements.",
+	Topic:          "conflict",
+	Claim:          "Conflict.lifecycle shall admit a HELD(reason) state, and a ConflictTransition into it without decided_by shall be refused.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
-	Why:            "Closes the design question in R-unresolvable-conflict-carries-variants (resolver verdict, verbatim 2026-07-02): the axis 'turns into an entity if the contradiction cannot be resolved through changes in the conflicting parties'. HELD is that resting point, added to CONFLICT_LIFECYCLE as a QUIESCENT state (mirrors DECIDED/REVISIT_WHEN's shape exactly -- prefix-parsed, cyclic back to DETECTED on condition-fires) rather than a new node type -- the conflict itself does not change identity, only its lifecycle value. Entry requires the same signoff lock as DECIDED (check_held_has_decided_by, R-decided-needs-human-signoff applied to HELD) so an AI cannot silently classify a tension as unresolvable-by-members.",
+	Why:            "Resolver verdict 2026-07-02: a contradiction that cannot be resolved by changing its parties becomes a lasting entity. HELD is that quiescent resting point, the same node with a new lifecycle value, and it needs the same human signature as DECIDED so the AI cannot silently call a tension unresolvable.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-unresolvable-conflict-carries-variants"}},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_conflict_lifecycle_in_lifecycle", "check_canonical_lifecycles_wellformed"},
+	EnforcedBy:     []string{"check_conflict_lifecycle_in_lifecycle", "check_canonical_lifecycles_wellformed", "TestApply_RefusesWhatTheRulesRefuse"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -116,14 +120,15 @@ var _ = Requirements.MustRegister("R-conflict-held-state", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-conflict-is-connector-node", ontology.Requirement{
 	ID:             "R-conflict-is-connector-node",
-	Claim:          "A contradiction shall be modeled as a first-class Conflict NODE carrying axis + context + shared_assumption + resolver, never as a `conflicts_with` edge between requirements.",
+	Topic:          "conflict",
+	Claim:          "A contradiction shall be modeled as a first-class Conflict node with an axis, a context and a resolver, never as a conflict relation between requirements.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The central ontological insight. An edge holds nothing; a node holds knowledge belonging to neither party (the axis, the context, the shared root) -- that is what makes contradictions first-class and clusterable. REPOINTED 2026-07-02 (Wave 7 move 4, P5 latent-connector cluster fix): assumptions moved from A-content-free-honest (an over-broad, unrelated content-freeness assumption shared by coincidence with two other unrelated requirements, producing a false 3-way latent-connector cluster) to A-conflict-is-a-node-not-an-edge, which names this requirement's actual premise.",
+	Why:            "An edge holds nothing; a node holds knowledge belonging to neither party (the axis, the context, the shared root) -- that is what makes contradictions first-class and clusterable.",
 	Assumptions:    []string{"A-conflict-is-a-node-not-an-edge"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_conflict_has_axis", "check_conflict_has_context", "check_conflict_has_resolver"},
+	EnforcedBy:     []string{"check_conflict_has_axis", "check_conflict_has_context", "check_conflict_has_resolver", "check_no_dangling_requirement_relations"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -137,9 +142,10 @@ var _ = Requirements.MustRegister("R-conflict-is-connector-node", ontology.Requi
 
 var _ = Requirements.MustRegister("R-conflict-min-two-members", ontology.Requirement{
 	ID:             "R-conflict-min-two-members",
+	Topic:          "conflict",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "A connector node connects at least two parties. Single-member 'conflicts' are degenerate. Was previously an orphan check (no R claimed it); now anchored.",
+	Why:            "A connector node connects at least two parties. Single-member 'conflicts' are degenerate.",
 	Assumptions:    []string{"A-stakeholders-care"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -156,10 +162,11 @@ var _ = Requirements.MustRegister("R-conflict-min-two-members", ontology.Require
 
 var _ = Requirements.MustRegister("R-conflict-resolved-in-members-or-mediator", ontology.Requirement{
 	ID:             "R-conflict-resolved-in-members-or-mediator",
+	Topic:          "conflict",
 	Claim:          "A Conflict shall be resolved only through in-graph changes -- amending its conflicting member objects and/or introducing an additional mediating entity that dissolves the tension -- never by a decision taken outside the graph.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Names the legitimate resolution surface (amend members, add a mediating entity, or both) so 'solved in the chat / in the code, conflict left dangling' is a visible violation of the connector-node discipline (R-conflict-is-connector-node). Resolver verdict 2026-07-05: 'противоречия либо решают внутри конфликтующих объектов, либо дополнительным созданием сущности' -- the paths are not exclusive. Labeled INHERENTLY_PROSE 2026-07-10 (Этап T): the claim's essence -- that a resolution happened INSIDE the graph and not somewhere in the real world -- requires comparing the graph against the world, which no check_* can do; any 'enforcer' would only measure form (the R-boot-cite-measured form-metric theatre, REJECTED). The honestly-checkable remainder is already covered by check_decided_has_rationale_or_derived + the signoff checks (a DECIDED conflict must carry rationale-or-derived and a human signoff). This is permanent discipline, not closeable debt.",
+	Why:            "Otherwise a conflict is \"solved in the chat\" and left dangling. Resolver verdict 2026-07-05: contradictions are resolved inside the conflicting objects or by creating an additional entity, or both. No check can compare the graph with the world, so this stays discipline; rationale and human signature are checked elsewhere.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "PROSE",
@@ -176,12 +183,13 @@ var _ = Requirements.MustRegister("R-conflict-resolved-in-members-or-mediator", 
 var _ = Requirements.MustRegister("R-conflict-structurally-visible", ontology.Requirement{
 	ID:             "R-conflict-structurally-visible",
 	Owner:          "framework-author",
-	Status:         "SETTLED",
-	Why:            "These three fields are the knowledge that makes the contradiction visible (R-conflict-is-connector-node). A Conflict missing any of them is an invisible contradiction. Atomized claim — one structural rule with three required fields, all enforced by the same check_*.",
+	Claim:          "A conflict names its axis, the context where its sides collide and its resolver.",
+	Status:         "REJECTED",
+	Why:            "REJECTED — REPLACES by R-conflict-names-its-axis + R-conflict-names-its-context + R-conflict-names-its-resolver: three rules that the checks report one by one.",
 	Assumptions:    []string{"A-stakeholders-care"},
 	Relations:      []ontology.Relation{},
-	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_conflict_has_axis", "check_conflict_has_context", "check_conflict_has_resolver"},
+	Enforcement:    "PROSE",
+	EnforcedBy:     []string{},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -189,15 +197,15 @@ var _ = Requirements.MustRegister("R-conflict-structurally-visible", ontology.Re
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      78,
-	ImplementedBy:  []string{"internal/rules/conflict.go:Tension.IsVisible"},
 })
 
 var _ = Requirements.MustRegister("R-decided-by-verifiable-signature", ontology.Requirement{
 	ID:             "R-decided-by-verifiable-signature",
+	Topic:          "decision",
 	Claim:          "The decided_by resolver signature shall stay a free string trusted via review; binding it to a verifiable signal (git commit authorship, a cryptographic signature) is the job of an external identity system, which the Signoff instrument field leaves room for.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Resolver verdict 2026-07-10 (Etap M): RESOLVED as decided_by stays a free string trusted via review -- the framework will NOT build a signature-verification mechanism of its own. Verifying that a signature is unforgeable (git commit authorship, a cryptographic identity) is the job of an EXTERNAL authorization/identity system; a content-free discipline framework only holds the SEAM for one, it does not become the verifier. That seam already exists and is named: ontology.Signoff (internal/ontology/signoff.go) carries an Instrument string field recording HOW a signoff was captured -- today 'personal' (SignoffInstrumentPersonal: a human approved it, trust the writer) or 'DEL-<n>' (SignoffInstrumentDEL: a filed delegation authorizes the decider), enforced against the SignoffInstruments allow-set. The reserved 'git'/'crypto' verifiable-signature values are NOT yet declared as constants in internal/ontology/signoff.go (the earlier docstring reservation has not been crystallized into the ontology), but the Instrument field itself is the landing seam: a future external system that supplies verifiable provenance changes only the VALUE of Instrument, never the SHAPE of the Signoff record. Prior OPEN context is preserved as one revisit trigger among others, not the sole reason: the value of a verifiable signature is not yet FORCED under a single-human-wears-all-hats regime (A-single-human-wears-all-hats) -- when a second live human resolver appears, the question of whether one resolver's free-string signature can be trusted sharpens again and this decision should be revisited then (ties to the role model, #44). The original OPEN was recorded 2026-07-05 after DEL-1 (the standing campaign delegation) closed, which restored the requirement of an explicit resolver signature per conflict resolution and first raised the 'signature is a blank form' concern (six-lens review Enf#2 / Vision#1). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. REWORDED 2026-12-25 (review under delegation DG-7): the claim still read as the open question 'whether ... shall be bound', although the verdict of 2026-07-10 had answered it; the claim now states the answer.",
+	Why:            "Resolver verdict 2026-07-10: the framework builds no signature verification; that is the job of an external identity system, and Signoff.Instrument is its seam, so a new system changes the value, not the record shape. Revisit when a second human resolver appears, as trust in a free string then matters more.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "PROSE",
@@ -213,9 +221,10 @@ var _ = Requirements.MustRegister("R-decided-by-verifiable-signature", ontology.
 
 var _ = Requirements.MustRegister("R-decided-conflict-justifies-itself", ontology.Requirement{
 	ID:             "R-decided-conflict-justifies-itself",
+	Topic:          "decision",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Anti-relitigation — a DECIDED conflict without recorded reasoning gets re-litigated. Was orphan check; now claimed. Distinct from R-decided-needs-human-signoff (about decided_by attribution) — this is about the resolution's justification.",
+	Why:            "Anti-relitigation — a DECIDED conflict without recorded reasoning gets re-litigated. Distinct from R-decided-needs-human-signoff (about decided_by attribution) — this is about the resolution's justification.",
 	Assumptions:    []string{"A-stakeholders-care"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -232,9 +241,10 @@ var _ = Requirements.MustRegister("R-decided-conflict-justifies-itself", ontolog
 
 var _ = Requirements.MustRegister("R-decided-needs-human-signoff", ontology.Requirement{
 	ID:             "R-decided-needs-human-signoff",
+	Topic:          "decision",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
-	Why:            "SETTLED (P3): Conflict.decided_by field added; check_decided_has_decided_by fires when lifecycle starts with DECIDED but decided_by is empty or owned by a member. Makes the hard boundary structural at the decision moment — the AI cannot silently write DECIDED without naming a human decider who is outside the conflict's members. REVISIT_WHEN closes a conflict just as DECIDED does (it stops blocking), so it carries the same lock, both in the proposal validator and in the invariants.",
+	Why:            "This makes the hard boundary structural at the decision moment: the AI cannot silently write DECIDED without naming a human who is outside the conflict's members. REVISIT_WHEN also stops a conflict from blocking, so it carries the same lock.",
 	Assumptions:    []string{"A-stakeholders-care"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -251,9 +261,10 @@ var _ = Requirements.MustRegister("R-decided-needs-human-signoff", ontology.Requ
 
 var _ = Requirements.MustRegister("R-held-carries-variants", ontology.Requirement{
 	ID:             "R-held-carries-variants",
+	Topic:          "decision",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
-	Why:            "Answers the attachment-shape half of R-unresolvable-conflict-carries-variants's open question ('payload field vs derived Proposed* pair'): Variant is a struct living in Conflict.Variants (payload), never a graph node -- anti-RDF, mirrors why axis/context/shared_assumption are Conflict fields and not their own node types. Variant is defined in internal/ontology/conflict.go (fields: ID, Behavior, Implies, Costs) and embedded as []Variant in the Conflict struct. check_held_has_min_two_variants (internal/invariants/conflict_decided_held.go) enforces len(distinct variant ids) >= 2 whenever lifecycle starts with HELD; check_typed_anchors_variant (internal/invariants/typed_anchors.go) enforces the V- prefix on every Variant id (R-anchor-everything extended to the new payload type) so a variant can be cited by reference (R-speak-by-reference) exactly like any other typed anchor. Additional HELD guards: check_held_has_nonempty_decided_by, check_held_by_is_known_stakeholder, check_held_by_not_member_owner. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "A variant is payload on the Conflict, not a graph node, for the same reason axis and context are fields. At least two distinct variants are needed for a real choice, and each has a typed V- id so it can be cited.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-unresolvable-conflict-carries-variants"}},
 	Enforcement:    "ENFORCED",
@@ -270,10 +281,11 @@ var _ = Requirements.MustRegister("R-held-carries-variants", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-latent-connectors-cluster-by-assumption", ontology.Requirement{
 	ID:             "R-latent-connectors-cluster-by-assumption",
-	Claim:          "The what-now harness shall render latent-connector suspects as one P5 action per shared-assumption cluster rather than one action per requirement pair.",
+	Topic:          "conflict",
+	Claim:          "Latent-connector suspects shall be grouped into one cluster per shared-assumption signature, not listed only as separate requirement pairs.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Verified noise shape: 22 P5 lines were 21 pairs sharing one assumption plus 1 genuinely distinct candidate drowned by them. Clustering by the pairs' specific-shared-assumption signature renders the review surface at the size of the decision space while keeping every pair visible. ontology.LatentConnectorClusters (internal/ontology/graph_traversal.go) groups latent-connector pairs by their shared-assumption signature key, producing LatentCluster records (Assumptions, Requirements, Pairs). DiagnoseSignals (internal/diagnose/signal.go) renders each cluster as ONE PLatentConnector (priority 5) signal via the what-now harness, with the full pair list visible in the message. The same detector is reused by hotam inspect (InspectSharedAssumptionClusters in internal/diagnose/inspect.go). A threshold shift was rejected: it only moves the noise cliff. ENFORCED via TestLatentConnectorSuspectsAndClusters (internal/ontology/graph_smoke_test.go). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "Many pairs sharing one assumption drown a genuinely distinct candidate; one action per shared-assumption cluster makes the review the size of the decision space while every pair stays visible. Raising a threshold would only move the noise.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -289,14 +301,15 @@ var _ = Requirements.MustRegister("R-latent-connectors-cluster-by-assumption", o
 
 var _ = Requirements.MustRegister("R-presented-pending-decision-type", ontology.Requirement{
 	ID:             "R-presented-pending-decision-type",
-	Claim:          "Proposal files shall live under `proposals/` from the TRANSLATE step through LAND, a batch of related proposals in a folder named for its wave or task; there is no separate pending/applied split and no graph node type for a pending proposal.",
+	Topic:          "change",
+	Claim:          "Every proposal file in the repository shall live under proposals/ or domains/<name>/proposals/.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
-	Why:            "Resolver verdict 2026-07-02 (verbatim): «да, нужно. наверно такие вещи нужно вести в отдельной папке» (English: 'yes, it's needed. probably such things should be tracked in a separate folder'). UPDATED 2026-07-13 (task #113, decision brief §9): reworded from 'shall live in a dedicated runtime folder structure (pending/ vs applied/), surfaced by the harness' to legalize the OBSERVED practice — proposals live in wave-numbered folders under proposals/ (waveN-<slug>/, optionally with batch subfolders), which already serves the pending/applied practical need without a formal pre-approval staging step or a new graph node type. Verified today (2026-07-13): proposals/ carries 13 wave-named folders spanning wave1 through wave9 (9 wave numbers, several multi-folder: wave1×2, wave3×3, wave9×2), plus 2 task*-named folders = 15 entries total; wave6 alone landed 8 sub-batches in one session. The wave-folder practice models the 'applied' half well; the 'pending' half is handled in-workflow (TRANSLATE drafts a .json, PRESENT shows the resolver, LAND applies) without needing an on-disk pre-approval artifact. The literal pending/applied split (option (a)) would require a workflow change — changing WHEN a proposal file gets written (before vs after approval) — which is more invasive than the engineering task alone (decision brief §9). The P6/PENDING_PROPOSAL label in cmd/hotam/what_now.go priorityLabel remains dead code (no signal producer); no .runtime/ proposal tracking exists. (Historical Python landing split spec/.runtime/proposals/ into pending/ vs applied/, moved by apply_proposal.py — not carried into the Go port.) PROSE (not ENFORCED): no enforcer exists. REWORDED 2026-12-25 (review under delegation DG-7): the claim demanded waveN-<slug>/ folders, while proposals/ also holds folders named for tasks and single draft files at its root; the claim now says what is done.",
+	Why:            "Resolver verdict 2026-07-02: proposals are tracked in a separate folder. A folder per wave or task, the absence of a pending/applied split and of a graph node for a pending proposal are design choices that the location check does not prove.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
-	Enforcement:    "PROSE",
-	EnforcedBy:     []string{},
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     []string{"TestProposalFilesLiveUnderProposals"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -308,10 +321,11 @@ var _ = Requirements.MustRegister("R-presented-pending-decision-type", ontology.
 
 var _ = Requirements.MustRegister("R-proposed-conflict-kind-exists", ontology.Requirement{
 	ID:             "R-proposed-conflict-kind-exists",
+	Topic:          "change",
 	Claim:          "The proposal protocol shall include a ProposedConflict kind (kind='Conflict') that materializes a new Conflict node in the active domain's graph via `hotam apply-proposal`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Closes recorded spec-tool drift: a DECIDED rationale already promised 'ProposedConflict' while only transitions existed, leaving surfaced tensions without a mechanical creation path (the loop could move conflicts but never materialize one). ProposedConflict (internal/proposal/types.go) is a real proposal kind: ProposedConflict.mutate (internal/proposal/mutate.go) computes the id via ontology.ConflictIdentity(axis, context), never caller-supplied (R-stable-conflict-identity); validate() (internal/proposal/validate.go) requires the axis to already exist in the graph's axes (R-axis-controlled-vocab; admitting a new axis is a separate act), requires >= 2 distinct member requirement ids (R-conflict-min-two-members), and refuses a resolver who owns any member (R-resolver-distinct-from-owners); lifecycle always starts DETECTED (or a caller-supplied initial_lifecycle, which must carry a decided_by if DECIDED). Applied via `hotam apply-proposal` (cmd/hotam/apply_proposal.go) or `hotam land`. Enforced by TestApply_Conflict_Create (internal/proposal/proposal_test.go). Extends R-active-loop-protocol's floor exactly as EntityType and OperatorBudget did. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "Without a creation proposal the loop could move conflicts but never materialize one. The id is computed from axis and context, the axis must already exist, at least two members are needed, and the resolver must own none of them.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -327,10 +341,11 @@ var _ = Requirements.MustRegister("R-proposed-conflict-kind-exists", ontology.Re
 
 var _ = Requirements.MustRegister("R-proposed-stakeholder-kind-exists", ontology.Requirement{
 	ID:             "R-proposed-stakeholder-kind-exists",
+	Topic:          "change",
 	Claim:          "The proposal protocol shall include a ProposedStakeholder kind (Kind=\"Stakeholder\") that materializes a new Stakeholder node in the active domain's graph by appending to g.Stakeholders, refusing a duplicate id.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Wave 13 (the stranger's door). A newcomer who clones the repo for their own business domain is locked out at the first Conflict: check_resolver_not_a_member_owner requires a resolver who is NOT the owner of any member Requirement, i.e. at least two distinct Stakeholders must exist before any tension can be held. Yet every Requirement, Axis and Assumption already had a Proposed* door while Stakeholder did not, trapping the newcomer between R-no-hand-edit-graph (the graph is writable only through proposals) and the absence of a door. ProposedStakeholder is that door: a struct in internal/proposal/types.go (KindStakeholder=\"Stakeholder\", fields ID/Name/Domain/Why) whose mutate method (internal/proposal/mutate.go: ProposedStakeholder.mutate) checks ontology.StakeholderIDs(g) for the exact id and, if absent, appends an ontology.Stakeholder{ID,Name,Domain} to g.Stakeholders. It models the exact ProposedAxis/ProposedAssumption pattern (append-to-slice, exact-id-uniqueness); extends R-active-loop-protocol's floor exactly as EntityType, OperatorBudget, Axis and Assumption did. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "A resolver must own no member of a conflict, so a new domain needs at least two stakeholders before any tension can be held; without this proposal a newcomer is stuck, since the graph is writable only through proposals.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -346,6 +361,7 @@ var _ = Requirements.MustRegister("R-proposed-stakeholder-kind-exists", ontology
 
 var _ = Requirements.MustRegister("R-resolver-distinct-from-owners", ontology.Requirement{
 	ID:             "R-resolver-distinct-from-owners",
+	Topic:          "decision",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A tension lives BETWEEN stakeholders; if the resolver owned a side, the tension would be judged by an interested party and quietly resolved in their favor. The structural twin of R-ai-presents-not-decides. That the resolver is a stakeholder of the graph at all is checked apart, by check_no_dangling_conflict_refs.",
@@ -365,10 +381,11 @@ var _ = Requirements.MustRegister("R-resolver-distinct-from-owners", ontology.Re
 
 var _ = Requirements.MustRegister("R-stable-conflict-identity", ontology.Requirement{
 	ID:             "R-stable-conflict-identity",
+	Topic:          "conflict",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Identity from the tension itself lets the node survive renaming or splitting of its member requirements — only its edges update.",
-	Assumptions:    []string{"A-python-stack"},
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"check_conflict_id_matches_identity"},
@@ -384,10 +401,11 @@ var _ = Requirements.MustRegister("R-stable-conflict-identity", ontology.Require
 
 var _ = Requirements.MustRegister("R-unresolvable-classified-by-human", ontology.Requirement{
 	ID:             "R-unresolvable-classified-by-human",
+	Topic:          "conflict",
 	Claim:          "Classifying a Conflict as unresolvable-by-amending-its-members shall be a human judgment, never an automated AI inference.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
-	Why:            "Answers the second open design question in R-unresolvable-conflict-carries-variants ('when is a conflict classified unresolvable-by-members?'): there is no proposed heuristic or detector for this -- it is the resolver's call, made structural exactly the way R-uncrystallizable-automated makes 'missing type' detection a recorded human judgment rather than an algorithm. The AI's role is limited to PRESENTING elaborated variants once the resolver has already decided the tension will not yield to amending R-a or R-b (R-ai-presents-not-decides); the ConflictTransition to HELD requires decided_by (check_held_has_decided_by) precisely so this classification act itself is never silent or AI-authored.",
+	Why:            "No heuristic or detector is proposed: deciding that a tension will not yield to amending its members is the resolver's call. The AI only presents variants afterwards, and the move to HELD needs decided_by so the classification is never silent or AI-authored.",
 	Assumptions:    []string{"A-stakeholders-care"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-unresolvable-conflict-carries-variants"}},
 	Enforcement:    "STRUCTURAL",
@@ -422,10 +440,11 @@ var _ = Requirements.MustRegister("R-unresolvable-conflict-carries-variants", on
 
 var _ = Requirements.MustRegister("R-variant-choice-is-decision", ontology.Requirement{
 	ID:             "R-variant-choice-is-decision",
+	Topic:          "decision",
 	Claim:          "A derived Requirement shall be spawned from a HELD Conflict only after the resolver's ConflictTransition names the chosen Variant, moving the conflict from HELD to DECIDED.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
-	Why:            "The HELD to DECIDED transition (resolver-choose-variant, guard: 'rationale names the chosen variant') is where R-decided-needs-human-signoff and R-ai-presents-not-decides meet the variant machinery: the AI presents N elaborated variants, but ONLY the resolver's DECIDED rationale selects which one becomes real (a derived= requirement). This is honestly STRUCTURAL, not fully mechanically checkable -- no check_* can verify the DECIDED rationale prose actually names one of the HELD conflict's variant ids (that is a semantic match, not a structural one); check_decided_has_rationale_or_derived enforces only that SOME rationale or derived requirement exists, the narrower claim that it names the chosen variant is carried by prose discipline and resolver review, same honesty pattern as R-task-spawn-is-a-hand.",
+	Why:            "The AI presents variants, but only the resolver's decision selects which becomes real. No check can verify that the rationale names one of the variant ids; checks require only that some rationale or derived requirement exists, the rest is resolver review.",
 	Assumptions:    []string{"A-stakeholders-care"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-unresolvable-conflict-carries-variants"}},
 	Enforcement:    "STRUCTURAL",
@@ -437,4 +456,52 @@ var _ = Requirements.MustRegister("R-variant-choice-is-decision", ontology.Requi
 	SettledAt:      "2026-07-02",
 	SourceRefs:     []string{},
 	DeclOrder:      225,
+})
+
+var _ = Requirements.MustRegister("R-conflict-names-its-axis", ontology.Requirement{
+	ID:             "R-conflict-names-its-axis",
+	Topic:          "conflict",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "The axis is what makes conflicts cluster into architectural choices.",
+	Assumptions:    []string{"A-stakeholders-care"},
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-conflict-structurally-visible"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_conflict_has_axis"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/conflict.go:Tension.HasAxis"},
+})
+
+var _ = Requirements.MustRegister("R-conflict-names-its-context", ontology.Requirement{
+	ID:             "R-conflict-names-its-context",
+	Topic:          "conflict",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Without a context the conflict cannot be explained to the person who settles it.",
+	Assumptions:    []string{"A-stakeholders-care"},
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-conflict-structurally-visible"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_conflict_has_context"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/conflict.go:Tension.HasContext"},
+})
+
+var _ = Requirements.MustRegister("R-conflict-names-its-resolver", ontology.Requirement{
+	ID:             "R-conflict-names-its-resolver",
+	Topic:          "conflict",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A tension nobody holds is never settled.",
+	Assumptions:    []string{"A-stakeholders-care"},
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-conflict-structurally-visible"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_conflict_has_resolver"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/conflict.go:Tension.HasResolver"},
 })

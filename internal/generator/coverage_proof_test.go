@@ -44,6 +44,33 @@ func TestSelfDomainCountsItsAtomsAsProof(t *testing.T) {
 	}
 }
 
+// unprovenLimit is how many accepted requirements nothing proves: 48 wait for a
+// feature, 40 are conduct a person judges. Lower it when one is proven; raise it
+// only for a requirement that cannot be proven, and say here which.
+const unprovenLimit = 88
+
+func TestUnprovenRequirementsDoNotGrow(t *testing.T) {
+	t.Parallel()
+	g := loadDomainGraph(t)
+	specRoot := gate.SpecRootForGraph(g)
+	unproven := 0
+	for _, r := range g.Requirements {
+		if r.Status != ontology.StatusSETTLED {
+			continue
+		}
+		switch proofWay(g, specRoot, r) {
+		case unprovenOpen:
+			t.Errorf("%s is accepted, a check could prove it, and none does", r.ID)
+			unproven++
+		case unprovenWaiting, unprovenConduct:
+			unproven++
+		}
+	}
+	if unproven > unprovenLimit {
+		t.Errorf("%d accepted requirements are unproven, the limit is %d", unproven, unprovenLimit)
+	}
+}
+
 func TestProofWayNamesOneReason(t *testing.T) {
 	t.Parallel()
 	g := &ontology.Graph{DomainDir: t.TempDir()}

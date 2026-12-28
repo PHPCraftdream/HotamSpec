@@ -195,7 +195,7 @@ var catalogRU = map[string]string{
 	"_(no stakeholders declared in this domain yet.)_":                  "_(заинтересованные стороны в этом домене пока не объявлены.)_",
 	"# REQUIREMENTS.md — Requirement roster & methodology (Hotam-Spec)": "# REQUIREMENTS.md — Реестр требований и методология (Hotam-Spec)",
 	"## Tool-derived requirements":                                      "## Требования, созданные из реестра инструментов",
-	"Projected from the tool registry, one entry per tool whose first doc line matches `Canon: §<topic> — <claim>` (R-tool-is-its-own-requirement). Tools without a Go CLI port yet are tracked here as not-yet-enforced. The doc line IS the claim; the body IS the check; the test IS the enforcer. Deleting the tool deletes the R.": "Проекция реестра инструментов: одна запись на инструмент, чья первая строка doc соответствует `Canon: §<topic> — <claim>` (R-tool-is-its-own-requirement). Инструменты без порта CLI Go учитываются как ещё не обеспеченные. Строка документа И ЕСТЬ формулировка; тело — проверка; тест — enforcer. Удаление инструмента удаляет R.",
+	"Projected from the tool registry, one entry per registry entry (R-tool-is-its-own-requirement). The entry's claim is the requirement text; the enforcer name is documentary and is not resolved to a test. Deleting the entry deletes the R.": "Проекция реестра инструментов: по одной записи на каждую запись реестра (R-tool-is-its-own-requirement). Формулировка записи — это текст требования; имя enforcer справочное и не сопоставляется с тестом. Удаление записи удаляет R.",
 	"_No tools carry a Canon: §... marker yet._": "_Пока нет инструментов с маркером Canon: §..._",
 	"enforcer: (none)":                           "enforcer: (нет)",
 	"enforcer: `%s`":                             "enforcer: `%s`",
@@ -975,4 +975,32 @@ var catalogRU = map[string]string{
 	"nothing: only a person can judge it": "ничем: судить может только человек",
 
 	"**Linked to code: %d. Checked: %d. Text taken from the code: %d.** Who read a rule against its code is shown by `hotam mirror todo`.": "**Связано с кодом: %d. Проверяется: %d. Текст взят из кода: %d.** Кто сверил правило с кодом, показывает `hotam mirror todo`.",
+
+	"# SPEC.md — contents": "# SPEC.md — содержание",
+
+	"Start here: open the topic you need. Each page can be read on its own.": "Начните отсюда: откройте нужную тему. Каждую страницу можно читать отдельно.",
+
+	"| Topic | Rules with examples | Other requirements |": "| Тема | Правила с примерами | Другие требования |",
+
+	"## By package": "## По пакетам",
+
+	"Contents": "Содержание",
+
+	"**Why:** %s": "**Зачем:** %s",
+
+	"**Code:** %s": "**Код:** %s",
+
+	"**Builds on:** %s": "**Опирается на:** %s",
+
+	"**Proven by:** %s": "**Доказано:** %s",
+
+	"**Judged by a person**": "**Судит человек**",
+
+	"**Not proven yet, waits for:** %s": "**Пока не доказано, ждёт:** %s",
+
+	"**Not proven yet**": "**Пока не доказано**",
+
+	"_Not accepted yet: %s._": "_Ещё не принято: %s._",
+
+	"> Read by topic: `%s` lists the pages, each with its rules, examples and reasons.": "> Чтение по темам: `%s` перечисляет страницы, на каждой правила, примеры и причины.",
 }

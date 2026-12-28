@@ -20,10 +20,11 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-attention-agent-agnostic-core", ontology.Requirement{
 	ID:             "R-attention-agent-agnostic-core",
+	Topic:          "attention",
 	Claim:          "The attention core shall name no agent-platform token (Claude/Anthropic/hook/model name) so a platform adapter is one consumer, never the owner.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Resolver verdict (2026-07-03): 'make the solution universal for any agent, and at the seam make an API for Claude'. The core must therefore know nothing of any one agent platform -- the platform adapter is a thin wrapper, not part of the core. This is the same backend-neutrality stance as R-core-imports-stdlib-or-hotam-spec-only, extended with a claim-specific platform-token scan. Not yet implemented: the attention layer is Planned (previously the core lived in src/hotam_spec/attention.py, the adapter in tools/attention_hook.py, guarded by tests/test_attention_core.py::test_core_names_no_platform_token). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "Resolver verdict 2026-07-03: the solution must be universal for any agent, with the Claude-specific part as an API at the seam, so a platform adapter is a thin wrapper outside the core. The attention layer is not built yet.",
 	Assumptions:    []string{"A-text-grounded-in-models"},
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-backend-scope"}},
 	Enforcement:    "PROSE",
@@ -59,10 +60,11 @@ var _ = Requirements.MustRegister("R-attention-claude-adapter", ontology.Require
 
 var _ = Requirements.MustRegister("R-attention-registry", ontology.Requirement{
 	ID:             "R-attention-registry",
+	Topic:          "attention",
 	Claim:          "An agent-agnostic attention-source registry shall exist whose collect() runs every registered source and returns typed AttentionSignal records, with the graph-source diagnosis deterministic across runs.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Resolver verdict (2026-07-03): the 'pay attention here' signals were scattered -- half in the what-now diagnosis, half as CLI-only bands -- with no single, agent-agnostic, importable-as-a-library place an arbitrary agent could call to learn what needs attention. This lifts them into ONE core with an explicit registry of named sources, each producing typed AttentionSignal records the substrate and any agent share; the graph-source diagnosis is deterministic (byte-identical across runs) so it can feed the byte-stable substrate. Not yet implemented: the attention registry is Planned (previously implemented as src/hotam_spec/attention.py (ATTENTION_SOURCES), guarded by tests/test_attention_core.py). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "Resolver verdict 2026-07-03: \"pay attention here\" signals were scattered, with no single agent-agnostic place any agent could call. The graph diagnosis must be deterministic because it feeds the byte-stable substrate. The registry is not built yet.",
 	Assumptions:    []string{"A-text-grounded-in-models"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "PROSE",
@@ -79,10 +81,11 @@ var _ = Requirements.MustRegister("R-attention-registry", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-attention-superset-of-diagnose", ontology.Requirement{
 	ID:             "R-attention-superset-of-diagnose",
+	Topic:          "attention",
 	Claim:          "The live attention list collect(g) shall be a superset of the deterministic graph subset diagnose(g), equal to it exactly when no runtime-fs sources are injected.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The honest split at the centre of the attention design: the SUBSTRATE (gen-spec / LIVE-STATE) must stay byte-stable (R-deterministic-generation), so it consumes ONLY the deterministic graph diagnosis; the LIVE AGENT wants more -- pending proposals, open tickets, stale audit, unread revisit markers -- which read the filesystem and are non-deterministic. Rather than couple those into the graph diagnosis (breaking determinism and polluting graph tests), the filesystem sources are INJECTED by the live consumer via collect(runtime_sources=...): the registry holds graph-only sources, the live consumer supplies the fs half, so collect(agent) is a superset of diagnose(substrate). Not yet implemented: the attention layer is Planned (the deterministic graph diagnosis it builds on does live in internal/diagnose, Implemented); previously implemented in src/hotam_spec/attention.py with what_now.runtime_fs_sources(), guarded by tests/test_attention_core.py. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "Generated files must stay byte-stable, so they use only the graph diagnosis; a live agent also wants file-system signals (pending proposals, open tickets, stale audit), which are non-deterministic. Injecting them at run time gives both. The attention layer is not built yet.",
 	Assumptions:    []string{"A-text-grounded-in-models"},
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-attention-registry"}},
 	Enforcement:    "PROSE",

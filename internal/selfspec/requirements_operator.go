@@ -77,11 +77,12 @@ var _ = Requirements.MustRegister("R-operator-crystal-embeds-thinking", ontology
 
 var _ = Requirements.MustRegister("R-operator-crystal-embeds-thinking-distilled", ontology.Requirement{
 	ID:             "R-operator-crystal-embeds-thinking-distilled",
+	Topic:          "crystal",
 	Claim:          "Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the thinking block), the operator's CLAUDE.md shall embed one RULE sentence per thinking topic (sourced from Section.Canon, guarded via shortForm) plus a path link to domains/<domain>/docs/gen/thinking/<slug>.md, not a multi-line RULE+WHY distillate.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "REPLACES the Tier-1 multi-paragraph RULE+WHY distillation approach: even compressed RULE+WHY pairs consumed ~19k chars across 22 topics. The implemented design embeds one real RULE sentence per §-section, sourced from Section.Canon (internal/methodology/sections_data.go) -- the same registry BuildThinkingDocs (internal/generator/thinkingdocs.go) reads from, so Canon is the single source of truth for both the inlined RULE and the full thinking-doc on disk (domains/<domain>/docs/gen/thinking/<slug>.md). The thinking/*.md docs are themselves generated FROM this registry's Canon/Narrative/Why, so sourcing the inlined rule from Canon adds no new source of truth. Each Canon is guarded through shortForm(canon, \"\") (firstWholeSentence) as future-proofing against multi-sentence Canon drift (R-crystal-carries-short-form); today's 29 Canon values are single standalone sentences (2694 chars total, min 44 / max 178 / avg 93), so no truncation occurs and the short-form guard is a pure regression hedge. The rendered '- **§<topic>** — <Canon>' block costs ~3.3k chars; the resident crystal moved 16458 -> 19335 chars (+2877), far below the 150000-char host cap (R-context-budget-rule, ENFORCED via ComputeCrystalCharCountFixpoint) and nowhere near the ~200k the OLD full-text embedding reached. Claim path/name fixes landed in this same proposal: corrected the Python-era 'short_form' name to the Go identifier 'shortForm', and the stale 'spec/docs/thinking/<slug>.md' path to 'domains/<domain>/docs/gen/thinking/<slug>.md' (matching the generator's path convention). ENFORCED 2026-07-13 via three tests in internal/generator/claudemd_coverage_test.go: TestRenderEmbeddedThinkingBlock_DistillsCanonPerSection (every registered section's short-formed Canon appears in the rendered block, bullet shape verified), TestRenderEmbeddedThinkingBlock_NoMidWordTruncation (no mid-word '...' stub for any current Canon value -- regression guard mirroring TestShortForm_NoMidWordEllipsis), TestRenderEmbeddedThinkingBlock_CrystalWithinBudget (crystal char-count fixpoint converges and stays under the 130000 warn threshold).",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "Embedding multi-paragraph rule-and-why text for every topic costs too much resident context. One rule sentence from Section.Canon, the same registry the full thinking docs are generated from, keeps a single source and leaves the detail on disk.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-operator-crystal-embeds-thinking"}},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestRenderEmbeddedThinkingBlock_DistillsCanonPerSection", "TestRenderEmbeddedThinkingBlock_NoMidWordTruncation", "TestRenderEmbeddedThinkingBlock_CrystalWithinBudget"},
@@ -115,11 +116,12 @@ var _ = Requirements.MustRegister("R-operator-crystal-embeds-tools", ontology.Re
 
 var _ = Requirements.MustRegister("R-operator-crystal-embeds-tools-distilled", ontology.Requirement{
 	ID:             "R-operator-crystal-embeds-tools-distilled",
+	Topic:          "crystal",
 	Claim:          "Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the tools block and writes no framework/tools/), the operator's CLAUDE.md shall embed an EMBEDDED-TOOLS block that reports the Implemented and Planned tool counts from the methodology.Tool registry and directs the operator to `hotam -h`, `hotam status --json`, `hotam req`, `hotam brief`, and framework/tools/INDEX.md for on-demand detail — a compact pointer reference, not a per-tool distillation.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "SUPERSEDES the one-line-per-Implemented-tool distillation: now that agentic on-demand tool discovery (`hotam -h`, `hotam req`, `hotam brief` — tasks #124/#126 this session) makes the embedded per-tool list redundant with the same registry-derived information available on demand, the crystal's context-debt trends toward pointers-to-free-on-demand-detail rather than embedded distillation (review 5 / wave-5 @fx agent-UX consultation, plan item T-m / task #128). The counts are retained so an agent glancing at the crystal still knows roughly how much tool surface exists. The block is still rendered by RenderEmbeddedToolsBlock (internal/generator/claudemd.go) as a live projection of methodology.Tools.All() (internal/methodology/tools_data.go) — only the rendering shape changed from per-tool lines to a pointer-only one-liner, keeping the registry-derived, never-hand-maintained discipline intact (R-tools-registry-generated still holds: the block is rendered from the registry). The full per-tool detail (Canon, Purpose, Status sections) lives in framework/tools/<command>.md, generated by BuildToolDocs (internal/generator/tooldocs.go). ENFORCED: TestRenderEmbeddedToolsBlock_PointerOneLiner in internal/generator/claudemd_coverage_test.go mechanically verifies this claim.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "The per-tool list repeats what hotam -h, hotam req and hotam brief give on demand, so the resident crystal keeps only the counts (the size of the tool surface) and pointers. The block is still rendered from the registry, never maintained by hand.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-operator-crystal-embeds-tools"}, {Kind: "replaces", Target: "R-repo-map-generated"}},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestRenderEmbeddedToolsBlock_PointerOneLiner"},
@@ -153,10 +155,11 @@ var _ = Requirements.MustRegister("R-operator-crystal-is-claude-md", ontology.Re
 
 var _ = Requirements.MustRegister("R-operator-has-context-budget", ontology.Requirement{
 	ID:             "R-operator-has-context-budget",
+	Topic:          "operator",
 	Claim:          "An Operator shall carry a ContextBudget: a limit, where 0 means unbounded, and a measure; an operator over a positive limit is a violation.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-operator-acting-facet (budget concern). check_operator_within_budget validates the budget. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): a positive limit was promised but never required: 0 is the documented way to say unbounded, and the check skips it.",
+	Why:            "An operator's load must be bounded and visible; check_operator_within_budget validates the budget. A budget of 0 means unbounded, and the check skips it.",
 	Assumptions:    []string{"A-finite-context-operators"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-operator-acting-facet"}},
 	Enforcement:    "ENFORCED",
@@ -172,10 +175,11 @@ var _ = Requirements.MustRegister("R-operator-has-context-budget", ontology.Requ
 
 var _ = Requirements.MustRegister("R-operator-is-frozen-dataclass", ontology.Requirement{
 	ID:             "R-operator-is-frozen-dataclass",
-	Claim:          "An Operator shall be a dedicated struct type in internal/ontology/operator.go carrying the typed anchor 'OP-'.",
+	Topic:          "operator",
+	Claim:          "Every Operator id shall carry the typed anchor 'OP-'.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-operator-acting-facet (type identity concern). Operator is a plain struct (internal/ontology/operator.go: fields ID, Stakeholder, Lifecycle, ContextBudget, Parent *string, Scope, Why, DeclOrder). Go has no frozen-dataclass language primitive (historically Python's @dataclass(frozen=True) provided one), so immutability is a DISCIPLINE, not a structurally-enforced guarantee: there are no setter methods, and field-level mutations are performed only through the proposal system (ProposedOperatorBudget.mutate in internal/proposal/mutate.go re-writes g.Operators[idx].ContextBudget). The typed-anchor discipline ('OP-' prefix) is enforced by check_typed_anchors_operator (internal/invariants/typed_anchors.go). OP-director is the first instance. FOUND ISSUE (not fixed): the claim's 'field mutations only through proposals' discipline is NOT structurally verified -- check_typed_anchors_operator only verifies the OP- prefix, not the immutability discipline. The enforcement/enforced_by are out of scope for this content batch; the enforcement is ENFORCED with check_typed_anchors_operator, which honestly tests only the prefix half. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the check proves the anchor, not that fields change only through proposals; graph-wide, that is R-no-hand-edit-graph.",
+	Why:            "Operator is its own type with its own anchor. The '-frozen-dataclass' part of the ID is historical: Go has no frozen types, and changing fields only through proposals is covered by R-no-hand-edit-graph.",
 	Assumptions:    []string{"A-finite-context-operators"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-operator-acting-facet"}},
 	Enforcement:    "ENFORCED",
@@ -191,9 +195,10 @@ var _ = Requirements.MustRegister("R-operator-is-frozen-dataclass", ontology.Req
 
 var _ = Requirements.MustRegister("R-operator-may-have-parent", ontology.Requirement{
 	ID:             "R-operator-may-have-parent",
+	Topic:          "operator",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-operator-acting-facet (hierarchy concern). Structural via the Operator.parent field type.",
+	Why:            "Structural via the Operator.parent field type.",
 	Assumptions:    []string{"A-finite-context-operators"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-operator-acting-facet"}},
 	Enforcement:    "ENFORCED",
@@ -210,6 +215,7 @@ var _ = Requirements.MustRegister("R-operator-may-have-parent", ontology.Require
 
 var _ = Requirements.MustRegister("R-operator-not-self-approve", ontology.Requirement{
 	ID:             "R-operator-not-self-approve",
+	Topic:          "decision",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "M36 — the reflexive twin of check_resolver_not_a_member_owner. An Operator is the acting facet of a Stakeholder; the resolver-distinct boundary applies through that facet so an Operator cannot self-ratify decisions on its own party's side. Structurally enforced.",
@@ -229,14 +235,15 @@ var _ = Requirements.MustRegister("R-operator-not-self-approve", ontology.Requir
 
 var _ = Requirements.MustRegister("R-operator-prompt-from-substrate", ontology.Requirement{
 	ID:             "R-operator-prompt-from-substrate",
-	Claim:          "The operator-prompt CLAUDE.md shall include a CONSTITUTION block (compact per-category summary of SETTLED requirements) generated deterministically from the active domain's graph.json, with the full id+claim roster in docs/gen/CONSTITUTION.md.",
+	Topic:          "crystal",
+	Claim:          "The operator-prompt CLAUDE.md shall include a generated CONSTITUTION block that indexes the SETTLED requirements without repeating their claims.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
-	Why:            "Realizes the sensor-substrate inversion: consciousness (the operator-prompt) is GENERATED from the graph, not hand-maintained. Two layers carry this: (1) BuildConstitutionBlock (internal/generator/claudemd_constitutionindex.go) renders the CLAUDE.md CONSTITUTION sentinel block as a compact per-category SUMMARY (category label + count only, P2-1 compaction), generated from the active domain's SETTLED requirements; (2) BuildConstitution (internal/generator/constitution.go) renders the full docs/gen/CONSTITUTION.md catalog (all SETTLED requirements grouped by category with id + enforcement flag + claim). Both are pure functions of the in-memory graph, called by gen-spec (cmd/hotam/gen_spec.go). Enforced by TestBuildConstitution_ByteIdenticalToFixture (internal/generator/), which asserts the full catalog is byte-identical to its fixture -- proving deterministic generation from the graph. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "The operator prompt is generated from the graph, not hand-maintained, so what the operator reads cannot drift from the substrate. The crystal carries only a per-category summary to save context; the full roster stays on disk.",
 	Assumptions:    []string{"A-compaction-loses-working", "A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestBuildConstitution_ByteIdenticalToFixture"},
+	EnforcedBy:     []string{"TestRenderClaudeMDFromTemplate_SingleDomainConsolidatesToOneCrystal", "TestConstitutionIsAnIndexNotACatalog"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -267,9 +274,10 @@ var _ = Requirements.MustRegister("R-operator-prompt-loaded-at-session-start", o
 
 var _ = Requirements.MustRegister("R-operator-references-stakeholder", ontology.Requirement{
 	ID:             "R-operator-references-stakeholder",
+	Topic:          "operator",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-operator-acting-facet (stakeholder reference concern). check_no_dangling_ids validates the reference.",
+	Why:            "An operator acts for a person. Without a real stakeholder behind it, no one answers for what it does.",
 	Assumptions:    []string{"A-finite-context-operators"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-operator-acting-facet"}},
 	Enforcement:    "ENFORCED",
@@ -286,14 +294,15 @@ var _ = Requirements.MustRegister("R-operator-references-stakeholder", ontology.
 
 var _ = Requirements.MustRegister("R-operator-type-vs-facet", ontology.Requirement{
 	ID:             "R-operator-type-vs-facet",
-	Claim:          "Operator shall be its own first-class struct type in internal/ontology/operator.go (not a Stakeholder facet), with typed anchor 'OP-', a ContextBudget, and an optional parent reference.",
+	Topic:          "operator",
+	Claim:          "An Operator shall be its own graph node, not a Stakeholder facet, with an 'OP-' id, a context budget and an optional parent operator.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "M20. DECIDED 2026-06-30: Operator is a new type. Rationale: a Stakeholder facet cannot carry a ContextBudget, enforce check_operator_within_budget, or be referenced by Goal.owner -- all of which are live ENFORCED requirements. The clean separation (Stakeholder = party in internal/ontology/stakeholder.go, Operator = acting facet with budget + capabilities in internal/ontology/operator.go) prevents conflation at the single-altitude-vs-multi-altitude axis. Evidence: Operator struct (internal/ontology/operator.go) with fields including ContextBudget (ontology.ContextBudget) and Parent (*string); R-operator-is-frozen-dataclass SETTLED ENFORCED; check_typed_anchors_operator (internal/invariants/typed_anchors.go) live, verifying the OP- prefix. FOUND ISSUE (not fixed): the historical claim named 'frozen-dataclass' -- Go has no frozen-dataclass primitive, so immutability is a discipline (no setters; mutations only via ProposedOperatorBudget), not structurally enforced. check_typed_anchors_operator verifies only the OP- prefix, not the type-separation or immutability; the enforcement/enforced_by are out of scope for this content batch.",
+	Why:            "A Stakeholder facet cannot carry a context budget or own a Goal, and keeping the party apart from the acting facet prevents conflating the two. The checks cover the anchor, the budget limit and the parent reference. Decided 2026-06-30.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_typed_anchors_operator"},
+	EnforcedBy:     []string{"check_typed_anchors_operator", "check_operator_within_budget", "check_no_dangling_operator_refs"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",

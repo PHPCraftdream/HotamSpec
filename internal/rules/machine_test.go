@@ -28,10 +28,16 @@ func TestMachineIsDeterministic(t *testing.T) {
 		m.Moves = append(m.Moves, Move{From: "new", Event: "pay", To: "new", Guard: "the card is refused"})
 	})
 	forked := order(func(m *Machine) { m.Moves = append(m.Moves, Move{From: "new", Event: "pay", To: "shipped"}) })
+	twice := order(func(m *Machine) { m.Moves = append(m.Moves, m.Moves[0]) })
+	blankGuard := order(func(m *Machine) {
+		m.Moves = append(m.Moves, Move{From: "new", Event: "pay", To: "shipped", Guard: " "})
+	})
 	canon.Holds(t, plain.IsDeterministic, yes("machine-one-way", plain)...)
 	canon.Holds(t, guarded.IsDeterministic, yes("machine-guarded-fork", guarded)...)
 	canon.Holds(t, halfGuarded.IsDeterministic, no("machine-half-guarded-fork", halfGuarded)...)
 	canon.Holds(t, forked.IsDeterministic, no("machine-fork", forked)...)
+	canon.Holds(t, twice.IsDeterministic, no("machine-same-move-twice", twice)...)
+	canon.Holds(t, blankGuard.IsDeterministic, no("machine-blank-guard", blankGuard)...)
 }
 
 func TestMachineIsReachable(t *testing.T) {
@@ -43,7 +49,10 @@ func TestMachineIsReachable(t *testing.T) {
 
 func TestMachineCanRest(t *testing.T) {
 	ends := order(func(*Machine) {})
-	round := order(func(m *Machine) { m.Rests, m.Cyclic = nil, true })
+	round := order(func(m *Machine) {
+		m.Rests, m.Cyclic = nil, true
+		m.Moves = append(m.Moves, Move{From: "shipped", Event: "reorder", To: "new"})
+	})
 	stuck := order(func(m *Machine) { m.Rests = nil })
 	cut := order(func(m *Machine) { m.Moves = m.Moves[:1] })
 	canon.Holds(t, ends.CanRest, yes("machine-ends", ends)...)

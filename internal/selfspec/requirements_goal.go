@@ -39,10 +39,11 @@ var _ = Requirements.MustRegister("R-goal-as-target-state", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-goal-is-first-class-type", ontology.Requirement{
 	ID:             "R-goal-is-first-class-type",
+	Topic:          "entity",
 	Claim:          "Goal shall be its own first-class struct type (not a Requirement facet) with typed anchor 'GOAL-'.",
 	Owner:          "domain-user",
 	Status:         "SETTLED",
-	Why:            "Atom of R-goal-as-target-state (type identity concern). Goal is defined as a dedicated struct in internal/ontology/process.go (fields: ID, Owner, TargetState, Lifecycle, Why, DeclOrder), distinct from the Requirement struct -- it is not a facet or field of Requirement. The canonical lifecycle is GoalLifecycle (internal/ontology/process.go: ACTIVE -> MET / ABANDONED). The typed-anchor discipline is enforced by check_typed_anchors_goal (internal/invariants/typed_anchors.go), which verifies every Goal.ID starts with 'GOAL-'. M19 resolved. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "A goal is a target state with its own lifecycle, not a property of a requirement, so it is a separate type with its own typed anchor.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-goal-as-target-state"}},
 	Enforcement:    "ENFORCED",
@@ -58,10 +59,11 @@ var _ = Requirements.MustRegister("R-goal-is-first-class-type", ontology.Require
 
 var _ = Requirements.MustRegister("R-goal-owner-is-operator", ontology.Requirement{
 	ID:             "R-goal-owner-is-operator",
+	Topic:          "entity",
 	Claim:          "Goal.owner shall reference an existing Operator.id.",
 	Owner:          "domain-user",
 	Status:         "SETTLED",
-	Why:            "Atom of R-goal-as-target-state (ownership concern). check_goal_owner_is_operator and check_no_dangling_ids validate.",
+	Why:            "A goal nobody is named to pursue is a wish: the gap between the target and today has no one to close it.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-goal-as-target-state"}},
 	Enforcement:    "ENFORCED",
@@ -77,10 +79,11 @@ var _ = Requirements.MustRegister("R-goal-owner-is-operator", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-goal-target-kind-known", ontology.Requirement{
 	ID:             "R-goal-target-kind-known",
+	Topic:          "entity",
 	Claim:          "Goal.target_state.kind shall be one of the declared TARGET_KINDS.",
 	Owner:          "domain-user",
 	Status:         "SETTLED",
-	Why:            "Atom of R-goal-as-target-state (target-kind concern). check_goal_target_kind_known validates.",
+	Why:            "How far a goal is from its target is measured differently for each kind of target, so an unknown kind gives no gap to work on.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-goal-as-target-state"}},
 	Enforcement:    "ENFORCED",
@@ -96,10 +99,11 @@ var _ = Requirements.MustRegister("R-goal-target-kind-known", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-goal-type-vs-facet", ontology.Requirement{
 	ID:             "R-goal-type-vs-facet",
+	Topic:          "entity",
 	Claim:          "Goal shall be its own first-class struct type (not a Requirement facet), with typed anchor 'GOAL-' and its own GoalLifecycle.",
 	Owner:          "domain-user",
 	Status:         "SETTLED",
-	Why:            "M19. DECIDED 2026-06-30 (already recorded in old M-table as DECIDED P9): Goal is a new type, not a Requirement facet. Rationale: the Gap = (Goal - current state) is semantically distinct from a static Requirement claim; a Requirement facet would lose that target-state semantics and the burn-down-to-zero pattern. Goal is a dedicated struct in internal/ontology/process.go (internal/ontology/process.go:Goal), with its own GoalLifecycle (ACTIVE -> MET / ABANDONED). R-goal-is-first-class-type is SETTLED and enforced by check_typed_anchors_goal (internal/invariants/typed_anchors.go), which verifies every Goal.ID starts with 'GOAL-'. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "The gap between a goal and the current state differs in meaning from a static requirement claim; as a Requirement facet it would lose the target-state meaning and the burn-down to zero. Decided 2026-06-30.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",

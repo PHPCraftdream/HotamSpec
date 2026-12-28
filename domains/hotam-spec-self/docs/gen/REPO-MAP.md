@@ -75,7 +75,7 @@ Registered in the methodology but not yet implemented as `hotam` subcommands: at
 - `domains/hotam-spec-self/docs/gen/PIPELINE.md` — Domain overview: how this is put together, stage by stage
 - `domains/hotam-spec-self/docs/gen/REPO-MAP.md` — Repository file index
 - `domains/hotam-spec-self/docs/gen/REQUIREMENTS.md` — Requirement roster & methodology
-- `domains/hotam-spec-self/docs/gen/SPEC.md` — package index
+- `domains/hotam-spec-self/docs/gen/SPEC.md` — contents
 - `domains/hotam-spec-self/docs/gen/TENSIONS.md` — The tension map
 - `domains/hotam-spec-self/docs/gen/TRACEABILITY.md` — requirement -> implemented_by -> verified_by
 - `domains/hotam-spec-self/docs/gen/UNENFORCED.md` — Burn-down meter
@@ -92,7 +92,31 @@ Registered in the methodology but not yet implemented as `hotam` subcommands: at
 - `domains/hotam-spec-self/docs/gen/spec/internal/proposal.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/internal/recorder/canon.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/internal/rules.md` — Domain specification
-- `domains/hotam-spec-self/docs/gen/spec/root.md` — generated normative text
+- `domains/hotam-spec-self/docs/gen/spec/topic/assumption.md` — Assumptions
+- `domains/hotam-spec-self/docs/gen/spec/topic/atom.md` — Atoms and recorded scenarios
+- `domains/hotam-spec-self/docs/gen/spec/topic/attention.md` — What needs attention
+- `domains/hotam-spec-self/docs/gen/spec/topic/change.md` — Changing the specification
+- `domains/hotam-spec-self/docs/gen/spec/topic/code.md` — The engine's own code
+- `domains/hotam-spec-self/docs/gen/spec/topic/conduct.md` — How the agent works
+- `domains/hotam-spec-self/docs/gen/spec/topic/conflict.md` — Conflicts
+- `domains/hotam-spec-self/docs/gen/spec/topic/crystal.md` — CLAUDE.md, what the agent reads first
+- `domains/hotam-spec-self/docs/gen/spec/topic/decision.md` — Decisions and signoffs
+- `domains/hotam-spec-self/docs/gen/spec/topic/delegation.md` — Agents and delegation
+- `domains/hotam-spec-self/docs/gen/spec/topic/document.md` — Generated documents
+- `domains/hotam-spec-self/docs/gen/spec/topic/domain.md` — Domains and projects
+- `domains/hotam-spec-self/docs/gen/spec/topic/entity.md` — Entities, processes and goals
+- `domains/hotam-spec-self/docs/gen/spec/topic/history.md` — History and rejected ideas
+- `domains/hotam-spec-self/docs/gen/spec/topic/language.md` — Languages
+- `domains/hotam-spec-self/docs/gen/spec/topic/lifecycle.md` — State machines
+- `domains/hotam-spec-self/docs/gen/spec/topic/operator.md` — Operators and their limits
+- `domains/hotam-spec-self/docs/gen/spec/topic/opt-in.md` — Stricter rules a domain can take on
+- `domains/hotam-spec-self/docs/gen/spec/topic/principles.md` — What HotamSpec is
+- `domains/hotam-spec-self/docs/gen/spec/topic/proof.md` — How a requirement is proven
+- `domains/hotam-spec-self/docs/gen/spec/topic/reading.md` — Reading a rule against its code
+- `domains/hotam-spec-self/docs/gen/spec/topic/requirement.md` — Requirements
+- `domains/hotam-spec-self/docs/gen/spec/topic/source.md` — Sources and coverage
+- `domains/hotam-spec-self/docs/gen/spec/topic/stage.md` — Staged reviews
+- `domains/hotam-spec-self/docs/gen/spec/topic/ticket.md` — Tickets and tasks
 - `domains/hotam-spec-self/docs/gen/DECISIONS.md` — _(not written: M-registry empty)_
 - `domains/hotam-spec-self/docs/gen/ENTITIES.md` — _(not written: no entity_types declared)_
 

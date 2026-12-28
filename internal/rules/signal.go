@@ -6,7 +6,7 @@ type DraftBacklog struct {
 	Settled int
 }
 
-// Drafts that reach half the number of settled requirements are an overhang to burn down
+// Once something is settled, drafts that reach half the number of settled requirements are an overhang to burn down
 // not: Fewer drafts, or a graph with nothing settled yet, raise no alarm
 func (b DraftBacklog) IsOverhung() bool { return b.Settled > 0 && 2*b.Drafts >= b.Settled }
 

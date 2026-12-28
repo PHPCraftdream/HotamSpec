@@ -20,10 +20,11 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-authored-prose-no-live-tallies", ontology.Requirement{
 	ID:             "R-authored-prose-no-live-tallies",
+	Topic:          "document",
 	Claim:          "The why of a Process or a Step and the goals and charter of a manifest MUST NOT carry a dated status or a live count of gate stages: such facts belong to generated documents.",
 	Owner:          "framework-author",
 	Status:         "DRAFT",
-	Why:            "Task #333 (R4F-prose-lint), fourth external review §4.1 synthesis: the \"live numbers baked into durable authored prose\" smell task #331 found and fixed for Process.Why/Step.Why (acme/globex's Process.Why literally read \"27 из 32 ФТ... ТЕКУЩЕЕ ПОЛОЖЕНИЕ на 2026-07-21\" while the graph had since moved to 32/32) is not unique to that one field -- it is a CLASS affecting any authored text field. Confirmed live in the same sibling domain: globex's manifest.json `goals` field, before task #329's rewording, baked in an identical \"32/32 SIGNED\"-shaped snapshot. This requirement generalizes #331's engine-portion fix. `internal/invariants/authored_prose_snapshot.go`'s `checkAuthoredProseSnapshot` (renamed from `process_why_snapshot.go`'s `checkProcessWhySnapshotProse`, exported as `AuthoredProseSnapshotWarnings`, replacing `ProcessWhySnapshotWarnings` -- wired into `cmd/hotam`'s non-blocking ADVISORY section exactly as before, `all_violations.go:printAdvisorySection`, never registered in the `All` registry) now ALSO scans manifest.json's `goals` (each list entry) and `charter` (a single string), resolved via `loader.ResolveDomainPresentation` -- the identical loader already used by the DOMAIN-MAP/PROJECT-ESSENCE renderers -- with the EXACT SAME two predicates #331 established, no broadening of the pattern set. Verified against both real sibling-repo consumer manifests (read-only inspection, consumer-repo is never edited by this engine-side task): `domains/globex/manifest.json`'s CURRENT (post-#329) goals/charter text produces zero violations (the rewording that removed the hardcoded tally is exactly the fix this check exists to push toward), and a reconstructed pre-#329-shaped goals sentence (a marker phrase + ISO date, mirroring the real historical smell) DOES fire, proving the check has real teeth. `domains/acme/manifest.json`'s goals/charter also produce zero violations. A scan of `hotam-spec-self`'s own 297-requirement graph found zero real fires of the two precise predicates against `Requirement.Claim`/`Conflict.Context` text (so extending there would currently be a safe no-op), but also found roughly a dozen claims pairing a bare digit with a status word in ordinary normative prose (e.g. a requirement legitimately describing a command's behavior using a count) -- evidence that the CLAIM/CONTEXT register is noisier than why/goals/charter's narrower \"narrate current standing\" role, so this requirement's claim text explicitly declines to extend there for now, leaving the door open to a future design consult. The claim was shortened 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-6); it read in full: Authored prose fields that narrate a domain's DURABLE rationale or description -- Process.Why/Step.Why and manifest.json's `goals`/`charter` -- MUST NOT carry a point-in-time status snapshot (a snapshot-marker phrase co-occurring with an ISO date, e.g. \"текущее положение\"/\"по состоянию на\"/\"as of\"/\"current status\" plus a dated claim; or a live \"N из/of M\" tally co-occurring with a stage token from the domain's OWN declared `gate_stage_order`). A live count or dated status claim belongs to a generated projection instead -- PIPELINE.md's generated \"Live state\" section, DOMAIN-MAP's gates line, or an assert-checked orientation_faq phrase template -- never frozen into prose that nothing regenerates. Requirement.Claim and Conflict.Context are DELIBERATELY OUT of this claim's scope for now: they carry more legitimate risk of false positives (a Requirement's claim text can legitimately assert a count or a status word as part of its own normative substance, unlike why/goals/charter's narrower status-narrative role) -- a future requirement MAY extend this discipline there if a design consult finds the same two predicates stay low-noise against that register.",
+	Why:            "A count or dated status frozen into prose goes stale while nothing regenerates it, and the reader takes it for current. The check is advisory, not blocking. Requirement claims and conflict contexts are left out on purpose: they state counts as part of their norm, so false alarms would be likely.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-domain-overview-projection"}},
 	Enforcement:    "PROSE",
@@ -41,16 +42,17 @@ var _ = Requirements.MustRegister("R-authored-prose-no-live-tallies", ontology.R
 
 var _ = Requirements.MustRegister("R-authored-spec-layer-progression", ontology.Requirement{
 	ID:             "R-authored-spec-layer-progression",
+	Topic:          "proof",
 	Claim:          "Authored spec/ coverage of a domain SHALL proceed in layer order, general before specific, the same skeleton-first discipline R-domain-founded-in-wave-order already applies to graph founding: (1) MODELS -- first author the full skeleton of the domain's object model, every aggregate/entity/value-object that exists, before any one of them is fleshed out; (2) FIELDS -- then author each model's fields/attributes; (3) METHODS -- then author operations/methods, ALL the interactions between models (behavior, invariants, error paths), not just one model's; (4) TESTS -- then author the executable tests that prove requirements against that code. An agent building authored spec/ shall NOT take one requirement all the way from model to test before starting the next; it shall complete each layer across the WHOLE domain before advancing to the next layer.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The authored-spec design (\"Гейт готовности\", resolver decision 2026-07-16) states the layer order explicitly: \"Сначала полная картина моделей, потом деталь -- не 'одно требование целиком до конца, потом следующее'\", and names the four layers (models -> fields -> methods -> tests) as the coverage progression a coverage-audit tool tracks (\"Coverage-дисциплина отслеживает, на каком слое домен сейчас\"). This is the code-authoring analogue of R-domain-founded-in-wave-order (#203), which already establishes the identical general-before-specific principle for GRAPH founding (skeleton -> artifacts -> rules -> tensions -> data) -- this requirement is the sibling discipline for CODE authoring inside a founded domain's spec/ tree, explicitly refining it rather than duplicating it: R-domain-founded-in-wave-order governs the order in which graph.json nodes (manifest, Process, EntityType, Requirement, Assumption/Conflict, EntityInstance) are landed; this requirement governs the order in which authored Go code (spec/model, spec/model fields, spec/application+policy methods, spec/tests) is written once a domain's requirements already exist. Both are honest roadmap-debt PROSE claims today: no coverage-audit tool yet exists that mechanically detects an agent skipping ahead (e.g. writing one requirement's test before another requirement's model exists) -- the design's promised \"Coverage-дисциплина\" and the design's COVERAGE.md generated projection are the not-yet-built enforcers (tracked by task #225), so this requirement is honest operator discipline today, exactly the same shape as R-domain-founded-in-wave-order's own honest-PROSE status.",
+	Why:            "The whole picture of the models comes before detail; this is the code-writing counterpart of R-domain-founded-in-wave-order. Finished code looks the same whatever was written first, so only a person can judge the order.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-domain-founded-in-wave-order"}},
 	Enforcement:    "PROSE",
 	EnforcedBy:     nil,
 	MTag:           "",
-	Enforceability: "ENFORCEABLE",
+	Enforceability: "INHERENTLY_PROSE",
 	Summary:        "",
 	CreatedAt:      "2026-07-16",
 	SettledAt:      "2026-07-16",
@@ -60,10 +62,11 @@ var _ = Requirements.MustRegister("R-authored-spec-layer-progression", ontology.
 
 var _ = Requirements.MustRegister("R-authored-spec-links-mechanically-checked", ontology.Requirement{
 	ID:             "R-authored-spec-links-mechanically-checked",
+	Topic:          "proof",
 	Claim:          "Every requirement's implemented_by/verified_by entries (path-qualified file:symbol / file:test references into a domain's authored spec/ tree) shall be mechanically checked: the named symbol/test shall exist; a verified_by test shall be non-vacuous (a real assertion or exercising branch, not t.Log-only or empty) and free of an unconditional top-level t.Skip; the same verified_by entry shall not be formally cited by two or more requirements that are not all mutually related via Relations; and a resolvable, non-vacuous, non-skipped verified_by test shall actually PASS when compiled and executed via `go test`, not merely be shaped like a proof.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The authored-spec design (the mechanical-checks catalog) requires a STRUCTURAL floor under the authored-spec era's implemented_by/verified_by fields (added additively in a prior session, internal/ontology/requirement.go): a stale, vacuous, skipped, promiscuously-reused, or NEVER-ACTUALLY-RUN reference would let ENFORCED mean nothing for a domain's own authored code+tests, exactly the failure that design documents from the old generator era (\"t.Log('no structural atom') in 10 of 22 requirements\"). Seven atomic check_* invariants implement this (internal/invariants/authored_links.go): check_implemented_by_symbol_resolvable (the symbol -- function, method, or type -- really exists), check_verified_by_test_resolvable (the test really exists and is Test*-shaped with the real go-test signature), check_verified_by_test_has_teeth (a resolvable verified_by test whose body is empty or t.Log-only fires), check_verified_by_test_no_skip (an unconditional top-level t.Skip/t.Skipf fires), check_verified_by_no_unrelated_reuse (the same verified_by entry formally cited by requirements that do not all collapse into one connected component under the Relations adjacency is a red flag), and check_verified_by_test_passes (@fh finding F1, Probe C, added this session: every check before it is AST-only -- it inspects the TEST's source text but never actually COMPILES or RUNS it, so a requirement could stay ENFORCED with a verified_by test that fails or does not even compile as long as the test's SHAPE looked right; Probe C demonstrated this concretely by gutting an implementation, e.g. a validation method rewritten to unconditionally return nil, which turned `go test` red for that package while every AST-only check stayed green. check_verified_by_test_passes closes that gap: for every verified_by entry that already resolved, has teeth, and is not skipped, it actually invokes `go test -run` via internal/gate.RunVerifiedByTest against the owning Go module -- the domain's own spec/ module for an ordinary domain, or the engine's own module for a self-hosting domain, resolved by gate.ModuleRoot walking up to the nearest go.mod -- and requires PASS; a non-zero exit, a FAIL in the output, or a compile failure fires a violation naming the test and a bounded tail of the actual go-test output. PERFORMANCE (design decision A): results are memoized in a process-lifetime cache (gate.RunVerifiedByTest) keyed by (package directory, test name) with content-hash invalidation over go.mod/go.sum plus every *.go file in the test's own package directory (gate.hashPackageInputs) -- not just the two named files, since `go test` compiles the WHOLE package and Probe C's mutation shape is exactly an impl-file edit in a file the test does not itself name -- so an unchanged spec is not re-run on every all-violations call, while any relevant edit forces a real re-run. RECURSION: a self-hosting domain's own graph names its own engine test files as verified_by targets, and several of the engine's own package test suites (internal/invariants, internal/generator, cmd/hotam) themselves call AllViolations against that same real graph -- gate.RunVerifiedByTest carries a recursion guard (HOTAM_VERIFIED_BY_EXEC_GUARD env var set on every spawned `go test` child) so a nested invocation reports Skipped (no violation either way) instead of spawning an unbounded further generation; the outer, non-nested invocation is the one that actually proves it. CONCURRENCY: checkVerifiedByTestPasses fans independent RunVerifiedByTest calls out across a small bounded worker pool (4 workers) rather than running them sequentially, since each is I/O-bound subprocess work, not CPU-bound.) HONESTY BOUNDARY (§6): these checks hold the structural floor only -- symbol/test exists, runs, is not hollow, is not skipped, is not promiscuously reused, and (as of check_verified_by_test_passes) actually PASSES -- they do NOT and cannot verify that a test SEMANTICALLY proves the requirement's claim; that remains a mirror audit performed by a human or an LLM reading the pair (requirement text, authored code+test), never encoded as a lexical/semantic heuristic in the graph invariant layer. All seven checks are structurally NO-OP for any requirement with empty implemented_by/verified_by (both fields remain optional); mutation-proof coverage lives in internal/gate/spec_resolver_test.go, internal/gate/test_exec_test.go, and internal/invariants/authored_links_test.go (each check has a break-then-fix round-trip test proving it fires on a real mutated fixture and clears once fixed; check_verified_by_test_passes additionally has TestRunVerifiedByTest_MUTATION_CacheInvalidatesOnImplChange, an impl-only mutation round-trip proving the cache is invalidated by a sibling file edit, never just a test-file edit).",
+	Why:            "A stale, hollow, skipped, widely reused or never-run reference would let ENFORCED mean nothing for a domain's own code and tests; a test can look right and still fail or not compile, so it is really run. These checks hold only the structural floor: they cannot verify that a test proves the claim, which stays a reader's mirror audit. They do nothing when both link fields are empty.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-enforced-by-resolvable"}},
 	Enforcement:    "ENFORCED",
@@ -81,10 +84,11 @@ var _ = Requirements.MustRegister("R-authored-spec-links-mechanically-checked", 
 
 var _ = Requirements.MustRegister("R-authored-spec-projections-are-derived", ontology.Requirement{
 	ID:             "R-authored-spec-projections-are-derived",
-	Claim:          "Every generated document about a domain's spec/ tree shall be assembled by `hotam gen-spec` from the graph and the code and NEVER edited by hand; spec/ itself is written by hand and NEVER overwritten by the engine.",
+	Topic:          "document",
+	Claim:          "TRACEABILITY.md, MODELS.md and COVERAGE.md shall be assembled by the engine from the graph and the code.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The authored-spec design draws the authored/generated line at the directory level (\"spec/ -- AUTHORED код-спека -- пишется РУКАМИ, движок НЕ перезаписывает\" versus \"docs/gen/ -- ГЕНЕРИРУЕМЫЕ проекции -- движок перезаписывает\"), and §7 (\"Генерируемые проекции (вместо кода)\") names the specific four documents this requirement covers: TRACEABILITY.md, MODELS.md, COVERAGE.md, UNENFORCED.md. This is the natural-language DEFINITION half of the authored/generated split; it is distinct from R-domain-overview-projection (#201/PIPELINE.md), which governs a DIFFERENT generated document (the Process/EntityType-driven whole-domain overview, unrelated to spec/ code) and from R-requirement-freshness-fields (#the history mechanism), which governs a DIFFERENT derived artifact (per-node History, not a whole document). Naming this requirement closes the same gap R-domain-overview-projection closes for PIPELINE.md, but for the NEW authored-spec-era documents the design introduces -- without this node, an agent reading the self-domain graph would find no anchor stating that TRACEABILITY/MODELS/COVERAGE/UNENFORCED are derived, not authored, and might be tempted to hand-edit them the way spec/ itself is meant to be hand-edited, exactly inverting the design's authored/generated boundary. Honestly PROSE/feature-blocked today (R-speculative-aspects-frozen's pattern): none of these four generators exist yet in internal/generator (task #225, not yet executed at authorship time) -- this requirement fixes the CONTRACT the future generator must honor (never hand-write these four documents) before the generator itself is built, the same order R-domain-overview-projection followed for PIPELINE.md. The claim was shortened 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-6); it read in full: Every generated document that describes a domain's authored spec/ tree -- TRACEABILITY.md (requirement -> implemented_by symbol -> verified_by test), MODELS.md (an inventory of authored model structs/fields/methods/invariants extracted from spec/model via go/ast), COVERAGE.md (which SETTLED+ENFORCEABLE requirements have real implemented_by/verified_by carriers versus roadmap debt, and which layer per R-authored-spec-layer-progression the domain currently sits at), and UNENFORCED.md's authored-era burn-down -- shall be a GENERATED projection assembled by `hotam gen-spec` from the graph plus the spec/ resolver (internal/gate/spec_resolver.go), and shall NEVER be hand-written or hand-edited. spec/ itself (the domain's authored model/application/policy/tests code) is the one artifact in this pipeline authored by hand and NEVER regenerated or overwritten by the engine; docs/gen/ is the generated side and is ALWAYS safe to regenerate and overwrite.",
+	Why:            "The boundary between authored and generated is by directory. Without it an agent might hand-edit derived documents the way spec/ is edited, inverting the design.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-domain-overview-projection"}, {Kind: "refines", Target: "R-authored-spec-layer-progression"}},
 	Enforcement:    "ENFORCED",
@@ -121,10 +125,11 @@ var _ = Requirements.MustRegister("R-generations-inherit-doc-test-code", ontolog
 
 var _ = Requirements.MustRegister("R-requirement-generation-mechanized-by-registry", ontology.Requirement{
 	ID:             "R-requirement-generation-mechanized-by-registry",
+	Topic:          "proof",
 	Claim:          "Every SETTLED Requirement in a self-hosting domain shall be authored as a named Go declaration in internal/selfspec (not merely a JSON graph node), mechanically verified byte-identical to the projected graph via `hotam sync-self`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The surviving, already-true half of R-generations-inherit-doc-test-code's original bundled claim, split out atomically (R-requirement-claim-is-atomic) rather than left bundled with the EntityType-generation debt half the parent requirement also carried. Task #345 (RAC-A) introduced internal/selfspec.Requirements, a Go registry of ontology.Requirement values; task #349 (RAC-B2) added `hotam sync-self`, which projects that registry onto domains/hotam-spec-self/graph.json; task #351 (RAC-B4) promoted check_self_requirements_match_registry from a shadow-only advisory to a real All-registered gate, so a hand-edit or registry/graph disagreement is mechanically detectable inside `hotam all-violations` itself, not merely a test-only guard. Together these mean EVERY SETTLED requirement on this domain now DOES yield a named Go declaration, not merely a JSON node -- the requirement-generation half of the original bundled claim, now standing on its own as a fully mechanized, ENFORCED anchor rather than sharing a Claim with an unrelated, still-debt-carrying EntityType concern.",
+	Why:            "A requirement kept only as a JSON node can be hand-edited unnoticed; a Go declaration compared with the graph makes any disagreement fail `hotam all-violations`.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-generations-inherit-doc-test-code"}},
 	Enforcement:    "ENFORCED",
@@ -140,10 +145,11 @@ var _ = Requirements.MustRegister("R-requirement-generation-mechanized-by-regist
 
 var _ = Requirements.MustRegister("R-entity-type-realized-by-go-symbol-never-generated", ontology.Requirement{
 	ID:             "R-entity-type-realized-by-go-symbol-never-generated",
+	Topic:          "atom",
 	Claim:          "An EntityType MAY declare model_symbol naming the Go type in the domain's authored spec/model/ that realizes it; the Go type is the PRIMARY source, EntityType is a graph-level reference/projection of it. The methodology shall NEVER generate a Go struct, lifecycle methods, or transition tests FROM an EntityType -- the direction is Go-code-to-graph, never graph-to-Go-code (docs/AUTHORED-SPEC-CONTRACT.md, \"History: leaving gen-code\").",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The reversed-direction successor to R-generations-inherit-doc-test-code's EntityType-half, which pointed the wrong way relative to this framework's own \"Go code is the source of truth\" law: docs/AUTHORED-SPEC-CONTRACT.md already rejected gen-code (generating Go FROM spec), so a requirement demanding an EntityType-to-Go generator was asking for exactly the direction the framework had already rejected elsewhere. Task #395 (W1.3) resolves the underlying honest debt not by building the rejected generator, but by adding the missing LINK in the correct direction: EntityType.ModelSymbol (internal/ontology/entity.go), an optional \"file:Symbol\" reference naming the Go type that already realizes this EntityType, checked by check_entity_type_model_symbol_resolves (internal/invariants/entity_checks.go) -- the same gate.ParseFileColonSymbol/SpecRootForGraph/ResolveSpecSymbol machinery check_implemented_by_symbol_resolvable already uses for Requirement.ImplementedBy. This mechanically closes the CHECKABLE half of this claim (a declared model_symbol really resolves to a real Go declaration). The \"shall NEVER generate FROM EntityType\" half is a negative/prohibition claim with no natural mechanical enforcer of its own -- the same honesty-boundary shape R-authored-spec-projections-are-derived's \"shall NEVER be hand-written\" prohibition and R-structural-floor-vs-mirror-audit's \"shall NEVER be blurred\" prohibition already carry: both are Enforcement=ENFORCED via a real carrier for their checkable half (implemented_by+verified_by pointing at the generator/boundary-proof code) with no enforcer directly proving the negative itself, because a negative existence claim (\"no such generator will ever be written\") is not something a check_* can affirmatively prove -- it can only fail to find evidence the prohibition was violated, which check_entity_type_model_symbol_resolves does not even attempt (it verifies a REFERENCE resolves, not that no generator exists). Following that precedent, this requirement sets Enforcement=ENFORCED on the strength of the checkable reference-resolution half, with EnforcedBy naming the one real gate that closes it.",
+	Why:            "Go code is the source of truth, so an EntityType points at its type, never the reverse (generating Go from spec was rejected). The check proves only that a declared model_symbol resolves; it does not prove the ban on generation.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-generations-inherit-doc-test-code"}},
 	Enforcement:    "ENFORCED",
@@ -159,10 +165,11 @@ var _ = Requirements.MustRegister("R-entity-type-realized-by-go-symbol-never-gen
 
 var _ = Requirements.MustRegister("R-scenario-spec-obligations-mechanically-enforced", ontology.Requirement{
 	ID:             "R-scenario-spec-obligations-mechanically-enforced",
+	Topic:          "opt-in",
 	Claim:          "In a domain that declares discipline \"full\", every SETTLED requirement shall be backed by a real check, a real test or a narrated scenario, except one that is INHERENTLY_PROSE or names in blocked_on what it waits for.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The scenario-spec design: the authored-spec discipline MUST be mechanically obligatory once a domain opts in, not held together by text. Before W2, the engine's authored-spec layer was a NO-OP contract (authored_links.go:33-36) -- a consumer domain with zero authored models passed every check cleanly, so the methodology connected into sub-projects as INSTRUCTION only, never as a binding obligation. W2's four gates close that: each turns one facet of the scenario-generated-spec layer (per-requirement carrier existence, coverage-proof of the carrier, generated SPEC.md currency, model-level completeness) into a mechanical gate with an honest opt-in trigger, so obligation is per-domain and one-way (the discipline:\"full\" flip lands in the same commit that completes a domain's migration, per §2 D4). These four check_* invariants are the engine mechanism that makes this requirement ENFORCED; the gates are registered in internal/invariants/ (scenario_discipline.go, scenario_coverage.go, spec_md_current.go, model_complete.go) and each has its own mutation-round-trip test proving it fires on a real mutated fixture and clears once fixed. This requirement is the self-hosting anchor (W3.2 spirit) for the four orphan-enforcer gates check_bijection_r_to_enforcer flagged on hotam-spec-self: the engine holds itself to the same obligation it imposes on consumer domains. Task #369 (RAC3-A) folded a fifth gate into this SAME family (rather than minting a new anchor requirement) for the identical reason check_discipline_ratchet was folded in before it: check_claim_matches_scenario is one more discipline:\"full\"-gated, honest-no-op-when-absent obligation belonging to the scenario-generated-spec layer's own mechanical-obligatoriness contract (drift detection for Claim, the layer's textual output, mirroring check_spec_md_current's drift detection for SPEC.md, the layer's document output) -- registered in internal/invariants/claim_scenario_current.go, with its own mutation-round-trip test (internal/invariants/claim_scenario_current_test.go) proving it fires on a real mutated fixture (a verified_by test's scenario title edited without re-deriving Claim) and clears once re-derived. The accepted-but-blocked exemption (T-10, decided under delegation DG-5 on 2026-12-15, see docs/reviews/2026-12-15-analyst-plan-decisions.md) exists because an analyst must always be able to record a requirement the business has accepted even when the means to execute it (a load-test harness, an external integration) does not exist yet: without it discipline:\"full\" forced such a requirement to stay DRAFT, which misstates the business decision. The exemption is narrow (a blank or whitespace blocked_on is no excuse, internal/invariants/scenario_discipline_blocked_test.go) and visible (COVERAGE.md, UNENFORCED.md), so it is recorded debt, not a silent hole. The claim was shortened 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-6); it read in full: The obligatoriness wave makes the scenario-generated-spec layer's obligations mechanically real rather than aspirational, and each of its four gates shall be anchored here as the claim it enforces: check_settled_requires_scenario (in a domain whose manifest declares discipline:\"full\", every SETTLED requirement carries a real carrier -- enforced_by naming a real check_* or Test*, OR implemented_by+verified_by+at-least-one-scenario-narrated verified_by test; two honest exemptions: a requirement tagged INHERENTLY_PROSE, and a requirement accepted but not yet executable -- ENFORCEABLE, not ENFORCED, with a non-blank blocked_on naming what it waits on -- which COVERAGE.md lists in its discipline-exempt section instead of hiding; an honest no-op for every domain that has not opted in); check_scenario_executes_impl (for every authored-path requirement with implemented_by AND verified_by both non-empty, regardless of discipline:full, every implemented_by symbol is actually executed by at least one verified_by test under real `go test -coverprofile` instrumentation); check_spec_md_current (a committed docs/gen/SPEC.md, when present, is byte-identical to a fresh `hotam gen-spec --spec` run; an honest no-op for a domain with no SPEC.md yet); and check_model_complete (in a discipline:\"full\" domain, every authored model object with at least one exported method cited as implemented_by is COMPLETE, each cited method backed by a scenario-narrated verified_by test). Each gate is an honest no-op before its own opt-in trigger fires (no discipline:full, no SPEC.md, no authored-path pair), so the migration is per-domain and carries no long-lived opt-out flag. Task #369 (RAC3-A) added a fifth gate to this same family: check_claim_matches_scenario (in a discipline:\"full\" domain, every Requirement in Claim-derivation scope -- not INHERENTLY_PROSE, carries verified_by entries -- has a Claim matching the concatenation of its verified_by test(s)' currently-recorded hotamspec scenario description(s); an honest no-op for every domain that has not opted in).",
+	Why:            "Without a mechanical gate, a domain with no authored models passed every check, and the methodology was advice rather than an obligation. The exemption for blocked_on (delegation DG-5, 2026-12-15) lets an analyst record an accepted requirement that cannot be executed yet instead of leaving it DRAFT; a blank value is no excuse, and COVERAGE.md and UNENFORCED.md show the debt.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-authored-spec-projections-are-derived"}},
 	Enforcement:    "ENFORCED",
@@ -178,10 +185,11 @@ var _ = Requirements.MustRegister("R-scenario-spec-obligations-mechanically-enfo
 
 var _ = Requirements.MustRegister("R-implementation-is-executed-by-its-test", ontology.Requirement{
 	ID:             "R-implementation-is-executed-by-its-test",
-	Claim:          "Every symbol a requirement names in implemented_by shall be executed by at least one of its verified_by tests.",
+	Topic:          "proof",
+	Claim:          "Every function or method a requirement names in implemented_by shall be executed by at least one of its verified_by tests.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Split 2026-12-25 from R-scenario-spec-obligations-mechanically-enforced (docs/reviews/2026-12-25-framework-review.md, P2-6): one claim held five promises, and a reader could not match any of them with its check at a glance. A link to code the test never runs proves nothing; the check measures real `go test` coverage. It holds in every domain, not only under discipline \"full\".",
+	Why:            "A link to code the test never runs proves nothing; the check measures real `go test` coverage. It holds in every domain, not only under discipline \"full\".",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-scenario-spec-obligations-mechanically-enforced"}},
 	Enforcement:    "ENFORCED",
@@ -197,10 +205,11 @@ var _ = Requirements.MustRegister("R-implementation-is-executed-by-its-test", on
 
 var _ = Requirements.MustRegister("R-spec-md-current", ontology.Requirement{
 	ID:             "R-spec-md-current",
+	Topic:          "document",
 	Claim:          "A committed docs/gen/SPEC.md shall be byte-identical to a fresh `hotam gen-spec --spec`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Split 2026-12-25 from R-scenario-spec-obligations-mechanically-enforced (docs/reviews/2026-12-25-framework-review.md, P2-6): one claim held five promises, and a reader could not match any of them with its check at a glance. SPEC.md is what an analyst reads as the truth, so a stale one misleads silently. A domain without the file promises nothing.",
+	Why:            "SPEC.md is what an analyst reads as the truth, so a stale one misleads silently. A domain without the file promises nothing.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-scenario-spec-obligations-mechanically-enforced"}},
 	Enforcement:    "ENFORCED",
@@ -216,10 +225,11 @@ var _ = Requirements.MustRegister("R-spec-md-current", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-cited-model-is-complete", ontology.Requirement{
 	ID:             "R-cited-model-is-complete",
-	Claim:          "In a domain that declares discipline \"full\", every exported method of a model object cited as implemented_by shall have a narrated test of its own.",
+	Topic:          "opt-in",
+	Claim:          "In a domain that declares discipline \"full\", every exported model method that a SETTLED requirement names in implemented_by shall have a narrated test.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Split 2026-12-25 from R-scenario-spec-obligations-mechanically-enforced (docs/reviews/2026-12-25-framework-review.md, P2-6): one claim held five promises, and a reader could not match any of them with its check at a glance. A model proven in one method and silent about the rest reads as a finished specification while it is not.",
+	Why:            "A model proven in one method and silent about the rest reads as a finished specification while it is not.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-scenario-spec-obligations-mechanically-enforced"}},
 	Enforcement:    "ENFORCED",
@@ -235,10 +245,11 @@ var _ = Requirements.MustRegister("R-cited-model-is-complete", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-claim-matches-its-scenario", ontology.Requirement{
 	ID:             "R-claim-matches-its-scenario",
+	Topic:          "atom",
 	Claim:          "In a domain that takes its claims from proofs -- self_executing_atoms, or discipline \"full\" with claim_authority \"scenario\" -- the claim of a requirement with verified_by shall equal the text its passing tests record.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Split 2026-12-25 from R-scenario-spec-obligations-mechanically-enforced (docs/reviews/2026-12-25-framework-review.md, P2-6): one claim held five promises, and a reader could not match any of them with its check at a glance. The recorded text is the source of the claim; a claim edited by hand, or a scenario edited without a sync, is drift. Corrected 2026-12-28: the claim named discipline \"full\" alone, which the check never took as consent.",
+	Why:            "The recorded text is the source of the claim; a claim edited by hand, or a scenario edited without a sync, is drift. Discipline \"full\" alone is not consent to this.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-scenario-spec-obligations-mechanically-enforced"}},
 	Enforcement:    "ENFORCED",
@@ -254,10 +265,11 @@ var _ = Requirements.MustRegister("R-claim-matches-its-scenario", ontology.Requi
 
 var _ = Requirements.MustRegister("R-shared-projections-mode-independent", ontology.Requirement{
 	ID:             "R-shared-projections-mode-independent",
-	Claim:          "Every docs/gen/ projection generated by plain `hotam gen-spec` (implemented_by TRACEABILITY.md/COVERAGE.md/REPO-MAP.md's own Build* functions) MUST render byte-identically regardless of whether the SAME `gen-spec` invocation also passed `--spec`, EXCEPT SPEC.md itself, which ALWAYS remains the sole `--spec`-shaped artifact whose staleness is separately enforced by check_spec_md_current.",
+	Topic:          "document",
+	Claim:          "TRACEABILITY.md, COVERAGE.md and REPO-MAP.md shall render byte-identically whether or not `hotam gen-spec` ran with `--spec`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "task #334 (R4F-bind-test, fourth external review §4.3): the requirement landed SETTLED/PROSE with empty implemented_by/verified_by despite a real regression test for exactly this property already existing and being named in the requirement's own claim evidence — TestGenSpec_SharedProjectionsModeIndependent (cmd/hotam/gen_spec_test.go). This claim is about GENERATOR/engine behavior (a property of cmd/hotam/gen_spec.go and internal/generator/traceability.go+coverage.go), the same shape as the neighboring R-empty-content-gen-notice, which binds via enforced_by to a bare Test* name rather than the authored implemented_by+verified_by path (that path is reserved for path-qualified references into a domain's own authored spec/ tree, per internal/invariants/authored_links.go and the authored-spec design's disjunctive gate — an engine-self-hosting requirement is not forced to fabricate one). Binding enforced_by alone satisfies check_enforced_requires_enforcer_or_authored_link's disjunction and check_enforced_by_resolvable resolves TestGenSpec_SharedProjectionsModeIndependent via the repo-wide cmd/**/*_test.go scan. Mechanical traceability-completion fix, not a new judgment call — decision-ref: task #334, review-sourced finding, linking an existing test to an existing requirement.",
+	Why:            "A projection that changes with an unrelated flag would look stale or drift depending on how `gen-spec` was last run.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-authored-spec-projections-are-derived"}, {Kind: "depends_on", Target: "R-drift-structurally-impossible"}},
 	Enforcement:    "ENFORCED",
@@ -273,10 +285,11 @@ var _ = Requirements.MustRegister("R-shared-projections-mode-independent", ontol
 
 var _ = Requirements.MustRegister("R-shared-tools-in-spec-tools", ontology.Requirement{
 	ID:             "R-shared-tools-in-spec-tools",
-	Claim:          "Tools available to all operators shall be the single shared hotam CLI toolset -- Go subcommands wired in cmd/hotam/main.go and declared once in the methodology.Tools registry -- with no per-agent private tool namespace.",
+	Topic:          "code",
+	Claim:          "Every Implemented tool of the methodology.Tools registry shall be a subcommand in the command table of cmd/hotam/main.go, under a unique name.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Scoping rule, structurally enforced by code layout. There is no per-agent tools/ directory; the shared toolset is the set of `hotam <command>` subcommands dispatched in cmd/hotam/main.go, each declared exactly once as a methodology.Tool entry in internal/methodology/tools_data.go (Command/Canon/Purpose/Status, Status=Implemented for wired subcommands, Planned for not-yet-implemented surface). (Historical note: the original rule located shared tools in spec/tools/; there is no spec/ tree in this codebase.) Because there is exactly one operator (OP-director) and zero active sub-agents, every tool is by construction available to all operators -- there is no private-tool namespace to leak. When a real sub-agent is spawned (R-sub-agent-crystal-triad), the same single registry remains the shared floor; per-agent tool customization is deferred until that spawn materializes. SETTLED -- already true today. ENFORCED 2026-07-13: TestSharedTools_InSpecTools in internal/selfcheck/imports_test.go mechanically verifies this claim by static source scan: every Status=Implemented entry in methodology.Tools is wired as a dispatch case in cmd/hotam/main.go, and the registry is the single shared tool namespace (no per-agent tool package).",
+	Why:            "One registry with each command declared once leaves no private tool namespace to leak and makes every tool available to all operators. Per-agent tool customization waits until a sub-agent is actually spawned.",
 	Assumptions:    []string{"A-python-stack"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -292,10 +305,11 @@ var _ = Requirements.MustRegister("R-shared-tools-in-spec-tools", ontology.Requi
 
 var _ = Requirements.MustRegister("R-spec-link-embodied-vs-proven", ontology.Requirement{
 	ID:             "R-spec-link-embodied-vs-proven",
+	Topic:          "proof",
 	Claim:          "An authored-spec requirement's link to code shall carry two ORTHOGONAL fields, never collapsed into one: implemented_by names WHERE the requirement is EMBODIED (a path-qualified file:symbol reference into the domain's authored spec/ tree, the model/method that realizes the claim), and verified_by names WHERE the requirement is PROVEN (a path-qualified file:test reference, the executable test that demonstrates the claim holds). A symbol that embodies a requirement without a test that proves it, or a test cited without the symbol it exercises, is an incomplete SpecLink -- ENFORCED status requires both halves together (see R-enforced-requires-enforcer-or-authored-link), but the two fields answer two DIFFERENT questions and shall never be merged into a single field or treated as aliases of one another.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The authored-spec design (\"Схема связи: requirement -> code -> test\", resolver decision 2026-07-16) establishes implemented_by/verified_by as two separate fields on Requirement (internal/ontology/requirement.go), landed additively in task #223 and already carrying inline doc comments naming the same embodied/proven distinction (requirement.go:80-96: \"ImplementedBy names WHERE this requirement is embodied\", \"VerifiedBy names WHERE this requirement is PROVEN\"). R-authored-spec-links-mechanically-checked (#223) and R-enforced-requires-enforcer-or-authored-link (#223) already model the MECHANICAL checking of these fields (symbol/test resolvability, non-vacuousness, no-skip, no-reuse) and the DISJUNCTIVE ENFORCED gate that accepts either enforced_by or implemented_by+verified_by together -- but neither requirement states the CONCEPTUAL distinction itself: why two fields exist, what each one MEANS, and why they are not interchangeable. Without this requirement as a first-class node, the SpecLink concept (the design's requirement->code->test schema) exists only in code comments and design prose, not as a graph anchor a future agent can cite when modeling a business domain's own spec/ tree (task #224 pilot, task #236 recursion into hotam-spec-self's own engine code). This requirement is the missing OBJECT-level node: it names the SpecLink concept and its two fields' distinct semantics, one layer above the two already-landed mechanical-check requirements which govern HOW the fields are validated, not WHAT they mean. F5 remediation (2026-07-17, @fh adversarial review): the previous carrier (implemented_by internal/gate/spec_resolver.go:ResolveSpecSymbol, verified_by a symbol-resolution staleness mutation test) proved a SINGLE field resolves correctly, not that the two fields are ORTHOGONAL -- the claim's own load-bearing word. The new carrier is internal/proposal/mutate.go's resolveImplementedBy AND resolveVerifiedBy together -- two structurally near-identical wrapper functions (both delegate to coalesceSlice with the same clear-sentinel handling) that are consequently easy to cross-wire by accident, proven distinct and independently-addressable by TestApply_Requirement_ImplementedByAndVerifiedByAreOrthogonal (internal/proposal/proposal_test.go): an implemented_by-only UPDATE leaves verified_by byte-identical, a verified_by-only UPDATE leaves implemented_by byte-identical, and each field's own clear-sentinel clears only itself. This is a genuine ORTHOGONALITY proof (mutation-verified: swapping the two resolve calls in mutate.go's apply path makes the test fail), not merely a staleness/resolvability check on one field in isolation.",
+	Why:            "Where a requirement is embodied and where it is proven are different questions, so one field or aliases would hide a symbol with no test or a test with no symbol. It also gives an agent modeling a domain a node to cite for what the two fields mean; how they are checked is covered elsewhere.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-authored-spec-links-mechanically-checked"}, {Kind: "refines", Target: "R-enforced-requires-enforcer-or-authored-link"}},
 	Enforcement:    "ENFORCED",
@@ -313,10 +327,11 @@ var _ = Requirements.MustRegister("R-spec-link-embodied-vs-proven", ontology.Req
 
 var _ = Requirements.MustRegister("R-structural-floor-vs-mirror-audit", ontology.Requirement{
 	ID:             "R-structural-floor-vs-mirror-audit",
+	Topic:          "proof",
 	Claim:          "The engine shall certify only that a cited symbol and test exist, run and are not empty; that the test proves what the claim says is certified by a reader, and shall NEVER be replaced by a keyword heuristic.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The authored-spec design (\"Каталог механических проверок\") states this boundary as its closing paragraph, calling it out explicitly as an \"honesty boundary\": \"Граница честности: движок держит СТРУКТУРНЫЙ пол. Он не может механически доказать, что тест семантически доказывает требование -- это остаётся зеркальным аудитом.\" R-authored-spec-links-mechanically-checked (#223) already implements and names the six structural checks (symbol/test resolvable, has-teeth, no-skip, no-unrelated-reuse) and its own WHY paragraph already states the boundary in passing (\"HONESTY BOUNDARY (§6): these checks hold the structural floor only... they do NOT and cannot verify that a test SEMANTICALLY proves the requirement's claim; that remains a mirror audit\"). This requirement promotes that boundary from a parenthetical inside #223's WHY text to its OWN first-class graph node, because the boundary is a distinct discipline concept with its own failure mode worth naming and citing independently: the session's own history shows repeated near-misses where lexical/keyword heuristics were proposed as a shortcut for semantic judgment (e.g. the CONFRONT opposite-marker gate's own false-positive collisions, R-authored-spec-links-mechanically-checked's own history entry documents one on 2026-07-16) -- the temptation to fold semantic certification into the engine as \"just one more check_*\" is the exact failure this requirement stands against. the design documents the concrete cost of skipping this boundary in the old generator era (\"t.Log('no structural atom') in 10 of 22 requirements... a always-green test is not coverage; it creates the appearance of an executable requirement\") -- the structural floor prevents THAT specific failure (a hollow always-green test), but does not and cannot prevent a technically-real, technically-passing test that simply tests the wrong thing; only a mirror audit catches that. Naming both halves as one requirement (not two) reflects that the discipline IS the boundary between them, not either half alone. F5 remediation (2026-07-17, @fh adversarial review): the previous verified_by carrier (TestCheckVerifiedByTestHasTeeth_MUTATION_VacuousRoundTrip) proved only ONE structural check's own break->fix round trip (vacuous-body detection) -- one brick, not the wall this claim is actually about (the STRUCTURAL-vs-MIRROR boundary itself). The new verified_by carrier, TestStructuralFloorDoesNotCatchSemanticMismatch (internal/invariants/authored_links_test.go), proves the boundary operationally: a requirement claiming Risk-ownership validation is wired to a verified_by test that is completely unrelated (a bare arithmetic assertion) yet passes every structural check the engine has and every enforced_by/authored gate -- the FULL AllViolations sweep reports ZERO violations for a pairing no mirror audit would ever accept. That gap IS the claim: the engine cannot and does not catch this, which is exactly what 'shall never be relied upon as a substitute for the mirror audit' asserts. implemented_by keeps checkVerifiedByTestHasTeeth (internal/invariants/authored_links.go) as the STRUCTURAL-floor half's own embodiment (one of the six mechanical checks the ENGINE side of the boundary actually performs), now paired with a verified_by that demonstrates the boundary rather than one check's internal correctness. The claim was shortened 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-6); it read in full: Two DIFFERENT parties hold two DIFFERENT guarantees over an authored SpecLink, and the boundary between them shall NEVER be blurred: the ENGINE holds the STRUCTURAL floor -- a cited symbol or test really exists, resolves by name against the domain's own authored spec/ tree, is not t.Log-only or otherwise empty (has teeth), is not an unconditional t.Skip, is not formally reused across unrelated requirements, and is not orphaned by a later code change -- while a MIRROR AUDIT, performed by a human or an LLM reading the pair (requirement claim text, authored code+test) without domain-specific heuristics baked into the engine, certifies that the cited test SEMANTICALLY proves the requirement's claim. The engine's structural checks shall NEVER be represented, documented, or relied upon as a substitute for the mirror audit's semantic certification, and the mirror audit's semantic judgment shall NEVER be encoded as a lexical or keyword heuristic inside the graph invariant layer.",
+	Why:            "The floor stops a hollow always-green test, but cannot stop a real passing test that tests the wrong thing; only a reader catches that. The temptation to add a keyword heuristic as one more check is the failure this stands against.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-authored-spec-links-mechanically-checked"}},
 	Enforcement:    "ENFORCED",
@@ -334,10 +349,11 @@ var _ = Requirements.MustRegister("R-structural-floor-vs-mirror-audit", ontology
 
 var _ = Requirements.MustRegister("R-vendored-recorder-matches-engine-canon", ontology.Requirement{
 	ID:             "R-vendored-recorder-matches-engine-canon",
+	Topic:          "atom",
 	Claim:          "A domain's vendored scenario-recorder, when present at <domainDir>/spec/hotamspec/hotamspec.go, MUST be byte-identical (post-banner) to the engine's own canonical recorder source (internal/recorder/canon), so that every domain running the scenario API runs the SAME contract the engine itself defines and generates -- never a stale, locally-patched, or divergent copy. check_recorder_current (internal/invariants/recorder_check.go) mechanically enforces this via a sha256 comparison between the vendored file and the engine canon, and is an honest no-op for a domain that has not yet vendored a recorder (no file at that path).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The scenario-spec design: the scenario-recorder (the hotamspec Scenario/Given/When/Then API) is VENDORED into a consumer domain's own spec/ module as a generated single-package file -- the same crystal-style copy pattern, NOT a cross-module `replace` (which would reopen the NEW-2-bis dependency debt). Vendoring means the domain compiles and runs its OWN copy; without an integrity check that copy could silently drift from the engine canon (a partial update, a local patch, a stale vendoring), so a domain's scenario artifacts would be produced by a DIFFERENT contract than the engine documents and generates SPEC.md from -- defeating the byte-identical-across-domains guarantee the recorder's deterministic renderer exists to provide. check_recorder_current closes that the same filesystem-aware, honest-no-op-when-absent shape check_graph_lock_pins_graph_json already established for graph.json+graph.lock integrity (R-no-hand-edit-graph): a vendored recorder that diverges from the canon is the recorder-side analog of a hand-edited graph, and is detected the same way (sha256, content-addressed). This requirement is the self-hosting anchor (W3.2 spirit) for the orphan-enforcer gate check_bijection_r_to_enforcer flagged on hotam-spec-self: the engine holds its own vendored-recorder integrity obligation, symmetric to the one it imposes on consumer domains.",
+	Why:            "A domain compiles its own vendored copy of the recorder, so without an integrity check it could drift (partial update, local patch, stale vendoring) and produce artifacts under a contract the engine does not document. The check does nothing when there is no vendored file.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-authored-spec-projections-are-derived"}},
 	Enforcement:    "ENFORCED",
@@ -353,10 +369,11 @@ var _ = Requirements.MustRegister("R-vendored-recorder-matches-engine-canon", on
 
 var _ = Requirements.MustRegister("R-vendored-ontology-matches-engine-canon", ontology.Requirement{
 	ID:             "R-vendored-ontology-matches-engine-canon",
+	Topic:          "atom",
 	Claim:          "A domain's vendored minimal ontology mirror, when present at <domainDir>/spec/hotamontology/requirement.go and/or <domainDir>/spec/hotamontology/registry.go, shall be byte-identical (post-banner) to the engine's own canonical internal/ontology/canon package, so that every domain authoring Requirement identity in Go code relies on the identical structural shape the engine itself defines and generates, rather than a stale, locally-patched, or otherwise diverging copy. check_ontology_vendor_current (internal/invariants/ontology_vendor_check.go) mechanically enforces this via a sha256 comparison between each vendored file and the engine's canon (checked independently per file), and stays a quiet no-op for a domain that has not yet vendored the mirror (no file at either path).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Task #365 (RAC2 Phase A, \"Go-code-only authority\" for consumer-domain requirements): the goal is for a consumer domain's structural Requirement identity (id/claim/owner/status/relations) to be authored in Go code rather than hand-edited JSON, the same shape hotam-spec-self's own self-hosting already uses (internal/selfspec/requirements_*.go + `hotam sync-self`). Since a domain's spec/ tree is a SEPARATE Go module from the engine (per NEW-2-bis, no cross-module `replace` directive), the minimal Requirement type + generic Registry[T] a domain needs to declare its own requirement literals is VENDORED -- copied byte-for-byte into <domainDir>/spec/hotamontology/, banner-stamped, mirroring the existing scenario-recorder vendoring precedent (internal/recorder/canon + `hotam vendor-recorder`) 1-in-1: same canon/vendor package split, same banner convention, same sha256 post-banner comparison shape. Without an integrity check, a vendored copy could silently drift from the engine canon (a partial update, a local hand-edit, a stale vendoring after an engine upgrade changed the mirror's fields or JSON tags) -- corrupting the round-trip the moment that domain's registry is later projected onto its own graph.json (a later task, #366/#367, not this one). check_ontology_vendor_current closes that gap the same filesystem-aware, honest-no-op-when-absent shape check_recorder_current already established (itself modeled on check_graph_lock_pins_graph_json for graph.json+graph.lock integrity, R-no-hand-edit-graph): a vendored ontology mirror that diverges from the canon is the ontology-side analog of a hand-edited graph, detected the same way (sha256, content-addressed), just checked independently for each of the two vendored files (requirement.go, registry.go) so a partial drift is reported precisely. This requirement is the self-hosting anchor for the orphan-enforcer gate check_bijection_r_to_enforcer, symmetric to R-vendored-recorder-matches-engine-canon's identical role for check_recorder_current: the engine holds its own vendored-ontology-mirror integrity obligation, the same one it imposes on consumer domains that adopt this path. Task #365 is infrastructure ONLY -- it does not implement `hotam sync-domain` or touch internal/proposal/apply.go's self-hosting lock (later tasks #366/#367).",
+	Why:            "A domain's spec/ is a separate module, so the ontology mirror is vendored; a drifted copy would corrupt the projection of the domain's requirements onto its graph. Each file is checked separately, and a domain without the mirror is not affected.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-vendored-recorder-matches-engine-canon"}},
 	Enforcement:    "ENFORCED",
@@ -372,16 +389,17 @@ var _ = Requirements.MustRegister("R-vendored-ontology-matches-engine-canon", on
 
 var _ = Requirements.MustRegister("R-opt-in-trigger-owns-its-own-obligations", ontology.Requirement{
 	ID:             "R-opt-in-trigger-owns-its-own-obligations",
+	Topic:          "opt-in",
 	Claim:          "An already-spent opt-in trigger (a manifest.json flag whose flip was accepted by a domain to activate a SPECIFIC, named set of obligations at the time the domain flipped it) is CLOSED to new mechanical obligations: a later check that imposes a NEW class of duty MUST NOT activate merely because that same already-spent trigger is set, and MUST instead require its OWN, separately-declared opt-in trigger -- a new manifest.json flag (or an equally explicit signal) that the domain affirmatively sets to consent to the new obligation. A domain's consent, once given to a NAMED set of obligations, is never silently reinterpreted to cover obligations invented after that consent was given.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Task #388 (W0.1), a live regression against R-scenario-spec-obligations-mechanically-enforced's own law: that requirement's Why text already states the rule this requirement now anchors as its own first-class node -- \"Each gate is an honest no-op before its own opt-in trigger fires... the discipline:\\\"full\\\" flip lands in the same commit that completes a domain's migration.\" Task #369 (RAC3-A, check_claim_matches_scenario) violated exactly that law: it activated on discipline:\"full\" ALONE, an opt-in trigger consumer-repo's `acme` and `globex` domains had already spent (flipped) long before check_claim_matches_scenario existed, consenting only to the four checks live at that time (check_settled_requires_scenario, check_scenario_executes_impl, check_spec_md_current, check_model_complete). The result was a LIVE regression: `all-violations --domain domains/acme` produced 19 check_claim_matches_scenario violations and `--domain domains/globex` produced 22, against two domains that had done nothing wrong -- their claims simply predated a check that retroactively redefined what discipline:\"full\" meant. Task #388 fixes this by giving check_claim_matches_scenario its OWN opt-in trigger, claim_authority:\"scenario\" (loader.ClaimAuthorityScenario, internal/loader/loader.go), required IN ADDITION TO discipline:\"full\" -- neither condition alone activates the check (see claim_scenario_current.go's own doc comment). check_claim_authority_ratchet (internal/invariants/claim_authority_ratchet.go, symmetric with check_discipline_ratchet's F2 ratchet for discipline:\"full\") makes that new trigger's OWN one-way-door promise mechanical: once a domain has explicitly opted into claim_authority:\"scenario\", it cannot silently un-opt. Together, the two checks are the mechanical embodiment of this requirement's claim: a new obligation gets a new, named, separately-ratcheted trigger -- it does not silently ride in on an old one.",
+	Why:            "A domain consented only to the obligations that existed when it set a flag. A new check that rides on that flag breaks domains that did nothing wrong, as happened with claim derivation under discipline \"full\", so a new duty gets its own separately named and ratcheted trigger.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-scenario-spec-obligations-mechanically-enforced"}},
-	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_claim_authority_ratchet"},
+	Enforcement:    "PROSE",
+	EnforcedBy:     []string{},
 	MTag:           "",
-	Enforceability: "ENFORCEABLE",
+	Enforceability: "INHERENTLY_PROSE",
 	Summary:        "",
 	CreatedAt:      "2026-07-30",
 	SettledAt:      "2026-07-30",
@@ -391,10 +409,11 @@ var _ = Requirements.MustRegister("R-opt-in-trigger-owns-its-own-obligations", o
 
 var _ = Requirements.MustRegister("R-public-surface-authority-owns-its-own-obligations", ontology.Requirement{
 	ID:             "R-public-surface-authority-owns-its-own-obligations",
+	Topic:          "opt-in",
 	Claim:          "check_public_surface_linked_or_marked's obligation (every EXPORTED authored symbol -- receiver method, interface method, or top-level function/constructor -- is EITHER cited by a SETTLED requirement's implemented_by AND scenario-complete, OR its doc comment carries an explicit INFRASTRUCTURE:/IGNORED: marker with a stated reason) is gated behind its own opt-in trigger, public_surface_authority:\"linked\" (loader.PublicSurfaceAuthorityLinked), entirely INDEPENDENT of discipline:\"full\" -- it does NOT activate merely because a domain has already flipped discipline:\"full\" for the four pre-existing scenario-generated-spec obligations, and it does NOT require discipline:\"full\" as a co-requirement either.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Task #396 (W1.4): check_model_complete only asks 'for every method ALREADY cited as implemented_by, is it scenario-complete?' -- a public method/interface-method/constructor no requirement has ever cited is invisible to that check, so a domain's model can silently accumulate uncovered public surface with no gate noticing. check_public_surface_linked_or_marked (internal/invariants/model_complete_symmetric.go) closes that gap with the SYMMETRIC inverse obligation. This is a BRAND NEW class of duty, and R-opt-in-trigger-owns-its-own-obligations already states the general law it must obey: 'an already-spent opt-in trigger is closed to new mechanical obligations... a new duty requires its own, separately-declared opt-in trigger.' check_model_complete and its three siblings (check_settled_requires_scenario, check_scenario_executes_impl, check_spec_md_current) plus check_discipline_ratchet are ALL already bundled under discipline:\"full\", and TWO REAL CONSUMER DOMAINS (consumer-repo/domains/acme, domains/globex) had ALREADY flipped that flag long before this check existed, consenting only to the obligation set live at that time -- never to this one. Tacking check_public_surface_linked_or_marked onto discipline:\"full\" would have reproduced EXACTLY the live regression task #369 caused and task #388 fixed: both domains would jump from 0 to many violations overnight, since neither has ever cited an interface method or constructor (those categories did not exist in gate.ScanAuthoredModels before task #393) nor added any infrastructure/ignored marker anywhere. This requirement is the concrete INSTANCE of R-opt-in-trigger-owns-its-own-obligations' general law for this specific new check -- mirroring the identical relationship R-scenario-spec-obligations-mechanically-enforced's own four gates have to their shared anchor -- not a restatement of the general law itself. The mechanical embodiment: public_surface_authority:\"linked\" (internal/loader/loader.go's PublicSurfaceAuthorityLinked, manifest.json's \"public_surface_authority\" field) is a wholly new, independently-resolved DomainManifest field, and check_public_surface_authority_ratchet (internal/invariants/public_surface_authority_ratchet.go, symmetric with check_claim_authority_ratchet) makes that trigger's own one-way-door promise mechanical: once a domain has explicitly opted in (pinned in graph.lock's PublicSurfaceAuthorityLinkedObserved), it cannot silently un-opt. This wave deliberately opts NO real domain into public_surface_authority:\"linked\" -- domains/hotam-spec-self, domains/hotam-dev, and everything under consumer-repo stay honest no-ops for this check.",
+	Why:            "The check check_model_complete sees only methods already cited, so an uncited public method, interface method or constructor went unnoticed. This inverse obligation is a new class of duty: adding it to discipline \"full\" would have broken domains that opted in before it existed, so it has its own one-way trigger.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-opt-in-trigger-owns-its-own-obligations"}},
 	Enforcement:    "ENFORCED",
@@ -410,10 +429,11 @@ var _ = Requirements.MustRegister("R-public-surface-authority-owns-its-own-oblig
 
 var _ = Requirements.MustRegister("R-scenario-authority-owns-its-own-obligations", ontology.Requirement{
 	ID:             "R-scenario-authority-owns-its-own-obligations",
+	Topic:          "opt-in",
 	Claim:          "check_scenario_quality's obligation (for a SETTLED requirement carrying a scenario, at least one verified_by entry's pass-verdict recorded artifact must have a non-empty title, an exact match between its own req_id and the citing requirement's ID, at least one Then step, and -- for a behavioral scenario carrying a When step -- a strict Given-before-When-before-Then order) is gated behind its own opt-in trigger, scenario_authority:\"quality\" (loader.ScenarioAuthorityQuality), entirely INDEPENDENT of discipline:\"full\"/claim_authority:\"scenario\"/public_surface_authority:\"linked\" -- it does NOT activate merely because a domain has already flipped ANY of those three pre-existing triggers, and it does NOT require any of them as a co-requirement either.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Task #397 (W1.5): check_settled_requires_scenario/check_model_complete's 'has a scenario' bar is purely AST-based (does the test body call hotamspec.NewScenario anywhere, gate.ResolveSpecTest's HasScenario) -- a test that does `s := hotamspec.NewScenario(t, \"R-x\", \"\"); s.Then(\"\", true)` formally satisfies that bar with an empty title, an empty Then description, and (if it also has a Given/When) no guarantee they are recorded in a sensible order, directly undermining the methodology's core claim that 'a claim cannot exist without a GREEN and MEANINGFUL proof beside it' -- not merely without a scenario-constructor call. check_scenario_quality (internal/invariants/scenario_quality.go) closes that gap by inspecting the REAL recorded Artifact (via gate.RunVerifiedByTestRecording, the same call shape check_claim_matches_scenario/DeriveClaimsFromScenarios already use) against four quality rules. This is a BRAND NEW class of duty, and R-opt-in-trigger-owns-its-own-obligations already states the general law it must obey: 'an already-spent opt-in trigger is closed to new mechanical obligations... a new duty requires its own, separately-declared opt-in trigger.' check_settled_requires_scenario/check_model_complete (bundled under discipline:\"full\") and check_claim_matches_scenario/check_public_surface_linked_or_marked (their own separate triggers, claim_authority:\"scenario\" and public_surface_authority:\"linked\" respectively) ALL already have real consumer-domain or historical obligation sets tied to their CURRENT definitions -- tightening any of THEIR existing 'has a scenario' bar to demand quality, instead of giving this new demand its own trigger, would silently break those domains overnight, structurally the same harm task #369 caused and task #388 fixed, regardless of whether the change is framed as 'a new duty' or 'a tightened old one': the practical harm (a domain that opted in under one implicit contract wakes up to new failures with zero action on their part) is identical either way. This requirement is the concrete INSTANCE of R-opt-in-trigger-owns-its-own-obligations' general law for this specific new check -- mirroring the identical relationship R-public-surface-authority-owns-its-own-obligations has to the same shared anchor -- not a restatement of the general law itself. The mechanical embodiment: scenario_authority:\"quality\" (internal/loader/loader.go's ScenarioAuthorityQuality, manifest.json's \"scenario_authority\" field) is a wholly new, independently-resolved DomainManifest field, and check_scenario_authority_ratchet (internal/invariants/scenario_authority_ratchet.go, symmetric with check_public_surface_authority_ratchet) makes that trigger's own one-way-door promise mechanical: once a domain has explicitly opted in (pinned in graph.lock's ScenarioAuthorityQualityObserved), it cannot silently un-opt. This wave deliberately opts NO real domain into scenario_authority:\"quality\" -- domains/hotam-spec-self, domains/hotam-dev, and everything under consumer-repo stay honest no-ops for this check.",
+	Why:            "A scenario with an empty title and an empty Then satisfied \"has a scenario\", so a claim could stand beside a proof that means nothing. Tightening an existing trigger would break domains that opted in under the old bar, so quality has its own one-way trigger.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-opt-in-trigger-owns-its-own-obligations"}},
 	Enforcement:    "ENFORCED",
@@ -429,10 +449,11 @@ var _ = Requirements.MustRegister("R-scenario-authority-owns-its-own-obligations
 
 var _ = Requirements.MustRegister("R-self-executing-atoms-own-structural-obligations", ontology.Requirement{
 	ID:             "R-self-executing-atoms-own-structural-obligations",
+	Topic:          "atom",
 	Claim:          "A domain explicitly declaring self_executing_atoms:true opts into three structural obligations: every executed method subject has a non-empty first doc phrase with no conflicting explicit title; every subject is a zero-argument single-result method, legacy value facts return exactly one expression, Holds predicates return bool and may branch, and explicit typed rule methods may branch; each Fact carries exactly one bound method subject, never a closure or a multi-subject carrier. check_fact_method_has_phrase, check_fact_method_atomic, and check_one_subject_per_fact enforce these obligations only under this independent opt-in, not under already-spent discipline, claim-authority, public-surface-authority, or scenario-authority triggers. These checks establish structural correspondence, not semantic proof of the authored claim.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Self-executing atoms derive claims and traceability from executed methods rather than parallel authored requirement titles. Structural phrase, atomicity, and single-subject checks make that derivation honest without crossing authored_links' semantic-audit boundary. Their new duty belongs to its own self_executing_atoms manifest trigger, preserving unchanged behavior for legacy domains.",
+	Why:            "Claims and traceability are derived from executed methods, so phrase, shape and single-subject checks keep that derivation honest. They are not a semantic audit. The duty has its own self_executing_atoms trigger, leaving other domains unchanged.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-opt-in-trigger-owns-its-own-obligations"}},
 	Enforcement:    "ENFORCED",
@@ -448,14 +469,15 @@ var _ = Requirements.MustRegister("R-self-executing-atoms-own-structural-obligat
 
 var _ = Requirements.MustRegister("R-atom-shape-strict-own-obligations", ontology.Requirement{
 	ID:             "R-atom-shape-strict-own-obligations",
+	Topic:          "atom",
 	Claim:          "A domain whose manifest declares atom_shape:\"strict\" opts into one more structural obligation for every proven atom and every helper it reaches: at most 5 statements counting nested ones and at most one branching level, no loop, goroutine, defer or select, no write through a pointer receiver, and calls only to atoms, to helpers of the same shape or to the standard library. An atom or helper marked with the Go directive //hotam:composite <reason> is exempt, the directive never enters its phrase, and what-now lists it as shape debt. check_atom_shape_strict enforces this ONLY under its own opt-in, and check_atom_shape_ratchet keeps the opt-in one-way. The obligation is structural; whether the code does what the phrase says stays the mirror reading's job.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "An analyst trusts a generated requirement only if a reader can see at a glance that the method does what its sentence says. Branching rule methods stay allowed for conformance (R-self-executing-atoms-own-structural-obligations), so shortness is its own opt-in (R-opt-in-trigger-owns-its-own-obligations), with an escape for an atom that is composite on purpose so that no requirement becomes unwritable. Thresholds decided under delegation DG-5 (docs/reviews/2026-12-15-analyst-plan-decisions.md, T-12) and calibrated on the universality corpus: library, counter, clinic, clock, lottery, payments and calendar pass unchanged and run under the flag; shop, pricing and access hide loops and long helpers, which is exactly what the flag makes visible. A value receiver that sets fields on its copy is a functional update and is allowed. Only the subjects tests record stand as atoms: a documented method no test records is a helper, and its shape is checked as part of the atom that calls it.",
+	Why:            "An analyst trusts a generated requirement only if a reader sees at a glance that the method does what its sentence says. Branching rule methods stay allowed elsewhere, so shortness is its own opt-in, with an escape for a deliberately composite atom. A documented method no test records is a helper, checked as part of the atom that calls it.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-self-executing-atoms-own-structural-obligations"}, {Kind: "refines", Target: "R-opt-in-trigger-owns-its-own-obligations"}},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_atom_shape_strict", "check_atom_shape_ratchet"},
+	EnforcedBy:     []string{"check_atom_shape_strict", "check_atom_shape_ratchet", "TestExternal_StrictAtomShape"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -467,10 +489,11 @@ var _ = Requirements.MustRegister("R-atom-shape-strict-own-obligations", ontolog
 
 var _ = Requirements.MustRegister("R-normative-document-valid", ontology.Requirement{
 	ID:             "R-normative-document-valid",
+	Topic:          "source",
 	Claim:          "A domain that declares conformance.document_sections shall have every section, block, text reference, clause and selected example resolve uniquely, with complete translations, before its document is published -- mechanically checked by check_normative_document_valid.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Sprint 2026-12 baseline: the check shipped with the authored-document sections in 48ad71b but no requirement named it, so check_bijection_r_to_enforcer reported an orphan enforcer. The check guards STRUCTURE only (stable identities, bindings, translations, no inferred case scope); that a block's text semantically matches its code stays a mirror audit (R-structural-floor-vs-mirror-audit).",
+	Why:            "The check guards structure only (stable identities, bindings, translations, no inferred case scope); whether a block's text matches its code stays a mirror audit.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
 	Enforcement:    "ENFORCED",
@@ -487,12 +510,13 @@ var _ = Requirements.MustRegister("R-normative-document-valid", ontology.Require
 var _ = Requirements.MustRegister("R-mirror-mark-shape", ontology.Requirement{
 	ID:             "R-mirror-mark-shape",
 	Owner:          "framework-author",
-	Status:         "SETTLED",
-	Why:            "Whether text means what code does cannot be formalized (R-structural-floor-vs-mirror-audit), so the engine never issues the verdict: reviewer_kind admits only human and llm. It checks that a reading is attributable and complete, that the recorded mark also carries a 64-digit hex pair hash, a YYYY-MM-DD date and the id of an existing requirement, and keeps the readings append-only in docs/reviews/mirror-marks.json beside the findings reviews. Sprint 2026-12, first slice of docs/reviews/2026-12-14-mirror-mark-design.md.",
+	Claim:          "A reading names the person or model that read, one of the known verdicts and why it follows.",
+	Status:         "REJECTED",
+	Why:            "REJECTED — REPLACES by R-reading-by-person-or-model + R-reading-names-its-reader + R-reading-gives-known-verdict + R-reading-gives-its-reason + R-mirror-mark-records-what-was-read: separate rules reported one by one.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
-	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_mirror_mark_shape"},
+	Enforcement:    "PROSE",
+	EnforcedBy:     []string{},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -500,15 +524,15 @@ var _ = Requirements.MustRegister("R-mirror-mark-shape", ontology.Requirement{
 	SettledAt:      "2026-12-14",
 	SourceRefs:     []string{"internal/mirror/mirror.go", "internal/invariants/mirror_marks.go", "cmd/hotam/mirror.go"},
 	DeclOrder:      0,
-	ImplementedBy:  []string{"internal/rules/record.go:Reading.IsComplete"},
 })
 
 var _ = Requirements.MustRegister("R-gaps-hints-what-examples-leave-out", ontology.Requirement{
 	ID:             "R-gaps-hints-what-examples-leave-out",
+	Topic:          "atom",
 	Claim:          "hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "An analyst accepts requirements generated from atoms, so the agent writing them must see, while it writes, what the examples have not shown yet (T-14, delegation DG-5, docs/reviews/2026-12-15-analyst-plan-decisions.md). The command is advisory like confront and lives outside internal/invariants: a gap the business has not decided is a question for the analyst, never a violation and never a value to invent. A helper line counts as reached when any atom using the helper reaches it, so shared helpers do not raise false gaps. Calibrated on the universality corpus, where the hints first found real gaps (an IBAN with a stray symbol, an amount that is not a number, an unknown or out-of-order operation, order states never shown) that were closed with examples; every corpus domain must now stay free of hints other than no-input, so noise is a failing test. The model map is T-15: it shows holes in the structure before the detail of one object; on the corpus it first found two fields it could not see read (a range over a slice parameter, a documented method no requirement names), both defects of the map, fixed. The claim was shortened 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-6); it read in full: hotam gaps shall show, for each atom requirement of a self-executing atom domain, one card with its claim, its method, the helpers it reaches and the examples a fresh run of its verifying tests recorded, and shall hint, without blocking or deciding, at what those examples leave out: a line of the atom or of a helper that no example reaches, a yes/no or error atom whose examples all give the same answer unless it is marked //hotam:invariant, a comparison of a receiver field with an integer constant without examples on both sides of the edge, a value of an enumeration the atom decides on that no example uses, and a rule case that does not show its input. With --model it shall instead map, without running tests, each type of the atom packages to its fields and the atoms that read them, and hint at a field no atom reads, a state value no rule leads into and no example starts from, and an operation that returns a changed object with no case where it is refused.",
+	Why:            "An analyst accepts requirements generated from atoms, so the agent writing them must see while writing what the examples have not shown. The command only advises: a gap the business has not decided is a question for the analyst, never a violation or a value to invent. A helper line counts as reached if any atom using it reaches it, to avoid false gaps.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
 	Enforcement:    "ENFORCED",
@@ -525,10 +549,11 @@ var _ = Requirements.MustRegister("R-gaps-hints-what-examples-leave-out", ontolo
 
 var _ = Requirements.MustRegister("R-mirror-mark-goes-stale", ontology.Requirement{
 	ID:             "R-mirror-mark-goes-stale",
+	Topic:          "reading",
 	Claim:          "A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source, the source of a helper that an atom among its implemented_by calls, or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "A reading of a pair is only true of the pair it read. The fingerprint (internal/mirror.Pair) covers the claim and the source text of every cited symbol, independent of line endings, so a later edit visibly invalidates the reading instead of leaving a stale 'matches'. The engine reports only that the pair changed, never whether it got better or worse. T-13 (2026-12-15): an atom's logic often sits in a helper (the shop probe's discount rule lived in discountOf), so the pair also shows and fingerprints the package functions and non-atom methods an atom reaches (gate.HelperRefs, a static call walk that never descends into another atom); helpers join the pair, not implemented_by, so no new execution obligation falls on existing domains. The walk stops only at methods some requirement implements (mirror.AtomRefs): a documented zero-argument method has the shape of an atom, but when no requirement names it, it is a helper and its code is part of the pair (found by hotam gaps on the corpus: the clinic's EndMin was missing from the overlap atom's pair).",
+	Why:            "A reading is true only of the pair it read, so a later edit must visibly invalidate it; the engine says only that the pair changed, not whether it got better. An atom's logic often sits in a helper, so reached helpers are part of the pair, but not of implemented_by, adding no execution obligation. The walk stops at methods some requirement implements.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
 	Enforcement:    "ENFORCED",
@@ -545,6 +570,7 @@ var _ = Requirements.MustRegister("R-mirror-mark-goes-stale", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-recorder-renders-struct-by-field", ontology.Requirement{
 	ID:             "R-recorder-renders-struct-by-field",
+	Topic:          "atom",
 	Claim:          "The hotamspec recorder shall render a struct whose fields are all exported and which defines no String, Error or Format method field by field in declaration order, as {Name:value Other:value}, and record its typed value as an object keyed by field name, so an input like WithInput(Transfer{From: 1, To: 2}) shows what went in; a struct with an unexported field or its own text keeps fmt's rendering, and an error's typed value is its message.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -566,6 +592,7 @@ var _ = Requirements.MustRegister("R-recorder-renders-struct-by-field", ontology
 
 var _ = Requirements.MustRegister("R-recorder-fact-tolerance-and-wrapped-errors", ontology.Requirement{
 	ID:             "R-recorder-fact-tolerance-and-wrapped-errors",
+	Topic:          "atom",
 	Claim:          "hotamspec.Fact shall accept a float result within a declared WithTolerance of want, recording the expected value as \"want ± tolerance\", and refuse the option with WithCase, with Holds, with a non-float result or with a negative or non-finite tolerance; and a want that is a non-nil error shall match any got error that wraps it (errors.Is), while errors otherwise compare by type and message.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -587,10 +614,11 @@ var _ = Requirements.MustRegister("R-recorder-fact-tolerance-and-wrapped-errors"
 
 var _ = Requirements.MustRegister("R-atom-rule-page-reads-for-analyst", ontology.Requirement{
 	ID:             "R-atom-rule-page-reads-for-analyst",
+	Topic:          "atom",
 	Claim:          "The generated rule page of a consumer domain with self-executing atoms shall group rules by the object their method belongs to, objects in the order of their first declared rule, each with its doc comment and exported fields, and show each rule as its phrase, its domain operation, a table of its executed examples in call order (case, supporting facts, input by field, the required result in the reader's language, and what the code returned when a case failed), its scenarios without per-step outcomes, the count of executed checks and a link to the technical evidence; requirement ids, statuses and test paths stay in the evidence. A specification whose claims carry section keys keeps its flat layout in section order, with its value blocks, and the engine's self-hosted domain keeps its technical layout.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "C-d20cf537 was decided under delegation DG-5 as boundary (b) plus building (c): a resolver signs a render, which is legal only when the render speaks the resolver's language, and for an analyst that is the phrase plus examples input → result (docs/reviews/2026-12-15-analyst-plan-decisions.md, T-7; docs/PLAN-analyst-atoms.md, Э3, T-18). Before this, the page showed examples only for typed rule cases with input, listed rules alphabetically by claim, and rendered value atoms with ids, statuses, test paths and 'held' lines. Value blocks remain for inputs that do not fit a cell, such as source text.",
+	Why:            "A resolver signs a render, which is legitimate only when it speaks the resolver's language: for an analyst, the phrase plus examples from input to result (delegation DG-5). Ids, statuses and test paths stay in the evidence.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-authored-spec-projections-are-derived"}, {Kind: "refines", Target: "R-speak-domain-register-by-default"}},
 	Enforcement:    "ENFORCED",
@@ -608,10 +636,11 @@ var _ = Requirements.MustRegister("R-atom-rule-page-reads-for-analyst", ontology
 
 var _ = Requirements.MustRegister("R-mirror-owed-readings-listed", ontology.Requirement{
 	ID:             "R-mirror-owed-readings-listed",
+	Topic:          "reading",
 	Claim:          "hotam mirror todo, and a band under hotam what-now, shall list for a domain the requirements whose implemented_by names an atom and that carry no reading, the requirements whose pair changed after their latest reading, and the current readings whose verdict is not matches (partial, mismatch or cannot_judge) as questions for the analyst; the list is computed live from the authored source and the mark store, outside the diagnosis and the generated documents, and the engine records no verdict.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "T-19 (docs/PLAN-analyst-atoms.md, Э4): reading the phrase against the code is the agent's step, so the agent must see where reading is owed without asking. A reading is per requirement, and in an atom domain a requirement is one atom whose pair stops at every other atom (R-mirror-mark-goes-stale), so per-requirement readings are per-atom readings; a separate per-ref mark was judged unneeded under delegation DG-5. The band stays out of the diagnosis because it reads the file system and a mark store that grows with practice, and out of the crystal so that an edit does not change generated documents. A reading that found the phrase and the code apart stays a question for the analyst (R-ai-presents-not-decides).",
+	Why:            "Reading phrase against code is the agent's step, so it must see where a reading is owed without asking. The list stays out of the diagnosis and generated documents because it reads the file system and a growing mark store. A reading that found a mismatch stays a question for the analyst.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}, {Kind: "refines", Target: "R-ai-presents-not-decides"}},
 	Enforcement:    "ENFORCED",
@@ -629,10 +658,11 @@ var _ = Requirements.MustRegister("R-mirror-owed-readings-listed", ontology.Requ
 
 var _ = Requirements.MustRegister("R-acceptance-recorded-against-the-pair", ontology.Requirement{
 	ID:             "R-acceptance-recorded-against-the-pair",
+	Topic:          "reading",
 	Claim:          "hotam mirror accept shall record a person's acceptance of a rule as a SIGNED gate_signoffs entry at the acceptance stage that carries their stakeholder id, their words verbatim and the rule's current mirror pair hash as evidence, landed through the transactional land path; it shall refuse a person who is not a stakeholder of the domain, empty words, a REJECTED or unknown requirement, a missing shown pair hash, and one that is no longer the current pair.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "T-21 (docs/PLAN-analyst-atoms.md, Э5): the analyst accepts the rendered rule, its phrase with its examples, not the source (decision T-7 on C-d20cf537), so the acceptance must name what was rendered: the pair hash covers the phrase, the implementing code with its helpers and the test that holds the examples. Acceptance is a person's decision, so it lives in the graph as the existing Signoff payload on a GateSignoff (decision T-8: no new node type), not in the agent's mark store; instrument stays personal or DEL, the chat being only the channel. The shown hash became mandatory under delegation DG-7 (2026-12-25): without it the engine could only record the pair current at recording, which is not what the person saw. Recording goes through landProposalValue so a refused write leaves nothing behind (R-no-hand-edit-graph, R-land-is-transactional). Decided under delegation DG-5.",
+	Why:            "The analyst accepts the rendered rule, not the source, so the acceptance names exactly what was shown: the pair hash covers phrase, code with helpers and tests. The shown hash is mandatory (delegation DG-7, 2026-12-25), else the engine could record a pair the person never saw. Acceptance is a person's decision, so it lives in the graph, not in the agent's mark store.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-decided-needs-human-signoff"}, {Kind: "refines", Target: "R-gate-signoff-single-carrier"}},
 	Enforcement:    "ENFORCED",
@@ -650,10 +680,11 @@ var _ = Requirements.MustRegister("R-acceptance-recorded-against-the-pair", onto
 
 var _ = Requirements.MustRegister("R-acceptance-changed-since-is-shown", ontology.Requirement{
 	ID:             "R-acceptance-changed-since-is-shown",
+	Topic:          "reading",
 	Claim:          "Once a domain holds any acceptance, hotam mirror todo and the hotam what-now band shall list the atoms whose latest acceptance is missing or not SIGNED and the acceptances given for a pair hash that is no longer the current pair (changed since accepted); a domain that holds no acceptance shall be shown no acceptance line in the band.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "T-21 (docs/PLAN-analyst-atoms.md, Э5): decision T-8 made acceptance a signal by default, not a gate, so the agent must see without asking which rules wait for the analyst and which changed after they accepted. Asking every domain for acceptance would leave domains without an analyst (this one, hotam-dev) with a permanent line nobody clears, which teaches readers to ignore the band; so acceptance is asked of a domain from its first recorded acceptance on, and the consumer crystal tells the agent how to record the first one. Computed live like the reading band (R-mirror-owed-readings-listed), outside the diagnosis and the generated documents. Decided under delegation DG-5.",
+	Why:            "Acceptance is a signal by default, not a gate, so the agent must see which rules wait for the analyst or changed after acceptance. Domains without an analyst would get a permanent line nobody clears, so acceptance is asked of a domain only from its first recorded one.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-mirror-owed-readings-listed"}, {Kind: "refines", Target: "R-acceptance-recorded-against-the-pair"}},
 	Enforcement:    "ENFORCED",
@@ -671,6 +702,7 @@ var _ = Requirements.MustRegister("R-acceptance-changed-since-is-shown", ontolog
 
 var _ = Requirements.MustRegister("R-acceptance-stage-outside-gate-order", ontology.Requirement{
 	ID:             "R-acceptance-stage-outside-gate-order",
+	Topic:          "stage",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "T-21: decision T-8 lets a domain make acceptance a gate by declaring it in its gate_stage_order and keeps it a signal otherwise. Without this exception a domain with its own stages (P-G0..P-G4) could not record that its analyst accepted a rule, because an undeclared stage reads as a typo. Decided under delegation DG-5. check_gate_signoff_monotonic applies it to SIGNED gate_signoffs against gate_stage_order: an undeclared stage is reported, the acceptance signal is not.",
@@ -686,4 +718,140 @@ var _ = Requirements.MustRegister("R-acceptance-stage-outside-gate-order", ontol
 	SourceRefs:     []string{"docs/reviews/2026-12-15-analyst-plan-decisions.md", "internal/invariants/gate_signoff_checks.go"},
 	DeclOrder:      0,
 	ImplementedBy:  []string{"internal/rules/stage.go:GatePlace.Treatment"},
+})
+
+var _ = Requirements.MustRegister("R-reading-by-person-or-model", ontology.Requirement{
+	ID:             "R-reading-by-person-or-model",
+	Topic:          "reading",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Whether text means what code does cannot be formalized, so the engine never issues the verdict.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-mirror-mark-shape"}, {Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_mirror_mark_shape"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Reading.HasReaderKind"},
+})
+
+var _ = Requirements.MustRegister("R-reading-names-its-reader", ontology.Requirement{
+	ID:             "R-reading-names-its-reader",
+	Topic:          "reading",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A verdict nobody can be asked about cannot be relied on.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-mirror-mark-shape"}, {Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_mirror_mark_shape"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Reading.HasReader"},
+})
+
+var _ = Requirements.MustRegister("R-reading-gives-known-verdict", ontology.Requirement{
+	ID:             "R-reading-gives-known-verdict",
+	Topic:          "reading",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A fixed set keeps readings comparable and lets a reader say that no judgment is possible.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-mirror-mark-shape"}, {Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_mirror_mark_shape"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Reading.HasVerdict"},
+})
+
+var _ = Requirements.MustRegister("R-reading-gives-its-reason", ontology.Requirement{
+	ID:             "R-reading-gives-its-reason",
+	Topic:          "reading",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Without the reason a verdict cannot be checked by the next reader.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-mirror-mark-shape"}, {Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_mirror_mark_shape"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Reading.HasReason"},
+})
+
+var _ = Requirements.MustRegister("R-mirror-mark-records-what-was-read", ontology.Requirement{
+	ID:             "R-mirror-mark-records-what-was-read",
+	Topic:          "reading",
+	Claim:          "A recorded mirror mark carries a 64-digit hex pair hash, a YYYY-MM-DD date and the id of an existing requirement.",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A reading is worth something only while one can tell which pair was read, when, and for which requirement.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-mirror-mark-shape"}, {Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_mirror_mark_shape"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	SourceRefs:     []string{"internal/mirror/mirror.go", "internal/invariants/mirror_marks.go"},
+})
+
+var _ = Requirements.MustRegister("R-body-fits-strict-size", ontology.Requirement{
+	ID:             "R-body-fits-strict-size",
+	Claim:          "The strict shape holds a body to five statements, nested ones counted, and to one level of branching.",
+	Owner:          "framework-author",
+	Status:         "REJECTED",
+	Why:            "REJECTED — REPLACES by R-body-fits-statement-limit + R-body-fits-branch-depth: two limits that are reported separately.",
+	Enforcement:    "PROSE",
+	Enforceability: "ENFORCEABLE",
+})
+
+var _ = Requirements.MustRegister("R-body-fits-statement-limit", ontology.Requirement{
+	ID:             "R-body-fits-statement-limit",
+	Topic:          "atom",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A short body can be read whole against its claim.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-body-fits-strict-size"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_atom_shape_strict"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/domain.go:Body.FitsStatements"},
+})
+
+var _ = Requirements.MustRegister("R-body-fits-branch-depth", ontology.Requirement{
+	ID:             "R-body-fits-branch-depth",
+	Topic:          "atom",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Nested branches hide cases that the claim does not name.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-body-fits-strict-size"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_atom_shape_strict"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/domain.go:Body.FitsDepth"},
+})
+
+var _ = Requirements.MustRegister("R-claim-authority-is-one-way", ontology.Requirement{
+	ID:             "R-claim-authority-is-one-way",
+	Topic:          "opt-in",
+	Claim:          "A domain once observed with claim_authority \"scenario\" shall be reported when its manifest no longer declares it.",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Otherwise the claim drift check could be switched off silently by removing one manifest key.",
+	Assumptions:    []string{},
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-opt-in-trigger-owns-its-own-obligations"}},
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     []string{"check_claim_authority_ratchet"},
+	MTag:           "",
+	Enforceability: "ENFORCEABLE",
+	Summary:        "",
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	SourceRefs:     []string{"internal/invariants/claim_authority_ratchet.go"},
+	DeclOrder:      277,
 })

@@ -196,7 +196,7 @@ var catalogZH = map[string]string{
 	"tests":                                            "项测试",
 	"# REQUIREMENTS.md — Requirement roster & methodology (Hotam-Spec)": "# REQUIREMENTS.md — 需求清单与方法论（Hotam-Spec）",
 	"## Tool-derived requirements":                                      "## 从工具注册表生成的需求",
-	"Projected from the tool registry, one entry per tool whose first doc line matches `Canon: §<topic> — <claim>` (R-tool-is-its-own-requirement). Tools without a Go CLI port yet are tracked here as not-yet-enforced. The doc line IS the claim; the body IS the check; the test IS the enforcer. Deleting the tool deletes the R.": "此节投影工具注册表：每个首行符合 `Canon: §<topic> — <claim>`（R-tool-is-its-own-requirement）的工具对应一项。尚无 Go CLI 端口的工具在此标记为未执行保障。文档行就是规范表述，函数体是检查，测试是 enforcer；删除工具也会删除 R。",
+	"Projected from the tool registry, one entry per registry entry (R-tool-is-its-own-requirement). The entry's claim is the requirement text; the enforcer name is documentary and is not resolved to a test. Deleting the entry deletes the R.": "此节投影工具注册表：每个注册项对应一项（R-tool-is-its-own-requirement）。注册项的表述即需求文本；enforcer 名称仅供参考，不会解析为测试。删除注册项也会删除 R。",
 	"_No tools carry a Canon: §... marker yet._": "_尚无带 Canon: §... 标记的工具。_",
 	"enforcer: (none)":                           "enforcer：（无）",
 	"enforcer: `%s`":                             "enforcer：`%s`",
@@ -975,4 +975,32 @@ var catalogZH = map[string]string{
 	"nothing: only a person can judge it": "无：只有人能判断",
 
 	"**Linked to code: %d. Checked: %d. Text taken from the code: %d.** Who read a rule against its code is shown by `hotam mirror todo`.": "**已关联代码：%d。已检查：%d。文本取自代码：%d。** 谁对照代码阅读过规则，见 `hotam mirror todo`。",
+
+	"# SPEC.md — contents": "# SPEC.md — 目录",
+
+	"Start here: open the topic you need. Each page can be read on its own.": "从这里开始：打开所需主题。每一页均可单独阅读。",
+
+	"| Topic | Rules with examples | Other requirements |": "| 主题 | 带示例的规则 | 其他需求 |",
+
+	"## By package": "## 按包",
+
+	"Contents": "目录",
+
+	"**Why:** %s": "**原因：** %s",
+
+	"**Code:** %s": "**代码：** %s",
+
+	"**Builds on:** %s": "**基于：** %s",
+
+	"**Proven by:** %s": "**证明：** %s",
+
+	"**Judged by a person**": "**由人判断**",
+
+	"**Not proven yet, waits for:** %s": "**尚未证明，等待：** %s",
+
+	"**Not proven yet**": "**尚未证明**",
+
+	"_Not accepted yet: %s._": "_尚未接受：%s。_",
+
+	"> Read by topic: `%s` lists the pages, each with its rules, examples and reasons.": "> 按主题阅读：`%s` 列出各页面，每页包含规则、示例和原因。",
 }

@@ -17,10 +17,25 @@ substrate (R-history-from-rejected-markers).
 
 ## REJECTED requirements (what we tried and discarded)
 
+### `R-body-fits-strict-size` — The strict shape holds a body to five statements, nested ones counted, and to one level of branching.
+
+- **owner:** `framework-author`
+- **why:** REJECTED — REPLACES by R-body-fits-statement-limit + R-body-fits-branch-depth: two limits that are reported separately.
+
 ### `R-generations-inherit-doc-test-code` — Every artifact the methodology generates MUST recursively inherit the doc-test-code form: EVERY EntityType MUST yield a Go struct, its lifecycle methods, and transition tests; EVERY SETTLED requirement MUST yield a named Go test case (a real assertion when formalizable, an honest skip carrying the rule text otherwise).
 
 - **owner:** `framework-author`
 - **why:** REJECTED -- REPLACES by R-requirement-generation-mechanized-by-registry + R-entity-type-realized-by-go-symbol-never-generated per atomicity discipline (R-requirement-claim-is-atomic): the original claim mixed a Requirement-generation concern (already independently ENFORCED via the self-hosting registry, see R-requirement-generation-mechanized-by-registry) with an EntityType-generation concern that pointed in the WRONG direction relative to this framework's own "Go code is the source of truth" law (docs/AUTHORED-SPEC-CONTRACT.md §9 already rejected gen-code; generating Go structs/lifecycle-methods/transition-tests FROM an EntityType is backwards, see R-entity-type-realized-by-go-symbol-never-generated's reversed claim).
+
+### `R-mirror-mark-shape` — A reading names the person or model that read, one of the known verdicts and why it follows.
+
+- **owner:** `framework-author`
+- **why:** REJECTED — REPLACES by R-reading-by-person-or-model + R-reading-names-its-reader + R-reading-gives-known-verdict + R-reading-gives-its-reason + R-mirror-mark-records-what-was-read: separate rules reported one by one.
+
+### `R-revision-is-well-formed` — An entry of a requirement's history is dated, says what changed and is not older than the entries before it.
+
+- **owner:** `framework-author`
+- **why:** REJECTED — REPLACES by R-revision-is-dated + R-revision-says-what-changed + R-revision-is-not-backdated: three rules that the check reports one by one.
 
 ### `R-content-free-framework` — spec/src/hotam_spec/ shall contain ZERO business content — no example requirements, no example axes, no seed graph.
 
@@ -117,6 +132,11 @@ substrate (R-history-from-rejected-markers).
 - **owner:** `framework-author`
 - **why:** REJECTED -- REPLACES by R-budget-measure + R-working-vs-substrate-budget (both SETTLED/ENFORCED) via CRYSTAL_CHARS. The phi-cap claim hardcoded a numeric ceiling (1_000_000 / phi ~= 618033 tokens) picked before the operator had any real measure of its own crystal size, and it named TOKENS while the operator's actual context arithmetic (check_operator_within_budget) counts CHARS against a host cap -- a unit mismatch that would have silently lied the moment anyone tried to wire a check against it. R-budget-measure already settles the honest unit (bytes/chars, not node counts, not a borrowed-constant token cap) and R-working-vs-substrate-budget already settles what the budget bounds (the WORKING store, leaving crystallized substrate free). check_operator_within_budget's CRYSTAL_CHARS measure (root CLAUDE.md char-length vs a declared host cap, currently 150000) is the real, live, already-ENFORCED mechanism; the phi-cap was a speculative alternate arithmetic that never had an enforcer and would have required reconciling two different budget units had it ever been built. R-claude-md-tree-of-crystals's trigger is retargeted from this dead cap onto the CRYSTAL_CHARS warn threshold in a separate proposal. — (was: The context-bounded-delegation law (R-context-bounded-delegation) applied to the operator's OWN body, not just the graph. BUILD-TRIGGER: CLAUDE.md crosses ~50% of the φ-cap (~309K tokens) — today it is ~7K (~1%), so a budget CHECK now would be machinery guarding a condition that cannot fire. The LIVE-STATE block already reports φ-headroom; the check + the REFLECTION P0 wiring land when headroom actually narrows.)
 
+### `R-conflict-structurally-visible` — A conflict names its axis, the context where its sides collide and its resolver.
+
+- **owner:** `framework-author`
+- **why:** REJECTED — REPLACES by R-conflict-names-its-axis + R-conflict-names-its-context + R-conflict-names-its-resolver: three rules that the checks report one by one.
+
 ### `R-bijection-r-to-enforcer-draft` — Each ENFORCED Requirement shall name exactly one enforcer in its `enforced_by` after atomization is complete.
 
 - **owner:** `framework-reviewer`
@@ -192,6 +212,11 @@ substrate (R-history-from-rejected-markers).
 - **owner:** `framework-author`
 - **why:** REJECTED — REPLACES R-claude-md-consolidates-when-single-agent. The claim 'root CLAUDE.md shall contain only framework-level content' contradicts the current single-file design: root CLAUDE.md now deliberately embeds the active domain's CONSTITUTION, EMBEDDED-THINKING, and EMBEDDED-TOOLS content directly (task #101), not merely a DOMAIN-MAP index. Domain-purity-of-root was the correct discipline under the old two-file (root + per-domain) model; under the consolidated single-file model it is superseded by the discipline that domain content lives in clearly sentinel-delimited generated blocks within the one file, per R-claude-md-consolidates-when-single-agent. — (was: Mixing domain atoms into the framework CLAUDE.md recreates the single-file coupling that domain isolation is designed to break. The DOMAIN-MAP block is a generated index (R-domain-map-generated), not inline content; every domain-specific atom stays inside domains/\<name>/. ENFORCED in P17 by test_framework_claude_md_no_domain_atoms.)
 
+### `R-method-matches-docstring` — Each check_* function registered in the invariant registry shall carry a Claim/Rule/Why text that shares non-trivial lexical overlap with its Violation messages.
+
+- **owner:** `framework-author`
+- **why:** REJECTED — no check compares the wording, and none is planned: an invariant keeps its Claim, Rule, Why and Check in one registry entry, reviewed in one diff, so check_method_matches_docstring is a declared no-op.
+
 ### `R-root-claude-md-contains-domain-crystal` — Root CLAUDE.md shall embed the full content of the active domain's CLAUDE.md inside a DOMAIN-CRYSTAL sentinel block generated by gen_spec.py.
 
 - **owner:** `framework-author`
@@ -246,6 +271,11 @@ substrate (R-history-from-rejected-markers).
 
 - **owner:** `framework-author`
 - **why:** REJECTED — REPLACES by storage = the Python code itself. (a) Technically this is NOT R-rdf-store: no RDF triples, no SHACL shapes, no SPARQL — just one plain JSON file per node plus a load-time schema check. (b) It is rejected anyway because it violates the same underlying principle the RDF proposal violated: storage = the Python code itself. Per-node JSON would introduce a parallel source of truth (files that can drift from graph.py's build_graph()) and a schema layer duplicating the frozen-dataclass constructors — the exact anti-pattern criticized in SHACL (validation that re-states the check_* invariants / the constructors). The generated docs/gen/graph.json snapshot already gives any reader a machine-readable export, read-only, with the Python code remaining the single writer. (c) REVISIT WHEN either of two triggers appears: a SECOND legitimate writer of the graph emerges (something other than apply_proposal.py editing graph.py), OR a real non-Python consumer appears for which the generated export is insufficient and needs the store itself to be language-neutral. — (was: External product review proposed per-node JSON files as the primary store.)
+
+### `R-wheel-build-atomic-verified` — A release artifact shall be produced by a single atomic build command that fuses population + build + a self-check refusing to emit an artifact whose shipped tool-member names do not match the source-of-truth tool set on disk.
+
+- **owner:** `framework-author`
+- **why:** REJECTED — the requirement was written for the Python wheel: one build command with a self-check of the tool names inside the artifact. The engine is now built by `go build`, which fails on a missing command by itself, so nothing is left to require.
 
 ### `R-binary-enforcement-gradient` — The three-level enforcement gradient (PROSE/STRUCTURAL/ENFORCED) shall be collapsed into a binary ENFORCED/NOT_ENFORCED distinction plus a separate inherently_prose flag, because the middle STRUCTURAL tier is redundant.
 

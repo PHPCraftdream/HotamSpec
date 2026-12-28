@@ -15,18 +15,20 @@ type Reading struct {
 	Rationale    string
 }
 
-// A reading names the person or model that read, one of the known verdicts and why it follows
-// not: A reading by the engine, without a known verdict or without a reason is refused
-func (r Reading) IsComplete() bool {
-	return r.HasReaderKind() && r.HasReader() && r.HasVerdict() && r.HasReason()
-}
-
+// A reading is made by a person or a language model, never by the engine
+// not: A reading by the engine, or by an unnamed kind of reader, is refused
 func (r Reading) HasReaderKind() bool { return slices.Contains(ReviewerKinds, r.ReviewerKind) }
 
+// A reading names who read
+// not: A reading with a blank reader is refused
 func (r Reading) HasReader() bool { return !isBlank(r.Reviewer) }
 
+// A reading gives one of the four verdicts: matches, partial, mismatch or cannot judge
+// not: A verdict outside this list is refused
 func (r Reading) HasVerdict() bool { return slices.Contains(Verdicts, r.Verdict) }
 
+// A reading says why its verdict follows
+// not: A reading with a blank reason is refused
 func (r Reading) HasReason() bool { return !isBlank(r.Rationale) }
 
 // Verdicts a reader may record. "cannot_judge" is a legitimate answer.
@@ -43,22 +45,36 @@ type Qualification struct {
 	Sources   int
 }
 
-// An author may call a requirement unsupported, unreachable or unverified, with a reason; the first two name their source, and unreachable its profile
-// not: A verdict only a run can give, or a qualification without its reason, source or profile, is refused
-func (q Qualification) IsJustified() bool { return q.IsAuthored() && q.Lacks() == "" }
-
+// An author may call a requirement only unsupported, unreachable or unverified
+// not: A verdict that only a run can give, such as verified, is refused
 func (q Qualification) IsAuthored() bool {
 	return slices.Contains([]string{ontology.CoverageUnsupported, ontology.CoverageUnreachable, ontology.CoverageUnverified}, q.Status)
+}
+
+// A coverage qualification gives its reason
+// not: A qualification with a blank reason is refused
+func (q Qualification) HasRationale() bool { return !isBlank(q.Rationale) }
+
+// A requirement called unreachable names the profile where it cannot be reached
+// not: An unreachable qualification with a blank profile is refused
+func (q Qualification) NamesProfile() bool {
+	return q.Status != ontology.CoverageUnreachable || !isBlank(q.Profile)
+}
+
+// A requirement called unsupported or unreachable names at least one source
+// not: Such a qualification without a source link is refused
+func (q Qualification) NamesSource() bool {
+	return !slices.Contains([]string{ontology.CoverageUnsupported, ontology.CoverageUnreachable}, q.Status) || q.Sources > 0
 }
 
 // Lacks names the first part the qualification still needs.
 func (q Qualification) Lacks() string {
 	switch {
-	case isBlank(q.Rationale):
+	case !q.HasRationale():
 		return "a non-empty rationale"
-	case q.Status == ontology.CoverageUnreachable && isBlank(q.Profile):
+	case !q.NamesProfile():
 		return "a profile"
-	case q.Status != ontology.CoverageUnverified && q.Sources == 0:
+	case !q.NamesSource():
 		return "at least one source_link"
 	}
 	return ""
@@ -71,14 +87,16 @@ type Introduction struct {
 	Director string
 }
 
-// The manifest of a domain states its purpose, at least one goal and who directs it
-// not: A manifest without a purpose, a goal or a director is refused
-func (i Introduction) IsComplete() bool { return i.HasPurpose() && i.HasGoal() && i.HasDirector() }
-
+// The manifest of a domain states what the domain is for
+// not: A manifest with a blank purpose is refused
 func (i Introduction) HasPurpose() bool { return !isBlank(i.Purpose) }
 
+// The manifest of a domain states at least one goal
+// not: A manifest with no goals, or only blank ones, is refused
 func (i Introduction) HasGoal() bool { return !isBlank(strings.Join(i.Goals, "")) }
 
+// The manifest of a domain names who directs it
+// not: A manifest with a blank director is refused
 func (i Introduction) HasDirector() bool { return !isBlank(i.Director) }
 
 // MarkedPair is the pair a requirement's latest reading was made of, if any,
@@ -115,7 +133,7 @@ type Acceptance struct {
 	Now   string
 }
 
-// A signed acceptance holds while it names the current pair and reads as changed otherwise; without a signed one the rule is not accepted
+// The latest acceptance, when signed, holds while it names the current pair and reads as changed otherwise; when it is not signed, or there is none, the rule is not accepted
 func (a Acceptance) Standing() string {
 	if a.State != ontology.GateSignoffStateSigned {
 		return AcceptanceMissing

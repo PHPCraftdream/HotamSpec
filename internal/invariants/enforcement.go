@@ -22,12 +22,12 @@ func checkEnforcedNamesInvariant(g *ontology.Graph) []Violation {
 			})
 			continue
 		}
-		proof := rules.Proof{Enforcement: r.Enforcement, Checks: r.EnforcedBy, Code: r.ImplementedBy, Tests: r.VerifiedBy}
+		proof := rules.Proof{Enforcement: r.Enforcement, Checks: realEnforcers(r.EnforcedBy), Code: r.ImplementedBy, Tests: r.VerifiedBy}
 		if !proof.IsReal() {
 			out = append(out, Violation{
 				Check: "check_enforced_names_invariant",
 				ID:    r.ID,
-				Message: "enforcement is ENFORCED but enforced_by is empty and the authored path " +
+				Message: "enforcement is ENFORCED but enforced_by names no check that can fail and the authored path " +
 					"(implemented_by + verified_by) is not both non-empty either; " +
 					"name the check_* invariant or test that fires on violation, or point implemented_by/verified_by " +
 					"at real authored spec/ code+test",

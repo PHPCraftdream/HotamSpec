@@ -13,7 +13,7 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ## `R-conflict-is-connector-node`
 
-**Claim:** A contradiction shall be modeled as a first-class Conflict NODE carrying axis + context + shared_assumption + resolver, never as a `conflicts_with` edge between requirements.
+**Claim:** A contradiction shall be modeled as a first-class Conflict node with an axis, a context and a resolver, never as a conflict relation between requirements.
 
 **Status:** SETTLED · **Enforcement:** ENFORCED
 

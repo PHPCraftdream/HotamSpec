@@ -30,8 +30,8 @@ type Rejection struct {
 	Successors []string
 }
 
-// A rejected requirement with a known replacement is surfaced as recently rejected
-// not: A requirement not rejected, or with no recorded replacement, is not surfaced as recently rejected
+// A rejected requirement with a recorded replacement qualifies for the short list of recently rejected ones
+// not: A requirement not rejected, or with no recorded replacement, does not qualify
 func (r Rejection) IsSurfaced() bool {
 	return r.Status == ontology.StatusREJECTED && (len(r.Successors) > 0 || r.HasReplacesMarker())
 }
@@ -55,7 +55,7 @@ type Ruling struct {
 	Lifecycle string
 }
 
-// The history keeps every conflict that was decided or parked
+// The history lists every conflict that now stands decided or parked
 // not: A conflict neither decided nor parked is not part of the history
 func (r Ruling) IsHistory() bool { return r.IsDecided() || r.IsParked() }
 

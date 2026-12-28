@@ -49,6 +49,29 @@ func widen[V ~int](n int) V { return V(n) }`, ""},
 	}
 	return sum()
 }`, "has a loop"},
+		{"branch inside a closure inside a branch", `func (o Order) Total() int {
+	if o.Cents > 0 {
+		half := func() int {
+			if o.Cents > 1 {
+				return o.Cents / 2
+			}
+			return 0
+		}
+		return half()
+	}
+	return 0
+}`, "nests a branch"},
+		{"branch inside a closure after an else-if", `func (o Order) Total() int {
+	if o.Cents > 9 {
+	} else if o.Cents > 5 {
+	}
+	return func() int {
+		if o.Cents > 1 {
+			return 1
+		}
+		return 0
+	}()
+}`, ""},
 		{"generic call outside the standard library", `func (o Order) Total() int { return money.Parse[int](o.Cents) }`, "outside the standard library"},
 	} {
 		src := "package model\n\nimport \"github.com/acme/money\"\n\ntype Order struct{ Cents int }\n\nvar _ = money.X\n\n// Total in cents\n" + tc.src + "\n"

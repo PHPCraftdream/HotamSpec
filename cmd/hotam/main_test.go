@@ -258,7 +258,7 @@ func copyFile(t *testing.T, src, dst string) {
 //
 // The same boundary now covers the §14 self-executing-atom opt-in keys
 // (self_executing_atoms, self_executing_atom_packages,
-// atom_recorder_import_path, atom_defaults, conformance): they point at ROOT-module
+// atom_recorder_import_path, atom_defaults, conformance, topics): they point at ROOT-module
 // packages (e.g. internal/localization) and a recorder import path that exist
 // only in the real repo, which a temp fixture never carries. Carrying the
 // opt-in into a copy would make check_spec_md_current demand a generated
@@ -281,6 +281,7 @@ func copySelfDomainManifestSansLocalOptIns(t *testing.T, dst string) {
 	delete(m, "atom_recorder_import_path")
 	delete(m, "atom_defaults")
 	delete(m, "conformance")
+	delete(m, "topics")
 	out, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		t.Fatalf("marshal stripped manifest: %v", err)
@@ -718,7 +719,7 @@ func TestReorderFlagsFirst_HelpFlagDoesNotConsumePositional(t *testing.T) {
 func TestApplyProposal_SmokeEndToEnd(t *testing.T) {
 	t.Parallel()
 	domainDir := copyNonSelfHostingDomain(t)
-	proposalJSON := `{"kind":"Requirement","ID":"R-smoke-test","Claim":"smoke claim","Owner":"framework-author","Status":"DRAFT","Why":"smoke"}`
+	proposalJSON := `{"kind":"Requirement","ID":"R-applied-in-a-test","Claim":"smoke claim","Owner":"framework-author","Status":"DRAFT","Why":"smoke"}`
 	p, err := parseProposal([]byte(proposalJSON))
 	if err != nil {
 		t.Fatalf("parseProposal: %v", err)
@@ -731,8 +732,8 @@ func TestApplyProposal_SmokeEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read graph: %v", err)
 	}
-	if !contains(string(data), "R-smoke-test") {
-		t.Error("R-smoke-test not found in graph after apply")
+	if !contains(string(data), "R-applied-in-a-test") {
+		t.Error("R-applied-in-a-test not found in graph after apply")
 	}
 }
 

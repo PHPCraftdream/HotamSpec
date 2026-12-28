@@ -13,15 +13,25 @@ func yes(id string, object any) []canon.Evidence {
 
 func no(id string, object any) []canon.Evidence { return append(yes(id, object), canon.Expect(false)) }
 
-func TestTensionIsVisible(t *testing.T) {
-	named := Tension{Axis: "speed-vs-rigor", Context: "the first release", Resolver: "carol"}
-	noAxis := Tension{Context: "the first release", Resolver: "carol"}
-	noContext := Tension{Axis: "speed-vs-rigor", Context: " ", Resolver: "carol"}
-	noResolver := Tension{Axis: "speed-vs-rigor", Context: "the first release"}
-	canon.Holds(t, named.IsVisible, yes("tension-named", named)...)
-	canon.Holds(t, noAxis.IsVisible, no("tension-no-axis", noAxis)...)
-	canon.Holds(t, noContext.IsVisible, no("tension-blank-context", noContext)...)
-	canon.Holds(t, noResolver.IsVisible, no("tension-no-resolver", noResolver)...)
+func TestTensionHasAxis(t *testing.T) {
+	named := Tension{Axis: "speed-vs-rigor"}
+	blank := Tension{Axis: " ", Context: "the first release"}
+	canon.Holds(t, named.HasAxis, yes("tension-with-axis", named)...)
+	canon.Holds(t, blank.HasAxis, no("tension-blank-axis", blank)...)
+}
+
+func TestTensionHasContext(t *testing.T) {
+	named := Tension{Context: "the first release"}
+	blank := Tension{Axis: "speed-vs-rigor", Context: " "}
+	canon.Holds(t, named.HasContext, yes("tension-with-context", named)...)
+	canon.Holds(t, blank.HasContext, no("tension-blank-context", blank)...)
+}
+
+func TestTensionHasResolver(t *testing.T) {
+	named := Tension{Resolver: "carol"}
+	missing := Tension{Axis: "speed-vs-rigor", Context: "the first release"}
+	canon.Holds(t, named.HasResolver, yes("tension-with-resolver", named)...)
+	canon.Holds(t, missing.HasResolver, no("tension-no-resolver", missing)...)
 }
 
 func TestSidesAreAtLeastTwo(t *testing.T) {
@@ -69,11 +79,13 @@ func TestOutcomeIsJustified(t *testing.T) {
 	undecided := Outcome{Lifecycle: "DETECTED"}
 	silent := Outcome{Lifecycle: "DECIDED"}
 	empty := Outcome{Lifecycle: "DECIDED( )"}
+	bare := Outcome{Lifecycle: "DECIDED: ship weekly"}
 	canon.Holds(t, reasoned.IsJustified, yes("outcome-with-reason", reasoned)...)
 	canon.Holds(t, derived.IsJustified, yes("outcome-with-derived", derived)...)
 	canon.Holds(t, undecided.IsJustified, yes("outcome-not-decided-yet", undecided)...)
 	canon.Holds(t, silent.IsJustified, no("outcome-silent", silent)...)
 	canon.Holds(t, empty.IsJustified, no("outcome-empty-reason", empty)...)
+	canon.Holds(t, bare.IsJustified, no("outcome-reason-without-parentheses", bare)...)
 }
 
 func TestDeciderIsNamed(t *testing.T) {
@@ -82,9 +94,11 @@ func TestDeciderIsNamed(t *testing.T) {
 	nobodyDecided := Decider{Lifecycle: "DECIDED(ship weekly)"}
 	nobodyParked := Decider{Lifecycle: "REVISIT_WHEN(a defect ships)"}
 	nobodyHolds := Decider{Lifecycle: "HELD(both sides stand)"}
+	blankName := Decider{Lifecycle: "DECIDED(ship weekly)", DecidedBy: " "}
 	canon.Holds(t, decided.IsNamed, yes("decider-named", decided)...)
 	canon.Holds(t, undecided.IsNamed, yes("decider-not-needed-yet", undecided)...)
 	canon.Holds(t, nobodyDecided.IsNamed, no("decider-missing-decided", nobodyDecided)...)
+	canon.Holds(t, blankName.IsNamed, no("decider-blank-name", blankName)...)
 	canon.Holds(t, nobodyParked.IsNamed, no("decider-missing-parked", nobodyParked)...)
 	canon.Holds(t, nobodyHolds.IsNamed, no("decider-missing-held", nobodyHolds)...)
 }
@@ -92,17 +106,27 @@ func TestDeciderIsNamed(t *testing.T) {
 func TestDeciderIsKnown(t *testing.T) {
 	known := Decider{Lifecycle: "DECIDED(ship weekly)", DecidedBy: "carol", Stakeholders: []string{"alice", "carol"}}
 	stranger := Decider{Lifecycle: "DECIDED(ship weekly)", DecidedBy: "mallory", Stakeholders: []string{"alice", "carol"}}
+	unnamed := Decider{Lifecycle: "DECIDED(ship weekly)", Stakeholders: []string{"alice", "carol"}}
+	undecided := Decider{Lifecycle: "DETECTED", DecidedBy: "mallory", Stakeholders: []string{"alice", "carol"}}
+	strangerHolds := Decider{Lifecycle: "HELD(both sides stand)", DecidedBy: "mallory", Stakeholders: []string{"alice", "carol"}}
 	canon.Holds(t, known.IsKnown, yes("decider-stakeholder", known)...)
+	canon.Holds(t, unnamed.IsKnown, yes("decider-names-nobody", unnamed)...)
+	canon.Holds(t, undecided.IsKnown, yes("decider-stranger-before-a-decision", undecided)...)
 	canon.Holds(t, stranger.IsKnown, no("decider-stranger", stranger)...)
+	canon.Holds(t, strangerHolds.IsKnown, no("decider-stranger-holds", strangerHolds)...)
 }
 
 func TestChoiceIsOpen(t *testing.T) {
 	two := Choice{Lifecycle: "HELD(both sides stand)", Variants: []string{"V-weekly", "V-daily"}}
 	notHeld := Choice{Lifecycle: "DETECTED"}
 	one := Choice{Lifecycle: "HELD(both sides stand)", Variants: []string{"V-weekly"}}
+	same := Choice{Lifecycle: "HELD(both sides stand)", Variants: []string{"V-weekly", "V-weekly"}}
+	none := Choice{Lifecycle: "HELD(both sides stand)"}
 	canon.Holds(t, two.IsOpen, yes("choice-two-ways", two)...)
 	canon.Holds(t, notHeld.IsOpen, yes("choice-not-held", notHeld)...)
 	canon.Holds(t, one.IsOpen, no("choice-one-way", one)...)
+	canon.Holds(t, same.IsOpen, no("choice-same-way-twice", same)...)
+	canon.Holds(t, none.IsOpen, no("choice-no-way", none)...)
 }
 
 func TestStageIsConflictStage(t *testing.T) {

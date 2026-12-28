@@ -20,15 +20,16 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-director-agent-required-per-domain", ontology.Requirement{
 	ID:             "R-director-agent-required-per-domain",
-	Claim:          "Every domain must contain a `director` agent at `domains/<name>/agents/director/` as the entry point operator.",
+	Topic:          "domain",
+	Claim:          "Once a domain has more than one agent, it shall have a `director` agent at `domains/<name>/agents/director/` as the entry point operator.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The director is the domain's R-operator-acting-facet: it holds the crystal (CLAUDE.md), runs the boot sequence, and is the single entry point for any orchestrator. Without a director agent the domain has no defined operator and violates R-agent-never-lost. The name `director` is conventional, not arbitrary — it mirrors the OP-director role at the framework level. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "The director is the domain's acting facet (R-operator-acting-facet): it holds the crystal (CLAUDE.md), runs the boot sequence and is the single entry point for an orchestrator. Without it the domain has no defined operator. No check verifies this today.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "PROSE",
 	EnforcedBy:     []string{},
-	BlockedOn:      "blocked on a check that the director agent directory exists; neither the check nor the directory exists yet",
+	BlockedOn:      "blocked on agent scaffolding (create_agent, Planned): no domain has a second agent yet",
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -40,15 +41,16 @@ var _ = Requirements.MustRegister("R-director-agent-required-per-domain", ontolo
 
 var _ = Requirements.MustRegister("R-domain-declares-director", ontology.Requirement{
 	ID:             "R-domain-declares-director",
-	Claim:          "Every domain's manifest shall declare a DIRECTOR agent that resolves to a real agent directory at `domains/<name>/agents/<DIRECTOR>/`.",
+	Topic:          "domain",
+	Claim:          "Once a domain has more than one agent, the DIRECTOR its manifest names shall resolve to an agent directory at `domains/<name>/agents/<DIRECTOR>/`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "A domain without a reachable director is an orphaned subtree: no operator can be loaded (R-agent-never-lost violated). The structural check prevents dangling DIRECTOR references the same way check_dangling_ids prevents dangling assumption ids. ENFORCED via check_domain_director_exists, which is an HONEST NO-OP: the invariant contract (Check func(*ontology.Graph) []Violation) operates on an already-loaded in-memory graph and has no access to the domain's directory path or manifest on disk, so it cannot verify that domains/<name>/agents/<DIRECTOR>/ exists (the historical Python invariant loaded manifest.py and checked scope.py on disk). The on-disk manifest.json (internal/loader) carries only self_hosting — the DIRECTOR field is not represented in the on-disk manifest; it lives in the graph's Operators/Goals and in the code-level knownDomainManifests map (internal/generator/claudemd.go). A future create_domain scaffolding layer (Planned, internal/methodology/tools_data.go) would carry filesystem-coherence checks of this kind. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "A domain without a reachable director has no operator that can be loaded (R-agent-never-lost). No check verifies this today.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "PROSE",
 	EnforcedBy:     []string{},
-	BlockedOn:      "blocked on a check that the declared director resolves to an agent directory; neither the check nor the directory exists yet",
+	BlockedOn:      "blocked on agent scaffolding (create_agent, Planned): no domain has a second agent yet",
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -98,10 +100,11 @@ var _ = Requirements.MustRegister("R-domain-delegation-persists", ontology.Requi
 
 var _ = Requirements.MustRegister("R-domain-founded-in-wave-order", ontology.Requirement{
 	ID:             "R-domain-founded-in-wave-order",
+	Topic:          "domain",
 	Claim:          "A new domain MUST be founded general before specific, in this order: purpose and terms, processes, object model, operations and policies, tests, requirements, assumptions and conflicts, generated documents; each step closes with `hotam gen-spec` before the next one opens.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Resolver finding this session (task #203, dogfooded on the `acme` pilot domain, consumer-repo/domains/acme): the methodology already defines WHAT a domain needs (manifest, Process, Axes, EntityTypes, Requirements, Assumptions/Conflicts -- each with its own SETTLED requirements and check_* invariants) and HOW to add each node kind (the six-step mediation loop, R-... per node kind), but nowhere states in WHAT ORDER a brand-new domain should be founded. The `acme` pilot paid for this gap concretely: its Requirements were landed before any Process node existed (the Process-node-for-stages pattern only arrived later, task #199/#200, see R-process-aspect-first's successors and R-domain-overview-projection/task #201), and its manifest stayed empty for an extended stretch (partially fixed by task #200; full fix tracked as tasks #210/#211, not yet done at authorship time). The compounding failure this produced: an agent asked 'what are the stages of the acme methodology' could NOT answer from the graph + generated docs alone and had to fall back to reading the original prose document directly (diagnosed and partially closed by task #205 / R-domain-overview-projection, commit 7520545, docs/GEN-CODE-CONTRACT.md, then docs/AUTHORED-SPEC-CONTRACT.md §9) -- a direct, observed consequence of building artifacts and rules before the skeleton (Process/manifest) existed to anchor them. This requirement originally named the wave order (skeleton -> artifacts -> rules -> tensions -> data, EntityInstances as wave 4). UPDATED task #234 (the authored-spec design, resolver decision 2026-07-16, whole-file dated same session as the authored-spec discipline's own founding turnover): the framework itself pivoted from a code-generation discipline (an EntityType wave that produced generated Go structs/lifecycle methods, now retired -- see docs/AUTHORED-SPEC-CONTRACT.md §8 'History') to an authored-executable-specification discipline where an agent writes the domain's model/behavior/tests BY HAND (spec/model, spec/application, spec/policy, spec/tests) and Requirements carry implemented_by/verified_by links into that authored code (R-spec-link-embodied-vs-proven, task #223/#235). The old wave-4 EntityInstance step and the wave-1-as-generated-artifacts framing were defects of the code-generation era (I-2/I-3/I-4 from task #207's own retrospective) that dissolve naturally once founding order is re-expressed as the 8-step authored canvas the authored-spec design defines: object model (by hand) -> operations/policies/invariants (by hand) -> executable tests (by hand) -> Requirements linked to that code+tests -> Assumptions/Conflicts -> generated documentation. This UPDATE changes the claim's STRUCTURE (5 waves -> 8 steps, EntityType-generation language -> authored spec/ language) but preserves the original claim's SUBSTANCE unchanged: general-before-specific, skeleton (purpose/Process/Axes) before detail, regeneration+PIPELINE.md check at every step boundary, source-prose diff right after the skeleton step -- not a new requirement, a reworded restatement of the same discipline for the authored-spec era, refines-related to R-domain-overview-projection unchanged (see relations) and now sibling to R-authored-spec-layer-progression (task #235), which already explicitly refines this requirement's general-before-specific principle one layer down, into how authored spec/ CODE itself is built once a domain's Requirements already exist. Correctly landed as PROSE/feature-blocked (R-speculative-aspects-frozen's sibling pattern, the same honest-roadmap-debt shape this requirement always used): no domain-founding-wave-sequencer tool exists yet to mechanically enforce step ordering -- the claim is real and SETTLED today as operator discipline (the six-step mediation loop enforces WHAT and HOW per proposal; this requirement adds the missing WHEN/ORDER dimension a human or agent founding a domain must follow by hand until the sequencer exists), the enforcer is honestly not-yet-built roadmap debt, not a silent omission. The claim was shortened 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-6); it read in full: A new domain MUST be founded general-before-specific, not bottom-up from requirements, in 8 steps (the same authored-executable-specification canvas the authored-spec design applies to a whole domain): (1) purpose, stakeholders, terminology MUST land first -- manifest purpose/goals plus Stakeholders plus Axes; (2) Process and its scenarios MUST land BEFORE any EntityType -- a Process node naming stages, roles, and drives_entities; (3) the object model, authored by hand in spec/model/ (all aggregates/value-objects and their fields, general before any one model's detail) MUST land BEFORE any operation; (4) operations, policies, and invariants, authored by hand in spec/application/ and spec/policy/, MUST land BEFORE any test; (5) executable tests, authored by hand, MUST land BEFORE the Requirements they prove; (6) Requirements, each linked to that authored code and those tests via implemented_by/verified_by, MUST land BEFORE Assumptions/Conflicts; (7) Assumptions and Conflicts MUST land BEFORE the final step; (8) generated documentation (REQUIREMENTS/PIPELINE/MODELS/TRACEABILITY/COVERAGE.md) and a coverage audit close the founding sequence. Each step MUST close with a regeneration (`hotam gen-spec`) and a check of the overview projection (PIPELINE.md, R-domain-overview-projection) before the next step opens. The diff against the domain's original source prose MUST run AFTER step 1 (purpose/stakeholders/terminology), NEVER only at the end of the founding sequence.",
+	Why:            "Without a fixed order, artifacts and rules get built before the skeleton (purpose, processes) that anchors them, and then the graph and generated docs cannot answer basic questions about the domain. General comes before specific; models, operations and tests are authored by hand in spec/ before the Requirements that link to them. The generated overview (PIPELINE.md) is checked at each step, and the domain's original prose is compared against the graph right after the first step, not only at the end. No tool enforces the order: whoever founds a domain follows it by hand.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-domain-overview-projection"}},
 	Enforcement:    "PROSE",
@@ -118,11 +121,12 @@ var _ = Requirements.MustRegister("R-domain-founded-in-wave-order", ontology.Req
 
 var _ = Requirements.MustRegister("R-domain-has-docs-dir", ontology.Requirement{
 	ID:             "R-domain-has-docs-dir",
-	Claim:          "Every domains/<name>/ shall contain a docs/ directory which wraps the generated docs/gen/ plus any hand-written domain material.",
+	Topic:          "domain",
+	Claim:          "Every committed domain of this repository shall contain a docs/ directory.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The docs/ wrapper cleanly separates machine-generated output (docs/gen/) from hand-written domain material without requiring two separate top-level directories. Domain operators need a place to put domain-level notes, ADRs, and glossaries that are domain-specific and not governed by the framework generator. Keeping everything under docs/ mirrors the spec/docs/ structure established for the framework level. ENFORCED 2026-07-13: TestDomainHasDocsDir_RealDomains in internal/invariants/domain_has_docs_dir_test.go mechanically verifies this claim.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "The docs/ wrapper separates generated output (docs/gen/) from hand-written domain material, such as notes and decision records, without a second top-level directory.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestDomainHasDocsDir_RealDomains"},
@@ -137,13 +141,15 @@ var _ = Requirements.MustRegister("R-domain-has-docs-dir", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-domain-has-manifest", ontology.Requirement{
 	ID:             "R-domain-has-manifest",
+	Topic:          "domain",
 	Owner:          "framework-author",
+	Claim:          "Every domain directory of the framework repository that holds a graph.json has a manifest.json that loads.",
 	Status:         "SETTLED",
-	Why:            "Every domains/<name>/ of the framework repository that holds a graph.json also holds a manifest.json that loads (check_domain_manifest_exists_and_importable); this rule says what it must state. The manifest is the machine-readable identity of the domain: the root DOMAIN-MAP block and any operator can learn what a domain is for, what it aims at and who answers for it without loading its graph (R-agent-never-lost). ENFORCED since delegation DG-7 (2026-12-25) by checks that read every sibling manifest.json from disk (internal/invariants/domain_structure.go); before that they were empty stubs, and the claim promised an id and a description field the manifest format never had: the id is the directory name, the description is `purpose`. check_project_parent_declared proves the parent field. The checks run only for the self-hosting domain, so a consumer project gets no new obligation.",
+	Why:            "The manifest is the identity of a domain for the DOMAIN-MAP block and for operators; what it must state is told by the rules that refine this one.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_domain_manifest_exists_and_importable", "check_domain_manifest_description_nonempty", "check_domain_manifest_goals_nonempty", "check_domain_manifest_director_nonempty", "check_project_parent_declared"},
+	EnforcedBy:     []string{"check_domain_manifest_exists_and_importable", "check_project_parent_declared"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -151,16 +157,16 @@ var _ = Requirements.MustRegister("R-domain-has-manifest", ontology.Requirement{
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"internal/invariants/domain_structure.go", "internal/loader/manifest.go"},
 	DeclOrder:      155,
-	ImplementedBy:  []string{"internal/rules/record.go:Introduction.IsComplete"},
 })
 
 var _ = Requirements.MustRegister("R-domain-is-a-directory", ontology.Requirement{
 	ID:             "R-domain-is-a-directory",
+	Topic:          "domain",
 	Claim:          "A business domain is represented as a directory at `domains/<name>/`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Separates framework code (internal/, cmd/, the shared immutable framework body) from business content (domains/<name>/, per-business). Enables a future create_domain tool to scaffold new businesses without touching the framework body. Builds on the agent-as-directory pattern: just as agents are directories with their own CLAUDE.md+tools+agents (in the full layout), domains are directories with their own graph.json+manifest.json+docs/gen/. ENFORCED via check_domain_manifest_exists_and_importable, which is an HONEST NO-OP (it cannot reach the filesystem from the graph-only invariant contract); the structural guarantee that a domain is a discoverable directory is upheld by the loader (internal/loader/loader.go LoadGraph expects domains/<name>/graph.json) and the DOMAIN-MAP renderer (internal/generator/claudemd.go RenderDomainMapBlock walks domains/ on disk). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "It separates the shared framework code from per-business content, so a new business can be added without touching the framework. No check verifies the directory on disk today.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "PROSE",
 	EnforcedBy:     []string{},
@@ -176,11 +182,12 @@ var _ = Requirements.MustRegister("R-domain-is-a-directory", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-domain-map-generated", ontology.Requirement{
 	ID:             "R-domain-map-generated",
+	Topic:          "crystal",
 	Claim:          "The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/<name>/` with id, description, goals, director, path, atoms-count.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The framework operator must be able to discover all domains without reading each domain's graph. The DOMAIN-MAP block is generated by RenderDomainMapBlock (internal/generator/claudemd.go) wrapped in the DOMAIN-MAP sentinel block by the root CLAUDE.md renderer, so it cannot drift from the actual directory layout (R-deterministic-generation): the renderer walks the domains/ directory on disk, loads each domain's graph.json for the SETTLED atom count, and looks up presentation fields (id, description, goals, director) from the code-level knownDomainManifests map. atoms-count gives the operator a quick load-budget estimate (R-context-budget-rule). The on-disk manifest.json carries only self_hosting, so the description/goals/director fields are sourced from knownDomainManifests (with em-dash fallback for unknown domains) rather than the manifest file; a future create_domain tool would persist them on disk. ENFORCED 2026-07-13: TestRenderDomainMapBlock_KnownDomainCarriesAllSixFields in internal/generator/claudemd_coverage_test.go mechanically verifies this claim against the generated crystal on the fixture graph. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "The operator must be able to discover every domain without reading each graph, and generation keeps the block from drifting from the directory layout. The atom count gives a quick load-budget estimate.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestRenderDomainMapBlock_KnownDomainCarriesAllSixFields"},
@@ -195,11 +202,12 @@ var _ = Requirements.MustRegister("R-domain-map-generated", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-domain-map-shows-pulse", ontology.Requirement{
 	ID:             "R-domain-map-shows-pulse",
+	Topic:          "crystal",
 	Claim:          "The root CLAUDE.md DOMAIN-MAP block shall carry, for every domain, an 'open actions' line stating that domain's open-action count and top action.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Before this atom the root LIVE-STATE cipher diagnosed only the PINNED self-host domain, so a business domain's DETECTED conflict (e.g. hotam-dev C-ec1ec532 on axis speed-vs-verification) was INVISIBLE from the root crystal and the banner 'every contradiction is visible' was false at the altitude of the whole repo. gen_spec._domain_pulse runs what_now.diagnose per domain into the DOMAIN-MAP (the first eye); emit_cipher._other_domains_open sums the non-pinned domains' open actions into the pulse (the second eye). Both are generated, so they cannot drift from real graph state (R-deterministic-generation). Refines R-domain-map-generated. ENFORCED 2026-07-13: TestRenderDomainMapBlock_EntryCarriesOpenActionsPulse in internal/generator/claudemd_coverage_test.go mechanically verifies this claim against the generated crystal on the fixture graph. The claim's former second clause (emit_cipher surfacing the aggregate in an injected pulse) was dropped: the Python emit_cipher hook was removed (commit f61a574) and no Go emit_cipher mechanism exists.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "A summary that diagnoses only the pinned domain hides open conflicts in the other domains, so 'every contradiction is visible' would be false for the repository as a whole. Generating the line keeps it in step with real graph state.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestRenderDomainMapBlock_EntryCarriesOpenActionsPulse"},
@@ -214,10 +222,11 @@ var _ = Requirements.MustRegister("R-domain-map-shows-pulse", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-domain-overview-projection", ontology.Requirement{
 	ID:             "R-domain-overview-projection",
-	Claim:          "Every domain MUST answer the overview question (\"how is this domain structured as a whole\") with ONE generated projection (OVERVIEW/PIPELINE.md), assembled from Process nodes plus EntityType plus the pipeline references between entities. This projection ALWAYS speaks in the language of the methodology/business-domain author: stage names are taken verbatim from Process.steps as authored, and any Go/code identifier appears ONLY as an adjacent annotation, never as a replacement for the author's own name. The projection's regenerability is the mechanical completeness test against the domain's original prose description: a stage or concept present in the source prose that does not surface anywhere in the projection is a discoverable coverage defect, not a silent gap.",
+	Topic:          "document",
+	Claim:          "Every stage and concept of a domain's source prose shall be visible in that domain's generated overview, PIPELINE.md.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Resolver finding this session (dogfooded on hotam-spec-self itself): the current substrate (graph + gen-spec docs) is memory FOR CHANGE — confront answers 'what does this contradict,' trace/HISTORY.md answers 'why was this rejected before,' what-now/UNENFORCED.md answers 'what is in debt now.' It is NOT memory FOR UNDERSTANDING — an overview answering 'how is this whole methodology/domain structured, stage by stage.' Verified concretely: an agent asked 'what are the stages of the acme methodology' could not answer better from the graph + generated docs than from reading the original prose document directly — no generated projection anywhere assembles Process.steps + EntityType + pipeline edges into one whole-structure view. Diagnosis has two halves. (a) The ontology already carries a §Process type for exactly this (Lifecycle + Steps + roles_required + drives_entities, internal/ontology/process.go) and hotam-spec-self itself uses it (PR-closed-loop, the ORIENT-LOCATE-CONFRONT-TRANSLATE-PRESENT-LAND process instantiated as data) -- but the `acme` business domain (consumer-repo/domains/acme) has declared zero Process nodes, so its own staged methodology (e.g. the OTT/globex stage sequence) has no typed anchor at all, only prose. (b) `hotam gen-spec` only emits confrontation-shaped docs (REQUIREMENTS.md, HISTORY.md, UNENFORCED.md, TENSIONS.md, ...) -- there is no generated projection of the whole across Process + EntityType + pipeline links. This requirement records the target state; building the generator (OVERVIEW/PIPELINE.md, assembled from Process nodes + EntityType + pipeline references) is tracked as follow-on task #201 and is deliberately NOT implemented by this requirement -- correctly PROSE/feature-blocked (R-speculative-aspects-frozen's sibling pattern: the claim is real and SETTLED, the enforcer does not exist yet, so it is honest roadmap debt, not a silent omission). Regenerability-as-completeness-test mirrors the same principle already SETTLED for gen-code's requirement-atom coverage audit (GEN-CODE-CONTRACT.md §3.1, resolver decision 2026-07-15): 'atom found' is not 'claim fully covered' there; here, 'a doc got generated' is not 'the whole structure is represented' -- both demand a mechanical diff against the original source (claim text there, prose document here), not a presence check. The language-fidelity clause (stage names verbatim from Process.steps, Go identifiers as annotation only) is the same discipline already SETTLED for R-crystal-carries-short-form and the zero-Cyrillic-in-code / audit-carries-original-text split in GEN-CODE-CONTRACT.md §1.1: the business author's own words are the primary artifact, code-facing names ride alongside, never replace them.",
+	Why:            "Generating a document does not prove completeness: it has to be compared with the original prose. The generator exists, and the verbatim stage names are proven by R-pipeline-stage-names-verbatim; no check reads the source prose.",
 	Assumptions:    nil,
 	Relations:      nil,
 	Enforcement:    "PROSE",
@@ -229,7 +238,7 @@ var _ = Requirements.MustRegister("R-domain-overview-projection", ontology.Requi
 	SettledAt:      "2026-07-15",
 	SourceRefs:     []string{"internal/ontology/process.go", "domains/hotam-spec-self/graph.json"},
 	DeclOrder:      0,
-	BlockedOn:      "feature:overview-pipeline-generator",
+	BlockedOn:      "blocked on a check that compares PIPELINE.md with the domain's source prose; it does not exist yet",
 })
 
 var _ = Requirements.MustRegister("R-domain-owns-claude-md", ontology.Requirement{
@@ -253,11 +262,12 @@ var _ = Requirements.MustRegister("R-domain-owns-claude-md", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-domain-owns-docs-gen", ontology.Requirement{
 	ID:             "R-domain-owns-docs-gen",
-	Claim:          "Each `domains/<name>/docs/gen/` shall hold only the markdown generated from that domain's graph, with no cross-domain doc files.",
+	Topic:          "domain",
+	Claim:          "Each `domains/<name>/docs/gen/` shall hold no file that the generator does not write for that domain's graph.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Generated docs are the human-readable shadow of the graph (R-deterministic-generation). Keeping them inside the domain directory ensures each operator's boot sequence reads only its own REQUIREMENTS.md/TENSIONS.md/OPEN.md, not a mixed-domain dump. The anti-drift meta-test must be domain-scoped accordingly. ENFORCED 2026-07-13: TestDomainOwnsDocsGen_NoForeignOrOrphanFiles in internal/generator/docs_gen_ownership_test.go mechanically verifies this claim.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "Generated docs are the human-readable shadow of the graph (R-deterministic-generation). Keeping them inside the domain directory ensures each operator's boot reads only its own documents, not a mixed-domain dump.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestDomainOwnsDocsGen_NoForeignOrOrphanFiles"},
@@ -272,11 +282,12 @@ var _ = Requirements.MustRegister("R-domain-owns-docs-gen", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-domain-owns-graph-py", ontology.Requirement{
 	ID:             "R-domain-owns-graph-py",
+	Topic:          "domain",
 	Claim:          "Each `domains/<name>/` owns its own graph store (`graph.json`) defining its requirement/conflict/assumption graph, loaded and written via the shared loader.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Isolates each domain's requirement graph from all others. The single-file convention is `graph.json` loaded by loader.LoadGraph / written by loader.WriteGraph (internal/loader/loader.go), with each domain carrying its own domains/<name>/graph.json; the loader (marshalCanonical/atomicWriteFile) provides canonical serialization and atomic writes. The domain tooling reuses the same loader with a path argument (graphPathForDomain in cmd/hotam/common.go). Cross-domain references are explicitly forbidden: a requirement is local or it is a shared framework node. NOTE: the requirement ID retains its historical '-graph-py' suffix (the graph store was once spec/content/graph.py; renaming the ID is a separate operation) — the substance it names is domain ownership of its own graph store, today realized as graph.json + internal/loader. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. DEMOTED to PROSE (audit 2026-12-24, P0-3): the named check was an empty stub that could never report a violation.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "It isolates each domain's requirement graph from the others: a requirement is either local or a shared framework node, and cross-domain references are forbidden. The '-graph-py' suffix in the ID is historical; the store is graph.json. No check verifies the file on disk today.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-per-node-json-store"}, {Kind: "replaces", Target: "R-rdf-store"}},
 	Enforcement:    "PROSE",
 	EnforcedBy:     []string{},
@@ -292,11 +303,12 @@ var _ = Requirements.MustRegister("R-domain-owns-graph-py", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-domain-owns-tools-and-agents", ontology.Requirement{
 	ID:             "R-domain-owns-tools-and-agents",
+	Topic:          "domain",
 	Claim:          "Each `domains/<name>/` shall materialize a `tools/` directory (private tools) and an `agents/` directory (sub-operators) only when a real sub-tool or sub-agent is actually created — not eagerly scaffolded; a domain with no sub-tools/sub-agents yet correctly carries neither directory.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "tools/ holds domain-specific scripts that must not pollute the shared cmd/hotam body. agents/ is the recursive sub-operator tree (R-agent-is-recursive-director). UPDATED 2026-07-13 (task #113, decision brief §3): reworded from 'shall contain both tools/ and agents/, even if empty' to lazy-materialization semantics — these directories shall materialize only when a real sub-tool/sub-agent is actually created, not eagerly scaffolded for every domain. A domain with no sub-tools/sub-agents yet correctly carries NEITHER directory; their absence is the correct state, not a violation. This extends the already-SETTLED lazy-materialization precedent R-claude-md-consolidates-when-single-agent ('Sub-agent crystals materialize only at real spawn time' — CLAUDE.md Recursion section) to the tools/ and agents/ subdirs. The eager always-true invariant is retired: the honest no-op checks (check_agent_has_agents_subdir / check_agent_has_docs_subdir / check_agent_has_tools_subdir in internal/invariants/domain_structure.go) operate on the in-memory graph and cannot reach the filesystem, and inventing the first filesystem-touching invariant check to enforce eager PRESENCE is a category change not worth the low-value structural nicety (decision brief §3 option (b) over (a)/(c)). Enforcement downgraded STRUCTURAL -> PROSE: the reworded claim describes a lazy/conditional state (absence is correct), so no meaningful check enforces eager presence; ENFORCED 2026-10-06 (P3-2 self-debt wave): check_domain_dirs_lazy_materialized (internal/invariants/domain_lazy_dirs.go, framework-scoped) closes that named gap from the filesystem side via g.DomainDir -- agents/ must not exist without a real sub-agent (a subdirectory carrying its own CLAUDE.md) and tools/ must not exist without a real file (dotfiles don't count); absence still never fires.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "Private tools and sub-operators must not pollute the shared framework body, but empty scaffolded directories describe nothing, so their absence is the correct state. The check fires only on an agents/ directory without a real sub-agent (a subdirectory with its own CLAUDE.md) or a tools/ directory without a real file (dotfiles do not count).",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"check_domain_dirs_lazy_materialized"},
@@ -311,9 +323,10 @@ var _ = Requirements.MustRegister("R-domain-owns-tools-and-agents", ontology.Req
 
 var _ = Requirements.MustRegister("R-domain-self-hosting-flag", ontology.Requirement{
 	ID:             "R-domain-self-hosting-flag",
+	Topic:          "domain",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Wave 7 docrystallization of the gap named by the Wave 6/prior agent's landed bijection work: ontology.Graph.SelfHosting (internal/ontology/graph.go) is populated at load time by loader.LoadGraph (internal/loader/loader.go), which reads the sibling manifest.json's self_hosting field (default false when absent or unreadable); invariants.AllViolations (internal/invariants/all_violations.go) gates the frameworkScopedInvariantNames set on this flag so those invariants fire ONLY when g.SelfHosting is true -- domains/hotam-spec-self/manifest.json sets {\"self_hosting\": true} (it IS the framework modeling itself); any other business domain (e.g. domains/hotam-dev/manifest.json, which does not set self_hosting) defaults to false and is correctly exempt from framework-internal plumbing checks that have no bearing on business content. The frameworkScopedInvariantNames set covers the domain/agent/tool-plumbing structural checks that only make sense against the framework's OWN self-model (check_domain_manifest_*, check_domain_director_exists, check_agent_has_*_subdir, check_bijection_r_to_enforcer, check_method_matches_docstring, check_rules_as_data_classification_coherent, check_constituting_not_in_unresolved_conflict). Without this gate, framework-jurisdiction checks would fire as phantom P1 violations against business domains that never claim to model the framework itself. Evidence: internal/loader/loader.go LoadGraph; internal/ontology/graph.go Graph.SelfHosting field; internal/invariants/all_violations.go frameworkScopedInvariantNames set + the `if scoped && !g.SelfHosting { continue }` gate; domains/hotam-spec-self/manifest.json {\"self_hosting\": true}. ENFORCED 2026-07-13: TestFrameworkScopedInvariantsRunOnlyWhenSelfHosting in internal/invariants/self_hosting_gate_test.go mechanically verifies this claim. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. The framework-jurisdiction set is frameworkScopedInvariantNames; a graph declares itself through self_hosting=true in manifest.json.",
+	Why:            "Some checks cover the framework's own domain, agent and tool plumbing and make sense only for a domain that models the framework itself. Without the self_hosting flag in manifest.json (default false) they would fire as false violations against business domains.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -326,4 +339,69 @@ var _ = Requirements.MustRegister("R-domain-self-hosting-flag", ontology.Require
 	SourceRefs:     []string{"internal/loader/loader.go", "internal/invariants/all_violations.go", "internal/ontology/graph.go"},
 	DeclOrder:      232,
 	ImplementedBy:  []string{"internal/rules/domain.go:Jurisdiction.IsInForce"},
+})
+
+var _ = Requirements.MustRegister("R-domain-manifest-states-purpose", ontology.Requirement{
+	ID:             "R-domain-manifest-states-purpose",
+	Topic:          "domain",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Without a purpose a reader sees only a directory name.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-domain-has-manifest"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_domain_manifest_description_nonempty"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Introduction.HasPurpose"},
+})
+
+var _ = Requirements.MustRegister("R-domain-manifest-states-a-goal", ontology.Requirement{
+	ID:             "R-domain-manifest-states-a-goal",
+	Topic:          "domain",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A domain without declared goals has no visible intent.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-domain-has-manifest"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_domain_manifest_goals_nonempty"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Introduction.HasGoal"},
+})
+
+var _ = Requirements.MustRegister("R-domain-manifest-names-its-director", ontology.Requirement{
+	ID:             "R-domain-manifest-names-its-director",
+	Topic:          "domain",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Without a director nobody answers for the domain.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-domain-has-manifest"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_domain_manifest_director_nonempty"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Introduction.HasDirector"},
+})
+
+var _ = Requirements.MustRegister("R-pipeline-stage-names-verbatim", ontology.Requirement{
+	ID:             "R-pipeline-stage-names-verbatim",
+	Topic:          "document",
+	Claim:          "`hotam gen-spec` shall show each Process step in PIPELINE.md under the name its author gave it, with a code identifier only as an annotation beside it.",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "The overview must speak the domain's language, not the code's.",
+	Assumptions:    []string{},
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-domain-overview-projection"}},
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     []string{"TestBuildPipeline_ByteIdenticalToFixture"},
+	MTag:           "",
+	Enforceability: "ENFORCEABLE",
+	Summary:        "",
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	SourceRefs:     []string{"internal/generator/pipeline.go"},
+	DeclOrder:      276,
 })

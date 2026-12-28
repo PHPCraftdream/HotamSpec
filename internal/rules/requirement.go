@@ -13,7 +13,7 @@ type RequirementStage struct {
 	Status string
 }
 
-// A requirement is a draft, settled, open with a question, or rejected
+// A requirement is a draft, settled, open or rejected
 // not: A requirement in any other status is refused
 func (s RequirementStage) IsKnown() bool {
 	_, known := ontology.RequirementStatusLifecycle.Matches(s.Status)
@@ -38,7 +38,7 @@ type Enforcement struct {
 	Level string
 }
 
-// A requirement is enforced by a check, visible in the structure, or prose
+// A requirement says how it is held: by a check, by the structure, or only as prose
 // not: A requirement with any other level of enforcement is refused
 func (e Enforcement) IsKnown() bool {
 	_, known := ontology.EnforcementLevels[e.Level]
@@ -69,10 +69,10 @@ type Proof struct {
 // An enforced requirement names a working check, or both the code that embodies it and the test that proves it
 // not: An enforced requirement with neither a working check nor both code and test is refused
 func (p Proof) IsReal() bool {
-	return p.Enforcement != ontology.EnforcementENFORCED || len(p.Checks) > 0 || p.isAuthored()
+	return p.Enforcement != ontology.EnforcementENFORCED || namesAny(p.Checks) || p.isAuthored()
 }
 
-func (p Proof) isAuthored() bool { return len(p.Code) > 0 && len(p.Tests) > 0 }
+func (p Proof) isAuthored() bool { return namesAny(p.Code) && namesAny(p.Tests) }
 
 // DecisionTag is the number of an open decision on a requirement; TakenBy are
 // the other requirements that carry the same tag.
@@ -82,16 +82,16 @@ type DecisionTag struct {
 	TakenBy []string
 }
 
-// A decision tag reads M and a number, belongs to one requirement and stands only on an open one
-// not: A decision tag in another form, taken twice or on a requirement that is not open is refused
-func (d DecisionTag) IsWellPlaced() bool {
-	return d.Tag == "" || (d.HasForm() && d.IsFree() && d.IsOnOpen())
-}
-
+// A decision tag reads M followed by a positive number without leading zeros
+// not: A tag in another form, such as M0 or M012, is refused
 func (d DecisionTag) HasForm() bool { return decisionTag.MatchString(d.Tag) }
 
+// A decision tag belongs to one requirement only
+// not: A tag already carried by another requirement is refused
 func (d DecisionTag) IsFree() bool { return len(d.TakenBy) == 0 }
 
+// A decision tag stands only on an open requirement
+// not: A tag on a requirement that is not open is refused
 func (d DecisionTag) IsOnOpen() bool { return strings.HasPrefix(d.Status, ontology.StatusOPENPrefix) }
 
 var decisionTag = regexp.MustCompile(`^M[1-9][0-9]*$`)
@@ -104,5 +104,9 @@ type Attestation struct {
 // A review mark carries at least one piece of evidence that is not blank
 // not: A review mark without evidence is only a moved date
 func (a Attestation) IsGiven() bool {
-	return slices.ContainsFunc(a.Evidence, func(entry string) bool { return !isBlank(entry) })
+	return namesAny(a.Evidence)
+}
+
+func namesAny(list []string) bool {
+	return slices.ContainsFunc(list, func(entry string) bool { return !isBlank(entry) })
 }

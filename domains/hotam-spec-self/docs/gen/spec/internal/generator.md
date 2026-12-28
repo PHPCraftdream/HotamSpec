@@ -13,7 +13,7 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ## `R-authored-spec-projections-are-derived`
 
-**Claim:** Every generated document about a domain's spec/ tree shall be assembled by `hotam gen-spec` from the graph and the code and NEVER edited by hand; spec/ itself is written by hand and NEVER overwritten by the engine.
+**Claim:** TRACEABILITY.md, MODELS.md and COVERAGE.md shall be assembled by the engine from the graph and the code.
 
 **Status:** SETTLED · **Enforcement:** ENFORCED
 

@@ -20,9 +20,10 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-constituting-requirements-converge", ontology.Requirement{
 	ID:             "R-constituting-requirements-converge",
+	Topic:          "principles",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
-	Why:            "SETTLED (BUILD-TRIGGER fired): R-operator-prompt-from-substrate has landed -- gen_spec generates the CONSTITUTION block from SETTLED requirements, making the constituting set explicit and machine-known. PROMOTED STRUCTURAL->ENFORCED (Wave 10, closeable->0): check_constituting_not_in_unresolved_conflict is the machine-checkable face of pairwise consistency -- no unresolved Conflict (DETECTED/ACKNOWLEDGED) may hold two SETTLED constituting atoms while the CONSTITUTION presents both as settled truth. Scoped to the self-host graph (the one that DEFINES this atom): a business domain's DETECTED conflict with SETTLED members is a NORMAL held tension awaiting its resolver (e.g. hotam-dev C-ec1ec532), NOT incoherence, and those atoms do not compose the operator-prompt -- so the demand binds only to the self-host constitution index (honest scope per this atom's own claim 'composing the operator-prompt').",
+	Why:            "The constitution presents settled requirements as truth, so an unresolved conflict between two of them would make it incoherent. This binds only the self-hosting graph: in a business domain such a conflict is a normal held tension awaiting its resolver.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -39,10 +40,11 @@ var _ = Requirements.MustRegister("R-constituting-requirements-converge", ontolo
 
 var _ = Requirements.MustRegister("R-constitution-is-index", ontology.Requirement{
 	ID:             "R-constitution-is-index",
-	Claim:          "The constitution shall be an index, not a catalog: root CLAUDE.md carries the count of SETTLED requirements per category, docs/gen/AGENT-CONTEXT.md lists each of them as id + enforcement flag [E/S/P], and full claims stay in docs/gen/REQUIREMENTS.md.",
+	Topic:          "crystal",
+	Claim:          "The constitution shall be an index, not a catalog: it does not repeat requirement claims, docs/gen/AGENT-CONTEXT.md lists each indexed SETTLED requirement by id, and full claims stay in docs/gen/REQUIREMENTS.md.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The crystal is a seed plus indexes, not a catalog (R-crystal-reload-by-reference): full claims already live in the generated roster (docs/gen/REQUIREMENTS.md) and enforcement detail in docs/gen/UNENFORCED.md, so carrying them verbatim doubled the block (~38k chars of the 85k crystal). The index keeps every SETTLED anchor resident for the CONFRONT scan while cutting ~16k chars, and is orthogonal to Phase 3: relocating framework-plumbing atoms changes WHICH ids are listed, not the line format. R-operator-prompt-from-substrate stays true — all SETTLED requirements, grouped by category, generated deterministically. Phase 2.2b: claim text removed from index lines — the claim was truncated to 96 chars with ellipsis, contradicting R-crystal-carries-short-form; short_form(claim, summary) is the correct mechanism and lives in REQUIREMENTS.md.",
+	Why:            "The crystal is a seed plus indexes: full claims already live in REQUIREMENTS.md and enforcement detail in UNENFORCED.md, and repeating them doubled the block. Every settled anchor stays resident for the CONFRONT scan, without truncated claim text.",
 	Assumptions:    []string{"A-finite-context-operators", "A-compaction-loses-working"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -58,9 +60,10 @@ var _ = Requirements.MustRegister("R-constitution-is-index", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-constitution-separates-plumbing", ontology.Requirement{
 	ID:             "R-constitution-separates-plumbing",
+	Topic:          "crystal",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "hotam-spec-self is the framework modeling itself, so a majority of its SETTLED requirements are internal guarantees of the framework's own machinery (Entity/Agent/Domain/Process/Operator-internals/Lifecycle-keystone/Generator/bijection/anchor mechanics/CLAUDE.md machinery) rather than business claims the operator mediates as reality. Phase 3 (task #9) relocates those atoms out of the resident CONSTITUTION index into a generated FRAMEWORK-INVARIANTS.md, reachable by pointer, so the operator's resident index reflects what it actually mediates. This is presentational only: no atom's status changes and no atom is dropped from the full REQUIREMENTS.md roster (kept, not deleted, mirroring R-rejected-preserved-not-deleted's anti-loss discipline).",
+	Why:            "Most settled requirements of hotam-spec-self guarantee the framework's own machinery rather than business claims the operator mediates, so they move to FRAMEWORK-INVARIANTS.md. This is presentation only: no status changes and nothing is dropped from REQUIREMENTS.md.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -77,6 +80,7 @@ var _ = Requirements.MustRegister("R-constitution-separates-plumbing", ontology.
 
 var _ = Requirements.MustRegister("R-deterministic-generation", ontology.Requirement{
 	ID:             "R-deterministic-generation",
+	Topic:          "document",
 	Claim:          "The Go generator (internal/generator, surfaced as `hotam gen-spec`) shall produce byte-stable LF utf-8 output with no timestamps or randomness — two runs over an unchanged graph yield identical bytes.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -92,14 +96,17 @@ var _ = Requirements.MustRegister("R-deterministic-generation", ontology.Require
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"internal/generator/determinism_test.go", "internal/loader/sort.go"},
 	DeclOrder:      4,
+	ImplementedBy:  []string{"cmd/hotam/gen_spec.go:genSpecStaged"},
+	VerifiedBy:     []string{"cmd/hotam/gen_spec_test.go:TestGenSpec_SecondRunChangesNothing"},
 })
 
 var _ = Requirements.MustRegister("R-drift-structurally-impossible", ontology.Requirement{
 	ID:             "R-drift-structurally-impossible",
+	Topic:          "document",
 	Claim:          "The generated docs/gen/*.md shall equal the regeneration of the current graph, byte-for-byte.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Anti-drift meta-test — direct lift of the predecessor project's pattern. The human layer (docs/gen) cannot be hand-edited without regeneration catching the drift. ENFORCED by TestGenerator_DoubleRegenerateIsIdentical (internal/generator/determinism_test.go), which rebuilds every generated doc twice from the same in-memory graph and asserts byte-identity (Requirements, Tensions, Open, Unenforced, Glossary, History, Decisions, Constitution, Entities, RepoMap, FrameworkInvariants, LiveState, Atoms*). The generators are pure functions of (graph, today) — sorted iteration via internal/loader/sort.go, no hidden time/random sources — so regeneration over an unchanged graph AND an unchanged explicit today value always reproduces the committed bytes. UPDATED 2026-07-13 (task #96, external-review P0): BuildLiveState/BuildAgentContext/RenderClaudeMDFromTemplate and their transitive callees (diagnose.DiagnoseSignals, diagnose.FreshnessSignals) formerly called time.Now() internally to compute today's date embedded in freshness/status text, which made two regenerations on different calendar days non-identical even with zero graph changes — a hole in this requirement's byte-identity guarantee that let the committed root CLAUDE.md/AGENTS.md/GEMINI.md drift (233/116/91 vs the graph's real 236/160/43) without CI's regen-idempotency check reliably catching it, since a same-day local regen looked clean while the next day's regen would show date-only noise. Fixed by threading today as an explicit parameter through every affected generator/diagnose function (`hotam gen-spec` gained a `--today YYYY-MM-DD` flag, defaulting to time.Now() only at the CLI edge when omitted, matching the existing hotam status/due/land/apply-proposal convention) — see TestBuildLiveState_TodayIsInjectable, TestBuildLiveState_SameTodayIsByteIdentical, TestBuildAgentContext_TodayIsInjectable, TestBuildAgentContext_SameTodayIsByteIdentical, TestRenderClaudeMDFromTemplate_SameTodayIsByteIdentical, TestDiagnoseSignals_TodayIsInjectable, TestDiagnoseSignals_SameTodayIsByteIdentical, and the CLI-level TestGenSpec_SameTodayIsByteIdenticalIncludingCrystal. The byte-identity claim now holds precisely as originally stated once today is held fixed — CI's regen-idempotency step regenerates the root crystals from the committed graph and diffs against the committed tree in one pipeline run (same real-world moment, hence same --today), so it is unaffected by this fix in the common case, but the injectability closes the previously-impossible 'pin a golden fixture and compare byte-for-byte on any day' path and eliminates the class of same-day-only false negatives. UPDATED 2026-07-13 (task #102): a SECOND byte-identity hole, independent of today-threading, lived in the SAME \"resident crystal N chars\" LIVE-STATE line: cmd/hotam/gen_spec.go computed the embedded count by reading the PRE-EXISTING CLAUDE.md on disk (written by the previous run) BEFORE regenerating it, so pass 2 embedded pass 1's file size into a differently-sized file — the line changed every gen-spec pass and never converged, which is exactly why CI's regen-idempotency check (regen twice, diff) was permanently red. The AGENT-CONTEXT.md code path never computed a real count at all (stuck at \"0 chars\" when --claude-md was omitted). Fixed by making the measurement a fixpoint (generator.ComputeCrystalCharCountFixpoint) computed unconditionally per pass and shared by every LIVE-STATE carrier — see TestComputeCrystalCharCountFixpoint_RealDomainGraph, TestGenSpec_CrystalFixpointConvergesAcrossRuns, TestGenSpec_CrystalCharCountIsRenderedFixpoint. The byte-identity claim now holds for two consecutive gen-spec passes over the same tree, which is precisely what CI checks. UPDATED 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P3-2): docs/gen/graph.json, a partial copy of the graph that no tool and no document read, is no longer generated; TestGenerator_DoubleRegenerateIsIdentical proves the documents.",
+	Why:            "The generated layer cannot be hand-edited without regeneration catching the drift. Identity holds for the same graph and the same date: today's date is an explicit input (`--today`), not read from the clock inside the generators.",
 	Assumptions:    []string{"A-python-stack"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-engine-docs-fingerprint-current"}},
 	Enforcement:    "ENFORCED",
@@ -111,6 +118,8 @@ var _ = Requirements.MustRegister("R-drift-structurally-impossible", ontology.Re
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"internal/generator/determinism_test.go", "internal/loader/sort.go"},
 	DeclOrder:      1,
+	ImplementedBy:  []string{"cmd/hotam/gen_docs_current_wiring.go:checkGenDocsCurrent"},
+	VerifiedBy:     []string{"cmd/hotam/gen_docs_current_test.go:TestGenDocsCurrent_HandEditAndStaleDocumentAreReported"},
 })
 
 var _ = Requirements.MustRegister("R-engine-docs-fingerprint-current", ontology.Requirement{
@@ -134,10 +143,11 @@ var _ = Requirements.MustRegister("R-engine-docs-fingerprint-current", ontology.
 
 var _ = Requirements.MustRegister("R-enforceability-kind-declared", ontology.Requirement{
 	ID:             "R-enforceability-kind-declared",
+	Topic:          "proof",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The enforcement-gradient P0 REFLECTION conflated two categories: requirements that could have a check_* but don't yet (real debt) and requirements that are fundamentally judgment calls no check_* could ever verify (permanent discipline). Without this distinction the debt metric never converges -- inherent-prose rules were counted as debt forever. Splitting the two makes the P0 REFLECTION an honest, closeable signal.",
-	Assumptions:    []string{"A-python-stack"},
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"check_enforceability_kind_known"},
@@ -153,13 +163,14 @@ var _ = Requirements.MustRegister("R-enforceability-kind-declared", ontology.Req
 
 var _ = Requirements.MustRegister("R-m-tag-format-valid", ontology.Requirement{
 	ID:             "R-m-tag-format-valid",
+	Topic:          "requirement",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The M-decision registry (DECISIONS.md) bijection depends on m_tag discipline. Was orphan policy; now claimed. Atomic — one concern (M-tag well-formedness) with three sub-rules all in one check_*; if we later split the check, this R splits with it.",
+	Why:            "The M-decision registry (DECISIONS.md) is read by tag, so a tag has one form.",
 	Assumptions:    []string{"A-text-grounded-in-models"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_m_tag_valid_format", "check_m_tag_unique", "check_m_tag_open_only"},
+	EnforcedBy:     []string{"check_m_tag_valid_format"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -167,16 +178,17 @@ var _ = Requirements.MustRegister("R-m-tag-format-valid", ontology.Requirement{
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      81,
-	ImplementedBy:  []string{"internal/rules/requirement.go:DecisionTag.IsWellPlaced"},
+	ImplementedBy:  []string{"internal/rules/requirement.go:DecisionTag.HasForm"},
 })
 
 var _ = Requirements.MustRegister("R-no-hand-edit-graph", ontology.Requirement{
 	ID:             "R-no-hand-edit-graph",
-	Claim:          "Changes to domains/*/graph.json shall be made only through `hotam apply-proposal` / `hotam land` (or, for a self-hosting domain's Requirement/Rejection structural fields, through `hotam sync-self` projecting internal/selfspec.Requirements onto the graph), with direct hand-edits prohibited outside of bootstrap events.",
+	Topic:          "change",
+	Claim:          "A domain's graph.json shall be changed only by the engine's write commands; a change made past them shall be reported as soon as graph.lock or the Go requirement registry no longer matches it.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The closed loop's ACT half goes through the proposal writer (R-active-loop-apply-tool). The sanctioned write path is `hotam apply-proposal <file.json>` or `hotam land` (cmd/hotam/apply_proposal.go, cmd/hotam/land.go), which load a Proposed* JSON, validate it, mutate the in-memory graph, check for new invariant violations, and only then write graph.json + graph.lock (internal/proposal/apply.go). Not yet implemented as a deterministic host-hook guard: the CLI is a pure command-line tool with no PreToolUse / host-hook integration, so there is no mechanism that mechanically blocks direct Edit/Write on graph.json. (Historically the Python _graph_guard.py PreToolUse hook provided that mechanical block.) Without a guard on graph.json, a hand-edit can bypass the proposal protocol's validation+invariant-check gate -- the same self-judging-the-judge problem (Enf#3, supervector A). PROSE (not ENFORCED): no enforcer exists. ENFORCED 2026-07-13: TestNoHandEditGraph_RealDomainLocksPinCurrentGraph in internal/loader/lock_real_domains_test.go mechanically verifies this claim -- but only for THIS repo's own two domains (hotam-spec-self, hotam-dev), and only as a TEST, never as part of `hotam all-violations` itself, so a hand-edited CONSUMER domain graph.json (e.g. an adopting repo's domains/acme, domains/globex) reported '0 violations -- graph clean' even with a stale lock (@fh adversarial review finding F6). ENFORCED_BY WIDENED 2026-07-17: check_graph_lock_pins_graph_json (internal/invariants/domain_structure.go) moves the same loader.VerifyLock machinery into the graph-generic invariant registry, keyed off g.DomainDir (populated by loader.LoadGraph for every domain, self-hosting or consumer) so it runs inside `hotam all-violations` itself for ANY domain, closing the gap the test-only enforcer left open. MECHANISM WIDENED 2026-07-24 (task #351, RAC-B4, the closing step of RAC-B/task #346's authority flip): for THIS repo's own self-hosting domain (domains/hotam-spec-self), a Requirement/Rejection node's structural fields (Claim, Owner, Status, Why, Assumptions, Relations, Enforcement, EnforcedBy, MTag, Enforceability, Summary, CreatedAt, SettledAt, SourceRefs, DeclOrder, BlockedOn, ImplementedBy, VerifiedBy) are now authored in Go (internal/selfspec's requirements_<topic>.go files) and projected onto graph.json by `hotam sync-self` (RAC-B2, task #349) -- apply-proposal/land now REFUSE Kind=Requirement/Rejection proposals on a self-hosting domain outright (RAC-B3, task #350), so `hotam sync-self` is the only sanctioned path for such an edit, never a direct graph.json write. check_self_requirements_match_registry (internal/invariants/selfspec_shadow.go), promoted from a RAC-A shadow-only advisory to a real All-registered gate in this same step, is what makes a hand-edit to those fields mechanically detectable: it fails `hotam all-violations` whenever internal/selfspec.Requirements and domains/hotam-spec-self/graph.json's Requirement nodes structurally disagree, closing the orphan-enforcer gap check_bijection_r_to_enforcer would otherwise flag for that check_* function. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "Graphs change only through `hotam apply-proposal`, `land` and the sync commands; direct edits are forbidden outside bootstrap. The checks cannot see an edit that also rewrites the lock, so the rule itself rests on discipline there.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestNoHandEditGraph_RealDomainLocksPinCurrentGraph", "check_graph_lock_pins_graph_json", "check_self_requirements_match_registry", "check_domain_requirements_match_registry"},
@@ -193,10 +205,11 @@ var _ = Requirements.MustRegister("R-no-hand-edit-graph", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-no-observation-type", ontology.Requirement{
 	ID:             "R-no-observation-type",
+	Topic:          "principles",
 	Claim:          "The ontology (internal/ontology) shall define no Observation or Evidence struct type anywhere -- Assumption remains the ontology's sole belief-carrying node type.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
-	Why:            "Wave 1 mechanical-honesty pass (2026-07-02): R-observation-evidence-scope (STRUCTURAL, M21 resolver verdict) makes a broader claim -- operator epistemics live in the working dialogue, crystallized only on request -- that is not fully machine-checkable (no static scan can verify 'lives in the dialogue'). But its NEGATIVE half -- no separate Observation/Evidence type exists -- IS mechanically checkable. Split out as its own atom (R-commit-boundary-checkable's slice-of-a-broader-claim pattern) so the mechanical slice can honestly reach ENFORCED while the parent claim (R-observation-evidence-scope) stays STRUCTURAL, undiluted by a partial enforcer. No Observation or Evidence struct is defined anywhere in internal/ontology/ -- Assumption (internal/ontology/assumption.go) is the sole belief-carrying node type. STRUCTURAL: the negative-existence guarantee is real (no such struct exists) but not machine-checked. (Historically the Python enforcement was an AST scan of spec/src/hotam_spec/*.py for a class named Observation or Evidence; an equivalent enforcer would scan internal/ontology/*.go for a struct of that name, but none is registered.) ENFORCED 2026-07-13: TestNoObservationType in internal/selfcheck/ontology_shape_test.go mechanically verifies this claim by static source scan: no type declaration named Observation or Evidence exists in non-test internal/ontology/*.go (Assumption remains the sole belief-carrying node type). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "Assumption must remain the only belief-carrying node type. This is the mechanically checkable half of R-observation-evidence-scope, split out so it can be ENFORCED while the dialogue discipline stays unproven by code.",
 	Assumptions:    []string{"A-most-knowledge-crystallizable"},
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-observation-evidence-scope"}},
 	Enforcement:    "ENFORCED",
@@ -212,10 +225,11 @@ var _ = Requirements.MustRegister("R-no-observation-type", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-observation-evidence-scope", ontology.Requirement{
 	ID:             "R-observation-evidence-scope",
+	Topic:          "principles",
 	Claim:          "Operator epistemics (observations, beliefs, reasoning) shall live in the working dialogue, crystallized into the substrate only on request.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
-	Why:            "M21. Resolver verdict 2026-07-02 (verbatim): «нужно думать в чате. И по просьбе в чате записывать свои мысли» (English: 'need to think in chat. And on request in chat, write down one's thoughts'). This settles the M21 question against modeling belief-vs-reality drift as new first-class types: an operator's live reasoning stays in the session dialogue (the mediation loop's CONFRONT/TRANSLATE steps), and is crystallized into a typed node ONLY when explicitly asked to (mirrors R-crystallize-knowledge-to-code's on-demand discipline). REQUALIFIED 2026-07-02 (Wave 7 move 2 honesty pass): previously carried default enforceability=ENFORCEABLE, which listed it as closeable debt in UNENFORCED.md -- but no check_* can ever verify 'an operator kept its reasoning in the dialogue and crystallized only on request' as a property of the committed graph (it is a fact about a conversation, not the graph state). This is the same honesty class as R-initiator-supplies-domain-content: a real, permanent dialogue discipline that is INHERENTLY_PROSE, not ENFORCEABLE-but-unbuilt. RE-ATOMIZED Wave 8 move 2 (2026-07-03): the compound-claim audit (historically performed by the Python audit_atomicity tool, not yet implemented as a Go command) flagged the prior claim as COMPOUND -- it also asserted 'Assumption remains the only belief-carrying node type -- no separate Observation/Evidence types', which duplicates R-no-observation-type (SETTLED, STRUCTURAL); that mechanically-checkable half already lives there. Trimmed this claim to the dialogue-discipline half only (the genuinely INHERENTLY_PROSE half with no duplicate owner) -- R-no-observation-type remains the sole, undiluted owner of the negative-existence half. No semantic narrowing: both halves are still live exactly as before, now under two non-overlapping atoms. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "Resolver verdict 2026-07-02: think in the chat and write thoughts down on request. This rejects modeling belief drift as new node types. It is a fact about a conversation, not the graph, so no check can verify it.",
 	Assumptions:    []string{"A-most-knowledge-crystallizable"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "STRUCTURAL",
@@ -231,11 +245,12 @@ var _ = Requirements.MustRegister("R-observation-evidence-scope", ontology.Requi
 
 var _ = Requirements.MustRegister("R-parallel-mutating-agents-use-worktree", ontology.Requirement{
 	ID:             "R-parallel-mutating-agents-use-worktree",
+	Topic:          "delegation",
 	Claim:          "Parallel agent invocations that mutate tracked repository files shall use git worktree isolation unless their target files are provably disjoint and no history-rewriting git operation is planned during their execution window.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Incident 2026-06-30/07-01: two parallel agents (P5-noise-fix and enforceability-flag tasks) both touched overlapping graph and invariants territory in one shared working tree. A subsequent git filter-repo hard-reset (run by the director to purge .idea/__pycache__ from committed history) wiped one agent's uncommitted work because it had not yet been committed and was not isolated in a worktree. The fix had to be redone from scratch. This requirement crystallizes the lesson: parallel mutating agents belong in isolated worktrees, or the director must guarantee no history-rewrite runs while their work is uncommitted. Not yet implemented as an enforced mechanism -- no spawn-log / worktree-isolation-status tooling exists (the spawn-log-isolation-status tool is Planned, not Implemented). The discipline is INHERENTLY_PROSE: it is a fact about an operating procedure (parallel agent orchestration), not a property of the committed graph that a check_* can verify. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "Two parallel agents shared one working tree and a history rewrite wiped one's uncommitted work. Isolate mutating agents, or guarantee no history rewrite while their work is uncommitted. No tooling enforces this.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "STRUCTURAL",
 	EnforcedBy:     []string{},
@@ -269,6 +284,7 @@ var _ = Requirements.MustRegister("R-per-node-json-store", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-prefer-tool-over-hand", ontology.Requirement{
 	ID:             "R-prefer-tool-over-hand",
+	Topic:          "conduct",
 	Claim:          "The operator shall prefer a reusable tool over performing the same action by hand, with one-off acts permitted only for genuine bootstrap or single-occurrence events.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -288,10 +304,11 @@ var _ = Requirements.MustRegister("R-prefer-tool-over-hand", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-project-name-hotam-spec", ontology.Requirement{
 	ID:             "R-project-name-hotam-spec",
-	Claim:          "The project's name shall be Hotam-Spec (display) and hotam-spec (kebab-case for domain-level artifacts — domain directory names like `domains/hotam-spec-self`, the `hotam` CLI binary name, and repository slug conventions), while the Go module path shall match the real git remote and is deliberately `github.com/PHPCraftdream/HotamSpec` (PascalCase suffix, per commit 4325ac8), closing M1.",
+	Topic:          "principles",
+	Claim:          "The project shall be named Hotam-Spec: the Go module path is deliberately github.com/PHPCraftdream/HotamSpec, the self domain directory is domains/hotam-spec-self and the CLI is cmd/hotam.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "M1 (package name) was OPEN since the framework's first incarnation as 'tensio'. The rename to Hotam-Spec aligns the project with its repository name and the user's chosen identity. UPDATED 2026-07-13 (task #113, decision brief §4): the Go module-path-suffix clause was reworded to legalize the current, deliberately-chosen module path `github.com/PHPCraftdream/HotamSpec` (PascalCase suffix, matching the real git remote — set in commit 4325ac8 'chore: rename Go module to match the real git remote'). The earlier kebab-case-for-module-suffix demand was visibly drifted from reality: the actual go.mod reads 'module github.com/PHPCraftdream/HotamSpec', and renaming it back to kebab-case would be a 119-file / 178-import-occurrence mechanical change that reverses a conscious recent decision (decision brief §4 option (b) over (a), which was flagged as the highest-risk option in the whole batch of 9). Kebab-case remains the rule for domain-level artifacts that already legitimately are kebab/lowercase (directory names like domains/hotam-spec-self, the hotam CLI binary name) — only the module-path-suffix clause changed to match reality. Convention: 'Hotam-Spec' in prose (capitalized hyphen). (Historically a Python package 'hotam_spec' with a PyPI 'hotam-spec' distribution; the project is now a Go module.) Renames completed in three sequential passes (#89 package, #90 domain, #91 prose). ENFORCED 2026-10-06 (P3-2 self-debt wave): TestProjectIdentityHotamSpec (internal/selfspec/project_identity_test.go) pins the checkable core -- the go.mod module path (deliberately github.com/PHPCraftdream/HotamSpec), the kebab-case domains/hotam-spec-self directory, and the cmd/hotam CLI directory; the display-name-in-prose convention stays discipline.",
+	Why:            "The name matches the repository and the user's chosen identity. The module path keeps PascalCase to match the real git remote; renaming it would reverse a deliberate choice. The test pins the module path and directory names; the display name in prose stays discipline.",
 	Assumptions:    []string{"A-python-stack"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -307,14 +324,15 @@ var _ = Requirements.MustRegister("R-project-name-hotam-spec", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-project-root-not-hardcoded", ontology.Requirement{
 	ID:             "R-project-root-not-hardcoded",
-	Claim:          "HotamSpec resolves the consumer's project root through a single function, paths.ProjectRoot() (internal/paths/project_root.go), via a documented R1-R6 priority chain, never through a raw runtime.Caller-based parents-climb guess at the consumer's files.",
+	Topic:          "domain",
+	Claim:          "paths.ProjectRoot() shall resolve the consumer's project root by a fixed priority: HOTAM_SPEC_PROJECT_ROOT, then the parent of HOTAM_SPEC_DOMAINS_ROOT, then markers found upward from the working directory; a directory without markers outside the framework checkout shall resolve to nothing.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "paths.ProjectRoot() (internal/paths/project_root.go) resolves the project root via a six-level priority chain: R1 env HOTAM_SPEC_PROJECT_ROOT, R2 env HOTAM_SPEC_DOMAINS_ROOT (parent), R3 bottom-up search for Go-native markers (domains/, delegations/, or the SECONDARY-marker quorum), R4 .hotam-spec-project marker file, R5 legacy pyproject.toml [tool.hotam-spec].project_root fallback, R6 self-hosting fallback (repo root via go.mod). Every path that reads/writes consumer content (domains/, tickets/, CLAUDE.md, docs/gen) is derived from this resolver. FOUND ISSUE (not fixed): the historical Python claim asserted an AST-scanning enforcer (test_project_root_not_hardcoded.py) that syntactically scans every committed framework .py for a Path(__file__).resolve().parents[N] climb joined to consumer data. No such AST scanner exists -- there is no Go equivalent that syntactically scans internal/*.go for a runtime.Caller-based parents-climb to consumer data. The named enforcer TestProjectRoot_Priority_NativeMarkerBeatsPyproject (internal/paths/) tests the resolver's R3-over-R5 priority, NOT the 'no hardcoded consumer-root climb' discipline. The enforcement/enforced_by are out of scope for this content batch; enforcement is ENFORCED with a priority-chain test that does not verify the no-hardcode claim. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "An installed binary must not guess the consumer's files from its own source location. The one runtime.Caller fallback serves only a working directory inside the framework checkout.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestProjectRoot_Priority_NativeMarkerBeatsPyproject"},
+	EnforcedBy:     []string{"TestProjectRoot_R1_EnvProjectRootSet", "TestProjectRoot_R2_EnvDomainsRootParent", "TestProjectRoot_R3_MarkerInParentDir", "TestProjectRoot_R4_MarkerFileInCWD", "TestProjectRoot_Priority_R1BeatsR3", "TestProjectRoot_Priority_R2BeatsR3", "TestProjectRoot_Priority_NativeMarkerBeatsPyproject", "TestProjectRoot_NoMarkersOutsideRepoResolvesFalse"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -345,6 +363,7 @@ var _ = Requirements.MustRegister("R-rdf-store", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-run-speed-guarded", ontology.Requirement{
 	ID:             "R-run-speed-guarded",
+	Topic:          "code",
 	Claim:          "Test-run duration shall not silently degrade: a self-calibrating guard (baseline = mean of the first 5 local runs * 1.2, stored per-machine off-git) fails the suite when a run exceeds the baseline.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -403,10 +422,11 @@ var _ = Requirements.MustRegister("R-setup-claude-generates-settings", ontology.
 
 var _ = Requirements.MustRegister("R-smoke-test", ontology.Requirement{
 	ID:             "R-smoke-test",
+	Topic:          "document",
 	Claim:          "The test suite shall provide a fast end-to-end signal that the framework is healthy on the real domain graph -- load the graph, run every generator template, and regenerate docs without panicking or empty output.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "An agent after a change should not need to remember the full test count or layout -- one signal means 'the framework did not fall over on real data'. A distributed set of tests together covers that ground: TestGenSpec_SmokeOnRealDomain (internal/generator/byteidentical_test.go) loads the real hotam-spec-self domain graph (domains/hotam-spec-self/graph.json) and runs every generator Build* template (REQUIREMENTS/TENSIONS/OPEN/UNENFORCED/GLOSSARY/HISTORY/DECISIONS/CONSTITUTION/ENTITIES/FRAMEWORK-INVARIANTS/REPO-MAP/live-state plus BuildGraphJSON), asserting non-empty output and no panic; the all-violations coverage is exercised by internal/invariants' own real-graph tests; the harness path is exercised by internal/diagnose integration tests (TestAllFindings_RealGraphNoPanic) and the cmd/hotam CLI tests. The single-test shape is split across packages because tests run per-package, but the collective signal is the same one-health-check intent. (Historical note: this role was originally one end-to-end test, spec/tests/test_smoke.py.) PROSE (not ENFORCED): no single check_* gates this; it is the test suite's role, not an invariant. ENFORCED 2026-07-13: TestSmoke_EveryBuildTemplateOnRealDomainNoPanicNoEmpty in internal/generator/byteidentical_test.go mechanically verifies this claim.",
+	Why:            "After a change an agent needs one signal that the framework did not fall over on real data, without knowing the test layout. Several tests across packages carry it together; no single invariant gates it.",
 	Assumptions:    []string{"A-python-stack"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -422,10 +442,11 @@ var _ = Requirements.MustRegister("R-smoke-test", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-speculative-aspects-frozen", ontology.Requirement{
 	ID:             "R-speculative-aspects-frozen",
+	Topic:          "principles",
 	Claim:          "The Entity aspect, multi-domain federation, and sub-agent recursion machinery shall receive no inward development while frozen, unfreezing only when a real business domain demonstrates concrete need.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Built ahead of demand -- 0 entity_types/entities, exactly 1 domain, 0 active sub-agents against the supporting machinery: classic speculative generality. Frozen by resolver 2026-07-02 after audit. The frozen surface is carried as Planned (not-implemented) methodology.Tools entries -- create-agent, spawn-agent, invoke-agent, create-domain (internal/methodology/tools_data.go) -- plus the Entity aspect substrate that exists but is inert (internal/ontology/entity.go, internal/invariants/scope_process.go Process/Entity checks that no-op when g.EntityTypes is empty). The natural home for this freeze is C-8600b1b8 (core-vs-aspect, ACKNOWLEDGED, revisit_marker reads 'REVISIT when a second opt-in behavioral aspect is proposed'); the freeze remains open pending resolver decision on when to formally move C-8600b1b8 to DECIDED, and do not confuse 'now addressable via ConflictTransition proposals' with 'already resolved.' RESOLVED 2026-10-06 (P3-2 self-debt wave): the frozen-aspects snapshot guard exists again in Go -- TestFrozenAspectsSnapshot (internal/selfspec/frozen_aspects_test.go) sha256-pins the frozen substrate files (internal/ontology/entity.go, internal/invariants/scope_process.go) against internal/selfspec/testdata/frozen_aspects_baseline.json and asserts the four frozen tools (create_agent, spawn_agent, invoke_agent, create_domain) stay Status=planned in methodology.Tools; an inward edit fails RED until a resolver consciously unfreezes and updates the baseline in the same change. This carries over the original Wave 1 sha256-baseline shape (tests/frozen_aspects_baseline.json + test_frozen_aspects_snapshot.py). Unfreeze trigger remains Phase 5 (a real business domain).",
+	Why:            "This machinery was built ahead of demand: speculative generality, frozen by the resolver 2026-07-02. A snapshot test fails on an inward edit until a resolver unfreezes it and updates the baseline. The open question stays in conflict C-8600b1b8; being able to transition it does not mean it is resolved.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -441,9 +462,10 @@ var _ = Requirements.MustRegister("R-speculative-aspects-frozen", ontology.Requi
 
 var _ = Requirements.MustRegister("R-stale-substrate", ontology.Requirement{
 	ID:             "R-stale-substrate",
+	Topic:          "assumption",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "SETTLED (P6): the structural detection path now exists. The stale-substrate signal is produced by ReflectDeadAssumptionOnEnforcer (internal/diagnose/finding.go): for each SETTLED+ENFORCED Requirement whose Assumptions include a DEAD one, it emits a Finding (Condition=\"reflect_dead_assumption_on_enforcer\", Target=requirement id) whose Imperative names the dead assumption and the requirement resting on it -- surfacing the bad-habit case where an enforced rule's premise has quietly died. This Finding flows through AllFindings into the what-now attention signals (internal/diagnose/signal.go) via the same registry as every other reflection predicate (R-reflection-predicates-first-class). Today the hotam-spec-self domain carries zero DEAD assumptions, so no stale substrate actually fires; the structural detection path is in place for when one does. TestReflectDeadAssumptionOnEnforcer_Fires (internal/diagnose/finding_test.go) pins the firing path; TestReflectDeadAssumptionOnEnforcer_ProseNotEnforced pins that PROSE requirements do not trigger it.",
+	Why:            "A bad habit: an enforced rule keeps running after its premise has died. Surfacing it lets the resolver notice that the check may now guard a wrong rule.",
 	Assumptions:    []string{"A-compaction-loses-working"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -460,11 +482,12 @@ var _ = Requirements.MustRegister("R-stale-substrate", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-tool-is-its-own-requirement", ontology.Requirement{
 	ID:             "R-tool-is-its-own-requirement",
-	Claim:          "Every tool registered in the methodology.Tools registry whose entry opens with a Canon: §<topic> marker shall be projected into a STRUCTURAL tool-derived requirement R-tool-<basename> with that tool's claim text, enforced by its named enforcer test when one exists.",
+	Topic:          "document",
+	Claim:          "Every tool in the methodology.Tools registry shall be projected into a tool-derived requirement R-tool-<command> that carries the tool's own claim text.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The sensor-substrate inversion taken one step deeper: not only does code generate the operator's prompt, the tool IS its own requirement. The claim is the tool's purpose, the registry entry is the declaration, the enforcer test (when present) is the guard. Removing the tool removes the R; lying in the purpose is caught by the enforcer test failing (when one exists). This eliminates the prose gap between 'R written in graph' and 'tool implementing R'. The projection is realized by internal/generator/tool_reqs.go: a static data table (toolRequirementData) carries one ToolRequirement per tool (Basename, CanonSection, Claim, Enforcer); ScanToolRequirements() projects each into R-tool-<basename> (underscores→hyphens); BuildToolDerivedSection() renders them into FRAMEWORK-INVARIANTS.md under 'Tool-derived requirements', and BuildFrameworkInvariants also lists them in the constitution index. (Historical note: the original mechanism scanned spec/tools/*.py for module docstrings opening with 'Canon: §<topic> — <claim>'; that filesystem scan was replaced by the explicit data table, since tools are now CLI subcommands in cmd/hotam/, not discoverable .py modules with parseable docstrings — but the 1:1 tool→R projection discipline is preserved.) ENFORCED 2026-10-06 (P3-2 self-debt wave): TestScanToolRequirements_ProjectsEveryEntryToRequirement (internal/generator/tool_reqs_test.go) pins the 1:1 registry->R-tool-<basename> projection -- the ID derivation, the tool's own Claim text (no second hand-maintained table), canon §-stripping, sorted output, and the rendered FRAMEWORK-INVARIANTS section. (A 2026-07-13 Why note claimed this test already existed; it never did -- the note was aspirational, and this wave landed the real test and corrected the record.) Tool.Enforcer stays documentary: it names historical Python-era enforcers that never resolved to Go tests (see internal/methodology/tool.go).",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "The registry entry is the declaration of the tool, so no second hand-kept list can drift from it, and removing the tool removes the requirement. Tool.Enforcer is documentary only and does not resolve to Go tests.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-setup-claude-generates-settings"}},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestScanToolRequirements_ProjectsEveryEntryToRequirement"},
@@ -479,6 +502,7 @@ var _ = Requirements.MustRegister("R-tool-is-its-own-requirement", ontology.Requ
 
 var _ = Requirements.MustRegister("R-two-altitude-ontology", ontology.Requirement{
 	ID:             "R-two-altitude-ontology",
+	Topic:          "principles",
 	Claim:          "The methodology shall use ONE ontology at two altitudes: operator is to the methodology as actor is to the business (the methodology plane is the business plane applied reflexively).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -500,8 +524,8 @@ var _ = Requirements.MustRegister("R-wheel-build-atomic-verified", ontology.Requ
 	ID:             "R-wheel-build-atomic-verified",
 	Claim:          "A release artifact shall be produced by a single atomic build command that fuses population + build + a self-check refusing to emit an artifact whose shipped tool-member names do not match the source-of-truth tool set on disk.",
 	Owner:          "framework-author",
-	Status:         "SETTLED",
-	Why:            "Not applicable in the current build model; the original mechanism was specific to a packaging model the framework no longer uses. (Historical note: the uv_build backend packaged only content under src/hotam_spec/; the 26 hotam-* CLI entry points imported their tool scripts from a shipped _tools/ directory populated OUT-OF-BAND just before the build by populate_tools.py; forgetting that manual step shipped a wheel that imported cleanly but had zero working CLI commands, invisible in the repo -- _tools/ was .gitignored. spec/scripts/build_wheel.py fused populate+`uv build --wheel`+verify into one atomic command comparing the SET of _tools/ member names inside the produced .whl against spec/tools/*.py on disk (Etap Y #127, upgraded from a bare member-count comparison to a name-set comparison with an explicit missing/extra diff).) This concern does not arise in the current build model: `go build ./cmd/hotam` compiles all packages natively via the import graph -- there is no out-of-band populate step, no shipped _tools/ directory, and no gap between 'imports cleanly' and 'has working CLI commands'. A release is `go build` producing a single binary; a missing tool would be a compile error, not a silently-broken artifact. The original WHY stands as a design principle (an atomic build with a self-check makes the broken-artifact failure structurally impossible to publish), but the current build model achieves this by construction (the compiler IS the self-check) rather than via a separate verification script. RECLASSIFIED 2026-07-13: enforceability ENFORCEABLE -> INHERENTLY_PROSE (agent consultation, fm) -- the only test available under the current build model would be \"go build succeeds\", which is already exercised by every other test run in CI and would be a vacuous, non-additive assertion specific to this requirement; the actual guarantee this requirement wants is structurally provided by Go's own compiler (a missing tool reference is a compile error), not by a dedicated enforcer.",
+	Status:         "REJECTED",
+	Why:            "REJECTED — the requirement was written for the Python wheel: one build command with a self-check of the tool names inside the artifact. The engine is now built by `go build`, which fails on a missing command by itself, so nothing is left to require.",
 	Assumptions:    []string{"A-python-stack"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "PROSE",
@@ -517,10 +541,11 @@ var _ = Requirements.MustRegister("R-wheel-build-atomic-verified", ontology.Requ
 
 var _ = Requirements.MustRegister("R-work-within-launch-dir", ontology.Requirement{
 	ID:             "R-work-within-launch-dir",
+	Topic:          "domain",
 	Claim:          "A live operator, executing at runtime through shell commands or tool calls, shall confine all file mutations to its launch working directory -- never touching the host harness or global configuration unless the user explicitly requests otherwise; this live-conduct discipline is not statically checkable (no committed-code test can observe a runtime shell-out) and is enforced as honest PROSE.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "SPLIT 2026-07-13 (task #115, decision brief docs/reviews/2026-07-13-category-c2-decision-brief.md section 6 option (a')): this requirement was split into two atoms because its single claim bundled two genuinely different things -- (1) committed framework CODE writing into the host home (statically, mechanically checkable) and (2) a live agent shelling out at RUNTIME to touch the home dir (not statically checkable). The structural/code half is now its own ENFORCED atom R-committed-code-no-home-writes (refines this one), enforced by a Go AST scanner (TestLaunchDirWriteScope_NoHomeWriteColocation in internal/selfcheck/launch_dir_scope_test.go) re-ported from the original Python test_launch_dir_write_scope.py. THIS atom keeps the residual live-agent-runtime-conduct half (2): an operator shelling out through bash/tool-calls at runtime and touching the home directory is not statically observable -- no committed-code test can see it -- so it is honest discipline-of-prose, the same category as R-agent-conduct-is-rules-not-tests, which it now mirrors (enforceability ENFORCEABLE -> INHERENTLY_PROSE, since the live-conduct half is the highest abstraction that code cannot verify). Resolver verdict 2026-07-05 stands verbatim: 'cah вообще нельзя трогать - он ведь обновится всё сотрет. И он в праве быть собой, без наших вмешательств' + 'нужно создать правило, что работаем строго в папке запуска, пока пользователь не попросит иного'. Trigger: the operator proposed setup_context_hook.py --patch-global --apply, which surgically patched the global host configuration -- a double fault: (1) it violates host sovereignty (the harness is a guest environment we inhabit, not own), and (2) it is futile, since a host update overwrites the patch anyway. The framework is a guest in the host's home: it lives strictly within the repository it was launched in; everything outside is sovereign and untouched absent an explicit user request. History: this ID was briefly ENFORCED 2026-07-10 via the Python AST scanner, reverted to PROSE 2026-07-12 when that scanner was not carried forward; the 2026-07-13 split moves the mechanically-checkable half to R-committed-code-no-home-writes (ENFORCED) and keeps the genuinely-unobservable live-conduct half here as INHERENTLY_PROSE -- more honest than a blanket INHERENTLY_PROSE on the original bundled claim (which would have been a regression from its ENFORCED state 3 days earlier), per decision brief section 6.",
+	Why:            "Resolver verdict 2026-07-05: work strictly in the launch folder until the user asks otherwise; the host is not ours to patch, and its updates overwrite patches anyway. Runtime shell-outs are invisible to committed tests; the code half is checked by R-committed-code-no-home-writes.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-context-hook-piggybacks-cah-stamp"}, {Kind: "replaces", Target: "R-measure-context-size"}},
 	Enforcement:    "PROSE",
@@ -532,4 +557,36 @@ var _ = Requirements.MustRegister("R-work-within-launch-dir", ontology.Requireme
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      257,
+})
+
+var _ = Requirements.MustRegister("R-m-tag-unique", ontology.Requirement{
+	ID:             "R-m-tag-unique",
+	Topic:          "requirement",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "One M-decision maps to exactly one requirement.",
+	Assumptions:    []string{"A-text-grounded-in-models"},
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-m-tag-format-valid"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_m_tag_unique"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/requirement.go:DecisionTag.IsFree"},
+})
+
+var _ = Requirements.MustRegister("R-m-tag-only-on-open", ontology.Requirement{
+	ID:             "R-m-tag-only-on-open",
+	Topic:          "requirement",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "The M-registry lists only decisions that are still open.",
+	Assumptions:    []string{"A-text-grounded-in-models"},
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-m-tag-format-valid"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_m_tag_open_only"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/requirement.go:DecisionTag.IsOnOpen"},
 })

@@ -37,17 +37,21 @@ type Testimony struct {
 	Stakeholders []string
 }
 
-// A signoff in a node's history names who decided and keeps what the person said
-// not: A signoff in history without a name or without the words is refused
-func (t Testimony) IsAttributed() bool { return len(t.Missing()) == 0 }
+// A signoff in a node's history names who decided
+// not: A signoff in history without a name is refused
+func (t Testimony) NamesDecider() bool { return !isBlank(t.DecidedBy) }
+
+// A signoff in a node's history keeps what the person said
+// not: A signoff in history without the words is refused
+func (t Testimony) KeepsWords() bool { return !isBlank(t.Words) }
 
 // Missing names the parts the signoff lacks.
 func (t Testimony) Missing() []string {
 	var missing []string
-	if t.DecidedBy == "" {
+	if !t.NamesDecider() {
 		missing = append(missing, "signoff.decided_by")
 	}
-	if t.Words == "" {
+	if !t.KeepsWords() {
 		missing = append(missing, "signoff.verbatim")
 	}
 	return missing
@@ -56,7 +60,7 @@ func (t Testimony) Missing() []string {
 // The person a signoff in a node's history names is a stakeholder of the graph
 // not: A signoff in history by someone the graph does not know is refused
 func (t Testimony) IsByStakeholder() bool {
-	return t.DecidedBy == "" || slices.Contains(t.Stakeholders, t.DecidedBy)
+	return isBlank(t.DecidedBy) || slices.Contains(t.Stakeholders, t.DecidedBy)
 }
 
 // Standoff is a conflict's state, its requirements and the settled requirements
@@ -67,8 +71,8 @@ type Standoff struct {
 	Settled   []string
 }
 
-// No unresolved conflict stands between two settled requirements of the framework
-// not: Two settled requirements left in an unresolved conflict are refused
+// No conflict that is only detected or acknowledged stands between two settled requirements of the framework
+// not: Two settled requirements in a conflict neither decided, parked nor held open are refused
 func (s Standoff) IsConverged() bool { return !s.isUnresolved() || len(s.SettledMembers()) < 2 }
 
 // SettledMembers are the settled requirements of the conflict, sorted, each once.

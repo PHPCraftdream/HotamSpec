@@ -112,6 +112,7 @@ func clusterIndexItems(reqs []ontology.Requirement) []string {
 
 type constitutionCategory struct {
 	Label        string
+	Topic        string // id of the listed topic; its label is already in the reader's language
 	Requirements []ontology.Requirement
 }
 
@@ -180,6 +181,9 @@ func buildConstitutionIndexModel(g *ontology.Graph, consumer bool) []constitutio
 	}
 
 	groups := make(map[string][]ontology.Requirement)
+	if len(g.Topics) > 0 {
+		return topicCategories(g, settled)
+	}
 	var order []string
 	if consumer {
 		for _, r := range settled {
@@ -217,6 +221,31 @@ func buildConstitutionIndexModel(g *ontology.Graph, consumer bool) []constitutio
 		out = append(out, constitutionCategory{Label: label, Requirements: groups[label]})
 	}
 	return out
+}
+
+// topicCategories sorts the index by the domain's own table of contents.
+func topicCategories(g *ontology.Graph, settled []ontology.Requirement) []constitutionCategory {
+	byTopic := map[string][]ontology.Requirement{}
+	for _, r := range settled {
+		byTopic[ontology.TopicOf(r)] = append(byTopic[ontology.TopicOf(r)], r)
+	}
+	var out []constitutionCategory
+	for _, topic := range g.Topics {
+		reqs := byTopic[topic.ID]
+		if len(reqs) == 0 {
+			continue
+		}
+		sort.Slice(reqs, func(i, j int) bool { return reqs[i].ID < reqs[j].ID })
+		out = append(out, constitutionCategory{Label: topic.TitleIn(g.RenderLanguage), Topic: topic.ID, Requirements: reqs})
+	}
+	return out
+}
+
+func categoryLabel(g *ontology.Graph, category constitutionCategory) string {
+	if category.Topic != "" {
+		return category.Label
+	}
+	return serviceText(g, category.Label)
 }
 
 // BuildConstitutionBlock renders the CONSTITUTION index block content
@@ -268,9 +297,13 @@ func BuildConstitutionBlock(g *ontology.Graph, domainName string, consumer bool)
 		serviceText(g, "> Framework internals (%d atoms): `%s`.", nPlumbing, invariantsPath),
 		"",
 	}
+	if len(g.Topics) > 0 {
+		lines = append(lines[:len(lines)-1],
+			serviceText(g, "> Read by topic: `%s` lists the pages, each with its rules, examples and reasons.", localizedDomainDocPath(g, domainName, "SPEC.md")), "")
+	}
 	var catParts []string
 	for _, category := range categories {
-		catParts = append(catParts, serviceText(g, "%s (%d)", serviceText(g, category.Label), len(category.Requirements)))
+		catParts = append(catParts, serviceText(g, "%s (%d)", categoryLabel(g, category), len(category.Requirements)))
 	}
 	lines = append(lines, strings.Join(catParts, " · "))
 

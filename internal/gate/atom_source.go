@@ -103,6 +103,7 @@ func DecodeAtomArtifact(raw []byte) (AtomArtifact, error) {
 // Full import paths distinguish recursive packages; abbreviated package names
 // are accepted only when they identify exactly one method.
 type AtomSourceIndex struct {
+	packages           []string // the listed atom packages; empty means spec/model
 	full               map[string][]AtomSource
 	short              map[string][]AtomSource
 	byLink             map[string][]AtomSource
@@ -209,7 +210,7 @@ func newAtomSourceIndex(specRoot string, opts atomSourceOptions) (*AtomSourceInd
 			return nil, fmt.Errorf("atom source default language %q is not declared", defaultLanguage)
 		}
 	}
-	index := &AtomSourceIndex{
+	index := &AtomSourceIndex{packages: opts.packages,
 		full: map[string][]AtomSource{}, short: map[string][]AtomSource{},
 		byLink:             map[string][]AtomSource{},
 		RecorderImportPath: recorderImportPath,
@@ -403,11 +404,12 @@ func (index *AtomSourceIndex) ResolveLink(link string) (AtomSource, error) {
 }
 
 // ValidatePhraseLanguages checks all source methods used by a requirement
-// before its package is executed. Non-method links (package-level invariant
-// funcs, §14) are skipped: the index only resolves the listed atom packages.
+// before its package is executed. Links outside the listed atom packages
+// (functions and methods of ordinary code, §14) carry no phrase and are skipped.
 func (index *AtomSourceIndex) ValidatePhraseLanguages(links []string) error {
 	for _, link := range links {
-		if !atomLinkShaped(link) {
+		file, _, ok := ParseFileColonSymbol(strings.TrimSpace(link))
+		if !atomLinkShaped(link) || ok && !snapshotFileInPackages(file, index.packages) {
 			continue
 		}
 		source, err := index.ResolveLink(link)

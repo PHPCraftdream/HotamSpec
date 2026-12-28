@@ -17,29 +17,33 @@ Catalog is an atomic facade over the authored service catalogs for one exact (la
 
 <a id="rule-R-catalog-supported"></a>
 
-### The catalog covers the language
+### Service text exists in English, also when no language is named, and in every language with a catalog
 
 **Domain operation:** `Catalog.Supported`
 
 | Case | Language | Template | Result |
 |---|---|---|---|
+| catalog-language-unnamed | "" | ## Status | yes |
+| catalog-language-en | en | ## Status | yes |
 | catalog-language-ru | ru | ## Status | yes |
 | catalog-language-de | de | ## Status | no |
+| catalog-language-upper-case | RU | ## Status | no |
 
-**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 <a id="rule-R-catalog-translated"></a>
 
-### The template has an authored translation
+### A service text can be written in English, its source, and in a language that has an authored translation of it
 
 **Domain operation:** `Catalog.Translated`
 
 | Case | Language | Template | Result |
 |---|---|---|---|
+| catalog-template-in-english | en | ## No such section | yes |
 | catalog-template-known | ru | ## Status | yes |
 | catalog-template-unknown | ru | ## No such section | no |
 
-**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## MissingTranslation
 

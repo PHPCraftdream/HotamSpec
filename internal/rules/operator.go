@@ -48,7 +48,7 @@ type Load struct {
 	Size  int
 }
 
-// What an operator holds in context stays within its limit; a limit of 0 means no limit
+// What an operator holds in context stays within its limit; a limit of 0 or less means no limit
 // not: An operator holding more than its limit is overloaded
 func (l Load) IsWithinLimit() bool { return l.Limit <= 0 || l.Size <= l.Limit }
 

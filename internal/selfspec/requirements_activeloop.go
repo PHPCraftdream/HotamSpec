@@ -20,14 +20,15 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-active-loop-apply-tool", ontology.Requirement{
 	ID:             "R-active-loop-apply-tool",
-	Claim:          "A CLI command (`hotam apply-proposal`, `cmd/hotam`) shall consume an approved Proposed* JSON proposal and mechanically apply the change to the domain's graph.json (`domains/<name>/graph.json`) via `internal/proposal.Apply`, never by a hand-edit.",
+	Topic:          "change",
+	Claim:          "`hotam apply-proposal` shall apply an approved Proposed* JSON proposal to the domain's graph.json through internal/proposal.Apply.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
-	Why:            "Atom of R-active-loop-playbooks (tool concern). `hotam apply-proposal` (and the `hotam land` pipeline that wraps apply + gen-spec + all-violations) lands a resolver-approved JSON proposal into domains/<name>/graph.json and runs the regen+verify pipeline (internal/proposal + internal/generator + internal/invariants). The graph is plain JSON data (not source code spliced by AST), so applying a proposal is a JSON write, never an AST edit (previously implemented as tools/apply_proposal.py + spec/content/graph.py). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "An approved change reaches the graph only if a tool applies it: graph.json is plain data, so applying a proposal is a mechanical JSON write, never a hand-edit.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-active-loop-playbooks"}},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestApply_Requirement_UpdateAppendsHistory"},
+	EnforcedBy:     []string{"TestApply_Requirement_UpdateAppendsHistory", "TestCmdApplyProposal_Batch"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -39,10 +40,11 @@ var _ = Requirements.MustRegister("R-active-loop-apply-tool", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-active-loop-playbook-doc", ontology.Requirement{
 	ID:             "R-active-loop-playbook-doc",
+	Topic:          "change",
 	Claim:          "At least one band-specific playbook shall exist under docs/playbooks/ describing the agent's role for that band.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
-	Why:            "Atom of R-active-loop-playbooks (documentation concern). docs/playbooks/P4-OPEN-ITEM.md is the first band playbook. ENFORCED 2026-07-13: TestActiveLoopPlaybook_AtLeastOneBandPlaybook in internal/selfcheck/playbooks_test.go mechanically verifies this claim.",
+	Why:            "A written playbook lets any operator work a priority band the same way instead of inventing the steps each time. The first one is docs/playbooks/P4-OPEN-ITEM.md.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-active-loop-playbooks"}},
 	Enforcement:    "ENFORCED",
@@ -77,10 +79,11 @@ var _ = Requirements.MustRegister("R-active-loop-playbooks", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-active-loop-protocol", ontology.Requirement{
 	ID:             "R-active-loop-protocol",
+	Topic:          "change",
 	Claim:          "A set of Proposed* struct kinds (ProposedRequirement, ProposedConflictTransition, ProposedRejection, ProposedConflict, ProposedAssumptionTransition, et al.) shall exist in `internal/proposal` as the typed protocol for resolver-approved operator changes, decoded strictly (snake_case json tags, unknown fields rejected).",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
-	Why:            "Atom of R-active-loop-playbooks (data-model concern). `internal/proposal/types.go` defines the Proposed* structs (12 kinds today: Requirement, ConflictTransition, Rejection, Conflict, OperatorBudget, Axis, Stakeholder, Assumption, AssumptionTransition, ConflictMemberUpdate, EntityType, ReviewMark). Each struct carries its own validate() (validate.go) and mutate() (mutate.go) that apply it to the graph; the original three-kind protocol grew as the graph gained first-class types.",
+	Why:            "`internal/proposal/types.go` defines the Proposed* structs (12 kinds today: Requirement, ConflictTransition, Rejection, Conflict, OperatorBudget, Axis, Stakeholder, Assumption, AssumptionTransition, ConflictMemberUpdate, EntityType, ReviewMark). Each struct carries its own validate() (validate.go) and mutate() (mutate.go) that apply it to the graph; the original three-kind protocol grew as the graph gained first-class types.",
 	Assumptions:    []string{"A-stakeholders-care", "A-text-grounded-in-models"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-active-loop-playbooks"}},
 	Enforcement:    "ENFORCED",
@@ -96,10 +99,11 @@ var _ = Requirements.MustRegister("R-active-loop-protocol", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-crystallize-before-split", ontology.Requirement{
 	ID:             "R-crystallize-before-split",
+	Topic:          "operator",
 	Claim:          "On overload, an operator shall crystallize first, re-measure, and delegate (split) only if still over budget.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
-	Why:            "SETTLED (P7): the order discipline is structurally bound. The apply-proposal mechanism (internal/proposal) crystallizes via Proposal types; the constitution (internal/generator/constitution.go, docs/gen/CONSTITUTION.md) names the ORDER explicitly. Splitting is for irreducible size, crystallizing is for un-offloaded knowledge; delegation is the lever of last resort. Splitting before crystallizing fragments knowledge that could have been freed in place. The over-budget REFLECTION finding (ReflectOverBudgetOperators, internal/diagnose/finding.go) renders the ordered imperative: 'crystallize first (R-crystallize-before-split); if still over, delegate a sub-domain (R-context-bounded-delegation).' The closure tool that would verify advancement before any split is considered is Planned (internal/methodology/tools_data.go). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "Splitting is for irreducible size, crystallizing is for knowledge not yet offloaded: splitting first fragments knowledge that could have been freed in place, so delegation is the lever of last resort.",
 	Assumptions:    []string{"A-finite-context-operators"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "STRUCTURAL",
@@ -115,10 +119,11 @@ var _ = Requirements.MustRegister("R-crystallize-before-split", ontology.Require
 
 var _ = Requirements.MustRegister("R-crystallize-knowledge-to-code", ontology.Requirement{
 	ID:             "R-crystallize-knowledge-to-code",
+	Topic:          "principles",
 	Claim:          "An operator shall continuously crystallize working knowledge into requirement-code (the substrate) as the offload instrument, since crystallized knowledge does not count against context.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
-	Why:            "SETTLED (P4): the act of crystallization is now structurally supported. Every codified knowledge-piece flows through the proposal → apply → gen-spec → all-violations pipeline (internal/proposal Apply/ApplyBatch + cmd/hotam land.go). The discipline is made audit-able by that pipeline: each applied proposal is written atomically through applyToGraph (internal/proposal/apply.go), regenerated by gen-spec so docs cannot drift, and re-verified by all-violations before land reports success, so the WHAT is crystallized is not merely claimed but structurally verified at the feedback edge. The closure tool (per-action 'did the proposal remove its triggering diagnosis?') is Planned (internal/methodology/tools_data.go) — the land pipeline covers apply+regen+violation-check but does NOT yet run the per-action diagnosis-removal closure. STRUCTURAL (not ENFORCED) because WHAT to crystallize remains a resolver call; the pipeline asserts HOW it is done. Implementation: internal/proposal + cmd/hotam/land.go. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "Crystallized knowledge leaves working context, and the apply, regenerate, verify pipeline makes it auditable: docs cannot drift and the change is re-verified. What to crystallize stays the resolver's call, and the pipeline does not check that an applied proposal removed the diagnosis that triggered it.",
 	Assumptions:    []string{"A-compaction-loses-working"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "STRUCTURAL",
@@ -153,10 +158,11 @@ var _ = Requirements.MustRegister("R-post-compact-regen-from-substrate", ontolog
 
 var _ = Requirements.MustRegister("R-verify-closure-per-action", ontology.Requirement{
 	ID:             "R-verify-closure-per-action",
-	Claim:          "Once a proposal that resolves a diagnosed condition is applied, a fresh diagnosis of the same graph shall no longer report that condition.",
+	Topic:          "change",
+	Claim:          "Once an applied proposal resolves a diagnosed condition, a fresh diagnosis of the same graph shall no longer report it.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
-	Why:            "P4 -- the feedback edge that makes Drive (P5) safe to automate. Without per-action closure, an apply can technically land (tests green) yet the same diagnosis re-surface -- the tick would spin without advancing. Not yet implemented: a dedicated per-action closure tool. `closure` is Planned (not Implemented) in methodology.Tools. (Historical note: the original mechanism was tools/closure.py (check_closure), which asserted no Action with the original (kind, target) pair remained after a proposal apply; proven by test_closure.py.) The diagnosis half IS present: internal/diagnose (DiagnoseSignals / AllFindings, internal/diagnose/finding.go) emits the prioritized Finding list that `hotam what-now` renders, and `hotam land` (cmd/hotam/land.go) runs apply -> gen-spec -> all-violations (structural re-verification) on every proposal batch. The missing piece is the PER-ACTION comparison: a tool that captures the pre-apply Finding (Condition, Target) pair and asserts the post-apply diagnosis no longer contains it. `hotam what-now` / `hotam all-violations` serve as the manual closure check (the Mediation loop step 6 cites both for closure verification, R-verify-closure-per-action), but no automated diff-and-assert tool exists. The original WHY stands: per-action closure prevents an apply from landing technically green while the same diagnosis re-surfaces. PROSE (not ENFORCED): no enforcer exists. ENFORCED 2026-07-13: TestApply_ThenDiagnose_ClosesTriggeringAction in internal/proposal/closure_test.go mechanically verifies this claim. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the claim promised that the system itself compares the diagnosis before and after a write. No command does; the operator re-runs `hotam what-now`. What the test proves is the property that makes this re-run meaningful.",
+	Why:            "Without per-action closure an apply can land green while the same diagnosis comes back, and the loop spins without advancing. No command compares the diagnosis before and after a write: the operator re-runs `hotam what-now`, and the test proves only that this re-run is meaningful.",
 	Assumptions:    []string{"A-finite-context-operators"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",

@@ -39,10 +39,11 @@ var _ = Requirements.MustRegister("R-lifecycle-abstraction", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-lifecycle-type-exists", ontology.Requirement{
 	ID:             "R-lifecycle-type-exists",
+	Topic:          "lifecycle",
 	Claim:          "A generic lifecycle module shall define State, Transition, and Lifecycle types.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-lifecycle-abstraction (type-existence concern). The Lifecycle type is the keystone that Requirement.status and Conflict.lifecycle validate against. State (Name, Kind, Why), Transition (Src, Dst, Event, Guard, GuardAssumption, Why), and Lifecycle (Slug, States, Transitions, Cyclic) are defined as structs in internal/ontology/lifecycle.go. Canonical lifecycles (RequirementLifecycle, ConflictLifecycle, GoalLifecycle, ProcessLifecycle, OperatorLifecycle) are defined in their respective ontology files and validated by TestCanonicalLifecyclesSanity (internal/ontology/graph_smoke_test.go). settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+	Why:            "Lifecycle is the single shared mechanism that requirement, conflict and other statuses are validated against.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-lifecycle-abstraction"}},
 	Enforcement:    "ENFORCED",
@@ -60,9 +61,10 @@ var _ = Requirements.MustRegister("R-lifecycle-type-exists", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-conflict", ontology.Requirement{
 	ID:             "R-lifecycle-validates-conflict",
+	Topic:          "conflict",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-lifecycle-abstraction (conflict validation concern). check_status_in_lifecycle validates Conflict lifecycles on every invariant run.",
+	Why:            "The next step and every list of conflicts depend on the state. A conflict in an unknown state would fall out of all of them unnoticed.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-lifecycle-abstraction"}},
 	Enforcement:    "ENFORCED",
@@ -79,9 +81,10 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-conflict", ontology.Req
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-goal", ontology.Requirement{
 	ID:             "R-lifecycle-validates-goal",
+	Topic:          "lifecycle",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-lifecycle-abstraction (goal validation concern). check_goal_lifecycle_in_lifecycle validates Goal lifecycles on every invariant run.",
+	Why:            "A goal in an unknown state is neither pursued nor finished, so nobody would be told to work on it.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -98,9 +101,10 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-goal", ontology.Require
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-operator", ontology.Requirement{
 	ID:             "R-lifecycle-validates-operator",
+	Topic:          "operator",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-lifecycle-abstraction (operator validation concern). check_operator_lifecycle_in_lifecycle validates Operator lifecycles on every invariant run.",
+	Why:            "The state says whether an operator can take work. An unknown one leaves that undecided.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -117,9 +121,10 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-operator", ontology.Req
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-requirement", ontology.Requirement{
 	ID:             "R-lifecycle-validates-requirement",
+	Topic:          "requirement",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-lifecycle-abstraction (requirement validation concern). check_status_in_lifecycle validates Requirement statuses on every invariant run.",
+	Why:            "The status decides whether a requirement binds anyone. A mistyped one would drop it from the documents and the checks unnoticed.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-lifecycle-abstraction"}},
 	Enforcement:    "ENFORCED",
@@ -136,9 +141,10 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-requirement", ontology.
 
 var _ = Requirements.MustRegister("R-statemachine-deterministic", ontology.Requirement{
 	ID:             "R-statemachine-deterministic",
+	Topic:          "lifecycle",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-statemachine-wellformedness (determinism concern). check_canonical_lifecycles_wellformed asks it of every lifecycle the framework ships; until 2026-12-28 no check did. A lifecycle a domain declares for its own entity type is not asked.",
+	Why:            "A lifecycle with two transitions for the same state and event has no defined next state. The check covers every lifecycle the framework ships; a lifecycle a domain declares for its own entity type is not checked.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-statemachine-wellformedness"}},
 	Enforcement:    "ENFORCED",
@@ -155,9 +161,10 @@ var _ = Requirements.MustRegister("R-statemachine-deterministic", ontology.Requi
 
 var _ = Requirements.MustRegister("R-statemachine-guard-on-assumption", ontology.Requirement{
 	ID:             "R-statemachine-guard-on-assumption",
+	Topic:          "lifecycle",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-statemachine-wellformedness (guard-on-assumption concern). Structural via Transition.guard_assumption field. Wave 1 mechanical-honesty pass (2026-07-02): promoted to ENFORCED by the new check_transition_guard_assumption_resolves invariant, which fires when a non-empty guard_assumption fails to resolve in assumption_ids(g) (dangling-ref family, RULES_AS_DATA_TABLE: TABLE_DRIVEN) -- plus a drift-fallout unit test proving a DEAD assumption referenced only via guard_assumption is still discoverable through graph.dead_assumptions(), never invisibly stale. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): nothing reports a guard whose Assumption has died; the check proves the reference resolves. Surfacing it belongs to the frozen Entity aspect (R-speculative-aspects-frozen). The name lives in Transition.guard_assumption, which is optional.",
+	Why:            "A guard may name the assumption it rests on (Transition.guard_assumption, optional), and a name that does not resolve is a dangling reference. The check proves only that it resolves: nothing reports a guard whose assumption has died. It covers the lifecycles of entity types, not those of processes.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-statemachine-wellformedness"}},
 	Enforcement:    "ENFORCED",
@@ -174,9 +181,10 @@ var _ = Requirements.MustRegister("R-statemachine-guard-on-assumption", ontology
 
 var _ = Requirements.MustRegister("R-statemachine-reachable", ontology.Requirement{
 	ID:             "R-statemachine-reachable",
+	Topic:          "lifecycle",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-statemachine-wellformedness (reachability concern). check_canonical_lifecycles_wellformed asks it of every lifecycle the framework ships; until 2026-12-28 it asked only whether a final state is reachable. A lifecycle a domain declares for its own entity type is not asked.",
+	Why:            "An unreachable state is a dead part of the machine. The check covers every lifecycle the framework ships; a lifecycle a domain declares for its own entity type is not checked.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-statemachine-wellformedness"}},
 	Enforcement:    "ENFORCED",
@@ -193,9 +201,10 @@ var _ = Requirements.MustRegister("R-statemachine-reachable", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-statemachine-terminal-or-cyclic", ontology.Requirement{
 	ID:             "R-statemachine-terminal-or-cyclic",
+	Topic:          "lifecycle",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-statemachine-wellformedness (termination concern). check_lifecycle_wellformed validates terminal reachability.",
+	Why:            "A machine that can neither end nor go round leaves its object stuck halfway. The author declares a machine cyclic; the check takes that word and does not look for the cycle.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-statemachine-wellformedness"}},
 	Enforcement:    "ENFORCED",

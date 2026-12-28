@@ -221,6 +221,8 @@ originated — doc paths, URLs, review ids, commit hashes — default `[]`),
 `blocked_on` (names a Planned tool or absent package that blocks enforcement of
 this claim — marks it feature-blocked debt; default `""`; on an UPDATE, the
 sentinel `"<clear>"` clears an existing value once the blocking feature ships),
+`topic` (the entry of the manifest's `topics` this claim is read under; default
+`""`, meaning the file of its first method; `"<clear>"` empties it on an UPDATE),
 `implemented_by` (list of path-qualified `file:symbol` refs into the domain's
 authored spec code where this claim is EMBODIED, e.g.
 `"spec/model/risk.go:NewRisk"`; default `[]`; on an UPDATE, the single-element

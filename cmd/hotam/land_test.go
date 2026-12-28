@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -12,6 +13,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
+	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 )
 
 // TestCmdLand_AppliesRegeneratesAndVerifies is the e2e test for `hotam land`
@@ -142,112 +144,74 @@ func TestCmdLand_InvalidProposalAppliesNothing(t *testing.T) {
 	}
 }
 
-// TestCmdLand_GenSpecFailure_RollsBackGraphJSON proves the transactional
-// rollback (R-land-is-transactional): when step (b) genSpec fails AFTER step
-// (a) apply already wrote a new graph.json, land must restore the pre-land
-// graph.json + graph.lock rather than leave a new graph next to stale docs.
-//
-// Failure injection: --claude-md pointed at an existing DIRECTORY makes
-// genSpec's os.ReadFile(claudeMDPath) return a non-IsNotExist error
-// (cross-platform: "Incorrect function." on Windows, EISDIR on Unix —
-// verified empirically), so genSpec aborts right after apply succeeded.
-//
-// This test would FAIL if the rollback were removed: graph.json would still
-// hold the new node, byte-differ from the pre-land baseline.
+// TestCmdLand_GenSpecFailure_RollsBackGraphJSON enforces R-land-is-transactional.
 func TestCmdLand_GenSpecFailure_RollsBackGraphJSON(t *testing.T) {
-	if testing.Short() {
-		t.Skip("lands against a full domain with gen-spec regeneration; skipped in -short")
-	}
-
 	t.Parallel()
-	domainDir := copyNonSelfHostingDomain(t)
+	s := hotamspec.NewScenario(t, "R-land-is-transactional",
+		"A land whose document rebuild fails leaves the graph and documents as they were")
+	_, domainDir := initDomainUnderRoot(t, "shop", "2026-07-12")
+	seedMinimalRequirement(t, domainDir, "shop", "2026-07-12")
 	genDir := filepath.Join(domainDir, "docs", "gen")
 	gp := graphPathForDomain(domainDir)
 	lp := loader.LockPath(gp)
-
-	// Pre-land baseline: render docs once so there is a concrete pre-land
-	// state to compare the rolled-back domain against.
 	if _, _, err := genSpec(domainDir, "", "2026-07-12", "", false); err != nil {
 		t.Fatalf("baseline genSpec: %v", err)
 	}
-	baselineGraph, err := os.ReadFile(gp)
-	if err != nil {
-		t.Fatalf("read baseline graph: %v", err)
+	read := func(path string) string {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read %s: %v", path, err)
+		}
+		return string(data)
 	}
-	baselineReqs, err := os.ReadFile(filepath.Join(genDir, "REQUIREMENTS.md"))
-	if err != nil {
-		t.Fatalf("read baseline REQUIREMENTS.md: %v", err)
-	}
+	baselineGraph, baselineLock := read(gp), read(lp)
+	baselineReqs := read(filepath.Join(genDir, "REQUIREMENTS.md"))
+	baselineDocs := treeDigest(t, genDir)
 
-	baselineLock, err := os.ReadFile(lp)
-	if err != nil {
-		t.Fatalf("read baseline graph.lock: %v", err)
-	}
-
-	// A valid proposal that would land cleanly on the happy path. Keep the
-	// fixture independent of the domain's claim vocabulary: this test exercises
-	// rollback plumbing, not confrontation behavior.
 	proposalPath := filepath.Join(t.TempDir(), "proposal.json")
 	proposalJSON := `{
 		"kind": "Requirement",
 		"id": "R-land-rollback-target",
 		"claim": "should disappear after a rolled-back land",
-		"owner": "framework-author",
+		"owner": "owner",
 		"status": "DRAFT",
 		"why": "rollback coverage"
 	}`
 	if err := os.WriteFile(proposalPath, []byte(proposalJSON), 0o644); err != nil {
 		t.Fatalf("write proposal: %v", err)
 	}
+	s.Given("a small domain whose documents match its graph")
+	s.Given("a valid proposal adding one new requirement")
+	s.Given("a setup in which rebuilding the documents is bound to fail")
 
 	// --claude-md as a directory forces genSpec to fail after apply succeeded.
-	claudeMDDir := t.TempDir()
-
-	err = cmdLand([]string{
+	err := cmdLand([]string{
 		"--domain", domainDir,
 		"--today", "2026-07-13",
-		"--claude-md", claudeMDDir,
+		"--claude-md", t.TempDir(),
 		proposalPath,
 	})
+	s.When("the proposal is landed")
 	if err == nil {
 		t.Fatal("expected land to fail when genSpec fails, got nil")
 	}
-	if !strings.Contains(err.Error(), "rolled back") {
-		t.Errorf("error = %q, want it to state the land was rolled back", err.Error())
-	}
+	s.Then("the proposal is applied, but the later rebuild of the documents fails",
+		strings.Contains(err.Error(), "doc regeneration failed"))
+	s.Then("the command reports that it rolled everything back", strings.Contains(err.Error(), "rolled back"))
 
-	// graph.json must be byte-identical to the pre-land baseline — the core
-	// rollback guarantee. FAILS if the rollback does not restore the file.
-	after, err := os.ReadFile(gp)
-	if err != nil {
-		t.Fatalf("read post-land graph: %v", err)
-	}
-	if string(after) != string(baselineGraph) {
-		t.Fatalf("graph.json was NOT restored to pre-land bytes after rolled-back land (len before=%d after=%d)", len(baselineGraph), len(after))
-	}
-	if strings.Contains(string(after), "R-land-rollback-target") {
-		t.Error("graph.json contains the rolled-back proposal's node — restore failed")
-	}
+	after := read(gp)
+	s.Then("the graph is byte for byte what it was before", after == baselineGraph)
+	s.Then("the new requirement is not in the graph", !strings.Contains(after, "R-land-rollback-target"))
+	s.Then("the graph's integrity lock is also restored", read(lp) == baselineLock)
+	s.Then("the documents are exactly as before", maps.Equal(treeDigest(t, genDir), baselineDocs))
 
-	if afterLock, err := os.ReadFile(lp); err != nil || string(afterLock) != string(baselineLock) {
-		t.Errorf("graph.lock was not restored to pre-land bytes (err=%v)", err)
-	}
-
-	// Re-running gen-spec standalone (clean --claude-md) must regenerate docs
-	// identical to the pre-land baseline — proving graph + docs are mutually
-	// consistent with NO permanent drift. FAILS if graph.json were not
-	// restored: a graph still carrying the new node would regenerate docs
-	// that mention it.
+	// A clean rebuild from the restored graph shows no permanent drift.
 	if _, _, err := genSpec(domainDir, "", "2026-07-12", "", false); err != nil {
 		t.Fatalf("post-land standalone genSpec: %v", err)
 	}
-	regenReqs, err := os.ReadFile(filepath.Join(genDir, "REQUIREMENTS.md"))
-	if err != nil {
-		t.Fatalf("read regenerated REQUIREMENTS.md: %v", err)
-	}
-	if string(regenReqs) != string(baselineReqs) {
-		t.Fatal("standalone gen-spec after rollback produced docs differing from pre-land baseline — permanent drift")
-	}
+	s.When("the documents are rebuilt afterwards without the fault")
+	s.Then("the requirements list is the same as before the failed land",
+		read(filepath.Join(genDir, "REQUIREMENTS.md")) == baselineReqs)
 }
 
 // TestRollbackLand_RestoresFilesAndRegeneratesDocs mirrors the rollback after

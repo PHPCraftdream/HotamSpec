@@ -14,22 +14,33 @@ type Postponement struct {
 	Conflicts []string
 }
 
-// A postponed stage gives its reason, and a conflict named in the reason exists
-// not: A postponed stage without a reason, or blamed on a conflict that does not exist, is refused
-func (p Postponement) IsExplained() bool { return p.HasReason() && p.NamesRealConflict() }
-
+// A postponed stage gives its reason
+// not: A postponed stage with a blank reason is refused
 func (p Postponement) HasReason() bool { return !p.isPostponed() || !isBlank(p.Reason) }
 
+// Every conflict named in the reason for a postponed stage exists
+// not: A postponed stage blamed on a conflict that does not exist is refused
 func (p Postponement) NamesRealConflict() bool {
-	return !p.isPostponed() || p.Conflict() == "" || slices.Contains(p.Conflicts, p.Conflict())
+	return !p.isPostponed() || len(p.MissingConflicts()) == 0
 }
 
-// Conflict is the first conflict id named in the reason, if any.
-func (p Postponement) Conflict() string { return conflictID.FindString(p.Reason) }
+// MissingConflicts are the conflict ids named in the reason that do not exist.
+func (p Postponement) MissingConflicts() []string {
+	return slices.DeleteFunc(p.namedConflicts(), func(id string) bool { return slices.Contains(p.Conflicts, id) })
+}
+
+func (p Postponement) namedConflicts() []string {
+	var ids []string
+	for _, match := range conflictID.FindAllStringSubmatch(p.Reason, -1) {
+		ids = append(ids, match[1])
+	}
+	return ids
+}
 
 func (p Postponement) isPostponed() bool { return p.State == ontology.GateSignoffStateDeferred }
 
-var conflictID = regexp.MustCompile(`C-[0-9a-f]{8}`)
+// conflictID takes any word that starts with C- and has a digit for an id, so a typo does not pass.
+var conflictID = regexp.MustCompile(`(?:^|[^\w-])(C-(?:[0-9a-f]{8}|[0-9A-Za-z]*[0-9][0-9A-Za-z]*))\b`)
 
 // Passage is a stage a person let a requirement through.
 type Passage struct {
@@ -40,27 +51,37 @@ type Passage struct {
 	Stakeholders []string
 }
 
-// A passed stage carries evidence, the words of the decision and the stakeholder who gave it
-// not: A passed stage without evidence, words or a known stakeholder is refused
-func (p Passage) IsSigned() bool { return len(p.Missing()) == 0 && p.IsByStakeholder() }
+// A passed stage names who gave the decision
+// not: A passed stage signed by nobody is refused
+func (p Passage) NamesSigner() bool { return !p.isPassed() || !isBlank(p.DecidedBy) }
+
+// A passed stage keeps the words of the decision
+// not: A passed stage with blank words is refused
+func (p Passage) KeepsWords() bool { return !p.isPassed() || !isBlank(p.Words) }
+
+// A passed stage carries at least one piece of evidence that is not blank
+// not: A passed stage without evidence is refused
+func (p Passage) CarriesEvidence() bool { return !p.isPassed() || (Attestation{p.Evidence}).IsGiven() }
 
 // Missing names the parts a passed stage lacks.
 func (p Passage) Missing() []string {
 	var missing []string
-	if p.isPassed() && p.DecidedBy == "" {
+	if !p.NamesSigner() {
 		missing = append(missing, "signoff.decided_by")
 	}
-	if p.isPassed() && isBlank(p.Words) {
+	if !p.KeepsWords() {
 		missing = append(missing, "signoff.verbatim")
 	}
-	if p.isPassed() && !(Attestation{p.Evidence}).IsGiven() {
+	if !p.CarriesEvidence() {
 		missing = append(missing, "evidence")
 	}
 	return missing
 }
 
+// The person who passed a stage is a stakeholder of the graph
+// not: A stage passed by someone the graph does not know is refused
 func (p Passage) IsByStakeholder() bool {
-	return !p.isPassed() || p.DecidedBy == "" || slices.Contains(p.Stakeholders, p.DecidedBy)
+	return !p.isPassed() || isBlank(p.DecidedBy) || slices.Contains(p.Stakeholders, p.DecidedBy)
 }
 
 func (p Passage) isPassed() bool { return p.State == ontology.GateSignoffStateSigned }
@@ -72,8 +93,8 @@ type Step struct {
 	Passed []string
 }
 
-// Within one run a stage is passed only after every earlier stage
-// not: A stage passed before an earlier one is refused
+// A stage signed in a run has every earlier stage signed in the same run
+// not: A signed stage with an earlier one left unsigned is refused
 func (s Step) IsInOrder() bool { return len(s.Skipped()) == 0 }
 
 // Skipped are the earlier stages not passed yet.
@@ -88,13 +109,13 @@ type GatePlace struct {
 	Order []string
 }
 
-// A signed stage of the declared order is checked in its turn; acceptance left out of the order is a signal, any other stage left out is undeclared
+// A signed stage of the declared order is checked in its turn; acceptance may stay outside the order, any other stage left out is undeclared
 func (p GatePlace) Treatment() string {
 	if slices.Contains(p.Order, p.Stage) {
 		return StageOrdered
 	}
 	if p.Stage == ontology.GateStageAcceptance {
-		return StageSignal
+		return StageOutside
 	}
 	return StageUndeclared
 }
@@ -102,6 +123,6 @@ func (p GatePlace) Treatment() string {
 // What GatePlace.Treatment answers.
 const (
 	StageOrdered    = "ordered"
-	StageSignal     = "signal"
+	StageOutside    = "outside"
 	StageUndeclared = "undeclared"
 )

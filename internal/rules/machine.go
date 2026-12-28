@@ -69,7 +69,7 @@ func (m Machine) Ambiguous() []Move {
 
 func (v Move) competesWith(other Move) bool {
 	return v.From == other.From && v.Event == other.Event &&
-		(v.Guard == other.Guard || v.Guard == "" || other.Guard == "")
+		(v.Guard == other.Guard || isBlank(v.Guard) || isBlank(other.Guard))
 }
 
 // Every state of a machine can be reached from its start
@@ -82,8 +82,8 @@ func (m Machine) Unreachable() []string {
 	return slices.DeleteFunc(slices.Clone(m.States), func(state string) bool { return slices.Contains(reached, state) })
 }
 
-// A machine goes round, or can come to rest in a final state
-// not: A machine that neither goes round nor can come to rest is refused
+// A machine is declared cyclic, or can reach a state it may rest in
+// not: A machine neither declared cyclic nor able to come to rest is refused
 func (m Machine) CanRest() bool {
 	reached := m.reached()
 	return m.Cyclic || slices.ContainsFunc(m.Rests, func(state string) bool { return slices.Contains(reached, state) })
