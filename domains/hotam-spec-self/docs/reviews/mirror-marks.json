@@ -1,0 +1,955 @@
+{
+  "schema_version": 1,
+  "marks": [
+    {
+      "requirement_id": "R-acceptance-stage-outside-gate-order",
+      "pair_hash": "96b77b5a27913c9ac37271548ba7073a1ecd39ba7d8fec4b902132621a8ab0b6",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a declared stage, acceptance inside and outside the order and a misspelled stage; the order check treats each as the phrase says.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-acceptance-standing",
+      "pair_hash": "226562f51491bf6b98ddd2bae55c144e69df3c4f643ceb6634c6a4d6712b43d7",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a signed entry naming the current pair, another pair and no pair, a deferred entry and no entry, with the latest taken by position in the list; all agree with the phrase.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-anchor-everything",
+      "pair_hash": "61d27f06a1966e2dc8b5c6a5cfa24a4f51604b8adb108097fc7a30626c2413c7",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "All eight kinds yes, bare and foreign prefix no; unknown kind is refused but callers pass only the eight constants.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-aspiration-decay-days",
+      "pair_hash": "e206b8f810f4af9ae878c7f6c8bb6459eb1312d3b2b7180fccdb35081260c875",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Returns the constant 14, asserted as a literal, and IsDecayed treats day 14 as still within the allowance.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-aspiration-is-decayed",
+      "pair_hash": "58283881e99296f6ea84365fbb3021182bcc45919702398655a37d55740c4e77",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Age 15 is decayed, 14 is not, and both boundary sides are shown. The caller ages from decided_at else created_at and silently skips an assumption with neither date.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-assumption-implements-state",
+      "pair_hash": "e490713e6e225e6533965dc06f86e61f1f8d16613a8abdd7348117872a15657a",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "HOLDS, UNCERTAIN, DEAD, IMPLEMENTS yes, PROBABLY no, exact match; used by dangling check, loader and proposal validation.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-axis-controlled-vocab",
+      "pair_hash": "fc9583616969c64c17fd38b7688004dc6ae8138bed52c9045219d1fd421818a9",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Exact, case-sensitive membership; declared yes, invented no. The empty axis is skipped by the caller and refused by HasAxis.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-body-fits-branch-depth",
+      "pair_hash": "caa5f3d2fe4e8676e3e4ca2139429de453a676f65c53f9e4fc4b5c367bacb9e0",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced depth 1 and 2 and the shape walker over else-if chains, an if inside else, switch clauses and closures inside a branch; one level passes and a nested branch is reported.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-body-fits-statement-limit",
+      "pair_hash": "b1cfac56c805b5b5ab779a735670936e4cf8e66a2cd6baa7205b5ea94b00f42d",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "5 yes, 6 no; the gate counts nested and closure statements (else-if chain once) and asks exactly this.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-catalog-supported",
+      "pair_hash": "7225b61c118a06aa4de10c099b42930253754e00fbc71ab2151dbe2cebaa26ff",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced the empty language, en, ru, zh, de and RU: only the first four are supported, as the phrase states.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-catalog-translated",
+      "pair_hash": "2d3260d8fd9e984dc3177ac56f0bf991d72c64884f56f1674e5c625365c52514",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced en, ru with a known and an unknown template, and an unsupported language: a missing translation is an error and the renderers never substitute English.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-chosen-way-is-on-record",
+      "pair_hash": "5b23d43f719874a7b37f8d2a916af5d6420e3a4add1404e58cdc24516bb6d7e4",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "No chosen variant passes as not applicable, a listed one passes, an unlisted one (including with no variants) is refused. Examples show listed, none and absent.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-citation-has-runnable-code",
+      "pair_hash": "ce8ac74b7bee3918c65d01d39b90578e03fcec0f9f0613c598aad981d44d4e12",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Settled full-discipline with types only no; with a method, draft, or soft discipline yes; nothing cited also passes, consistent with the phrase; scenario_coverage.go feeds it resolved counts.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-claim-authority-is-binding",
+      "pair_hash": "6bfae3ca6e989f83d6e2276f0aa09653bf6411650b655292208bd69ac84e5f89",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Atoms yes, full+scenario yes, either alone no; claim_scenario_current.go returns early exactly when it is false.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-closeable-debt-is-piled-up",
+      "pair_hash": "3b0adfcf28868572bfeb1f7992c9c504d614b49a1a92888727a3631d05da26b1",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Count\u003e5 raises and 5 does not, both shown; diagnose counts SETTLED requirements closeable now.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-closeable-debt-tolerated",
+      "pair_hash": "328789ae67292e12002714696f1d3640e875b582317cf46da17eb276545493b8",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Returns 5, asserted as a literal, consistent with the strict '\u003e' in IsPiledUp.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-conflict-min-two-members",
+      "pair_hash": "1a4f6c18a8c94b3cd2bfc73f7504fcce0fd20ead177eb42b139eeaa9b10ec145",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Two different yes; same twice, one and none no; used by the check, proposal validation and member update. A blank id would count as a member but is left to reference checks.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-conflict-names-its-axis",
+      "pair_hash": "fb606c8176dc77dc51a0add7c35055d14a1c21d52c871a11055c0a0f73c37da8",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Trimmed non-empty: named yes, ' ' no; used by check_conflict_has_axis.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-conflict-names-its-context",
+      "pair_hash": "85e7fafb99064fbe7dd99b1e8ddbdc3f45a910b49b1f818ec8e0288c98f0f264",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Trimmed non-empty: named yes, ' ' no; used by check_conflict_has_context.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-conflict-names-its-resolver",
+      "pair_hash": "06466a5bc262fdd0d9471a2956a8db2c7ae00a223ab5b01f571dc0240355d490",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Trimmed non-empty: 'carol' yes, missing no (whitespace goes through the same isBlank); used by check_conflict_has_resolver.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-constituting-requirements-converge",
+      "pair_hash": "149ee79a2fc995bdf01044e4716a371f2c3e7839fb9c65a4dd10ac88be6497a7",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced two settled requirements in detected, acknowledged, decided, parked and held conflicts, and one settled beside a draft; only detected and acknowledged are refused, as the phrase says.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-constitution-separates-plumbing",
+      "pair_hash": "c3393d828c0846152842e0cee7858e1471a79f0147fca5ff91855cce84e7c054",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "SETTLED business yes, plumbing no, DRAFT no; buildConstitutionIndexModel filters by exactly this.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-context-budget-rule",
+      "pair_hash": "3e9b15d8573bd60034c116a3a1845fe90ce04fc3a097a658272dab8a804690de",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced 99, 100 and 101 against 100 and limits 0 and -1 through the budget check and the diagnosis; the reason states that only crystal-character and node limits are measured.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-coverage-qualification-gives-its-reason",
+      "pair_hash": "fac1ce1a97295d7bd8ca443d310ff9b3d92c3baa782d548519f9b3b3c98506d1",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Only a blank rationale is refused, for every status; source.ValidateCoverage enforces it through Lacks. Yes and blank examples are present.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-coverage-qualification-is-authored",
+      "pair_hash": "f8604ea7d46b6c3cf122e2ebe9fca6744f6ee557d81b17ea14192119a7309647",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Exactly unsupported_recommendation, unreachable and unverified pass; verified, discrepancy, empty and other casing are refused. Three yes examples and a 'verified' refusal are shown.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-coverage-qualification-names-its-source",
+      "pair_hash": "43397bc3078f7f1182cabdb6e77a5f0b00b67cb775fe679c8aab61158075cb3e",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced unsupported and unreachable with zero and one source, and unverified with none; unresolved links are reported by the source link check.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-crystal-carries-short-form",
+      "pair_hash": "91e4acfee66cc6ba674f0a6b20f39605e333509db3bea7dabe241e9b1a539e20",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a summary, two sentences, abbreviations, a decimal, a digit after a period, Chinese sentences with and without quotes, and texts opening with '1.' and '1.1.'; results agree with the phrase and the reason, which states when a sentence end counts as plain.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-decided-conflict-justifies-itself",
+      "pair_hash": "f9331802868ad990a9fb118ed46af2f7bbdbc492932f2f07d7ca5725d6c1db52",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced DECIDED, DECIDED( ), 'DECIDED: text', a reason in parentheses and a derived requirement; a derived id that does not exist is refused by the reference check.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-decided-needs-human-signoff",
+      "pair_hash": "52aa3dc53b7e08ea93b600dd358f0b7f2e38d7a79e7f600239c3590e79ce59a9",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced blank and missing names on decided, parked and held conflicts through the checks and the proposal gate; each is refused and undecided states are left alone.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-deferred-gate-names-a-real-conflict",
+      "pair_hash": "3868412c5de14d9304d09024ba7b534294400f4a7d59819f4c75f382ea137321",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced an existing id, a missing one, short and wrong-letter typos, two ids of which one is missing, an RFC number and USB-C-2; results agree with the phrase and the reason, which states that a word starting with C- with a digit counts as a reference.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-deferred-gate-names-its-reason",
+      "pair_hash": "e6a13d13606bce1a9542c3e839b73f31f68ea69553afb7ecc63be50ad8353999",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Only DEFERRED with a blank reason is refused; other states pass. Reasoned, not postponed and blank are shown.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-domain-manifest-names-its-director",
+      "pair_hash": "e8c7033496b4ffd79fa6152b9064f54b9f3da7886b498219feea56b75ba6413e",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Empty or blank director gives no and a name gives yes; the invariant calls the method for every domain manifest under domains/ and leaves a missing manifest to another check. Both examples show this.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-domain-manifest-states-a-goal",
+      "pair_hash": "fa445373d23b5a37d461d87e79069f66409469f3bf767768c6a517c6fed807d4",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "No goals and only-blank goals give no, any non-blank goal gives yes (joined then trimmed). Examples cover none, blank and stated.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-domain-manifest-states-purpose",
+      "pair_hash": "ac148b02fdcf44eef1c916a6fbd46fe8c5a5c6a630716aafb8aed82b142ca75f",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Blank or empty purpose gives no, any text gives yes; the manifest invariant uses it in that sense. Examples show both.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-domain-self-hosting-flag",
+      "pair_hash": "365e3e65f2a2a3a99ffef288c0f15634578dae9d5eba63950f46fcc57d301e1e",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Framework-only on self-hosting yes, common check yes, framework-only elsewhere no; runViolations skips scoped checks by it.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-door-stays-open",
+      "pair_hash": "6dc13a9a0b0cf03ab783402bb29766ba69225fda0f9b960f1f06c40d3d18ccd2",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Pinned and declared yes, never pinned yes, pinned and dropped no; door_ratchet.go asks it when a lock pin exists.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-doubt-threshold",
+      "pair_hash": "4956bf13a8c9648cdf997950c41df214f48274fe8b6c866aa261491cb3949255",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Constant 5, compared with \u003e= in NeedsResolver (boundary 5/4 shown there) and reused by diagnose.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-draft-backlog-is-overhung",
+      "pair_hash": "218f8380ef6c4399a4101b64572bde1e260ae1d5f857f0374e4ac357935fd1fc",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced 5 and 4 drafts against 10 settled, 3 and 2 against 5, and drafts with nothing settled; the threshold is exactly half.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-enforceability-kind-declared",
+      "pair_hash": "35120ce3db5f6a363f14d076aa2542075fc16dc0a5eb0bbbb088b5819a1e82c3",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Only ENFORCEABLE and INHERENTLY_PROSE pass; empty is refused, which the invariant applies to every requirement. Both yes values and the empty case are shown.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-enforced-requires-enforcer-or-authored-link",
+      "pair_hash": "1d9c628dd4edf046c934f806454b9baf13fa325ef6a6667a429427eabe89faaa",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a working check, code with test, either half alone, a blank or stub check and no proof; the reason states that existence of a named check is looked up only for settled requirements.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-enforcement-levels-declared",
+      "pair_hash": "7fb9da21aa80d7d8d827ead92b13a5ee41446c2b4db814df68e7c27724660ce5",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced the three declared levels, an unknown one and an empty one through the loader and the check.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-gate-signoff-single-carrier",
+      "pair_hash": "dea9e7e0cdd591cf86ed4b7a7893f6a071233e2294324415ee5dd8c447699d07",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a first, next and skipping stage and a stage signed then postponed; the reason states that a stage once signed keeps counting as passed.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-held-carries-variants",
+      "pair_hash": "387a8aa5498967f44b7ad607f537dde59b2aac8ea18271984092297f271dea93",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a held conflict with no variant, one, the same id twice and two ids, and one not held; at least two different ids are required, as the phrase says.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-history-generated-from-decided",
+      "pair_hash": "51420b4fdf30db45286d103d19d1652d006bd5b91b415c9ac3fd9238e0caf8da",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced decided, parked, detected and held conflicts into the history builder: exactly the decided and parked ones are listed.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-history-generated-from-rejected",
+      "pair_hash": "1f36c9da99db07eddc5fa0eaa546c781abcb38fda131276a8e1138ed9e8b6d90",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "REJECTED yes, SETTLED no; HISTORY.md generation and the consumer has-content test use it for requirements.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-land-gate-tier-selector-fails-closed",
+      "pair_hash": "e7a903170f8060dcfcb2b913602f2041382e778a65ab6e3d59048e28db52807e",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Yes needs at least one enforcer and no unresolved one; gate.selectFromRequirement returns not confident for empty, unresolved, scan failure and non-requirement targets. Examples show resolved, none named and one unresolved.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-land-is-transactional",
+      "pair_hash": "51b9f1f1307abfc92b4a2cd04b4fccc36f5a667941c9cfa6c6c2b3c76d653b09",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a failed document rebuild and a violation found after it: both restore the saved bytes of the graph, its lock and the documents and report the rollback. The scenario checks the rebuild failure byte for byte; a second test covers the later stage.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-lifecycle-validates-conflict",
+      "pair_hash": "607e260fda7927c667dcb9b0280cfaf6e1337548732f71b377e77f20704e4089",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Matches accepts DETECTED and ACKNOWLEDGED exactly, DECIDED/HELD/REVISIT_WHEN bare or with '(', and refuses CLOSED; all five yes cases and one no are shown.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-lifecycle-validates-goal",
+      "pair_hash": "510a03f66c4f77515a59509112bb8a7e31bfdd2b8f372b207df9ceb02df4e490",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "ACTIVE, MET, ABANDONED yes, PAUSED no, exact match; used by the goal lifecycle check.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-lifecycle-validates-operator",
+      "pair_hash": "3e959af421b39b176069af91ab26a04ccddc26d508e9153575d813c61ac1cb91",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "ACTIVE, SATURATED, DELEGATED, RETIRED yes, ASLEEP no, exact match; used by the operator lifecycle check.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-lifecycle-validates-requirement",
+      "pair_hash": "f956c082ad39676fecf92b26a9b9c24849af067947990733bb71553478b8fe41",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced DRAFT, SETTLED, REJECTED, OPEN with and without a question and an unknown status.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-m-tag-format-valid",
+      "pair_hash": "b93f6bed9235b2c47f93b4c652e8c7d8da833254f7fbf622df0e3df26e52307f",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "^M[1-9][0-9]*$ is exactly M plus a positive number without leading zeros; the invariant skips requirements without a tag. M1, M12, M0, M012 and empty are shown.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-m-tag-only-on-open",
+      "pair_hash": "9efd9ddf1df7b461595c4dcbf5a8e55d8ac9dd5ed0a16719d88247d40f93f623",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Any status starting with OPEN passes, SETTLED and others are refused. A status like 'OPENED' would pass here but is rejected by the status rule.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-m-tag-unique",
+      "pair_hash": "9015b36c7203bfa096493d7f5d461bf812023d24d7f894a28e7bd0cb44d89470",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "A tag with no other holder passes, otherwise refused; check_m_tag_unique reports the second and later holders. Free and taken examples are present.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-machine-check-syntactic",
+      "pair_hash": "d547428b9d406ae459fc6fea0d4ce974a47c6c0dd4d0a124b4e70e718ee103e3",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Absent yes, written yes, ' ' no; the caller passes Written=true only for a set field. The second half ('the engine does not run it') is a separate remark, not something this method decides.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-marked-pair-state",
+      "pair_hash": "06132f39df48b96be368c24ae845395848eaf4cc2a6debfab739a320466cdd6b",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Unmarked gives NONE, equal pair CURRENT, different pair STALE, matching the phrase; mirror.StateOf passes the latest mark's pair hash. All three states are shown.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-missing-translation-message",
+      "pair_hash": "ec13e5275e7da0e7b403de844ec2eba502a1cb38a8554e0f35eba4740fbea49f",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Message formats locale and template with %q exactly as the literal expectation; Error() returns it. One production panic passes the key 'Requirement.ClaimTexts' as template, which the message names as such.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-open-states-question",
+      "pair_hash": "c6e8eff3150b13de89b8f81141c5fe8d06d89a44294d32601a6102e91e3a41e7",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "A non-OPEN status passes; OPEN, OPEN( ) and unparenthesised or unclosed forms are refused; a non-blank question in parentheses passes. Examples cover stated, not needed, missing and blank.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-operator-may-have-parent",
+      "pair_hash": "c673ba3386fed753a91f95d67ccd9e2559dfeeab73d385aebaa5ef47c50ff859",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Root yes, known other parent yes, missing parent and self no; empty parent string is refused; longer parent cycles are outside the phrase.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-operator-not-self-approve",
+      "pair_hash": "1773596332debe058d0813b352294b2a5a792c184ed6d7eb59150234b7f9f7ab",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Resolver inside MemberOperators no, otherwise yes; the caller builds the list from operators of member owners. Note: a resolver must also be a stakeholder id (dangling check), so an operator id there is already refused elsewhere.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-operator-references-stakeholder",
+      "pair_hash": "36c93b00cde0936aeaf7bd1c9a63508eef84329b54642021fe897ed74fcd2acd",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Known yes, stranger no, empty name no; the dangling-operator check uses it.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-placement-is-framework-invariant",
+      "pair_hash": "65e1b042c61d3dc3833765db7dfc5f8b19453c8901872e469f07071fc81867ef",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "SETTLED plumbing yes, SETTLED business no, DRAFT plumbing no; BuildFrameworkInvariants lists exactly these.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-reading-by-person-or-model",
+      "pair_hash": "622d3100e9285f2abe24bfd2909de9f3f430ce47ce0cc91b14b8a40222a36262",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Only 'human' and 'llm' pass; engine, empty and other casing are refused, and mirror.Validate applies it. Examples show both kinds and the engine; an empty kind, named by the not-line, is not shown.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-reading-gives-its-reason",
+      "pair_hash": "6966098085e5472bfb9b6df557b452362084ad94e862d472e4c7c165b603ee3c",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "A blank rationale is refused and any text accepted, as the not-line says; whether the text explains the verdict is not machine-checked. Both examples are present.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-reading-gives-known-verdict",
+      "pair_hash": "52db7b884f8e90fd8b1ef760d419a107905be21985b89cc8ff11a65469988a19",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "The list is exactly matches, partial, mismatch, cannot_judge; anything else, including empty or other casing, is refused. All four and one unknown are shown.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-reading-names-its-reader",
+      "pair_hash": "155e5f1199aafca44265b5553c814d2f98e3ef1c494afe7ad690ff43016888c0",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Blank or empty reviewer is refused, any name accepted; mirror.Validate uses it so. Named and blank examples are present.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-recently-rejected-surfaced",
+      "pair_hash": "71f7a016480eb8d428418799b1a975e9f80ba1bbf9ee4fb2accd2f692d0164d1",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a rejected requirement with a replaces edge, with the prose marker, with neither, and a settled one with an edge; qualification follows the phrase, and the cap of the printed list does not change who qualifies.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-resolver-distinct-from-owners",
+      "pair_hash": "f2f8185296949d16fc353a1e5b45d43d46c292ce20a80ec619f7258e7221ac81",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Outsider yes, owner of a side no; used for the resolver and for the decider or holder with owners of known members only.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-review-calendar-skips-guarded",
+      "pair_hash": "c15fd16d50aff6cb565cfb9f5954817d4f6d0a9022798869a5e90b8aac760cc3",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Opt-in with ENFORCED or non-blank BlockedOn gives yes; PROSE without blocker and no opt-in give no; every production path goes through ClassifyIn, which applies the opt-in before the other statuses.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-review-due-soon-window",
+      "pair_hash": "34d8a31d59b17160c67b5a31d3cdb9ffdfca8977e9f95d269543d9c35fbc5e45",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced the value 30 against IsDueSoon: a date 29 days after today is due soon and one 30 days after is not, so fewer days left than the window is exactly what the code applies.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-review-is-due-soon",
+      "pair_hash": "4cd4bb01e7e343df442f7f405c57c6632592222eb107008f98c1832560ce47c8",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a date equal to today, 29 and 30 days ahead, yesterday and an empty date; each agrees with the phrase, and guarded requirements are taken out by their own rule before this one.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-review-is-never-reviewed",
+      "pair_hash": "e50455df0d1a736dc9c5619f852b4bedbf8ed50315186a68a490241e940f282d",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Both empty yes; only a next date or only a past review no. Whitespace dates are refused on write by checkDates, so the non-trimmed comparison matters only for hand edits.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-review-is-overdue",
+      "pair_hash": "cf0d0d8877f3dc746ab46d259e5c89abab1b427785f30920937585f1945d7257",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Day after yes, the date itself no, empty no. A whitespace ReviewAfter would count as overdue, but checkDates refuses it on write; guarded requirements are filtered earlier by Status.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-review-mark-carries-evidence",
+      "pair_hash": "3f0be60bdd57abf125de53aee64ee6fae8be311db01f885069d2ed8c763f5ce1",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced empty, space-only and mixed evidence through the proposal gates; the reason states that already recorded nodes are not rechecked.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-revision-is-dated",
+      "pair_hash": "a23832bd4fb3d70e783292beabbcaa9bcd21c5ee91a0ec63909e70eaae302dfb",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced an empty and a blank value, 'TBD', a date with trailing text, a plain day and a full timestamp; only a whole date or timestamp is accepted.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-revision-is-not-backdated",
+      "pair_hash": "b3900c390fd350a6e8fa32735f604a6c12919f0a2b30f1db07ddec85c7118f39",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a later, same-day, earlier and undated entry, and a plain day after a timestamp of the same day, through the history check and its running maximum; only an earlier day is refused.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-revision-says-what-changed",
+      "pair_hash": "efaea2dc5fc85f75d585710ddfac5b574215cb7e4d75eaed7c2e635535b9ed14",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a filled, missing and space-only summary through the history check; blank ones are refused.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-shelf-is-in-contents",
+      "pair_hash": "0cff800ef0d61cd18e8e9de2061b2bbb8272b41fdb82a8f0739bd4261a8c60aa",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a listed, misspelled and empty topic and the check that skips rejected requirements and domains without contents; a topic taken from the implementing file counts as the requirement's topic.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-signed-decision-is-consistent",
+      "pair_hash": "16f2395240470c9156e8a9b2f28134ee67a9bedf92cd1b3be280855ade662ce3",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "DECIDED, REVISIT_WHEN and HELD require signed_by equal to decided_by, other states pass; conflicts without a signoff are skipped. Same, not-closed and different-person cases are shown, REVISIT_WHEN (parked) is not.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-signed-gate-carries-evidence",
+      "pair_hash": "b1106e6a79831b6fda014f94e61121159cedc3e828fda2b29f1de997db4e34f6",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "A non-SIGNED entry passes, SIGNED needs a non-blank evidence entry. Examples show evidence, postponed, blank and none.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-signed-gate-keeps-the-words",
+      "pair_hash": "8537310d989789cdc83fe62f5f11cda136bccd46e8d06aab95a32c41249311c2",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "SIGNED with empty or blank words is refused, other states pass. Quoted, postponed and blank are shown.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-signed-gate-names-its-signer",
+      "pair_hash": "d6b4ee951c4c527471016715d8c23d886f05ee68318b18cf855d4f796acff5cf",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a signed entry with a name, without a signoff and with a blank name, and a deferred one.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-signed-gate-signer-is-known",
+      "pair_hash": "cdabef53e15c786904250415f237f93f96e8e86f38584168505b18e78fa95ae7",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a stakeholder, a stranger, an unnamed signer and a deferred entry by a stranger; only the signed stranger is refused.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-stable-conflict-identity",
+      "pair_hash": "3f8ec6a9493aa838f9c1e9511c89e7333a2a7996bafb27a6f98c074699cb7618",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Literal id C-0e8eb1bb yes, hand-written no; the hash uses only axis and the normalised context, so members cannot affect it; callers skip empty axis or context.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-stale-substrate",
+      "pair_hash": "66b28590de9601aa1d3639b93ea384212fd98005c23338b67d526773a1d08a96",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "ENFORCED with one DEAD among HOLDS yes; only HOLDS no; PROSE with DEAD no; diagnose/finding.go asks it per assumption of each requirement in the same sense.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-statemachine-deterministic",
+      "pair_hash": "0c50763bad6a9cfd036c03326689c8dbd53a90d0a1ac8cd8b4eb98c8112a8f35",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced distinct guards, one missing guard, a blank guard, equal guards and a repeated move; the phrase names the guard criterion applied, and the limit to shipped lifecycles is stated in the reason.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-statemachine-guard-on-assumption",
+      "pair_hash": "c139d435162f68c13b70ecc27a07b902fc05a6811e5c177660bcf05c96883a7f",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a declared, unnamed and undeclared assumption; the requirement's reason states that only entity type lifecycles are covered and that only resolution is checked.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-statemachine-reachable",
+      "pair_hash": "be9a8099e780a250b55c12962ff5e465fbe1d9a1b2c69c3aaf5187807ac0e5e8",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a connected machine, an isolated state and a machine with no initial state; unreachable states are reported as the phrase says.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-statemachine-terminal-or-cyclic",
+      "pair_hash": "7ac762ac643addf2a1830644a3eb5a4a0dda7ec215f15b9378728f64e9aaba1a",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a reachable resting state, a cyclic machine, no resting state and a resting state cut off from the start; results agree with the phrase.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-testimony-is-attributed",
+      "pair_hash": "a5949ec4821bfb505e1ce862a8f316708cf88e8aa5c6784af9de2ba28c6c3712",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a named, missing and space-only decider through the history signoff check.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-testimony-is-by-stakeholder",
+      "pair_hash": "f4e39bc49e03a7f3c3fd2f0a118225961e1062689c82e653e618e04f286e9eb5",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a stakeholder, a stranger and a blank name over history signoffs of all five node kinds that keep a history.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-testimony-keeps-the-words",
+      "pair_hash": "5b78e1ac57062056883885802a10f6828b8acc7213dd2e5db594435eda767b00",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced quoted, missing and space-only words through the history signoff check.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-trust-anchor-mechanism",
+      "pair_hash": "683db6baa7e0bbf9fbbfc27994dae78b70e7163f4da3f0ad1e00ac7d6267d39b",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Traced a stakeholder, a stranger, a blank name and a stranger on a conflict still only detected, plus the decided, parked and held checks; all agree with the phrase.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-uncertain-assumptions-surface",
+      "pair_hash": "aac2b18cf0dd317ceba6bbdf38ab0000c56b7437243ee45126a2af0440456ad1",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "UNCERTAIN with 5 yes, with 4 no, HOLDS with 9 no; diagnose/signal.go uses it for the open-item signal, counting every requirement that lists the assumption.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-unreachable-coverage-names-its-profile",
+      "pair_hash": "91eeec6a5863a099807392beacd958907b95a5b6221a23768ead0093bc99b2cf",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Sonnet 5.6",
+      "date": "2026-12-28",
+      "rationale": "Only status unreachable requires a non-blank profile; other statuses pass. Examples cover profiled, not applicable and blank profile.",
+      "pair_version": 2
+    }
+  ]
+}
