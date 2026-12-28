@@ -1001,4 +1001,6 @@ var catalogRU = map[string]string{
 	"**Not proven yet**": "**Пока не доказано**",
 
 	"_Not accepted yet: %s._": "_Ещё не принято: %s._",
+
+	"> Read by topic: `%s` lists the pages, each with its rules, examples and reasons.": "> Чтение по темам: `%s` перечисляет страницы, на каждой правила, примеры и причины.",
 }

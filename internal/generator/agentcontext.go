@@ -239,7 +239,7 @@ func renderAgentContextConstitutionIndex(g *ontology.Graph, consumer bool) []str
 	}
 	for _, category := range categories {
 		items := clusterIndexItems(category.Requirements)
-		out = append(out, serviceText(g, "**%s** — %s", serviceText(g, category.Label), strings.Join(items, " · ")))
+		out = append(out, serviceText(g, "**%s** — %s", categoryLabel(g, category), strings.Join(items, " · ")))
 		out = append(out, "")
 	}
 	return out

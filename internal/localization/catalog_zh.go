@@ -1001,4 +1001,6 @@ var catalogZH = map[string]string{
 	"**Not proven yet**": "**尚未证明**",
 
 	"_Not accepted yet: %s._": "_尚未接受：%s。_",
+
+	"> Read by topic: `%s` lists the pages, each with its rules, examples and reasons.": "> 按主题阅读：`%s` 列出各页面，每页包含规则、示例和原因。",
 }

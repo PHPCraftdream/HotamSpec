@@ -245,3 +245,14 @@ var _ = Requirements.MustRegister("R-testimony-is-by-stakeholder", ontology.Requ
 	Enforceability: "ENFORCEABLE",
 	ImplementedBy:  []string{"internal/rules/signoff.go:Testimony.IsByStakeholder"},
 })
+
+var _ = Requirements.MustRegister("R-shelf-is-in-contents", ontology.Requirement{
+	ID:             "R-shelf-is-in-contents",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A requirement outside the table of contents is on no topic page, so a reader who follows the contents never meets it. A domain that lists no topics promises nothing.",
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     []string{"check_requirement_topic_listed"},
+	Enforceability: "ENFORCEABLE",
+	ImplementedBy:  []string{"internal/rules/topic.go:Shelf.IsInContents"},
+})
