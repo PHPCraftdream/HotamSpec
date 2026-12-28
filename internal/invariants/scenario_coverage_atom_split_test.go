@@ -74,7 +74,7 @@ func writeAtomSplitFixture(t *testing.T) string {
 		}
 	}
 	write("go.mod", "module example.org/atomsplit\n\ngo 1.21\n")
-	write("hotamspec/hotamspec.go", recordervendor.BodyForHash())
+	write("recorder/recorder.go", recordervendor.BodyForHash())
 	write("model/human.go", `package model
 
 type Human struct{ year int }
@@ -90,7 +90,7 @@ func (Human) Adult() bool { return true }
 import (
 	"testing"
 
-	"example.org/atomsplit/hotamspec"
+	hotamspec "example.org/atomsplit/recorder"
 )
 
 func TestYearFact(t *testing.T) {
@@ -140,7 +140,7 @@ func TestCheckScenarioExecutesImpl_AtomPackages_AtomReqStillNeedsSnapshotProof(t
 		Requirements:              []ontology.Requirement{proven, stale},
 		SelfExecutingAtoms:        true,
 		SelfExecutingAtomPackages: []string{"model"},
-		AtomRecorderImportPath:    "example.org/atomsplit/hotamspec",
+		AtomRecorderImportPath:    "example.org/atomsplit/recorder",
 	}
 
 	vs := runCheck(t, "check_scenario_executes_impl", g)
