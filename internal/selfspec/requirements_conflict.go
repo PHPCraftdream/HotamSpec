@@ -119,7 +119,7 @@ var _ = Requirements.MustRegister("R-conflict-is-connector-node", ontology.Requi
 	Claim:          "A contradiction shall be modeled as a first-class Conflict NODE carrying axis + context + shared_assumption + resolver, never as a `conflicts_with` edge between requirements.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The central ontological insight. An edge holds nothing; a node holds knowledge belonging to neither party (the axis, the context, the shared root) -- that is what makes contradictions first-class and clusterable. REPOINTED 2026-07-02 (Wave 7 move 4, P5 latent-connector cluster fix): assumptions moved from A-content-free-honest (an over-broad, unrelated content-freeness assumption shared by coincidence with two other unrelated requirements, producing a false 3-way latent-connector cluster) to A-conflict-is-a-node-not-an-edge, which names this requirement's actual premise.",
+	Why:            "An edge holds nothing; a node holds knowledge belonging to neither party (the axis, the context, the shared root) -- that is what makes contradictions first-class and clusterable.",
 	Assumptions:    []string{"A-conflict-is-a-node-not-an-edge"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",

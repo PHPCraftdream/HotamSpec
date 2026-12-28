@@ -18,22 +18,10 @@ import (
 	"testing"
 )
 
-const splitLater = "composite: production reports its parts one by one; split in #163"
-
 // atomsNotCalled lists the atoms production code does not call, each with why.
 var atomsNotCalled = map[string]string{
-	"internal/rules/conflict.go:Tension.IsVisible":           splitLater,
-	"internal/rules/domain.go:Body.FitsStrictSize":           splitLater,
-	"internal/rules/history.go:Revision.IsWellFormed":        splitLater,
-	"internal/rules/record.go:Introduction.IsComplete":       splitLater,
-	"internal/rules/record.go:Qualification.IsJustified":     splitLater,
-	"internal/rules/record.go:Reading.IsComplete":            splitLater,
-	"internal/rules/requirement.go:DecisionTag.IsWellPlaced": splitLater,
-	"internal/rules/signoff.go:Testimony.IsAttributed":       splitLater,
-	"internal/rules/stage.go:Passage.IsSigned":               splitLater,
-	"internal/rules/stage.go:Postponement.IsExplained":       splitLater,
-	"internal/localization/atoms.go:Catalog.Supported":       "zero-argument facade for the atom pipeline: production calls localization.Supported, the same single implementation",
-	"internal/localization/atoms.go:Catalog.Translated":      "zero-argument facade for the atom pipeline: production calls localization.Lookup, whose error is the whole rule",
+	"internal/localization/atoms.go:Catalog.Supported":  "zero-argument facade for the atom pipeline: production calls localization.Supported, the same single implementation",
+	"internal/localization/atoms.go:Catalog.Translated": "zero-argument facade for the atom pipeline: production calls localization.Lookup, whose error is the whole rule",
 }
 
 // TestEveryAtomIsCalledByProductionCode: a rule's method is the one production

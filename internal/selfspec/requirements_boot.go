@@ -80,7 +80,7 @@ var _ = Requirements.MustRegister("R-boot-reload-three-facts", ontology.Requirem
 	Claim:          "The operator shall begin every new turn by re-loading three facts from the substrate: current context %, the top what-now action, and the SETTLED-DRAFT-UNENFORCED ratio.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
-	Why:            "Atom of R-boot-from-substrate (WHAT to load). Without re-loading from the substrate, the operator lives in session memory and drifts from the graph's live state. Demoted to PROSE 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): what an operator does at the start of a turn is conduct, not code. The checkable half, that the three facts are rendered where the operator reads them, is R-three-cipher-pulse-structurally-injected.",
+	Why:            "Without re-loading from the substrate, the operator lives in session memory and drifts from the graph's live state. What an operator does at the start of a turn is conduct, not code. The checkable half, that the three facts are rendered where the operator reads them, is R-three-cipher-pulse-structurally-injected.",
 	Assumptions:    []string{"A-compaction-loses-working", "A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-boot-from-substrate"}},
 	Enforcement:    "PROSE",
