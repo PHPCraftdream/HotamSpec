@@ -10,24 +10,22 @@ so they cannot drift from the engine. Copy them as they are; replace only `<YYYY
 date and `<hex>` with the diff-hash the previous command printed. Run everything from the directory
 each step leaves you in.
 
-### 1. Build the CLI
+### 1. Install the CLI
 
-You need Go 1.25+. Install from a clone of this repo, then leave the clone:
+You need Go 1.25+:
 
-<!-- quickstart:skip clones and installs; the test builds the CLI from the checkout itself -->
+<!-- quickstart:skip installs from the network; the test builds the CLI from the checkout itself -->
 ```bash
-git clone <this-repo-url> HotamSpec
-cd HotamSpec
-go install ./cmd/hotam
-cd ..
+go install github.com/PHPCraftdream/HotamSpec/cmd/hotam@latest
 ```
 
 `go install` puts `hotam` in `$(go env GOPATH)/bin` (or `$GOBIN`); that directory must be on your
-`PATH`.
+`PATH`. Prebuilt binaries are attached to each
+[release](https://github.com/PHPCraftdream/HotamSpec/releases); running a domain's tests needs Go all the same.
 
 ### 2. Scaffold the project
 
-Outside the clone:
+In the directory where the project should live:
 
 <!-- quickstart:run -->
 ```bash
@@ -417,7 +415,9 @@ and one with `blocked_on` read as GUARDED instead of overdue. Leave it out if
 
 - [DESCRIBING-ANY-SPEC.md](DESCRIBING-ANY-SPEC.md) — how to describe functions
   with parameters, state changes, tables of cases, prose-only rules and rejected
-  decisions with the patterns above.
+  decisions; how to find missing examples (`hotam gaps`), check a phrase against
+  its code (`hotam mirror`) and record the analyst's acceptance.
+- [Worked examples](demo/README.md) — small complete domains that CI runs.
 - [PROPOSAL-REFERENCE.md](PROPOSAL-REFERENCE.md) — the full JSON reference for every proposal kind.
 - The root [README.md](../README.md) — build instructions, the full command
   list, and repository layout.

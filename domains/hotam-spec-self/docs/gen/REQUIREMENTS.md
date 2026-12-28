@@ -434,7 +434,7 @@ Projected from the tool registry, one entry per tool whose first doc line matche
 - **R-tool-gate** — *T1 tiered LAND gate: select a targeted enforcer subset instead of the full suite.* [STRUCTURAL·tool · §Closure] [enforcer: `test_tool_gate`]
 - **R-tool-gate-status** — *read the runtime land-log.jsonl and answer the commit-boundary question.* [STRUCTURAL·tool · §Closure] [enforcer: `test_tool_gate_status`]
 - **R-tool-gen-spec** — *regenerates docs/gen/ from the executable model (methodology + graph), making drift structurally impossible.* [STRUCTURAL·tool · §Generator] [enforcer: (none)]
-- **R-tool-init** — *scaffolds a new domain with a minimal graph.json (seed Stakeholder + seed SETTLED Requirement, all-violations=0 immediately), manifest.json, docs/gen/, and a README.md.* [STRUCTURAL·tool · §Domain] [enforcer: (none)]
+- **R-tool-init** — *scaffolds a new domain with an empty graph.json (0 nodes, so all-violations=0), manifest.json, docs/gen/, and a README.md.* [STRUCTURAL·tool · §Domain] [enforcer: (none)]
 - **R-tool-init-project** — *bootstraps an external business project's full Hotam-Spec layout in one call: scaffolds a base domain, writes the project-root marker, and renders the root crystal + all docs/gen/* via gen-spec.* [STRUCTURAL·tool · §Domain] [enforcer: (none)]
 - **R-tool-inspect** — *advisory listing of semantic conflict candidates with evidence: shared-assumption clusters, entity-state suspects, lexical claim overlap, axis co-reference.* [STRUCTURAL·tool · §Conflict] [enforcer: (none)]
 - **R-tool-invoke-agent** — *invokes a sub-agent by loading its CLAUDE.md as the operator-prompt and printing it to stdout.* [STRUCTURAL·tool · §Agent] [enforcer: `test_tool_invoke_agent`]
@@ -576,7 +576,7 @@ and emits the human layer (REQUIREMENTS.md, TENSIONS.md, OPEN.md, GLOSSARY.md,
 CONSTITUTION.md); the byte-identical golden tests (internal/generator/*_test.go)
 make regeneration == committed, byte-for-byte.
 
-§Atoms — per-topic narrative files under docs/methodology/atoms/ generated from
+§Atoms — per-topic narrative files docs/gen/atoms-*.md generated from
   SETTLED requirements grouped by topic (R-docs-generated-from-requirements).
 
 OPERATOR / SUBSTRATE CONCEPTS (deferred layers, terminology anchored here):

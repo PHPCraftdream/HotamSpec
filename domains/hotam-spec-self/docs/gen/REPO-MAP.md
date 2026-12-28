@@ -41,7 +41,7 @@ reader: ai-agent
 - `hotam inspect` — advisory listing of semantic conflict candidates with evidence: shared-assumption clusters, entity-state suspects, lexical claim overlap, axis co-reference.
 - `hotam confront` — the CONFRONT step's tool: ranks a candidate claim's lexical overlap against SETTLED reality and REJECTED history before anything is written.
 - `hotam land` — single CLI entry point over gate/gate_status/closure.
-- `hotam init` — scaffolds a new domain with a minimal graph.json (seed Stakeholder + seed SETTLED Requirement, all-violations=0 immediately), manifest.json, docs/gen/, and a README.md.
+- `hotam init` — scaffolds a new domain with an empty graph.json (0 nodes, so all-violations=0), manifest.json, docs/gen/, and a README.md.
 - `hotam init-project` — bootstraps an external business project's full Hotam-Spec layout in one call: scaffolds a base domain, writes the project-root marker, and renders the root crystal + all docs/gen/* via gen-spec.
 - `hotam use` — sets the active-domain preference for the current project by recording it in the project-root marker, so a bare `hotam <command>` targets the chosen domain.
 - `hotam propose` — drafts valid proposal JSON from flags and runs an automatic confront check before writing, collapsing the draft→confront→write→(land) workflow into one invocation.

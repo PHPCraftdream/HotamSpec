@@ -1,44 +1,19 @@
-<!-- LEGACY (Python-era) command/path references below (`spec/src/hotam_spec`,
-     `pytest`, `spec/tools/what_now.py`); not an instruction to run as-is —
-     see README.md and docs/QUICKSTART-CONSUMER.md for current commands
-     (`hotam what-now`, `hotam gen-spec`, `go test`). The CONCEPTS this file
-     explains (tension graph, Conflict-as-connector-node, the closed loop)
-     are still the current model; only the literal tool/path names are
-     stale. -->
-
 # Methodology — the tension graph and its closed loop
 
-This is the human-written companion to the executable model in
-`internal/ontology` + `internal/invariants` (originally `spec/src/hotam_spec`
-in the Python prototype). It explains the philosophy and the operating
-procedure; the normative detail is generated into [`../gen/`](../gen/) and
-the working contract is [`../../CLAUDE.md`](../../CLAUDE.md).
+This is the human-written companion to the executable model in `internal/ontology` and `internal/invariants`. It explains
+one part of HotamSpec: how contradictions between requirements are kept visible. How a requirement is written as code is
+in [AUTHORED-SPEC-CONTRACT.md](../AUTHORED-SPEC-CONTRACT.md); the generated detail is in
+[`domains/hotam-spec-self/docs/gen/`](../../domains/hotam-spec-self/docs/gen/).
 
-## 1. The inversion
+## 1. Why contradictions are kept
 
-The reference project HotamChain is a docs-as-code blockchain spec that proves
-**consistency**: one non-contradictory canon, drift forbidden, every conflict
-mechanism closed forever (zero open mechanisms). Hotam-Spec reuses that machinery for
-the **opposite** purpose. Business requirements are many, change constantly, and
-contradict each other; the goal is not to eliminate contradictions but to make
-them **visible and keep them visible over time**.
+Business requirements are many, change constantly and contradict each other. The goal is not to eliminate contradictions
+but to make them **visible and keep them visible over time**. So a contradiction is a first-class object with a status, a
+resolver, a rationale and a history. It is never silently "fixed"; it moves through a lifecycle.
 
-So the ontology is **requirements-as-tension-graph**, not
-requirements-as-truth. A contradiction is a first-class object with a status, a
-resolver, a rationale and a history. It is never silently "fixed" — it transitions
-through a lifecycle.
-
-What stays identical to HotamChain: the store is the Python code (frozen
-dataclasses whose `status`/`lifecycle` field is the source of truth); a
-deterministic AST/import-based generator; a meta-test that makes regeneration ==
-committed byte-for-byte so the human layer cannot drift; the three-layer
-docstring discipline (RULE + `Canon:§N` + WHY) with anti-relitigation markers.
-
-What inverts: the invariants do not assert "no contradiction" — they assert the
-contradictions are **well-formed and visible**. A green run means every conflict
-has an axis, a context and a resolver; no edge dangles; every open hole states its
-question; every decision justifies itself. The one forbidden thing is an
-*invisible* contradiction.
+The invariants do not assert "no contradiction". They assert that contradictions are **well-formed and visible**: every
+conflict has an axis, a context and a resolver, no edge dangles, every open hole states its question, every decision
+justifies itself. The one forbidden thing is an *invisible* contradiction.
 
 ## 2. Conflict is a connector node
 
@@ -90,7 +65,7 @@ Surfacing a contradiction = **materializing the missing connector node**. The
 detector therefore hunts requirement pairs that *should* have a node but don't —
 latent connectors — which is stronger than checking already-recorded invariants,
 because it points at the invisible. The current heuristic
-(`graph.latent_connector_suspects`: two non-rejected requirements share an
+(`hotam inspect`: two non-rejected requirements share an
 assumption and have no node between them) is a deliberate stub; the real semantic
 detector is deferred (see the roadmap). The hard boundary holds throughout: a
 suspect is presented to a human, never auto-materialized.
@@ -102,7 +77,7 @@ suspect is presented to a human, never auto-materialized.
    node by a human/AI.
 2. **Hidden dependency** — requirement A silently relies on an assumption that
    requirement B negates. This is a contradiction *through a chain*; it needs the
-   graph (`graph.requirements_on_assumption` walks it), not a flat list.
+   graph, not a flat list (`hotam brief A-...` shows who rests on an assumption).
 3. **Context drift** — a requirement was meaningful under assumption X, X has long
    been false, nobody revisited it. This is a contradiction *with time*; it is
    catchable only because each `Assumption` carries its own lifecycle
@@ -111,9 +86,7 @@ suspect is presented to a human, never auto-materialized.
 
 ## 4. The closed loop — the operating procedure
 
-The centerpiece. HotamChain makes an agent never-lost narrowly: run `pytest`,
-read `HOLES.md`, follow the edit cycle. Hotam-Spec generalizes that into a single
-deterministic question — *what now?* — answerable from any state:
+One deterministic question — *what now?* — is answerable from any state:
 
 ```mermaid
 graph LR
@@ -137,6 +110,9 @@ kind, a target object id, a human imperative and a priority band:
 4. **OPEN_ITEM** — `OPEN(question)` requirements awaiting a decision.
 5. **LATENT_CONNECTOR** — heuristic missing-connector suspects, for AI review
    only.
+
+Two more bands frame these: REFLECTION, the framework's or operator's own debt, and ADVISORY, reminders such as overdue
+reviews that never block. A violation always comes before both.
 
 An empty list is itself an answer: the graph is well-formed and every
 contradiction is visible, resolvered and current.

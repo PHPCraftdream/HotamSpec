@@ -89,12 +89,10 @@ var commands []command
 // Assigned in init: some commands reach printUsage, which reads the table.
 func init() {
 	commands = []command{
-		{"init", cmdInit, `        Scaffold a new domain: minimal graph.json (seed Stakeholder + seed
-        SETTLED Requirement, all-violations=0 immediately), manifest.json
-        (defaults to the consumer gen-spec profile, matching init-project,
-        and "parent": null — a root domain by default, 
-        the scenario-spec design), docs/gen/, and a README.md pointing at the
-        next commands to run. --profile full overrides to the heavier
+		{"init", cmdInit, `        Scaffold a new domain: an empty graph.json (0 nodes, so
+        all-violations=0), manifest.json (defaults to the consumer gen-spec
+        profile, matching init-project, and "parent": null — a root domain),
+        docs/gen/, and a README.md pointing at the next commands to run. --profile full overrides to the heavier
         framework-self-hosting doc set. --require-provenance sets
         require_provenance: true in manifest.json, requiring source_refs/
         last_reviewed_at/review_after on every SETTLED requirement landed

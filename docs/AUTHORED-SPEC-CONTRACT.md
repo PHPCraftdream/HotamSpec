@@ -995,9 +995,10 @@ semantic review decisions, not claims of structural conformance.
      matched by `implemented_by[0]`, as in `sync-domain`. To replace a handwritten requirement with an atom, move the old
      one to REJECTED and give the atom `replaces` (the graph is append-only).
 
-3. **The first atoms** are in `internal/localization`: `Catalog.Supported`, `Catalog.Translated` and
-   `MissingTranslation.Message`, tested through `hotamspec.Fact`/`Holds`. The package has pure functions with observable
-   values and no dependency on the ontology.
+3. **The atoms today** are in `internal/freshness` (the review calendar: `Review.IsOverdue` and its neighbours) and
+   `internal/localization`: `Catalog.Supported`, `Catalog.Translated` and
+   `MissingTranslation.Message`, tested through `hotamspec.Fact`/`Holds`. Both packages have pure methods with observable
+   values.
 
 4. **Which form a framework requirement takes:**
    - **Atoms (Fact/Holds)** — requirements about pure methods with an observable value: invariants of domain types,

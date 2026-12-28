@@ -18,6 +18,8 @@ History predating this file is not backfilled — see `git log` and
 ## [0.1.0] - 2026-12-28
 
 ### Removed
+- `docs/methodology/atoms/`, pages left from the Python prototype; the generated ones are
+  `domains/hotam-spec-self/docs/gen/atoms-*.md`.
 - `docs/gen/graph.json`, a partial copy of the domain graph that no command and no document read. The next
   `hotam gen-spec` deletes it; read the graph with `hotam req` or from `domains/<name>/graph.json`.
 - `docs/gen/ENGINE-VERSION.md` and `check_engine_docs_fingerprint_current`. The stamp was never written for a
@@ -37,6 +39,8 @@ History predating this file is not backfilled — see `git log` and
 ### Changed
 - `hotam sync-domain` and `hotam sync-self` compile the domain's tests once per command instead of up to six times: on
   1050 unchanged atoms a dry run takes 10 seconds instead of 32.
+- README has one table of all commands, a map of the documents and tested worked examples (`docs/demo/README.md`).
+  `hotam init -h` says the new graph is empty. Run `hotam gen-spec`.
 - The top action and the other `what-now` messages are in the language of the document in Russian and Chinese domains.
   Check messages stay English. Run `hotam gen-spec`.
 - Debt that waits for a missing feature is counted apart from debt that can be closed now and is no longer shown as the

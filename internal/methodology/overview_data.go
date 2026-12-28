@@ -117,7 +117,7 @@ and emits the human layer (REQUIREMENTS.md, TENSIONS.md, OPEN.md, GLOSSARY.md,
 CONSTITUTION.md); the byte-identical golden tests (internal/generator/*_test.go)
 make regeneration == committed, byte-for-byte.
 
-§Atoms — per-topic narrative files under docs/methodology/atoms/ generated from
+§Atoms — per-topic narrative files docs/gen/atoms-*.md generated from
   SETTLED requirements grouped by topic (R-docs-generated-from-requirements).
 
 OPERATOR / SUBSTRATE CONCEPTS (deferred layers, terminology anchored here):

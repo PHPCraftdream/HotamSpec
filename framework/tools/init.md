@@ -14,4 +14,4 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 `hotam init <dir> [--name <domain-name>] [--profile consumer|full] [--parent <parent-domain-name>] [--require-provenance] [--today YYYY-MM-DD]`
 
-Scaffolds a new domain: minimal graph.json (seed Stakeholder + seed SETTLED Requirement, all-violations=0 immediately), manifest.json, docs/gen/, and a README.md pointing at the next commands to run. \<dir> may be anywhere on disk.
+Scaffolds a new domain: an empty graph.json (0 nodes, so all-violations=0), manifest.json, docs/gen/, and a README.md pointing at the next commands to run. \<dir> may be anywhere on disk.
