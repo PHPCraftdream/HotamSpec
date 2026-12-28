@@ -8,7 +8,7 @@ The generic state-machine value-type (framework keystone).
 
 ## Narrative
 
-Every modeled state machine (Requirement.status, Conflict.lifecycle, and future Operator/Process lifecycles) MUST validate against a framework-supplied Lifecycle constant. This module ships the SHAPE (State / Transition / Lifecycle) plus the canonical framework instances (REQUIREMENT_STATUS_LIFECYCLE and CONFLICT_LIFECYCLE). It is content-free: no business data lives here.
+Every modeled state machine (Requirement.status, Conflict.lifecycle, and future Operator/Process lifecycles) MUST validate against a framework-supplied Lifecycle constant. This module ships the SHAPE (State / Transition / Lifecycle) plus the canonical framework instances (RequirementStatusLifecycle and ConflictLifecycle). It is content-free: no business data lives here.
 
 ## Why
 

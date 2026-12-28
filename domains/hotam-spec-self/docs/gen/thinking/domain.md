@@ -8,8 +8,8 @@ A self-contained business domain directory (domains/\<name>/) with a manifest, g
 
 ## Narrative
 
-Exactly ONE function, resolve_active_domain(domains_root), implements the active-domain resolution order shared by every tool: (1) HOTAM_SPEC_ACTIVE_DOMAIN env var, (2) domains/.active-domain pin file (committed, version-controlled), (3) first domains/\<name>/ alphabetically (deterministic fallback so a fresh repo is never 'lost'). It returns the domain NAME; callers compose their own paths.
+Every command resolves the active domain the same way: an explicit --domain \<path>; else the HOTAM_DOMAIN env var, a domain name; else the active_domain recorded in the project's .hotam-spec-project marker, set by init-project or `hotam use <name>`; else domains/hotam-spec-self, this repository's own default. The second and third print one line on stderr, so a bare command never silently targets an unexpected domain.
 
 ## Why
 
-WHY a single resolver (the bug this closes): before this module, three copies of the env->pin->alphabetical walk lived in graph, gen_spec and apply_proposal — editing one without synchronizing the others was a real source of silent divergence (observed: apply_proposal ignored the env var and always targeted the alphabetical-first domain). Centralizing the walk makes divergence structurally impossible — there is only one implementation.
+WHY a single resolver: several copies of this walk once disagreed, and a command wrote to a domain nobody named. With one implementation the commands cannot diverge.

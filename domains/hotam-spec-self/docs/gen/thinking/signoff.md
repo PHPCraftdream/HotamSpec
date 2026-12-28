@@ -8,7 +8,7 @@ The frozen provenance payload (decided_by + date + verbatim + instrument + chose
 
 ## Narrative
 
-Every resolver-approved transition (Conflict -> DECIDED/HELD, Assumption -> HOLDS/DEAD/IMPLEMENTS) MUST be auditable from the substrate. Before this record, decided_by lived only in the gitignored proposal JSON and evaporated when the writer landed. The Signoff payload closes that gap — it is NOT a new node type, it is a frozen dataclass payload attached to the node the human already governed (the same rationale that keeps Variant a payload on Conflict).
+Every resolver-approved transition (Conflict -> DECIDED/HELD, Assumption -> HOLDS/DEAD/IMPLEMENTS) MUST be auditable from the substrate. Before this record, decided_by lived only in the gitignored proposal JSON and evaporated when the writer landed. The Signoff payload closes that gap — it is NOT a new node type, it is a payload attached to the node the human already governed (the same rationale that keeps Variant a payload on Conflict).
 
 ## Why
 

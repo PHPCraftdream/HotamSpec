@@ -8,7 +8,7 @@ The acting facet of a Stakeholder (M20: NEW TYPE).
 
 ## Narrative
 
-An Operator is the acting facet of a Stakeholder (§Stakeholder). Where a Stakeholder answers 'who is accountable', an Operator answers 'who can act, within what context, over which slice of the graph'. The two facets MUST stay separate. Every Operator carries a typed anchor starting with 'OP-', references a Stakeholder.id, has a lifecycle matched by OPERATOR_LIFECYCLE, carries a ContextBudget bounding its WORKING store, and optionally has a parent Operator (the delegation hierarchy).
+An Operator is the acting facet of a Stakeholder (§Stakeholder). Where a Stakeholder answers 'who is accountable', an Operator answers 'who can act, within what context, over which slice of the graph'. The two facets MUST stay separate. Every Operator carries a typed anchor starting with 'OP-', references a Stakeholder.id, has a lifecycle matched by OperatorLifecycle, carries a ContextBudget bounding its WORKING store, and optionally has a parent Operator (the delegation hierarchy).
 
 ## Why
 

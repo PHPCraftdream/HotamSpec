@@ -12,4 +12,4 @@ A Requirement is an atomic object with a method that does exactly what it says; 
 
 ## Why
 
-Relations are typed tuple-of-id fields (not a generic graph): refines and depends_on are the SUPPORTIVE non-adversarial edges. A contradiction is deliberately NOT among them — you cannot express a conflict as a Requirement field, because a conflict belongs to neither requirement. This is the structural enforcement of 'conflict is a node, not an edge'.
+Relations are typed links by id (not a generic graph): refines and depends_on are the SUPPORTIVE non-adversarial edges. A contradiction is deliberately NOT among them — you cannot express a conflict as a Requirement field, because a conflict belongs to neither requirement. This is the structural enforcement of 'conflict is a node, not an edge'.

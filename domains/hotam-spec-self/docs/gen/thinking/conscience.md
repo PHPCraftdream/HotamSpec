@@ -8,8 +8,8 @@ The question an operator asks of every own edit: does it introduce a contradicti
 
 ## Narrative
 
-The methodology's critical core is the narrow set of invariants whose violation would silently break the hard boundary or anti-drift. The §Conscience property-test sweep (go test ./internal/invariants/...) runs over this critical core; `hotam all-violations` runs the full set (both rings — critical core and secondary).
+The methodology's critical core is the narrow set of invariants whose violation would silently break the hard boundary or anti-drift. `hotam all-violations` runs the full set, critical core and the rest, on the graph as it is; the tests in internal/invariants show each check firing on a deliberately broken graph.
 
 ## Why
 
-WHY a conscience (narrow scope, M7): property-testing the WHOLE invariant surface is expensive and noisy; scoping the conscience to the critical core keeps the property sweep fast and focused on the paths by which a contradiction could be INTRODUCED without being seen. Secondary invariants pass the same suite but are not the primary conscience boundary.
+WHY a conscience: a contradiction is cheapest to see at the moment it is introduced. Asking after every edit, and refusing a write that adds a violation, leaves no path by which one enters unseen.

@@ -8,8 +8,8 @@ A durable on-disk work item: a header + Markdown body + history, kept by hand un
 
 ## Narrative
 
-A ticket lives at tickets/\<status>/T-\<n>.md with a frontmatter header and a Markdown body. It is mutated only through the ticket_* tools (create, edit, move, comment, show, list), which auto-maintain its status-and-text History so every transition and edit is recorded for anti-relitigation.
+A ticket lives at tickets/\<status>/T-\<n>.md with a JSON header, a Markdown body and a History section. It is edited by hand today: no command creates or moves tickets, so whoever changes one adds the History line.
 
 ## Why
 
-WHY on-disk tickets (not in-graph state): a ticket is operational scratch tracked in the filesystem, deliberately outside the tension graph so it cannot pollute the content-free substrate. The auto-maintained History makes the work-item's lifecycle auditable without a hand-kept changelog.
+WHY on-disk tickets (not in-graph state): a ticket is operational scratch tracked in the filesystem, deliberately outside the graph so it cannot pollute the content-free substrate. The History makes the work item's lifecycle auditable without a separate changelog.
