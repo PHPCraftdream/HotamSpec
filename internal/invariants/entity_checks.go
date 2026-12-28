@@ -8,6 +8,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 func checkEntityTypeLifecycleWellformed(g *ontology.Graph) []Violation {
@@ -169,8 +170,7 @@ func checkAssumptionMachineChecksSyntactic(g *ontology.Graph) []Violation {
 		if a.MachineCheck == nil {
 			continue
 		}
-		mc := strings.TrimSpace(*a.MachineCheck)
-		if mc == "" {
+		if !(rules.Formula{Written: true, Text: *a.MachineCheck}).IsAbsentOrReal() {
 			out = append(out, Violation{
 				Check:   "check_assumption_machine_checks_syntactic",
 				ID:      a.ID,

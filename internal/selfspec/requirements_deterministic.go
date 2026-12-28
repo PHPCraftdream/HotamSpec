@@ -134,7 +134,6 @@ var _ = Requirements.MustRegister("R-engine-docs-fingerprint-current", ontology.
 
 var _ = Requirements.MustRegister("R-enforceability-kind-declared", ontology.Requirement{
 	ID:             "R-enforceability-kind-declared",
-	Claim:          "A requirement shall carry an enforceability kind from the set ENFORCEABLE or INHERENTLY_PROSE, distinguishing real closeable debt from permanent discipline.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The enforcement-gradient P0 REFLECTION conflated two categories: requirements that could have a check_* but don't yet (real debt) and requirements that are fundamentally judgment calls no check_* could ever verify (permanent discipline). Without this distinction the debt metric never converges -- inherent-prose rules were counted as debt forever. Splitting the two makes the P0 REFLECTION an honest, closeable signal.",
@@ -149,11 +148,11 @@ var _ = Requirements.MustRegister("R-enforceability-kind-declared", ontology.Req
 	SettledAt:      "2026-07-01",
 	SourceRefs:     []string{},
 	DeclOrder:      186,
+	ImplementedBy:  []string{"internal/rules/requirement.go:Enforceability.IsKnown"},
 })
 
 var _ = Requirements.MustRegister("R-m-tag-format-valid", ontology.Requirement{
 	ID:             "R-m-tag-format-valid",
-	Claim:          "Every Requirement.m_tag (when non-empty) shall match `^M[1-9][0-9]*$`, be unique across the graph, and appear only on OPEN requirements.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The M-decision registry (DECISIONS.md) bijection depends on m_tag discipline. Was orphan policy; now claimed. Atomic — one concern (M-tag well-formedness) with three sub-rules all in one check_*; if we later split the check, this R splits with it.",
@@ -168,6 +167,7 @@ var _ = Requirements.MustRegister("R-m-tag-format-valid", ontology.Requirement{
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      81,
+	ImplementedBy:  []string{"internal/rules/requirement.go:DecisionTag.IsWellPlaced"},
 })
 
 var _ = Requirements.MustRegister("R-no-hand-edit-graph", ontology.Requirement{

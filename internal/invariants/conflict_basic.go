@@ -296,15 +296,7 @@ var _ = All.MustRegister("check_resolver_not_a_member_owner", Invariant{
 func checkOpenHasQuestion(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
-		if !r.IsOpen() {
-			continue
-		}
-		inside := strings.TrimSpace(strings.TrimPrefix(r.Status, "OPEN"))
-		var question string
-		if strings.HasPrefix(inside, "(") && strings.HasSuffix(inside, ")") {
-			question = strings.TrimSpace(inside[1 : len(inside)-1])
-		}
-		if question == "" {
+		if !(rules.Question{Status: r.Status}).IsStated() {
 			out = append(out, Violation{
 				Check:   "check_open_has_question",
 				ID:      r.ID,

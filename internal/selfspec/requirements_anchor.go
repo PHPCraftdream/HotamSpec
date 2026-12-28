@@ -20,7 +20,6 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-anchor-everything", ontology.Requirement{
 	ID:             "R-anchor-everything",
-	Claim:          "Every object shall carry a stable, short, typed anchor (prefix names the kind: R-/C-/A-/OP-/GOAL-/...).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "SETTLED: structurally enforced via independent checks in internal/invariants. check_typed_anchors_* (typed_anchors.go) fire when any R-/A-/C-/OP-/GOAL-/PR-/entity id lacks its typed prefix; check_section_anchors_known (self_reference.go) fires when any §-token in framework docstrings is absent from the glossary. Together these make the anchor discipline machine-checkable at every invariant run.",
@@ -35,6 +34,7 @@ var _ = Requirements.MustRegister("R-anchor-everything", ontology.Requirement{
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"internal/invariants/typed_anchors.go", "internal/invariants/self_reference.go"},
 	DeclOrder:      51,
+	ImplementedBy:  []string{"internal/rules/node.go:Anchor.NamesItsKind"},
 })
 
 var _ = Requirements.MustRegister("R-anchor-taxonomy", ontology.Requirement{
@@ -58,7 +58,6 @@ var _ = Requirements.MustRegister("R-anchor-taxonomy", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-assumption-implements-state", ontology.Requirement{
 	ID:             "R-assumption-implements-state",
-	Claim:          "An Assumption's status field shall admit a fourth value IMPLEMENTS denoting a VOLITIONAL aspiration (a claim we strive to make true), categorically distinct from the three epistemic fact-claim statuses HOLDS/UNCERTAIN/DEAD.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Resolver verdict (2026-07-03, verbatim): 'нужно еще один статус - IMPLEMENTS - значит, что мы пытаемся это сделать, мы стремимся к этому, хотим этого'. HOLDS/UNCERTAIN/DEAD are epistemic (they answer 'is this true?'); IMPLEMENTS is volitional (it answers 'do we want this to become true, and are we working toward it?'). Three consequences follow from its non-epistemic nature and are guaranteed by the status-keyed predicates in internal/diagnose that use exact equality: (a) the UNCERTAIN-aging predicate does NOT touch it (an aspiration is not an unresolved doubt, so no P4 review-debt); (b) it is NEVER dead-assumption fallout (an aspiration is not a broken premise); (c) its transitions and signoff (full table in ProposedAssumptionTransition, internal/proposal): IMPLEMENTS->HOLDS, IMPLEMENTS->DEAD, UNCERTAIN->IMPLEMENTS and HOLDS->IMPLEMENTS all require a human decided_by; entry without signoff remains UNCERTAIN-only. IMPLEMENTS is a member of internal/ontology.AssumptionStates and is enforced first-class by check_assumption_status_valid (internal/invariants, registered in all_violations.go); ProposedAssumptionTransition.validate adds IMPLEMENTS to the decided_by-required set (DEAD, HOLDS, IMPLEMENTS).",
@@ -73,6 +72,7 @@ var _ = Requirements.MustRegister("R-assumption-implements-state", ontology.Requ
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"internal/ontology/assumption.go", "internal/invariants/dangling.go", "internal/proposal/validate.go"},
 	DeclOrder:      245,
+	ImplementedBy:  []string{"internal/rules/node.go:Belief.IsKnown"},
 })
 
 var _ = Requirements.MustRegister("R-assumption-transition-kind-exists", ontology.Requirement{

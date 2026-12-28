@@ -61,7 +61,6 @@ var _ = Requirements.MustRegister("R-gate-cohort-explicit-denominator", ontology
 
 var _ = Requirements.MustRegister("R-gate-signoff-single-carrier", ontology.Requirement{
 	ID:             "R-gate-signoff-single-carrier",
-	Claim:          "A domain that reviews requirements in stages shall record each passage as a gate_signoffs entry on the requirement, and within one pipeline_run no stage shall be SIGNED before every earlier stage of its gate_stage_order.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "SETTLED: an external review of the globex consumer domain found its 'current gate-passage stage' scattered across graph.json History entries (hand-written after each test run), manifest.json goals, and a Process why-field -- three independent text sources that had already drifted out of sync with each other (fixed by hand in this same wave, task D1). The structural fix is Requirement.GateSignoffs (internal/ontology/gate_signoff.go): a typed, append-only list of {stage, state, deferred_reason, evidence, pipeline_run, signoff} entries, landed exclusively via the new ProposedGateSignoffBatch proposal kind (internal/proposal/types.go) so History entries are AUTO-GENERATED from the structural diff (internal/proposal/history.go's summarizeFieldDiff, the SAME mechanism already used for Requirement/EntityType field updates) rather than hand-written -- closing the exact drift class the review found. Stage is a bare string, not an engine enum: the engine also serves hotam-spec-self and hotam-dev, which have no staged-gate methodology at all, so a domain that wants monotonic-order checking declares gate_stage_order itself (internal/loader/gate_stage_order.go, the same tolerant opt-in-resolver shape as ResolveOrientationFAQ/ResolveDiscipline -- honest no-op for every domain that never declares it, exactly like check_orientation_faq_answered's identical boundary). The three checks -- check_gate_signoff_monotonic, check_gate_signoff_deferred_reason_present, check_gate_signoff_deferred_conflict_resolves (internal/invariants/gate_signoff_checks.go) -- make 'gate passage is monotonic and every deferral has a real, resolvable reason' a mechanically verified property of the graph rather than a convention a resolver must remember to honor by hand across dozens of Requirements. This domain (hotam-spec-self) itself declares no gate_stage_order and carries no gate_signoffs, so all three checks are honest no-ops here -- this requirement exists to anchor the checks for the bijection discipline (R-bijection-r-to-enforcer), not to claim hotam-spec-self uses the feature. Task #319 (R3-signoff-strict, external review) added two more checks anchored here -- check_gate_signoff_signed_has_provenance and check_gate_signoff_decided_by_is_known_stakeholder (internal/invariants/gate_signoff_checks.go): before this task the engine allowed a SIGNED gate_signoff to land with ZERO provenance (no decided_by, no verbatim, no evidence) beyond the bare stage/state/pipeline_run fields -- a real weakness for any domain (e.g. the planned life-domain work) where gate signoffs represent genuine human decisions. Both checks are ongoing all-violations invariants (like check_gate_signoff_deferred_reason_present), not proposal-time-only, mirroring that existing choice; verified safe against acme/globex sibling-repo existing landed data (64 SIGNED gate_signoffs, all already carrying full decided_by/verbatim/evidence) before being wired up as ongoing rather than proposal-time-only. This domain (hotam-spec-self) still declares no gate_stage_order and carries no gate_signoffs, so all five checks remain honest no-ops here -- this requirement continues to exist only to anchor the checks for the bijection discipline (R-bijection-r-to-enforcer), not to claim hotam-spec-self uses the feature. The claim was shortened 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P2-6); it read in full: A domain that runs its Requirements through a staged review methodology (e.g. acme/globex's P-G0..P-G4 planning gates) has ONE typed carrier on the graph recording per-Requirement, per-stage gate passage -- Requirement.gate_signoffs -- instead of that fact being reconstructed from prose scattered across History entries, manifest goals, and Process why-fields (a drift that has already recurred once in this framework's own consumer domains). Within one Requirement and one pipeline_run, SIGNED gate_signoffs MUST appear in the domain-declared gate_stage_order (a manifest.json opt-in DATA field, never an engine-known enum -- the engine serves domains with no staged-gate discipline at all) -- no stage SIGNED before every earlier stage is SIGNED too. Every DEFERRED gate_signoff MUST carry a non-empty deferred_reason, and when that reason references a Conflict id (C-[0-9a-f]{8}), that id MUST resolve to a real Conflict node in the graph. Every SIGNED gate_signoff MUST carry a populated signoff (decided_by + verbatim) and non-empty evidence, and signoff.decided_by, when present, MUST resolve to a known Stakeholder.",
@@ -76,11 +75,11 @@ var _ = Requirements.MustRegister("R-gate-signoff-single-carrier", ontology.Requ
 	SettledAt:      "2026-07-21",
 	SourceRefs:     []string{"internal/ontology/gate_signoff.go", "internal/loader/gate_stage_order.go", "internal/invariants/gate_signoff_checks.go", "internal/proposal/types.go", "internal/proposal/history.go"},
 	DeclOrder:      0,
+	ImplementedBy:  []string{"internal/rules/stage.go:Step.IsInOrder"},
 })
 
 var _ = Requirements.MustRegister("R-deferred-gate-names-its-reason", ontology.Requirement{
 	ID:             "R-deferred-gate-names-its-reason",
-	Claim:          "A DEFERRED gate_signoffs entry shall give its reason, and a Conflict id named in that reason shall resolve to a Conflict of the graph.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Split 2026-12-25 from R-gate-signoff-single-carrier (docs/reviews/2026-12-25-framework-review.md, P2-6). A deferral without a reason cannot be reopened when the reason goes away.",
@@ -95,11 +94,11 @@ var _ = Requirements.MustRegister("R-deferred-gate-names-its-reason", ontology.R
 	SettledAt:      "2026-12-25",
 	SourceRefs:     []string{"docs/reviews/2026-12-25-framework-review.md"},
 	DeclOrder:      0,
+	ImplementedBy:  []string{"internal/rules/stage.go:Postponement.IsExplained"},
 })
 
 var _ = Requirements.MustRegister("R-signed-gate-names-its-signer", ontology.Requirement{
 	ID:             "R-signed-gate-names-its-signer",
-	Claim:          "A SIGNED gate_signoffs entry shall carry evidence, the words of the decision and, in decided_by, a known Stakeholder.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Split 2026-12-25 from R-gate-signoff-single-carrier (docs/reviews/2026-12-25-framework-review.md, P2-6). A signature nobody can be asked about is not a decision.",
@@ -114,6 +113,7 @@ var _ = Requirements.MustRegister("R-signed-gate-names-its-signer", ontology.Req
 	SettledAt:      "2026-12-25",
 	SourceRefs:     []string{"docs/reviews/2026-12-25-framework-review.md"},
 	DeclOrder:      0,
+	ImplementedBy:  []string{"internal/rules/stage.go:Passage.IsSigned"},
 })
 
 var _ = Requirements.MustRegister("R-land-gate-tier-selector", ontology.Requirement{

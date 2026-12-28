@@ -5,6 +5,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 func checkNoDanglingAssumptionOwner(g *ontology.Graph) []Violation {
@@ -36,7 +37,7 @@ var _ = All.MustRegister("check_no_dangling_assumption_owner", Invariant{
 func checkAssumptionStatusValid(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, a := range g.Assumptions {
-		if _, ok := ontology.AssumptionStates[a.Status]; !ok {
+		if !(rules.Belief{Status: a.Status}).IsKnown() {
 			out = append(out, Violation{
 				Check:   "check_assumption_status_valid",
 				ID:      a.ID,

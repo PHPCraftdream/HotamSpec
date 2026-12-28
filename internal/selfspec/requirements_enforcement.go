@@ -174,7 +174,6 @@ var _ = Requirements.MustRegister("R-enforced-names-enforcer", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-enforced-requires-enforcer-or-authored-link", ontology.Requirement{
 	ID:             "R-enforced-requires-enforcer-or-authored-link",
-	Claim:          "A SETTLED requirement with enforcement ENFORCED shall be valid iff EITHER the engine mechanism (enforced_by non-empty) OR the authored mechanism (implemented_by AND verified_by both non-empty) names a real enforcer; neither present is a violation.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The authored-spec design (resolver decision 2026-07-16) makes the ENFORCED gate DISJUNCTIVE: a requirement may be SETTLED without code as honest roadmap debt, but ENFORCED requires a real noun via one of two paths -- the pre-existing engine mechanism (enforced_by: a check_* registry name or a repo-wide Test* function, guarded by check_enforced_names_invariant's non-emptiness half) or the new authored-spec mechanism (implemented_by AND verified_by both non-empty, pointing into a domain's own spec/ tree). check_enforced_names_invariant alone only recognizes the enforced_by half and would wrongly reject a requirement legitimately ENFORCED purely via implemented_by+verified_by; check_enforced_requires_enforcer_or_authored_link (internal/invariants/authored_links.go) is the widened disjunctive gate that accepts either path, so a self-domain requirement enforced by the engine's own check_*/Test* machinery is not forced to fabricate a redundant authored spec/ reference, and a business domain's authored-spec requirement is not forced to invent a fake engine-side enforcer. Having implemented_by without verified_by (or vice versa) does NOT satisfy the authored path -- \"embodied somewhere\" without \"proven somewhere\" is not a real guarantee. Mutation-proof coverage in internal/invariants/authored_links_test.go proves both positive paths (engine-only, authored-only) pass, and a round-trip mutation (neither -> implemented_by-only, still violating -> both fields present, clears) proves the disjunction is exact, not a silent OR-by-accident.",
@@ -189,8 +188,7 @@ var _ = Requirements.MustRegister("R-enforced-requires-enforcer-or-authored-link
 	SettledAt:      "2026-07-16",
 	SourceRefs:     []string{"internal/invariants/authored_links.go", "internal/invariants/authored_links_test.go"},
 	DeclOrder:      0,
-	ImplementedBy:  []string{"internal/invariants/authored_links.go:checkEnforcedRequiresEnforcerOrAuthoredLink"},
-	VerifiedBy:     []string{"internal/invariants/authored_links_test.go:TestCheckEnforcedRequiresEnforcerOrAuthoredLink_MUTATION_NeitherMechanismFires"},
+	ImplementedBy:  []string{"internal/rules/requirement.go:Proof.IsReal"},
 })
 
 var _ = Requirements.MustRegister("R-enforcement-first-class", ontology.Requirement{
@@ -233,7 +231,6 @@ var _ = Requirements.MustRegister("R-enforcement-gradient", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-enforcement-levels-declared", ontology.Requirement{
 	ID:             "R-enforcement-levels-declared",
-	Claim:          "A requirement shall carry an enforcement level from the set PROSE, STRUCTURAL, ENFORCED.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-enforcement-gradient (levels-declared concern). The three levels make 'how deeply crystallized' measurable and auditable.",
@@ -248,6 +245,7 @@ var _ = Requirements.MustRegister("R-enforcement-levels-declared", ontology.Requ
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      144,
+	ImplementedBy:  []string{"internal/rules/requirement.go:Enforcement.IsKnown"},
 })
 
 var _ = Requirements.MustRegister("R-enforcement-perimeter-baselines-guarded", ontology.Requirement{
@@ -292,7 +290,6 @@ var _ = Requirements.MustRegister("R-enforcement-perimeter-visible", ontology.Re
 
 var _ = Requirements.MustRegister("R-machine-check-syntactic", ontology.Requirement{
 	ID:             "R-machine-check-syntactic",
-	Claim:          "An Assumption.machine_check, when set, shall be a non-empty formula, never an empty marker; the engine carries the formula and neither parses nor runs it.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "machine_check is the seam for a later layer that can evaluate assumptions; an empty value would claim such a formula exists where none does. check_assumption_machine_checks_syntactic rejects a set-but-blank value and nothing more. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): the claim promised a compilable Python expression, which was true of the Python prototype; the Go engine has no parser for the formula language, so nothing checked it. Parsing or running the formula is a separate later requirement once a domain supplies an evaluation namespace (R-uncrystallizable-automated).",
@@ -307,6 +304,7 @@ var _ = Requirements.MustRegister("R-machine-check-syntactic", ontology.Requirem
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      241,
+	ImplementedBy:  []string{"internal/rules/node.go:Formula.IsAbsentOrReal"},
 })
 
 var _ = Requirements.MustRegister("R-method-matches-docstring", ontology.Requirement{

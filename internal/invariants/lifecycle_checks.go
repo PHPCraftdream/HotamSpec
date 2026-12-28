@@ -86,7 +86,7 @@ func lifecycleWellformedIssues(lc ontology.Lifecycle) []string {
 func checkRequirementStatusInLifecycle(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
-		if _, ok := ontology.RequirementStatusLifecycle.Matches(r.Status); !ok {
+		if !(rules.RequirementStage{Status: r.Status}).IsKnown() {
 			out = append(out, Violation{
 				Check: "check_requirement_status_in_lifecycle",
 				ID:    r.ID,

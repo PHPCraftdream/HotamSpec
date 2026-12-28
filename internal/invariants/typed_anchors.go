@@ -7,13 +7,14 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 func checkTypedAnchorsVariant(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, c := range g.Conflicts {
 		for _, v := range c.Variants {
-			if !strings.HasPrefix(v.ID, "V-") {
+			if !(rules.Anchor{Kind: "Variant", ID: v.ID}).NamesItsKind() {
 				out = append(out, Violation{
 					Check:   "check_typed_anchors_variant",
 					ID:      fmt.Sprintf("%s:%s", c.ID, v.ID),
@@ -131,7 +132,7 @@ var _ = All.MustRegister("check_decided_conflict_carries_signoff", Invariant{
 func checkTypedAnchorsRequirement(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
-		if !strings.HasPrefix(r.ID, "R-") {
+		if !(rules.Anchor{Kind: "Requirement", ID: r.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_requirement",
 				ID:      r.ID,
@@ -155,7 +156,7 @@ var _ = All.MustRegister("check_typed_anchors_requirement", Invariant{
 func checkTypedAnchorsAssumption(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, a := range g.Assumptions {
-		if !strings.HasPrefix(a.ID, "A-") {
+		if !(rules.Anchor{Kind: "Assumption", ID: a.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_assumption",
 				ID:      a.ID,
@@ -178,7 +179,7 @@ var _ = All.MustRegister("check_typed_anchors_assumption", Invariant{
 func checkTypedAnchorsConflict(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, c := range g.Conflicts {
-		if !strings.HasPrefix(c.ID, "C-") {
+		if !(rules.Anchor{Kind: "Conflict", ID: c.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_conflict",
 				ID:      c.ID,
@@ -201,7 +202,7 @@ var _ = All.MustRegister("check_typed_anchors_conflict", Invariant{
 func checkTypedAnchorsOperator(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, op := range g.Operators {
-		if !strings.HasPrefix(op.ID, "OP-") {
+		if !(rules.Anchor{Kind: "Operator", ID: op.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_operator",
 				ID:      op.ID,
@@ -224,7 +225,7 @@ var _ = All.MustRegister("check_typed_anchors_operator", Invariant{
 func checkTypedAnchorsProcess(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, p := range g.Processes {
-		if !strings.HasPrefix(p.ID, "PR-") {
+		if !(rules.Anchor{Kind: "Process", ID: p.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_process",
 				ID:      p.ID,
@@ -247,7 +248,7 @@ var _ = All.MustRegister("check_typed_anchors_process", Invariant{
 func checkTypedAnchorsGoal(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, go_ := range g.Goals {
-		if !strings.HasPrefix(go_.ID, "GOAL-") {
+		if !(rules.Anchor{Kind: "Goal", ID: go_.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_goal",
 				ID:      go_.ID,

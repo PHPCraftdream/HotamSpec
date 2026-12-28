@@ -2,19 +2,17 @@ package invariants
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
-
-var mTagRE = regexp.MustCompile(`^M[1-9][0-9]*$`)
 
 func checkEnforcedNamesInvariant(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
-		if _, ok := ontology.EnforcementLevels[r.Enforcement]; !ok {
+		if !(rules.Enforcement{Level: r.Enforcement}).IsKnown() {
 			out = append(out, Violation{
 				Check: "check_enforced_names_invariant",
 				ID:    r.ID,
@@ -24,8 +22,8 @@ func checkEnforcedNamesInvariant(g *ontology.Graph) []Violation {
 			})
 			continue
 		}
-		authoredMechanism := len(r.ImplementedBy) > 0 && len(r.VerifiedBy) > 0
-		if r.Enforcement == ontology.EnforcementENFORCED && len(r.EnforcedBy) == 0 && !authoredMechanism {
+		proof := rules.Proof{Enforcement: r.Enforcement, Checks: r.EnforcedBy, Code: r.ImplementedBy, Tests: r.VerifiedBy}
+		if !proof.IsReal() {
 			out = append(out, Violation{
 				Check: "check_enforced_names_invariant",
 				ID:    r.ID,
@@ -174,7 +172,7 @@ var _ = All.MustRegister("check_enforced_by_test_has_teeth", Invariant{
 func checkEnforceabilityKindKnown(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
-		if _, ok := ontology.EnforceabilityKinds[r.Enforceability]; !ok {
+		if !(rules.Enforceability{Kind: r.Enforceability}).IsKnown() {
 			out = append(out, Violation{
 				Check: "check_enforceability_kind_known",
 				ID:    r.ID,
@@ -205,7 +203,7 @@ func checkMTagValidFormat(g *ontology.Graph) []Violation {
 		if r.MTag == "" {
 			continue
 		}
-		if !mTagRE.MatchString(r.MTag) {
+		if !(rules.DecisionTag{Tag: r.MTag}).HasForm() {
 			out = append(out, Violation{
 				Check: "check_m_tag_valid_format",
 				ID:    r.ID,
@@ -268,7 +266,7 @@ func checkMTagOpenOnly(g *ontology.Graph) []Violation {
 		if r.MTag == "" {
 			continue
 		}
-		if !strings.HasPrefix(r.Status, ontology.StatusOPENPrefix) {
+		if !(rules.DecisionTag{Tag: r.MTag, Status: r.Status}).IsOnOpen() {
 			out = append(out, Violation{
 				Check: "check_m_tag_open_only",
 				ID:    r.ID,

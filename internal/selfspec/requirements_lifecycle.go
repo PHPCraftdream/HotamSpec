@@ -117,7 +117,6 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-operator", ontology.Req
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-requirement", ontology.Requirement{
 	ID:             "R-lifecycle-validates-requirement",
-	Claim:          "Requirement.status shall validate against the framework-supplied REQUIREMENT_STATUS_LIFECYCLE.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-lifecycle-abstraction (requirement validation concern). check_status_in_lifecycle validates Requirement statuses on every invariant run.",
@@ -132,6 +131,7 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-requirement", ontology.
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      119,
+	ImplementedBy:  []string{"internal/rules/requirement.go:RequirementStage.IsKnown"},
 })
 
 var _ = Requirements.MustRegister("R-statemachine-deterministic", ontology.Requirement{

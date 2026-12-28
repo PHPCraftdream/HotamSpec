@@ -35,12 +35,14 @@ package invariants
 
 import (
 	"fmt"
+	"maps"
 	"path/filepath"
-	"regexp"
+	"slices"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 // checkGateSignoffMonotonic is the ordering gate: within one Requirement's
@@ -64,10 +66,6 @@ func checkGateSignoffMonotonic(g *ontology.Graph) []Violation {
 		// no-op ("no committed opt-in = no lie").
 		return nil
 	}
-	stageIndex := make(map[string]int, len(order))
-	for i, s := range order {
-		stageIndex[s] = i
-	}
 
 	var out []Violation
 	for _, r := range g.Requirements {
@@ -88,9 +86,9 @@ func checkGateSignoffMonotonic(g *ontology.Graph) []Violation {
 			byRun[gs.PipelineRun] = append(byRun[gs.PipelineRun], gs)
 		}
 		for _, run := range runOrder {
-			signedIdx := map[int]struct{}{}
+			var passed []string
 			for _, gs := range byRun[run] {
-				idx, known := stageIndex[gs.Stage]
+				known := slices.Contains(order, gs.Stage)
 				if !known && gs.Stage == ontology.GateStageAcceptance {
 					// Acceptance is a signal unless the domain puts it in its
 					// gate order (decided under DG-5, T-8).
@@ -114,21 +112,22 @@ func checkGateSignoffMonotonic(g *ontology.Graph) []Violation {
 					})
 					continue
 				}
-				signedIdx[idx] = struct{}{}
+				passed = append(passed, gs.Stage)
 			}
-			for idx := range signedIdx {
-				for earlier := 0; earlier < idx; earlier++ {
-					if _, ok := signedIdx[earlier]; !ok {
-						out = append(out, Violation{
-							Check: "check_gate_signoff_monotonic",
-							ID:    r.ID,
-							Message: fmt.Sprintf(
-								"requirement %s is SIGNED at stage %q (index %d, pipeline_run %q) but stage %q "+
-									"(index %d) is NOT SIGNED in the same pipeline_run — gate_stage_order %v requires "+
-									"every earlier stage SIGNED first",
-								r.ID, order[idx], idx, run, order[earlier], earlier, order),
-						})
-					}
+			for i, stage := range passed {
+				if slices.Contains(passed[:i], stage) {
+					continue
+				}
+				for _, earlier := range (rules.Step{Stage: stage, Order: order, Passed: passed}).Skipped() {
+					out = append(out, Violation{
+						Check: "check_gate_signoff_monotonic",
+						ID:    r.ID,
+						Message: fmt.Sprintf(
+							"requirement %s is SIGNED at stage %q (index %d, pipeline_run %q) but stage %q "+
+								"(index %d) is NOT SIGNED in the same pipeline_run — gate_stage_order %v requires "+
+								"every earlier stage SIGNED first",
+							r.ID, stage, slices.Index(order, stage), run, earlier, slices.Index(order, earlier), order),
+					})
 				}
 			}
 		}
@@ -167,7 +166,7 @@ func checkGateSignoffDeferredReasonPresent(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
 		for _, gs := range r.GateSignoffs {
-			if gs.State == ontology.GateSignoffStateDeferred && gs.DeferredReason == "" {
+			if !(rules.Postponement{State: gs.State, Reason: gs.DeferredReason}).HasReason() {
 				out = append(out, Violation{
 					Check: "check_gate_signoff_deferred_reason_present",
 					ID:    r.ID,
@@ -215,19 +214,7 @@ func checkGateSignoffSignedHasProvenance(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
 		for _, gs := range r.GateSignoffs {
-			if gs.State != ontology.GateSignoffStateSigned {
-				continue
-			}
-			var missing []string
-			if gs.Signoff == nil || gs.Signoff.DecidedBy == "" {
-				missing = append(missing, "signoff.decided_by")
-			}
-			if gs.Signoff == nil || gs.Signoff.Verbatim == "" {
-				missing = append(missing, "signoff.verbatim")
-			}
-			if len(gs.Evidence) == 0 {
-				missing = append(missing, "evidence")
-			}
+			missing := passageOf(gs, nil).Missing()
 			if len(missing) > 0 {
 				out = append(out, Violation{
 					Check: "check_gate_signoff_signed_has_provenance",
@@ -271,15 +258,20 @@ var _ = All.MustRegister("check_gate_signoff_signed_has_provenance", Invariant{
 // from. Left to checkGateSignoffSignedHasProvenance to require decided_by
 // non-empty in the first place; this check only adds the referential-
 // integrity half once it is present.
+func passageOf(gs ontology.GateSignoff, stakeholders []string) rules.Passage {
+	p := rules.Passage{State: gs.State, Evidence: gs.Evidence, Stakeholders: stakeholders}
+	if gs.Signoff != nil {
+		p.DecidedBy, p.Words = gs.Signoff.DecidedBy, gs.Signoff.Verbatim
+	}
+	return p
+}
+
 func checkGateSignoffDecidedByIsKnownStakeholder(g *ontology.Graph) []Violation {
-	sids := ontology.StakeholderIDs(g)
+	stakeholders := slices.Collect(maps.Keys(ontology.StakeholderIDs(g)))
 	var out []Violation
 	for _, r := range g.Requirements {
 		for _, gs := range r.GateSignoffs {
-			if gs.State != ontology.GateSignoffStateSigned || gs.Signoff == nil || gs.Signoff.DecidedBy == "" {
-				continue
-			}
-			if _, ok := sids[gs.Signoff.DecidedBy]; !ok {
+			if !passageOf(gs, stakeholders).IsByStakeholder() {
 				out = append(out, Violation{
 					Check: "check_gate_signoff_decided_by_is_known_stakeholder",
 					ID:    r.ID,
@@ -308,11 +300,6 @@ var _ = All.MustRegister("check_gate_signoff_decided_by_is_known_stakeholder", I
 	Check: checkGateSignoffDecidedByIsKnownStakeholder,
 })
 
-// conflictIDPattern matches the exact shape ontology.ConflictIdentity
-// produces: "C-" followed by 8 lowercase hex digits (the first 8 hex chars
-// of a sha256 sum, see internal/ontology/conflict.go).
-var conflictIDPattern = regexp.MustCompile(`C-[0-9a-f]{8}`)
-
 // checkGateSignoffDeferredConflictResolves validates that when a
 // GateSignoff's DeferredReason contains a Conflict-id-shaped token
 // (C-[0-9a-f]{8}), that id actually resolves to a real Conflict node in the
@@ -322,27 +309,21 @@ var conflictIDPattern = regexp.MustCompile(`C-[0-9a-f]{8}`)
 // DeferredReason payload itself.
 func checkGateSignoffDeferredConflictResolves(g *ontology.Graph) []Violation {
 	var out []Violation
-	var idx *ontology.GraphIndex
+	conflicts := make([]string, len(g.Conflicts))
+	for i, c := range g.Conflicts {
+		conflicts[i] = c.ID
+	}
 	for _, r := range g.Requirements {
 		for _, gs := range r.GateSignoffs {
-			if gs.State != ontology.GateSignoffStateDeferred {
-				continue
-			}
-			ref := conflictIDPattern.FindString(gs.DeferredReason)
-			if ref == "" {
-				continue
-			}
-			if idx == nil {
-				idx = ontology.BuildIndex(g)
-			}
-			if _, ok := idx.ConflictByID[ref]; !ok {
+			postponed := rules.Postponement{State: gs.State, Reason: gs.DeferredReason, Conflicts: conflicts}
+			if !postponed.NamesRealConflict() {
 				out = append(out, Violation{
 					Check: "check_gate_signoff_deferred_conflict_resolves",
 					ID:    r.ID,
 					Message: fmt.Sprintf(
 						"requirement %s has a DEFERRED gate_signoff for stage %q whose deferred_reason references "+
 							"conflict id %q, which does not resolve to any Conflict in the graph",
-						r.ID, gs.Stage, ref),
+						r.ID, gs.Stage, postponed.Conflict()),
 				})
 			}
 		}
