@@ -1,9 +1,8 @@
 # Changelog
 
 All notable engine-level changes to Hotam-Spec are documented here. Format
-loosely follows [Keep a Changelog](https://keepachangelog.com/); this
-project has no release/tag cadence yet, so everything lives under
-`[Unreleased]`.
+loosely follows [Keep a Changelog](https://keepachangelog.com/). `[0.1.0]` is
+the first tagged release and holds everything recorded before it.
 
 Scope: this file covers the **HotamSpec engine repo** only (`internal/`,
 `cmd/hotam`). Consumer-domain history (`domains/acme`, `domains/globex` in
@@ -15,6 +14,8 @@ History predating this file is not backfilled — see `git log` and
 6/10, up from 4–4.5/10) and continue through the follow-up backlog wave.
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-28
 
 ### Removed
 - `docs/gen/graph.json`, a partial copy of the domain graph that no command and no document read. The next

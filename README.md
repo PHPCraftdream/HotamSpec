@@ -8,7 +8,8 @@ fixture corpus.
 
 ## Status
 
-Pre-release: there is no release tag yet (see [Install](#install)). The project describes itself with its own tool; how much
+Early release: while the version is 0.x, commands and file formats may change between minor versions; see
+[CHANGELOG.md](CHANGELOG.md). The project describes itself with its own tool; how much
 of its own spec is enforced, what is still debt and what awaits a human
 decision is generated, not written here: run `hotam status` and read
 `domains/hotam-spec-self/docs/gen/UNENFORCED.md` and `docs/gen/TENSIONS.md`.
@@ -83,10 +84,10 @@ go install github.com/PHPCraftdream/HotamSpec/cmd/hotam@latest
 ```
 
 This puts the `hotam` binary in `$GOBIN` (or `$(go env GOPATH)/bin`). It requires
-Go 1.25+ (see `go.mod`). While the repository has no release tag, `@latest`
-resolves to the newest commit of the default branch (a pseudo-version); to pin
-what you install, use `@<commit>`, or build from a clone (see [Build](#build)
-below).
+Go 1.25+ (see `go.mod`). `@latest` resolves to the newest release tag; to pin what you install, use
+`@v0.1.0` or `@<commit>`, or build from a clone (see [Build](#build) below). Prebuilt binaries for
+Linux, macOS and Windows are attached to each
+[release](https://github.com/PHPCraftdream/HotamSpec/releases).
 
 ### Version
 
@@ -104,13 +105,11 @@ go build -ldflags "-X main.version=v0.1.0 -X main.commit=abc1234 -X main.buildDa
   -o bin/hotam ./cmd/hotam
 ```
 
-### Tagging a release (process, not done in this wave)
+### Tagging a release
 
-When the resolver decides to publish a version: confirm the module path ↔ remote
-match (see `go.mod`) → run `go test ./...` on a clean tree → place a git tag of
-the form `v0.x.y` on the commit → (optionally) build release binaries with
-`-ldflags "-X main.version=v0.x.y ..."` for the target platforms. Tagging is a
-manual resolver step, not something this document performs.
+A release is made only by the project owner's decision: date the version's section in `CHANGELOG.md`, merge it, wait for
+green CI on the default branch, then push a tag `v0.x.y` on that commit. The `Release` workflow runs every CI job on the
+tag and, only if all pass, builds and publishes the binaries with the version, commit and date injected.
 
 ## Build
 
