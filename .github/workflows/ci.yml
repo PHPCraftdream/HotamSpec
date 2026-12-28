@@ -65,8 +65,8 @@ jobs:
       - uses: ./.github/actions/tree-untouched
 
   # cmd/hotam without -race: its e2e tests spawn a built `hotam` binary, which
-  # -race on the parent does not instrument. Its own job because it dominates
-  # the suite's wall-clock.
+  # -race on the parent does not instrument. Two jobs because it dominates the
+  # suite's wall-clock: the tests of separate consumer projects, and the rest.
   test-cmd-hotam:
     runs-on: ubuntu-latest
     needs: lint-and-build
@@ -77,12 +77,27 @@ jobs:
       - name: Setup Go
         uses: ./.github/actions/setup-go
 
-      - name: go test (cmd/hotam, no -race)
-        run: make test-cmd-hotam
+      - name: go test (cmd/hotam, all but consumer projects)
+        run: make test-cmd-inner
 
       - uses: ./.github/actions/tree-untouched
 
-  # Every package the two jobs above do not run.
+  test-cmd-external:
+    runs-on: ubuntu-latest
+    needs: lint-and-build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: ./.github/actions/setup-go
+
+      - name: go test (cmd/hotam, consumer projects)
+        run: make test-cmd-external
+
+      - uses: ./.github/actions/tree-untouched
+
+  # Every package the jobs above do not run.
   test-other:
     runs-on: ubuntu-latest
     needs: lint-and-build

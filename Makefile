@@ -1,4 +1,4 @@
-.PHONY: check-gen build test test-affected test-race test-fast test-cmd-hotam test-race-scoped test-other vet fmt fmt-check check gen
+.PHONY: check-gen build test test-affected test-race test-fast test-cmd-hotam test-cmd-inner test-cmd-external test-race-scoped test-other vet fmt fmt-check check gen
 
 build:
 	go build -o bin/hotam ./cmd/hotam
@@ -38,7 +38,7 @@ BASE ?= origin/master
 test-affected:
 	go run ./scripts/affected -base $(BASE) $(if $(SHORT),-short,) $(if $(WHOLE),-whole,)
 
-# The three test slices CI runs (.github/workflows/ci.yml). RACE_PKGS is the
+# The test slices CI runs (.github/workflows/ci.yml). RACE_PKGS is the
 # only list of race-tested packages.
 RACE_PKGS = ./internal/gate/... ./internal/generator/... ./internal/invariants/... ./internal/fsio/... ./internal/gaps/...
 CMD_PKGS = ./cmd/hotam/...
@@ -48,6 +48,15 @@ test-race-scoped:
 
 test-cmd-hotam:
 	go test -count=1 -timeout 30m $(CMD_PKGS)
+
+# The same package in two halves for two CI machines. One pattern splits it, so
+# no test falls between them.
+CMD_EXTERNAL = ^TestExternal_
+test-cmd-inner:
+	go test -count=1 -timeout 30m -skip '$(CMD_EXTERNAL)' $(CMD_PKGS)
+
+test-cmd-external:
+	go test -count=1 -timeout 30m -run '$(CMD_EXTERNAL)' $(CMD_PKGS)
 
 test-other:
 	go test -count=1 -timeout 30m $(filter-out $(shell go list $(RACE_PKGS) $(CMD_PKGS)),$(shell go list ./...))
