@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 // The strict atom shape (manifest "atom_shape": "strict", decided under
@@ -22,10 +23,10 @@ import (
 const (
 	// StrictAtomMaxStatements bounds an atom or helper body, nested
 	// statements included.
-	StrictAtomMaxStatements = 5
+	StrictAtomMaxStatements = rules.BodyMaxStatements
 	// StrictAtomMaxBranchDepth bounds nesting of if/switch (an else-if chain
 	// is one level).
-	StrictAtomMaxBranchDepth = 1
+	StrictAtomMaxBranchDepth = rules.BodyMaxBranchDepth
 	// CompositeDirective marks an atom or helper that is composite on purpose:
 	// `//hotam:composite <reason>` in its doc comment. It is a Go directive
 	// (no space after //), so it never becomes part of the phrase.
@@ -147,7 +148,7 @@ func (p *PackageFuncs) bodyIssues(pf *PackageFunc, module string) []ShapeIssue {
 			add(s, "uses select")
 		case *ast.IfStmt:
 			statements++
-			if depth+1 > StrictAtomMaxBranchDepth {
+			if !(rules.Body{Depth: depth + 1}).FitsDepth() {
 				add(s, "nests a branch inside a branch (more than %d level)", StrictAtomMaxBranchDepth)
 			}
 			walk(s.Init, depth)
@@ -161,7 +162,7 @@ func (p *PackageFuncs) bodyIssues(pf *PackageFunc, module string) []ShapeIssue {
 			return
 		case *ast.SwitchStmt:
 			statements++
-			if depth+1 > StrictAtomMaxBranchDepth {
+			if !(rules.Body{Depth: depth + 1}).FitsDepth() {
 				add(s, "nests a branch inside a branch (more than %d level)", StrictAtomMaxBranchDepth)
 			}
 			walk(s.Init, depth)
@@ -171,7 +172,7 @@ func (p *PackageFuncs) bodyIssues(pf *PackageFunc, module string) []ShapeIssue {
 			return
 		case *ast.TypeSwitchStmt:
 			statements++
-			if depth+1 > StrictAtomMaxBranchDepth {
+			if !(rules.Body{Depth: depth + 1}).FitsDepth() {
 				add(s, "nests a branch inside a branch (more than %d level)", StrictAtomMaxBranchDepth)
 			}
 			for _, clause := range s.Body.List {
@@ -209,7 +210,7 @@ func (p *PackageFuncs) bodyIssues(pf *PackageFunc, module string) []ShapeIssue {
 		}
 		return true
 	})
-	if statements > StrictAtomMaxStatements {
+	if !(rules.Body{Statements: statements}).FitsStatements() {
 		add(fn, "has %d statements; the strict shape allows %d (nested ones included)", statements, StrictAtomMaxStatements)
 	}
 

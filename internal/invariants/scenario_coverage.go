@@ -25,6 +25,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 // checkScenarioExecutesImpl is the coverage-proof gate. SCOPE: only the
@@ -235,8 +236,9 @@ func checkScenarioExecutesImpl(g *ontology.Graph) (out []Violation) {
 		// 0 (rather than coverableCount == 0 alone) ensures this does NOT fire
 		// for a requirement whose entries are all unresolvable
 		// (checkImplementedBySymbolResolvable's violation, not this check's).
-		if coverableCount == 0 && len(typeOnlyEntries) > 0 &&
-			r.Status == ontology.StatusSETTLED && g.Discipline == loader.DisciplineFull {
+		cited := rules.Citation{Status: r.Status, FullDiscipline: g.Discipline == loader.DisciplineFull,
+			Runnable: coverableCount, Types: len(typeOnlyEntries)}
+		if !cited.HasRunnableCode() {
 			out = append(out, Violation{
 				Check: "check_scenario_executes_impl",
 				ID:    r.ID,

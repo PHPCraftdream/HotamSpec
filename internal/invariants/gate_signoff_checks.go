@@ -88,13 +88,11 @@ func checkGateSignoffMonotonic(g *ontology.Graph) []Violation {
 		for _, run := range runOrder {
 			var passed []string
 			for _, gs := range byRun[run] {
-				known := slices.Contains(order, gs.Stage)
-				if !known && gs.Stage == ontology.GateStageAcceptance {
-					// Acceptance is a signal unless the domain puts it in its
-					// gate order (decided under DG-5, T-8).
+				switch (rules.GatePlace{Stage: gs.Stage, Order: order}).Treatment() {
+				case rules.StageSignal:
+					// Decided under DG-5, T-8.
 					continue
-				}
-				if !known {
+				case rules.StageUndeclared:
 					// A stage not in the declared order cannot be checked
 					// for monotonicity — that is a separate malformed-data
 					// concern this check does not police (a domain that
@@ -110,9 +108,9 @@ func checkGateSignoffMonotonic(g *ontology.Graph) []Violation {
 								"declared in this domain's manifest.json gate_stage_order %v",
 							r.ID, gs.Stage, run, order),
 					})
-					continue
+				default:
+					passed = append(passed, gs.Stage)
 				}
-				passed = append(passed, gs.Stage)
 			}
 			for i, stage := range passed {
 				if slices.Contains(passed[:i], stage) {

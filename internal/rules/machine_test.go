@@ -51,3 +51,13 @@ func TestMachineCanRest(t *testing.T) {
 	canon.Holds(t, stuck.CanRest, no("machine-never-rests", stuck)...)
 	canon.Holds(t, cut.CanRest, no("machine-end-out-of-reach", cut)...)
 }
+
+func TestGuardPremiseIsOnRecord(t *testing.T) {
+	declared := []string{"A-stock-is-counted"}
+	resting := GuardPremise{Assumption: "A-stock-is-counted", Declared: declared}
+	unnamed := GuardPremise{Declared: declared}
+	ghost := GuardPremise{Assumption: "A-never-declared", Declared: declared}
+	canon.Holds(t, resting.IsOnRecord, yes("premise-declared", resting)...)
+	canon.Holds(t, unnamed.IsOnRecord, yes("premise-unnamed", unnamed)...)
+	canon.Holds(t, ghost.IsOnRecord, no("premise-undeclared", ghost)...)
+}

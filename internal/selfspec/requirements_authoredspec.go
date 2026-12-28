@@ -235,10 +235,10 @@ var _ = Requirements.MustRegister("R-cited-model-is-complete", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-claim-matches-its-scenario", ontology.Requirement{
 	ID:             "R-claim-matches-its-scenario",
-	Claim:          "In a domain that declares discipline \"full\", the claim of a requirement with verified_by shall equal the text its passing scenarios record.",
+	Claim:          "In a domain that takes its claims from proofs -- self_executing_atoms, or discipline \"full\" with claim_authority \"scenario\" -- the claim of a requirement with verified_by shall equal the text its passing tests record.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Split 2026-12-25 from R-scenario-spec-obligations-mechanically-enforced (docs/reviews/2026-12-25-framework-review.md, P2-6): one claim held five promises, and a reader could not match any of them with its check at a glance. The recorded text is the source of the claim; a claim edited by hand, or a scenario edited without a sync, is drift.",
+	Why:            "Split 2026-12-25 from R-scenario-spec-obligations-mechanically-enforced (docs/reviews/2026-12-25-framework-review.md, P2-6): one claim held five promises, and a reader could not match any of them with its check at a glance. The recorded text is the source of the claim; a claim edited by hand, or a scenario edited without a sync, is drift. Corrected 2026-12-28: the claim named discipline \"full\" alone, which the check never took as consent.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-scenario-spec-obligations-mechanically-enforced"}},
 	Enforcement:    "ENFORCED",
@@ -671,21 +671,19 @@ var _ = Requirements.MustRegister("R-acceptance-changed-since-is-shown", ontolog
 
 var _ = Requirements.MustRegister("R-acceptance-stage-outside-gate-order", ontology.Requirement{
 	ID:             "R-acceptance-stage-outside-gate-order",
-	Claim:          "check_gate_signoff_monotonic shall not report a SIGNED gate_signoffs entry at the acceptance stage when the domain's gate_stage_order does not declare that stage, and shall order it like any other stage when it does.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "T-21: decision T-8 lets a domain make acceptance a gate by declaring it in its gate_stage_order and keeps it a signal otherwise. Without this exception a domain with its own stages (P-G0..P-G4) could not record that its analyst accepted a rule, because an undeclared stage reads as a typo. Decided under delegation DG-5.",
+	Why:            "T-21: decision T-8 lets a domain make acceptance a gate by declaring it in its gate_stage_order and keeps it a signal otherwise. Without this exception a domain with its own stages (P-G0..P-G4) could not record that its analyst accepted a rule, because an undeclared stage reads as a typo. Decided under delegation DG-5. check_gate_signoff_monotonic applies it to SIGNED gate_signoffs against gate_stage_order: an undeclared stage is reported, the acceptance signal is not.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-gate-signoff-single-carrier"}},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     nil,
+	EnforcedBy:     []string{"check_gate_signoff_monotonic", "TestCheckGateSignoffMonotonic_AcceptanceOutsideTheOrderIsASignal"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
 	CreatedAt:      "2026-12-15",
 	SettledAt:      "2026-12-15",
 	SourceRefs:     []string{"docs/reviews/2026-12-15-analyst-plan-decisions.md", "internal/invariants/gate_signoff_checks.go"},
-	ImplementedBy:  []string{"internal/invariants/gate_signoff_checks.go:checkGateSignoffMonotonic"},
-	VerifiedBy:     []string{"internal/invariants/gate_signoff_checks_test.go:TestCheckGateSignoffMonotonic_AcceptanceOutsideTheOrderIsASignal"},
 	DeclOrder:      0,
+	ImplementedBy:  []string{"internal/rules/stage.go:GatePlace.Treatment"},
 })

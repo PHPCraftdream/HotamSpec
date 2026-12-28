@@ -133,8 +133,8 @@ graph is malformed — investigate the root cause; do not edit by hand.
 | `R-open-states-question` | ENFORCED | An open requirement states the question it waits for. |
 | **Self + delegation** | | |
 | `R-operator-acting-facet` | PROSE | An Operator shall be a Stakeholder's ACTING facet: it owns a bounded DomainScope, carries a ContextBudget and capabilities, and may have a parent Operator. |
-| `R-context-budget-rule` | ENFORCED | What an operator holds in context stays within its limit; a limit of 0 means no limit. |
 | `R-operator-crystal-is-claude-md` | STRUCTURAL | Each operator's crystallized substrate shall be its own CLAUDE.md — an anchored map of its bounded sub-domain that it reloads BY REFERENCE rather than re-carrying; the director-operator's CLAUDE.md holds the overall graph and references each sub-operator's CLAUDE.md. |
+| `R-context-budget-rule` | ENFORCED | What an operator holds in context stays within its limit; a limit of 0 means no limit. |
 | **Super-rules (crystallize + anchor)** | | |
 | `R-anchor-everything` | ENFORCED | The id of a node begins with the prefix of its kind. |
 | `R-crystallize-knowledge-to-code` | STRUCTURAL | An operator shall continuously crystallize working knowledge into requirement-code (the substrate) as the offload instrument, since crystallized knowledge does not count against context. |

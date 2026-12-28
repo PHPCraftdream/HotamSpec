@@ -155,10 +155,10 @@ var _ = Requirements.MustRegister("R-enforced-by-resolvable", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-enforced-names-enforcer", ontology.Requirement{
 	ID:             "R-enforced-names-enforcer",
-	Claim:          "An ENFORCED requirement shall name its enforcing invariant or test in enforced_by.",
+	Claim:          "An ENFORCED requirement shall name what enforces it: a check or a test in enforced_by, or the code in implemented_by with its test in verified_by.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-enforcement-gradient (names-enforcer concern). Naming the enforcer is what makes the guarantee auditable rather than merely claimed.",
+	Why:            "Atom of R-enforcement-gradient (names-enforcer concern). Naming the enforcer is what makes the guarantee auditable rather than merely claimed. Corrected 2026-12-28: the claim named enforced_by alone, while the check has accepted the authored links since 2026-07-16.",
 	Assumptions:    []string{"A-most-knowledge-crystallizable"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-enforcement-gradient"}},
 	Enforcement:    "ENFORCED",

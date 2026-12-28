@@ -101,3 +101,16 @@ func (m Machine) reached() []string {
 	}
 	return reached
 }
+
+// GuardPremise is the assumption a transition's guard rests on, if it names one,
+// and the assumptions of the graph.
+type GuardPremise struct {
+	Assumption string
+	Declared   []string
+}
+
+// An assumption a transition names as what its guard rests on is a declared one
+// not: A guard resting on an assumption nobody declared is refused
+func (p GuardPremise) IsOnRecord() bool {
+	return p.Assumption == "" || slices.Contains(p.Declared, p.Assumption)
+}

@@ -81,3 +81,27 @@ func (s Step) Skipped() []string {
 	earlier := s.Order[:max(0, slices.Index(s.Order, s.Stage))]
 	return slices.DeleteFunc(slices.Clone(earlier), func(stage string) bool { return slices.Contains(s.Passed, stage) })
 }
+
+// GatePlace is a signed stage and the stage order its domain declares.
+type GatePlace struct {
+	Stage string
+	Order []string
+}
+
+// A signed stage of the declared order is checked in its turn; acceptance left out of the order is a signal, any other stage left out is undeclared
+func (p GatePlace) Treatment() string {
+	if slices.Contains(p.Order, p.Stage) {
+		return StageOrdered
+	}
+	if p.Stage == ontology.GateStageAcceptance {
+		return StageSignal
+	}
+	return StageUndeclared
+}
+
+// What GatePlace.Treatment answers.
+const (
+	StageOrdered    = "ordered"
+	StageSignal     = "signal"
+	StageUndeclared = "undeclared"
+)
