@@ -56,7 +56,7 @@ and only a reviewed hand edit of the lock takes it back.
 | `claim_authority` | `"scenario"` | with `discipline: "full"`: a requirement's text must equal the title of its scenario; one-way |
 | `public_surface_authority` | `"linked"` | every exported symbol of `spec/` is linked to a requirement or marked `INFRASTRUCTURE:` or `IGNORED:` with a reason; one-way |
 | `scenario_authority` | `"quality"` | a scenario has a title, the right requirement id, a `Then`, and its steps in order; one-way |
-| `require_provenance` | `true` | a new SETTLED requirement must name its source and review dates |
+| `require_provenance` | `true` | a Requirement proposal that ends SETTLED must name its source and review dates; requirements written by `sync-domain` are not affected |
 | `review_skips_guarded` | `true` | the review calendar skips requirements that a failing check or an arriving feature would reopen anyway |
 | `gate_stage_order` | list of texts | the stages of a staged process, in order, for `GateSignoffBatch` |
 | `gate_cohort` | `{statuses, exclude}` | which requirements count when `orientation_faq` asserts how many passed a stage |
@@ -69,4 +69,4 @@ and only a reviewed hand edit of the lock takes it back.
 |---|---|
 | `HOTAM_DOMAIN` | the active domain by name, when `--domain` is not given |
 | `HOTAM_VERIFIED_BY_EXEC_TIMEOUT` | how long one run of a package's tests may take, as a Go duration (`5m`); 180 s by default |
-| `HOTAM_SPEC_PROJECT_ROOT`, `HOTAM_SPEC_DOMAINS_ROOT` | the project directory or its `domains/` directory, when it cannot be found from the current one |
+| `HOTAM_SPEC_PROJECT_ROOT`, `HOTAM_SPEC_DOMAINS_ROOT` | the project directory, or its `domains/` directory; they win over searching upward from the current directory |

@@ -288,7 +288,8 @@ discovery of rule atoms requires both `requirements_authority: "code"` and
 declared in `manifest.json` and referenced from Requirements.
 
 In the manifest's `conformance` object, the exact keys are `rule_cases`,
-`clauses`, `profiles` and `compositions`. A clause uses `id`, `source_links`
+`clauses`, `profiles`, `compositions` and `document_sections` (see the
+[contract §13](AUTHORED-SPEC-CONTRACT.md#13-atomic-multilingual-and-conformance-specifications)). A clause uses `id`, `source_links`
 (`source_id` plus `anchor`), `sides`, `strength` and `applicability`; a profile
 uses `id`, `operations`, `features`, `integer_min`, `integer_max`,
 `float_domain`, `rounding`, `preserves_order` and `capabilities`; a composition
