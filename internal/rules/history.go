@@ -1,5 +1,7 @@
 package rules
 
+import "time"
+
 // Revision is one entry of a requirement's history and the latest date before it.
 type Revision struct {
 	At       string
@@ -8,8 +10,11 @@ type Revision struct {
 }
 
 // An entry of a requirement's history carries its date
-// not: A history entry without a date is refused
-func (r Revision) IsDated() bool { return !isBlank(r.At) }
+// not: A history entry without a date, or with text that is no date, is refused
+func (r Revision) IsDated() bool {
+	_, err := time.Parse(time.DateOnly, r.At[:min(len(time.DateOnly), len(r.At))])
+	return err == nil
+}
 
 // An entry of a requirement's history says what changed
 // not: A history entry without a summary is refused

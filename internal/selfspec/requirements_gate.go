@@ -66,7 +66,7 @@ var _ = Requirements.MustRegister("R-gate-signoff-single-carrier", ontology.Requ
 	Topic:          "stage",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "When gate passage is recorded as prose in History entries, manifest goals and Process why-texts, the copies drift apart. So each passage is recorded only as a gate_signoffs entry on the requirement, and this rule keeps the entries of one run in order. The order is checked only for a domain that declares gate_stage_order; hotam-spec-self declares none and carries no gate_signoffs.",
+	Why:            "When gate passage is recorded as prose in History entries, manifest goals and Process why-texts, the copies drift apart. So each passage is recorded only as a gate_signoffs entry on the requirement, and this rule keeps the entries of one run in order. A stage once signed in the run counts as passed, even if a later entry puts it off. The order is checked only for a domain that declares gate_stage_order; hotam-spec-self declares none and carries no gate_signoffs.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",

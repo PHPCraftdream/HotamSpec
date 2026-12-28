@@ -86,7 +86,7 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 					Check: "check_requirement_history_wellformed",
 					ID:    r.ID,
 					Message: fmt.Sprintf(
-						"history entry [%d] has an empty `at` stamp -- every HistoryEntry MUST be dated (sub-rule 1).",
+						"history entry [%d] has no YYYY-MM-DD date in `at` -- every HistoryEntry MUST be dated (sub-rule 1).",
 						idx),
 				})
 			}

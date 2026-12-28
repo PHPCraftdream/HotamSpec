@@ -12,6 +12,9 @@ func TestRevisionIsDated(t *testing.T) {
 	blank := Revision{At: " "}
 	canon.Holds(t, dated.IsDated, yes("revision-dated", dated)...)
 	canon.Holds(t, undated.IsDated, no("revision-undated", undated)...)
+	word, moment := Revision{At: "TBD"}, Revision{At: "2026-07-01T10:00:00Z"}
+	canon.Holds(t, word.IsDated, no("revision-date-is-a-word", word)...)
+	canon.Holds(t, moment.IsDated, yes("revision-with-time-of-day", moment)...)
 	canon.Holds(t, blank.IsDated, no("revision-blank-date", blank)...)
 }
 

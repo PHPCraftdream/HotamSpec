@@ -71,8 +71,8 @@ type Standoff struct {
 	Settled   []string
 }
 
-// No conflict still waiting for a decision stands between two settled requirements of the framework
-// not: Two settled requirements in a conflict that waits for a decision are refused
+// No conflict that is only detected or acknowledged stands between two settled requirements of the framework
+// not: Two settled requirements in a conflict neither decided, parked nor held open are refused
 func (s Standoff) IsConverged() bool { return !s.isUnresolved() || len(s.SettledMembers()) < 2 }
 
 // SettledMembers are the settled requirements of the conflict, sorted, each once.

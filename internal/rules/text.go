@@ -12,7 +12,7 @@ type Abridged struct {
 	Summary string
 }
 
-// The short form of a text is its summary, else its first sentence, or the whole text when it is unclear where that sentence ends
+// The short form of a text is its summary, else its first sentence; a period after a known abbreviation or a word of one or two letters does not end that sentence
 func (a Abridged) Short() string {
 	if summary := strings.TrimSpace(a.Summary); summary != "" {
 		return summary
@@ -70,7 +70,8 @@ const (
 // a capitalized word.
 var longAbbreviations = map[string]bool{
 	"approx": true, "art": true, "cf": true, "etc": true, "fig": true, "inc": true, "ltd": true,
-	"prof": true, "sec": true, "vol": true, "напр": true, "прим": true, "просп": true, "рис": true, "руб": true,
+	"prof": true, "sec": true, "vol": true, "mrs": true, "vols": true,
+	"dept": true, "univ": true, "corp": true, "capt": true, "gen": true, "sen": true, "rev": true, "eds": true, "напр": true, "прим": true, "просп": true, "рис": true, "руб": true,
 	"коп": true, "тыс": true, "млн": true, "млрд": true, "стр": true, "таб": true, "пер": true,
 	"обл": true, "пос": true, "наб": true, "тел": true, "доп": true, "мин": true, "макс": true,
 }

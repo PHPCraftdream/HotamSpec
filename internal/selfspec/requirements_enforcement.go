@@ -183,7 +183,7 @@ var _ = Requirements.MustRegister("R-enforced-requires-enforcer-or-authored-link
 	Topic:          "proof",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "ENFORCED must rest on something real, by either of two paths: an engine enforcer (enforced_by) or authored code and tests (implemented_by and verified_by). Accepting both spares each side from inventing a fake reference of the other kind. One of implemented_by or verified_by alone does not count: embodied is not proven. SETTLED without code remains allowed as honest roadmap debt.",
+	Why:            "ENFORCED must rest on something real, by either of two paths: an engine enforcer (enforced_by) or authored code and tests (implemented_by and verified_by). Accepting both spares each side from inventing a fake reference of the other kind. One of implemented_by or verified_by alone does not count: embodied is not proven. SETTLED without code remains allowed as honest roadmap debt. Whether a named check exists is looked up only for a SETTLED requirement.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-enforced-names-enforcer"}, {Kind: "refines", Target: "R-authored-spec-links-mechanically-checked"}},
 	Enforcement:    "ENFORCED",

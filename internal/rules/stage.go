@@ -31,7 +31,8 @@ func (p Postponement) MissingConflicts() []string {
 
 func (p Postponement) isPostponed() bool { return p.State == ontology.GateSignoffStateDeferred }
 
-var conflictID = regexp.MustCompile(`C-[0-9a-f]{8}`)
+// conflictID also finds an id a digit or two short or long, so a typo does not pass.
+var conflictID = regexp.MustCompile(`\bC-[0-9a-f]{6,}\b`)
 
 // Passage is a stage a person let a requirement through.
 type Passage struct {
@@ -84,8 +85,8 @@ type Step struct {
 	Passed []string
 }
 
-// A stage passed in a run has every earlier stage passed in the same run
-// not: A passed stage with an earlier one left unpassed is refused
+// A stage signed in a run has every earlier stage signed in the same run
+// not: A signed stage with an earlier one left unsigned is refused
 func (s Step) IsInOrder() bool { return len(s.Skipped()) == 0 }
 
 // Skipped are the earlier stages not passed yet.

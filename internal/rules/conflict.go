@@ -127,7 +127,7 @@ type Choice struct {
 	Variants  []string
 }
 
-// A conflict held open carries at least two different ways out to choose from
+// A conflict held open carries at least two ways out with different ids to choose from
 // not: A conflict held open with fewer than two ways out leaves nothing to choose
 func (c Choice) IsOpen() bool {
 	return !strings.HasPrefix(c.Lifecycle, ontology.ConflictHELDPrefix) || atLeastTwo(c.Variants)

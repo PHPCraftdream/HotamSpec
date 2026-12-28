@@ -43,7 +43,7 @@ var _ = Requirements.MustRegister("R-context-budget-rule", ontology.Requirement{
 	Topic:          "operator",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "An operator must be told when what it holds in context outgrows its limit. The metered thing is the resident crystal, not the graph node count, which would penalize the very act of crystallizing or keeping rejected history.",
+	Why:            "An operator must be told when what it holds in context outgrows its limit. The metered thing is the resident crystal, not the graph node count, which would penalize the very act of crystallizing or keeping rejected history. Only a limit in crystal characters or in nodes is measured; one in tokens or complexity is recorded, and nothing compares it.",
 	Assumptions:    []string{"A-finite-context-operators"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",

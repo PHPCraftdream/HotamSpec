@@ -288,6 +288,19 @@ func TestReflectOverBudgetOperators_CrystalCharsSkipped(t *testing.T) {
 	}
 }
 
+func TestReflectOverBudgetOperators_UnmeasuredBudgetsSkipped(t *testing.T) {
+	t.Parallel()
+	for _, measure := range []string{ontology.BudgetMeasureTOKEN_ESTIMATE, ontology.BudgetMeasureCOMPLEXITY} {
+		g := &ontology.Graph{
+			Requirements: []ontology.Requirement{{ID: "R-1"}, {ID: "R-2"}},
+			Operators:    []ontology.Operator{{ID: "OP-1", ContextBudget: ontology.ContextBudget{Limit: 1, Measure: measure}}},
+		}
+		if fs := ReflectOverBudgetOperators(g); len(fs) != 0 {
+			t.Errorf("%s: nodes compared with a budget of another unit: %v", measure, fs)
+		}
+	}
+}
+
 func TestReflectOverBudgetOperators_ZeroLimitUnbounded(t *testing.T) {
 	t.Parallel()
 	g := &ontology.Graph{

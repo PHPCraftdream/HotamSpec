@@ -21,6 +21,10 @@ func TestPostponementNamesRealConflict(t *testing.T) {
 	passed := Postponement{State: "SIGNED", Reason: "blocked by C-00000001"}
 	ghost := Postponement{State: "DEFERRED", Reason: "blocked by C-00000001", Conflicts: []string{"C-0e8eb1bb"}}
 	half := Postponement{State: "DEFERRED", Reason: "blocked by C-0e8eb1bb and C-00000001", Conflicts: []string{"C-0e8eb1bb"}}
+	document := Postponement{State: "DEFERRED", Reason: "waits for RFC-20251231"}
+	typo := Postponement{State: "DEFERRED", Reason: "blocked by C-0e8eb1b", Conflicts: []string{"C-0e8eb1bb"}}
+	canon.Holds(t, document.NamesRealConflict, yes("postponed-by-a-document", document)...)
+	canon.Holds(t, typo.NamesRealConflict, no("postponed-by-a-mistyped-conflict", typo)...)
 	canon.Holds(t, real.NamesRealConflict, yes("postponed-by-conflict", real)...)
 	canon.Holds(t, unnamed.NamesRealConflict, yes("postponed-naming-no-conflict", unnamed)...)
 	canon.Holds(t, passed.NamesRealConflict, yes("passed-stage-ignores-the-conflict", passed)...)
