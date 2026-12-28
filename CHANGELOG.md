@@ -17,6 +17,8 @@ No version is released yet; everything below is on the default branch. In short,
 ## [Unreleased]
 
 ### Changed
+- Checks of a package with many atoms are faster: a requirement decodes only the artifacts of its own tests, not those of
+  the whole package, and test binaries are linked without debug information (your own `-ldflags` in `GOFLAGS` are kept).
 - The framework states the rules of a well-formed graph as self-executing atoms (`internal/rules`): conflicts, requirements,
   assumptions, operators, state machines, staged reviews, readings and acceptances, what the documents show. The checks
   call them, ids stay. Which requirements are not atoms, and why: `docs/reviews/2026-12-28-atom-coverage.md`.
