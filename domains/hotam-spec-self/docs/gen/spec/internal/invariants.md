@@ -5,7 +5,7 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API: the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**5 requirement(s) carry `verified_by`; 1 have at least one recorded scenario narrative; 2 carry no `verified_by` yet (no code carrier, honest gap).**
+**4 requirement(s) carry `verified_by`; 1 have at least one recorded scenario narrative; 2 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
@@ -55,16 +55,6 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 - Given NewRisk is restored to the fixture
 - When checkImplementedBySymbolResolvable runs against the restored fixture
 - Then no staleness violation is reported again (the break->fix round-trip closed) — **held**
-
-## `R-enforced-requires-enforcer-or-authored-link`
-
-**Claim:** A SETTLED requirement with enforcement ENFORCED shall be valid iff EITHER the engine mechanism (enforced_by non-empty) OR the authored mechanism (implemented_by AND verified_by both non-empty) names a real enforcer; neither present is a violation.
-
-**Status:** SETTLED · **Enforcement:** ENFORCED
-
-### `internal/invariants/authored_links_test.go:TestCheckEnforcedRequiresEnforcerOrAuthoredLink_MUTATION_NeitherMechanismFires`
-
-_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ## `R-structural-floor-vs-mirror-audit`
 

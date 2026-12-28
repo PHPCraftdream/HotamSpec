@@ -8,9 +8,10 @@ import (
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
-const ImplementsDecayDays = 14
+const ImplementsDecayDays = rules.AspirationDecayDays
 
 type Finding struct {
 	Condition  string
@@ -40,7 +41,7 @@ func ReflectDraftOverhang(g *ontology.Graph) []Finding {
 			draftN++
 		}
 	}
-	if settledN > 0 && float64(draftN) >= float64(settledN)/2 {
+	if (rules.DraftBacklog{Drafts: draftN, Settled: settledN}).IsOverhung() {
 		return []Finding{Finding{
 			Condition: "reflect_draft_overhang",
 			Target:    "burn-down",
@@ -62,7 +63,7 @@ func ReflectUnenforcedSettled(g *ontology.Graph) []Finding {
 			nCloseableNow++
 		}
 	}
-	if nCloseableNow > 5 {
+	if (rules.CloseableDebt{Count: nCloseableNow}).IsPiledUp() {
 		return []Finding{Finding{
 			Condition: "reflect_unenforced_settled",
 			Target:    "enforcement-gradient",
@@ -110,15 +111,12 @@ func ReflectOverBudgetOperators(g *ontology.Graph) []Finding {
 	var out []Finding
 	for _, op := range g.Operators {
 		limit := op.ContextBudget.Limit
-		if limit <= 0 {
-			continue
-		}
 		if op.ContextBudget.Measure == ontology.BudgetMeasureCRYSTAL_CHARS {
 			continue
 		}
 		size := nodeSize
 		unit := "nodes (NODE_COUNT measure)"
-		if size > limit {
+		if !(rules.Load{Limit: limit, Size: size}).IsWithinLimit() {
 			out = append(out, Finding{
 				Condition: "reflect_over_budget_operators",
 				Target:    op.ID,
@@ -130,22 +128,14 @@ func ReflectOverBudgetOperators(g *ontology.Graph) []Finding {
 }
 
 func ReflectDeadAssumptionOnEnforcer(g *ontology.Graph) []Finding {
-	deadIDs := map[string]struct{}{}
+	status := map[string]string{}
 	for _, a := range g.Assumptions {
-		if a.Status == ontology.AssumptionDEAD {
-			deadIDs[a.ID] = struct{}{}
-		}
+		status[a.ID] = a.Status
 	}
 	var out []Finding
-	if len(deadIDs) == 0 {
-		return out
-	}
 	for _, r := range g.Requirements {
-		if r.Enforcement != ontology.EnforcementENFORCED {
-			continue
-		}
 		for _, aid := range r.Assumptions {
-			if _, ok := deadIDs[aid]; ok {
+			if (rules.Footing{Enforcement: r.Enforcement, Rests: []rules.Belief{{Status: status[aid]}}}).IsStale() {
 				out = append(out, Finding{
 					Condition: "reflect_dead_assumption_on_enforcer",
 					Target:    r.ID,
@@ -216,7 +206,7 @@ func ReflectImplementsDecay(g *ontology.Graph, todayStr string) []Finding {
 		stampY, stampM, stampD := stamp.Date()
 		stampDate := time.Date(stampY, stampM, stampD, 0, 0, 0, 0, time.UTC)
 		ageDays := int(today.Sub(stampDate).Hours() / 24)
-		if ageDays > ImplementsDecayDays {
+		if (rules.Aspiration{AgeDays: ageDays}).IsDecayed() {
 			out = append(out, Finding{
 				Condition: "reflect_implements_decay",
 				Target:    a.ID,

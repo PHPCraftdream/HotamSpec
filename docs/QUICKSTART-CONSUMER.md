@@ -20,8 +20,7 @@ go install github.com/PHPCraftdream/HotamSpec/cmd/hotam@latest
 ```
 
 `go install` puts `hotam` in `$(go env GOPATH)/bin` (or `$GOBIN`); that directory must be on your
-`PATH`. Prebuilt binaries are attached to each
-[release](https://github.com/PHPCraftdream/HotamSpec/releases); running a domain's tests needs Go all the same.
+`PATH`. Running a domain's tests needs Go too.
 
 ### 2. Scaffold the project
 

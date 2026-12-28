@@ -5,11 +5,11 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 // checkGraphLockPinsGraphJSON is the runtime (all-violations) half of
@@ -177,46 +177,48 @@ var _ = All.MustRegister("check_domain_manifest_exists_and_importable", Invarian
 	Check: checkDomainManifestExistsAndImportable,
 })
 
+func introductionOf(m *loader.DomainManifest) rules.Introduction {
+	return rules.Introduction{Purpose: m.Purpose, Goals: m.Goals, Director: m.Director}
+}
+
 func checkDomainManifestDescriptionNonempty(g *ontology.Graph) []Violation {
 	return manifestViolations(g, "check_domain_manifest_description_nonempty", "declares no \"purpose\"",
-		func(m *loader.DomainManifest) bool { return m != nil && strings.TrimSpace(m.Purpose) == "" })
+		func(m *loader.DomainManifest) bool { return m != nil && !introductionOf(m).HasPurpose() })
 }
 
 var _ = All.MustRegister("check_domain_manifest_description_nonempty", Invariant{
 	Name:  "check_domain_manifest_description_nonempty",
 	Canon: methodology.Domain,
-	Claim: "every domain manifest of the framework repository declares a non-empty purpose.",
-	Rule:  "\"purpose\" in each domains/<name>/manifest.json MUST be non-blank. A missing manifest is reported by check_domain_manifest_exists_and_importable alone.",
+	Claim: "every domain manifest of the framework repository passes rules.Introduction.HasPurpose",
+	Rule:  "see rules.Introduction.HasPurpose; a missing manifest is reported by check_domain_manifest_exists_and_importable alone",
 	Why:   "purpose is the one-line description the DOMAIN-MAP block shows; without it a reader sees only a directory name (R-domain-has-manifest).",
 	Check: checkDomainManifestDescriptionNonempty,
 })
 
 func checkDomainManifestGoalsNonempty(g *ontology.Graph) []Violation {
 	return manifestViolations(g, "check_domain_manifest_goals_nonempty", "declares no \"goals\"",
-		func(m *loader.DomainManifest) bool {
-			return m != nil && strings.TrimSpace(strings.Join(m.Goals, "")) == ""
-		})
+		func(m *loader.DomainManifest) bool { return m != nil && !introductionOf(m).HasGoal() })
 }
 
 var _ = All.MustRegister("check_domain_manifest_goals_nonempty", Invariant{
 	Name:  "check_domain_manifest_goals_nonempty",
 	Canon: methodology.Domain,
-	Claim: "every domain manifest of the framework repository declares at least one goal.",
-	Rule:  "\"goals\" in each domains/<name>/manifest.json MUST hold a non-blank entry. A missing manifest is reported by check_domain_manifest_exists_and_importable alone.",
+	Claim: "every domain manifest of the framework repository passes rules.Introduction.HasGoal",
+	Rule:  "see rules.Introduction.HasGoal; a missing manifest is reported by check_domain_manifest_exists_and_importable alone",
 	Why:   "a domain without declared goals has no visible intent (R-domain-has-manifest).",
 	Check: checkDomainManifestGoalsNonempty,
 })
 
 func checkDomainManifestDirectorNonempty(g *ontology.Graph) []Violation {
 	return manifestViolations(g, "check_domain_manifest_director_nonempty", "declares no \"director\"",
-		func(m *loader.DomainManifest) bool { return m != nil && strings.TrimSpace(m.Director) == "" })
+		func(m *loader.DomainManifest) bool { return m != nil && !introductionOf(m).HasDirector() })
 }
 
 var _ = All.MustRegister("check_domain_manifest_director_nonempty", Invariant{
 	Name:  "check_domain_manifest_director_nonempty",
 	Canon: methodology.Domain,
-	Claim: "every domain manifest of the framework repository names a director.",
-	Rule:  "\"director\" in each domains/<name>/manifest.json MUST be non-blank. A missing manifest is reported by check_domain_manifest_exists_and_importable alone.",
+	Claim: "every domain manifest of the framework repository passes rules.Introduction.HasDirector",
+	Rule:  "see rules.Introduction.HasDirector; a missing manifest is reported by check_domain_manifest_exists_and_importable alone",
 	Why:   "the director is the accountable resolver role; without it nobody answers for the domain (R-domain-has-manifest).",
 	Check: checkDomainManifestDirectorNonempty,
 })

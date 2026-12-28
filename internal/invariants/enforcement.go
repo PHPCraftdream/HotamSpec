@@ -2,19 +2,17 @@ package invariants
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
-
-var mTagRE = regexp.MustCompile(`^M[1-9][0-9]*$`)
 
 func checkEnforcedNamesInvariant(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
-		if _, ok := ontology.EnforcementLevels[r.Enforcement]; !ok {
+		if !(rules.Enforcement{Level: r.Enforcement}).IsKnown() {
 			out = append(out, Violation{
 				Check: "check_enforced_names_invariant",
 				ID:    r.ID,
@@ -24,8 +22,8 @@ func checkEnforcedNamesInvariant(g *ontology.Graph) []Violation {
 			})
 			continue
 		}
-		authoredMechanism := len(r.ImplementedBy) > 0 && len(r.VerifiedBy) > 0
-		if r.Enforcement == ontology.EnforcementENFORCED && len(r.EnforcedBy) == 0 && !authoredMechanism {
+		proof := rules.Proof{Enforcement: r.Enforcement, Checks: r.EnforcedBy, Code: r.ImplementedBy, Tests: r.VerifiedBy}
+		if !proof.IsReal() {
 			out = append(out, Violation{
 				Check: "check_enforced_names_invariant",
 				ID:    r.ID,
@@ -42,14 +40,8 @@ func checkEnforcedNamesInvariant(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_enforced_names_invariant", Invariant{
 	Name:  "check_enforced_names_invariant",
 	Canon: methodology.Requirement,
-	Claim: "every ENFORCED requirement names its enforcer(s) -- via the engine mechanism (enforced_by) or the authored mechanism (implemented_by + verified_by).",
-	Rule: "Requirement.enforcement MUST be in ENFORCEMENT_LEVELS (PROSE | STRUCTURAL | ENFORCED); any other value is a " +
-		"misconfiguration. When enforcement == ENFORCED, AT LEAST ONE of two mechanisms MUST name a real enforcer: (1) " +
-		"enforced_by is a non-empty tuple (the engine mechanism -- a check_* registry name or a repo-wide Test* function), " +
-		"or (2) implemented_by AND verified_by are BOTH non-empty (the authored mechanism -- path-qualified references into " +
-		"the domain's own spec/ tree and check_enforced_requires_enforcer_or_authored_link, " +
-		"internal/invariants/authored_links.go, which restates this same disjunction as its own atomic check). An ENFORCED " +
-		"requirement with NEITHER mechanism present is an unverifiable claim -- the guarantee cannot be audited.",
+	Claim: "every requirement passes rules.Enforcement.IsKnown and rules.Proof.IsReal",
+	Rule:  "see rules.Enforcement.IsKnown and rules.Proof.IsReal; an unknown level is reported without asking for proof",
 	Why: "naming the enforcer is what makes \"ENFORCED\" mean something beyond PROSE; without the anchor the audit trail " +
 		"is broken and the burn-down meter cannot distinguish real reflexes from aspirational labels. An invalid enforcement " +
 		"level is rejected early so the UNENFORCED.md report is never built on corrupt data. The authored mechanism was added " +
@@ -174,7 +166,7 @@ var _ = All.MustRegister("check_enforced_by_test_has_teeth", Invariant{
 func checkEnforceabilityKindKnown(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
-		if _, ok := ontology.EnforceabilityKinds[r.Enforceability]; !ok {
+		if !(rules.Enforceability{Kind: r.Enforceability}).IsKnown() {
 			out = append(out, Violation{
 				Check: "check_enforceability_kind_known",
 				ID:    r.ID,
@@ -190,9 +182,8 @@ func checkEnforceabilityKindKnown(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_enforceability_kind_known", Invariant{
 	Name:  "check_enforceability_kind_known",
 	Canon: methodology.Requirement,
-	Claim: "every Requirement.enforceability is a known kind.",
-	Rule: "Requirement.enforceability MUST be in ENFORCEABILITY_KINDS (ENFORCEABLE | INHERENTLY_PROSE). An invalid value " +
-		"corrupts the enforcement-gradient debt calculation.",
+	Claim: "every requirement passes rules.Enforceability.IsKnown",
+	Rule:  "see rules.Enforceability.IsKnown",
 	Why: "the enforceability kind is what lets the P0 REFLECTION debt count distinguish real closeable debt (ENFORCEABLE, " +
 		"no enforcer yet) from permanent discipline (INHERENTLY_PROSE, never checkable by nature). An unknown value would " +
 		"silently misclassify a requirement in that count.",
@@ -205,7 +196,7 @@ func checkMTagValidFormat(g *ontology.Graph) []Violation {
 		if r.MTag == "" {
 			continue
 		}
-		if !mTagRE.MatchString(r.MTag) {
+		if !(rules.DecisionTag{Tag: r.MTag}).HasForm() {
 			out = append(out, Violation{
 				Check: "check_m_tag_valid_format",
 				ID:    r.ID,
@@ -221,9 +212,8 @@ func checkMTagValidFormat(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_m_tag_valid_format", Invariant{
 	Name:  "check_m_tag_valid_format",
 	Canon: methodology.Requirement,
-	Claim: "every non-empty m_tag matches ^M[1-9][0-9]*$.",
-	Rule: "a non-empty m_tag MUST match ^M[1-9][0-9]*$ -- \"M\" followed by a positive integer with no leading zeros " +
-		"(e.g. M3, M17, M26; not M01, m17, M, Mfoo). This is the typed-anchor discipline applied to M-tags.",
+	Claim: "every non-empty m_tag passes rules.DecisionTag.HasForm",
+	Rule:  "see rules.DecisionTag.HasForm",
 	Why: "invalid format breaks M-registry parsing; the format is the typed-anchor convention for methodology decisions " +
 		"(R-drift-structurally-impossible / U5).",
 	Check: checkMTagValidFormat,
@@ -236,7 +226,12 @@ func checkMTagUnique(g *ontology.Graph) []Violation {
 		if r.MTag == "" {
 			continue
 		}
-		if prev, ok := seenTags[r.MTag]; ok {
+		tag := rules.DecisionTag{Tag: r.MTag}
+		prev, taken := seenTags[r.MTag]
+		if taken {
+			tag.TakenBy = []string{prev}
+		}
+		if !tag.IsFree() {
 			out = append(out, Violation{
 				Check: "check_m_tag_unique",
 				ID:    r.ID,
@@ -268,7 +263,7 @@ func checkMTagOpenOnly(g *ontology.Graph) []Violation {
 		if r.MTag == "" {
 			continue
 		}
-		if !strings.HasPrefix(r.Status, ontology.StatusOPENPrefix) {
+		if !(rules.DecisionTag{Tag: r.MTag, Status: r.Status}).IsOnOpen() {
 			out = append(out, Violation{
 				Check: "check_m_tag_open_only",
 				ID:    r.ID,
@@ -285,9 +280,8 @@ func checkMTagOpenOnly(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_m_tag_open_only", Invariant{
 	Name:  "check_m_tag_open_only",
 	Canon: methodology.Requirement,
-	Claim: "an m_tag appears only on an OPEN requirement.",
-	Rule: "an m_tag MUST only appear on a Requirement with status starting with OPEN. An M-tag on a SETTLED, DRAFT, or " +
-		"REJECTED requirement would pollute the M-registry with decisions that are no longer open.",
+	Claim: "every requirement with an m_tag passes rules.DecisionTag.IsOnOpen",
+	Rule:  "see rules.DecisionTag.IsOnOpen",
 	Why: "the M-registry tracks live open decisions; a non-OPEN m_tag makes the registry structurally incorrect " +
 		"(R-drift-structurally-impossible / U5).",
 	Check: checkMTagOpenOnly,

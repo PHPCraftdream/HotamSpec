@@ -39,7 +39,6 @@ var _ = Requirements.MustRegister("R-axes-as-module-constant", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-axis-controlled-vocab", ontology.Requirement{
 	ID:             "R-axis-controlled-vocab",
-	Claim:          "Every Conflict.axis shall be the slug of an Axis declared in the graph's `axes` tuple.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Conflicts CLUSTER by axis — many C-nodes on one axis = one architectural choice. Free-text axes would fragment the cluster and hide the clustering signal.",
@@ -54,6 +53,7 @@ var _ = Requirements.MustRegister("R-axis-controlled-vocab", ontology.Requiremen
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      10,
+	ImplementedBy:  []string{"internal/rules/conflict.go:AxisChoice.IsDeclared"},
 })
 
 var _ = Requirements.MustRegister("R-axis-gatekeeper-policy", ontology.Requirement{
@@ -137,7 +137,6 @@ var _ = Requirements.MustRegister("R-conflict-is-connector-node", ontology.Requi
 
 var _ = Requirements.MustRegister("R-conflict-min-two-members", ontology.Requirement{
 	ID:             "R-conflict-min-two-members",
-	Claim:          "Every Conflict node shall contain at least two distinct Requirement ids in its members tuple.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A connector node connects at least two parties. Single-member 'conflicts' are degenerate. Was previously an orphan check (no R claimed it); now anchored.",
@@ -152,6 +151,7 @@ var _ = Requirements.MustRegister("R-conflict-min-two-members", ontology.Require
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      79,
+	ImplementedBy:  []string{"internal/rules/conflict.go:Sides.AreAtLeastTwo"},
 })
 
 var _ = Requirements.MustRegister("R-conflict-resolved-in-members-or-mediator", ontology.Requirement{
@@ -175,7 +175,6 @@ var _ = Requirements.MustRegister("R-conflict-resolved-in-members-or-mediator", 
 
 var _ = Requirements.MustRegister("R-conflict-structurally-visible", ontology.Requirement{
 	ID:             "R-conflict-structurally-visible",
-	Claim:          "Every Conflict node shall carry a non-empty axis, context, and resolver.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "These three fields are the knowledge that makes the contradiction visible (R-conflict-is-connector-node). A Conflict missing any of them is an invisible contradiction. Atomized claim — one structural rule with three required fields, all enforced by the same check_*.",
@@ -190,6 +189,7 @@ var _ = Requirements.MustRegister("R-conflict-structurally-visible", ontology.Re
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      78,
+	ImplementedBy:  []string{"internal/rules/conflict.go:Tension.IsVisible"},
 })
 
 var _ = Requirements.MustRegister("R-decided-by-verifiable-signature", ontology.Requirement{
@@ -213,7 +213,6 @@ var _ = Requirements.MustRegister("R-decided-by-verifiable-signature", ontology.
 
 var _ = Requirements.MustRegister("R-decided-conflict-justifies-itself", ontology.Requirement{
 	ID:             "R-decided-conflict-justifies-itself",
-	Claim:          "Every Conflict in DECIDED lifecycle shall carry either a non-empty rationale in DECIDED(...) or at least one derived Requirement.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Anti-relitigation — a DECIDED conflict without recorded reasoning gets re-litigated. Was orphan check; now claimed. Distinct from R-decided-needs-human-signoff (about decided_by attribution) — this is about the resolution's justification.",
@@ -228,11 +227,11 @@ var _ = Requirements.MustRegister("R-decided-conflict-justifies-itself", ontolog
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      80,
+	ImplementedBy:  []string{"internal/rules/conflict.go:Outcome.IsJustified"},
 })
 
 var _ = Requirements.MustRegister("R-decided-needs-human-signoff", ontology.Requirement{
 	ID:             "R-decided-needs-human-signoff",
-	Claim:          "A Conflict in DECIDED(...) or REVISIT_WHEN(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "SETTLED (P3): Conflict.decided_by field added; check_decided_has_decided_by fires when lifecycle starts with DECIDED but decided_by is empty or owned by a member. Makes the hard boundary structural at the decision moment — the AI cannot silently write DECIDED without naming a human decider who is outside the conflict's members. REVISIT_WHEN closes a conflict just as DECIDED does (it stops blocking), so it carries the same lock, both in the proposal validator and in the invariants.",
@@ -247,11 +246,11 @@ var _ = Requirements.MustRegister("R-decided-needs-human-signoff", ontology.Requ
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      22,
+	ImplementedBy:  []string{"internal/rules/conflict.go:Decider.IsNamed"},
 })
 
 var _ = Requirements.MustRegister("R-held-carries-variants", ontology.Requirement{
 	ID:             "R-held-carries-variants",
-	Claim:          "A HELD Conflict shall carry at least two elaborated behavior Variants (id, behavior, implies, costs) as a payload field, not as new graph nodes.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "Answers the attachment-shape half of R-unresolvable-conflict-carries-variants's open question ('payload field vs derived Proposed* pair'): Variant is a struct living in Conflict.Variants (payload), never a graph node -- anti-RDF, mirrors why axis/context/shared_assumption are Conflict fields and not their own node types. Variant is defined in internal/ontology/conflict.go (fields: ID, Behavior, Implies, Costs) and embedded as []Variant in the Conflict struct. check_held_has_min_two_variants (internal/invariants/conflict_decided_held.go) enforces len(distinct variant ids) >= 2 whenever lifecycle starts with HELD; check_typed_anchors_variant (internal/invariants/typed_anchors.go) enforces the V- prefix on every Variant id (R-anchor-everything extended to the new payload type) so a variant can be cited by reference (R-speak-by-reference) exactly like any other typed anchor. Additional HELD guards: check_held_has_nonempty_decided_by, check_held_by_is_known_stakeholder, check_held_by_not_member_owner. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
@@ -266,6 +265,7 @@ var _ = Requirements.MustRegister("R-held-carries-variants", ontology.Requiremen
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"internal/ontology/conflict.go", "internal/invariants/conflict_decided_held.go", "internal/invariants/typed_anchors.go"},
 	DeclOrder:      224,
+	ImplementedBy:  []string{"internal/rules/conflict.go:Choice.IsOpen"},
 })
 
 var _ = Requirements.MustRegister("R-latent-connectors-cluster-by-assumption", ontology.Requirement{
@@ -346,10 +346,9 @@ var _ = Requirements.MustRegister("R-proposed-stakeholder-kind-exists", ontology
 
 var _ = Requirements.MustRegister("R-resolver-distinct-from-owners", ontology.Requirement{
 	ID:             "R-resolver-distinct-from-owners",
-	Claim:          "Every Conflict's resolver shall be a Stakeholder who is NOT the owner of any of the conflict's members.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "A tension lives BETWEEN stakeholders; if the resolver owned a side, the tension would be judged by an interested party and quietly resolved in their favor. The structural twin of R-ai-presents-not-decides.",
+	Why:            "A tension lives BETWEEN stakeholders; if the resolver owned a side, the tension would be judged by an interested party and quietly resolved in their favor. The structural twin of R-ai-presents-not-decides. That the resolver is a stakeholder of the graph at all is checked apart, by check_no_dangling_conflict_refs.",
 	Assumptions:    []string{"A-stakeholders-care"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
@@ -361,11 +360,11 @@ var _ = Requirements.MustRegister("R-resolver-distinct-from-owners", ontology.Re
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      6,
+	ImplementedBy:  []string{"internal/rules/conflict.go:Judge.IsOutside"},
 })
 
 var _ = Requirements.MustRegister("R-stable-conflict-identity", ontology.Requirement{
 	ID:             "R-stable-conflict-identity",
-	Claim:          "A Conflict's id shall equal conflict_identity(axis, context) — the deterministic hash of its tension, not its members.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Identity from the tension itself lets the node survive renaming or splitting of its member requirements — only its edges update.",
@@ -380,6 +379,7 @@ var _ = Requirements.MustRegister("R-stable-conflict-identity", ontology.Require
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      11,
+	ImplementedBy:  []string{"internal/rules/conflict.go:Identity.IsDerived"},
 })
 
 var _ = Requirements.MustRegister("R-unresolvable-classified-by-human", ontology.Requirement{

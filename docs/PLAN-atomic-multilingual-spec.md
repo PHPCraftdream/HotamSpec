@@ -1,7 +1,7 @@
 # PLAN: атомарная многоязычная спецификация
 
 Дата: 2026-10-04
-Статус: план согласованного направления; реализация выполнена — см. CHANGELOG.md [0.1.0], раздел «Atomic multilingual and conformance specifications», коммит `19f3160`.
+Статус: план согласованного направления; реализация выполнена — см. CHANGELOG.md [Unreleased], раздел «Atomic multilingual and conformance specifications», коммит `19f3160`.
 Основание: обсуждение с пользователем после доработок evidence/findings и изучение polydoc в спецификации Ktav.
 
 ## 1. Цель и принятые решения

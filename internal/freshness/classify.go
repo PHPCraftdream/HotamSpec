@@ -52,12 +52,14 @@ type Classification struct {
 // freshness signal; callers filtering a whole graph should skip non-SETTLED
 // requirements before calling this (see ClassifyGraph).
 func Classify(r ontology.Requirement, today string) Status {
-	return Review{Requirement: r, Today: today}.Status()
+	return reviewOf(r, today).Status()
 }
 
 // ClassifyIn is Classify under g's own review policy.
 func ClassifyIn(g *ontology.Graph, r ontology.Requirement, today string) (Status, int) {
-	status := Review{Requirement: r, Today: today, SkipsGuarded: g.ReviewSkipsGuarded}.Status()
+	review := reviewOf(r, today)
+	review.SkipsGuarded = g.ReviewSkipsGuarded
+	status := review.Status()
 	if status == Guarded {
 		return Guarded, 0
 	}

@@ -161,7 +161,7 @@ func checkLanguageOutputsCurrentStaged(g *ontology.Graph, prior []invariants.Vio
 		}
 	}
 
-	if reportPresent || invariants.ConformanceAuditRequired(g) {
+	if reportPresent || g.PublishesEvidence() {
 		files, _, err := pr.evidenceFiles(reportSnapshot)
 		if err != nil {
 			return []invariants.Violation{{Check: "check_language_outputs_current", ID: genDir, Message: fmt.Sprintf("render shared evidence bundle: %v", err)}}

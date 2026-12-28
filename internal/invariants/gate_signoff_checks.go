@@ -35,12 +35,14 @@ package invariants
 
 import (
 	"fmt"
+	"maps"
 	"path/filepath"
-	"regexp"
+	"slices"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 // checkGateSignoffMonotonic is the ordering gate: within one Requirement's
@@ -64,10 +66,6 @@ func checkGateSignoffMonotonic(g *ontology.Graph) []Violation {
 		// no-op ("no committed opt-in = no lie").
 		return nil
 	}
-	stageIndex := make(map[string]int, len(order))
-	for i, s := range order {
-		stageIndex[s] = i
-	}
 
 	var out []Violation
 	for _, r := range g.Requirements {
@@ -88,9 +86,9 @@ func checkGateSignoffMonotonic(g *ontology.Graph) []Violation {
 			byRun[gs.PipelineRun] = append(byRun[gs.PipelineRun], gs)
 		}
 		for _, run := range runOrder {
-			signedIdx := map[int]struct{}{}
+			var passed []string
 			for _, gs := range byRun[run] {
-				idx, known := stageIndex[gs.Stage]
+				known := slices.Contains(order, gs.Stage)
 				if !known && gs.Stage == ontology.GateStageAcceptance {
 					// Acceptance is a signal unless the domain puts it in its
 					// gate order (decided under DG-5, T-8).
@@ -114,21 +112,22 @@ func checkGateSignoffMonotonic(g *ontology.Graph) []Violation {
 					})
 					continue
 				}
-				signedIdx[idx] = struct{}{}
+				passed = append(passed, gs.Stage)
 			}
-			for idx := range signedIdx {
-				for earlier := 0; earlier < idx; earlier++ {
-					if _, ok := signedIdx[earlier]; !ok {
-						out = append(out, Violation{
-							Check: "check_gate_signoff_monotonic",
-							ID:    r.ID,
-							Message: fmt.Sprintf(
-								"requirement %s is SIGNED at stage %q (index %d, pipeline_run %q) but stage %q "+
-									"(index %d) is NOT SIGNED in the same pipeline_run — gate_stage_order %v requires "+
-									"every earlier stage SIGNED first",
-								r.ID, order[idx], idx, run, order[earlier], earlier, order),
-						})
-					}
+			for i, stage := range passed {
+				if slices.Contains(passed[:i], stage) {
+					continue
+				}
+				for _, earlier := range (rules.Step{Stage: stage, Order: order, Passed: passed}).Skipped() {
+					out = append(out, Violation{
+						Check: "check_gate_signoff_monotonic",
+						ID:    r.ID,
+						Message: fmt.Sprintf(
+							"requirement %s is SIGNED at stage %q (index %d, pipeline_run %q) but stage %q "+
+								"(index %d) is NOT SIGNED in the same pipeline_run — gate_stage_order %v requires "+
+								"every earlier stage SIGNED first",
+							r.ID, stage, slices.Index(order, stage), run, earlier, slices.Index(order, earlier), order),
+					})
 				}
 			}
 		}
@@ -139,14 +138,8 @@ func checkGateSignoffMonotonic(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_gate_signoff_monotonic", Invariant{
 	Name:  "check_gate_signoff_monotonic",
 	Canon: methodology.Requirement,
-	Claim: "within one Requirement and one pipeline_run, SIGNED gate_signoffs appear in the domain-declared gate_stage_order — no stage SIGNED before every earlier stage is SIGNED too.",
-	Rule: "IF a domain's manifest.json declares a non-empty \"gate_stage_order\" list (loader.ResolveGateStageOrder), THEN " +
-		"for every Requirement.gate_signoffs entry with state=SIGNED, grouped by pipeline_run, the SET of SIGNED stage " +
-		"indices (looked up in gate_stage_order) within one pipeline_run MUST be a prefix-closed set: if stage at index N " +
-		"is SIGNED, every stage at index < N MUST ALSO be SIGNED in that SAME pipeline_run. A SIGNED entry naming a stage " +
-		"not present in gate_stage_order fires its own violation (undeclared stage, not an ordering defect). A domain with " +
-		"no gate_stage_order declared is a pure HONEST NO-OP — zero violations regardless of what any requirement's " +
-		"gate_signoffs contain.",
+	Claim: "every SIGNED gate_signoff of a requirement, per pipeline_run, leaves rules.Step.Skipped empty",
+	Rule:  "see rules.Step.Skipped; no-op without gate_stage_order in manifest.json; a stage missing from that order is reported on its own, except acceptance",
 	Why: "gate_stage_order is domain DATA, never an engine-known enum (the engine serves domains with entirely different " +
 		"or absent staged-gate methodologies — hotam-spec-self, hotam-dev — alongside a domain like acme/globex that runs " +
 		"P-G0..P-G4). Declaring the order is the domain's own opt-in; once declared, this check makes 'gate passage is " +
@@ -167,7 +160,7 @@ func checkGateSignoffDeferredReasonPresent(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
 		for _, gs := range r.GateSignoffs {
-			if gs.State == ontology.GateSignoffStateDeferred && gs.DeferredReason == "" {
+			if !(rules.Postponement{State: gs.State, Reason: gs.DeferredReason}).HasReason() {
 				out = append(out, Violation{
 					Check: "check_gate_signoff_deferred_reason_present",
 					ID:    r.ID,
@@ -185,9 +178,8 @@ func checkGateSignoffDeferredReasonPresent(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_gate_signoff_deferred_reason_present", Invariant{
 	Name:  "check_gate_signoff_deferred_reason_present",
 	Canon: methodology.Requirement,
-	Claim: "every GateSignoff with state=DEFERRED carries a non-empty deferred_reason.",
-	Rule: "for every Requirement.gate_signoffs[*] entry with state==\"DEFERRED\", deferred_reason MUST be non-empty. No-ops " +
-		"trivially when no requirement carries any gate_signoffs.",
+	Claim: "every gate_signoff passes rules.Postponement.HasReason",
+	Rule:  "see rules.Postponement.HasReason",
 	Why: "a DEFERRED gate passage with no recorded reason is indistinguishable from an unexplained silent gap — the same " +
 		"discipline ProposedAssumptionTransition.validate already enforces for Assumption status transitions " +
 		"('reason' is required and must be non-empty — an assumption status change with no recorded reason is drift, not " +
@@ -215,19 +207,7 @@ func checkGateSignoffSignedHasProvenance(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
 		for _, gs := range r.GateSignoffs {
-			if gs.State != ontology.GateSignoffStateSigned {
-				continue
-			}
-			var missing []string
-			if gs.Signoff == nil || gs.Signoff.DecidedBy == "" {
-				missing = append(missing, "signoff.decided_by")
-			}
-			if gs.Signoff == nil || gs.Signoff.Verbatim == "" {
-				missing = append(missing, "signoff.verbatim")
-			}
-			if len(gs.Evidence) == 0 {
-				missing = append(missing, "evidence")
-			}
+			missing := passageOf(gs, nil).Missing()
 			if len(missing) > 0 {
 				out = append(out, Violation{
 					Check: "check_gate_signoff_signed_has_provenance",
@@ -247,10 +227,8 @@ func checkGateSignoffSignedHasProvenance(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_gate_signoff_signed_has_provenance", Invariant{
 	Name:  "check_gate_signoff_signed_has_provenance",
 	Canon: methodology.Requirement,
-	Claim: "every GateSignoff with state=SIGNED carries a populated Signoff (decided_by + verbatim) and non-empty evidence.",
-	Rule: "for every Requirement.gate_signoffs[*] entry with state==\"SIGNED\", `signoff` MUST be non-nil with non-empty " +
-		"decided_by and verbatim, AND `evidence` MUST be a non-empty list. No-ops trivially when no requirement carries " +
-		"any gate_signoffs.",
+	Claim: "every gate_signoff leaves rules.Passage.Missing empty",
+	Rule:  "see rules.Passage.Missing",
 	Why: "a SIGNED gate passage represents a genuine human decision the same way a DECIDED Conflict does " +
 		"(R-decided-needs-human-signoff) — before this check the engine required NOTHING beyond the bare " +
 		"stage/state/pipeline_run fields for SIGNED, letting a gate-signoff land with zero provenance about who decided " +
@@ -258,6 +236,14 @@ var _ = All.MustRegister("check_gate_signoff_signed_has_provenance", Invariant{
 		"decisions (not just process bookkeeping), where provenance must be guaranteed before the record lands.",
 	Check: checkGateSignoffSignedHasProvenance,
 })
+
+func passageOf(gs ontology.GateSignoff, stakeholders []string) rules.Passage {
+	p := rules.Passage{State: gs.State, Evidence: gs.Evidence, Stakeholders: stakeholders}
+	if gs.Signoff != nil {
+		p.DecidedBy, p.Words = gs.Signoff.DecidedBy, gs.Signoff.Verbatim
+	}
+	return p
+}
 
 // checkGateSignoffDecidedByIsKnownStakeholder requires a SIGNED
 // GateSignoff's signoff.decided_by, when non-empty, to resolve to a real
@@ -272,14 +258,11 @@ var _ = All.MustRegister("check_gate_signoff_signed_has_provenance", Invariant{
 // non-empty in the first place; this check only adds the referential-
 // integrity half once it is present.
 func checkGateSignoffDecidedByIsKnownStakeholder(g *ontology.Graph) []Violation {
-	sids := ontology.StakeholderIDs(g)
+	stakeholders := slices.Collect(maps.Keys(ontology.StakeholderIDs(g)))
 	var out []Violation
 	for _, r := range g.Requirements {
 		for _, gs := range r.GateSignoffs {
-			if gs.State != ontology.GateSignoffStateSigned || gs.Signoff == nil || gs.Signoff.DecidedBy == "" {
-				continue
-			}
-			if _, ok := sids[gs.Signoff.DecidedBy]; !ok {
+			if !passageOf(gs, stakeholders).IsByStakeholder() {
 				out = append(out, Violation{
 					Check: "check_gate_signoff_decided_by_is_known_stakeholder",
 					ID:    r.ID,
@@ -297,21 +280,14 @@ func checkGateSignoffDecidedByIsKnownStakeholder(g *ontology.Graph) []Violation 
 var _ = All.MustRegister("check_gate_signoff_decided_by_is_known_stakeholder", Invariant{
 	Name:  "check_gate_signoff_decided_by_is_known_stakeholder",
 	Canon: methodology.Requirement,
-	Claim: "a SIGNED GateSignoff's signoff.decided_by resolves to a known Stakeholder.",
-	Rule: "for every Requirement.gate_signoffs[*] entry with state==\"SIGNED\" and a non-nil signoff with non-empty " +
-		"decided_by, decided_by MUST be in stakeholder_ids(g). An unresolvable decider is a dangling reference that " +
-		"cannot be audited.",
+	Claim: "every gate_signoff passes rules.Passage.IsByStakeholder",
+	Rule:  "see rules.Passage.IsByStakeholder",
 	Why: "mirrors check_decided_by_is_known_stakeholder (Conflict) applied to GateSignoff — free-text decided_by (a " +
 		"typo'd name, an email address, a role label with no Stakeholder node) cannot be traced back to a real " +
 		"accountable person, exactly the gap check_decided_by_is_known_stakeholder already closes for Conflict " +
 		"resolution.",
 	Check: checkGateSignoffDecidedByIsKnownStakeholder,
 })
-
-// conflictIDPattern matches the exact shape ontology.ConflictIdentity
-// produces: "C-" followed by 8 lowercase hex digits (the first 8 hex chars
-// of a sha256 sum, see internal/ontology/conflict.go).
-var conflictIDPattern = regexp.MustCompile(`C-[0-9a-f]{8}`)
 
 // checkGateSignoffDeferredConflictResolves validates that when a
 // GateSignoff's DeferredReason contains a Conflict-id-shaped token
@@ -322,27 +298,21 @@ var conflictIDPattern = regexp.MustCompile(`C-[0-9a-f]{8}`)
 // DeferredReason payload itself.
 func checkGateSignoffDeferredConflictResolves(g *ontology.Graph) []Violation {
 	var out []Violation
-	var idx *ontology.GraphIndex
+	conflicts := make([]string, len(g.Conflicts))
+	for i, c := range g.Conflicts {
+		conflicts[i] = c.ID
+	}
 	for _, r := range g.Requirements {
 		for _, gs := range r.GateSignoffs {
-			if gs.State != ontology.GateSignoffStateDeferred {
-				continue
-			}
-			ref := conflictIDPattern.FindString(gs.DeferredReason)
-			if ref == "" {
-				continue
-			}
-			if idx == nil {
-				idx = ontology.BuildIndex(g)
-			}
-			if _, ok := idx.ConflictByID[ref]; !ok {
+			postponed := rules.Postponement{State: gs.State, Reason: gs.DeferredReason, Conflicts: conflicts}
+			if !postponed.NamesRealConflict() {
 				out = append(out, Violation{
 					Check: "check_gate_signoff_deferred_conflict_resolves",
 					ID:    r.ID,
 					Message: fmt.Sprintf(
 						"requirement %s has a DEFERRED gate_signoff for stage %q whose deferred_reason references "+
 							"conflict id %q, which does not resolve to any Conflict in the graph",
-						r.ID, gs.Stage, ref),
+						r.ID, gs.Stage, postponed.Conflict()),
 				})
 			}
 		}
@@ -353,12 +323,8 @@ func checkGateSignoffDeferredConflictResolves(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_gate_signoff_deferred_conflict_resolves", Invariant{
 	Name:  "check_gate_signoff_deferred_conflict_resolves",
 	Canon: methodology.Requirement,
-	Claim: "a GateSignoff.deferred_reason that references a Conflict id (C-[0-9a-f]{8}) must resolve to a real Conflict node.",
-	Rule: "for every Requirement.gate_signoffs[*] entry with state==\"DEFERRED\" whose deferred_reason contains a substring " +
-		"matching C-[0-9a-f]{8} (the exact shape ontology.ConflictIdentity produces), that id MUST be present in " +
-		"ontology.BuildIndex(g).ConflictByID. A deferred_reason with no Conflict-id-shaped substring is unaffected (this " +
-		"check only fires when a Conflict is actually referenced). No-ops trivially when no requirement carries any " +
-		"gate_signoffs.",
+	Claim: "every gate_signoff passes rules.Postponement.NamesRealConflict",
+	Rule:  "see rules.Postponement.NamesRealConflict",
 	Why: "a resolver deferring a gate for 'blocked on C-a1b2c3d4' is making a referential claim exactly like a " +
 		"Requirement.assumptions[*] entry or a Conflict.members[*] entry — the dangling-id family " +
 		"(check_entity_instance_refs_resolve and siblings) already treats an unresolvable typed reference as a structural " +

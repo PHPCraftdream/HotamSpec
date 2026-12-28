@@ -60,7 +60,6 @@ var _ = Requirements.MustRegister("R-lifecycle-type-exists", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-conflict", ontology.Requirement{
 	ID:             "R-lifecycle-validates-conflict",
-	Claim:          "Conflict.lifecycle shall validate against the framework-supplied CONFLICT_LIFECYCLE.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-lifecycle-abstraction (conflict validation concern). check_status_in_lifecycle validates Conflict lifecycles on every invariant run.",
@@ -75,11 +74,11 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-conflict", ontology.Req
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      120,
+	ImplementedBy:  []string{"internal/rules/conflict.go:Stage.IsConflictStage"},
 })
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-goal", ontology.Requirement{
 	ID:             "R-lifecycle-validates-goal",
-	Claim:          "Goal.lifecycle shall validate against the framework-supplied GOAL_LIFECYCLE.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-lifecycle-abstraction (goal validation concern). check_goal_lifecycle_in_lifecycle validates Goal lifecycles on every invariant run.",
@@ -94,11 +93,11 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-goal", ontology.Require
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      122,
+	ImplementedBy:  []string{"internal/rules/operator.go:GoalStage.IsKnown"},
 })
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-operator", ontology.Requirement{
 	ID:             "R-lifecycle-validates-operator",
-	Claim:          "Operator.lifecycle shall validate against the framework-supplied OPERATOR_LIFECYCLE.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-lifecycle-abstraction (operator validation concern). check_operator_lifecycle_in_lifecycle validates Operator lifecycles on every invariant run.",
@@ -113,11 +112,11 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-operator", ontology.Req
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      121,
+	ImplementedBy:  []string{"internal/rules/operator.go:OperatorStage.IsKnown"},
 })
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-requirement", ontology.Requirement{
 	ID:             "R-lifecycle-validates-requirement",
-	Claim:          "Requirement.status shall validate against the framework-supplied REQUIREMENT_STATUS_LIFECYCLE.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-lifecycle-abstraction (requirement validation concern). check_status_in_lifecycle validates Requirement statuses on every invariant run.",
@@ -132,14 +131,14 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-requirement", ontology.
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      119,
+	ImplementedBy:  []string{"internal/rules/requirement.go:RequirementStage.IsKnown"},
 })
 
 var _ = Requirements.MustRegister("R-statemachine-deterministic", ontology.Requirement{
 	ID:             "R-statemachine-deterministic",
-	Claim:          "A Lifecycle's transitions shall be deterministic — no two transitions with the same (src, event) and overlapping guards.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-statemachine-wellformedness (determinism concern). check_lifecycle_wellformed validates determinism.",
+	Why:            "Atom of R-statemachine-wellformedness (determinism concern). check_canonical_lifecycles_wellformed asks it of every lifecycle the framework ships; until 2026-12-28 no check did. A lifecycle a domain declares for its own entity type is not asked.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-statemachine-wellformedness"}},
 	Enforcement:    "ENFORCED",
@@ -151,6 +150,7 @@ var _ = Requirements.MustRegister("R-statemachine-deterministic", ontology.Requi
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      46,
+	ImplementedBy:  []string{"internal/rules/machine.go:Machine.IsDeterministic"},
 })
 
 var _ = Requirements.MustRegister("R-statemachine-guard-on-assumption", ontology.Requirement{
@@ -174,10 +174,9 @@ var _ = Requirements.MustRegister("R-statemachine-guard-on-assumption", ontology
 
 var _ = Requirements.MustRegister("R-statemachine-reachable", ontology.Requirement{
 	ID:             "R-statemachine-reachable",
-	Claim:          "Every state in a canonical Lifecycle shall be reachable from the initial state.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Atom of R-statemachine-wellformedness (reachability concern). check_lifecycle_wellformed and check_canonical_lifecycles_wellformed validate reachability for all framework lifecycles.",
+	Why:            "Atom of R-statemachine-wellformedness (reachability concern). check_canonical_lifecycles_wellformed asks it of every lifecycle the framework ships; until 2026-12-28 it asked only whether a final state is reachable. A lifecycle a domain declares for its own entity type is not asked.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-statemachine-wellformedness"}},
 	Enforcement:    "ENFORCED",
@@ -189,11 +188,11 @@ var _ = Requirements.MustRegister("R-statemachine-reachable", ontology.Requireme
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      45,
+	ImplementedBy:  []string{"internal/rules/machine.go:Machine.IsReachable"},
 })
 
 var _ = Requirements.MustRegister("R-statemachine-terminal-or-cyclic", ontology.Requirement{
 	ID:             "R-statemachine-terminal-or-cyclic",
-	Claim:          "Every non-cyclic Lifecycle shall reach at least one terminal/quiescent state.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-statemachine-wellformedness (termination concern). check_lifecycle_wellformed validates terminal reachability.",
@@ -208,6 +207,7 @@ var _ = Requirements.MustRegister("R-statemachine-terminal-or-cyclic", ontology.
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      47,
+	ImplementedBy:  []string{"internal/rules/machine.go:Machine.CanRest"},
 })
 
 var _ = Requirements.MustRegister("R-statemachine-wellformedness", ontology.Requirement{

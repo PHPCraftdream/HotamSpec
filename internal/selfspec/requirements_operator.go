@@ -191,7 +191,6 @@ var _ = Requirements.MustRegister("R-operator-is-frozen-dataclass", ontology.Req
 
 var _ = Requirements.MustRegister("R-operator-may-have-parent", ontology.Requirement{
 	ID:             "R-operator-may-have-parent",
-	Claim:          "An Operator.parent shall reference another Operator.id or be None (root).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-operator-acting-facet (hierarchy concern). Structural via the Operator.parent field type.",
@@ -206,11 +205,11 @@ var _ = Requirements.MustRegister("R-operator-may-have-parent", ontology.Require
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      33,
+	ImplementedBy:  []string{"internal/rules/operator.go:Delegate.HasPlace"},
 })
 
 var _ = Requirements.MustRegister("R-operator-not-self-approve", ontology.Requirement{
 	ID:             "R-operator-not-self-approve",
-	Claim:          "An Operator shall not resolver a Conflict in which its underlying Stakeholder owns one of the members.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "M36 — the reflexive twin of check_resolver_not_a_member_owner. An Operator is the acting facet of a Stakeholder; the resolver-distinct boundary applies through that facet so an Operator cannot self-ratify decisions on its own party's side. Structurally enforced.",
@@ -225,6 +224,7 @@ var _ = Requirements.MustRegister("R-operator-not-self-approve", ontology.Requir
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      35,
+	ImplementedBy:  []string{"internal/rules/conflict.go:ActingJudge.IsOutside"},
 })
 
 var _ = Requirements.MustRegister("R-operator-prompt-from-substrate", ontology.Requirement{
@@ -267,7 +267,6 @@ var _ = Requirements.MustRegister("R-operator-prompt-loaded-at-session-start", o
 
 var _ = Requirements.MustRegister("R-operator-references-stakeholder", ontology.Requirement{
 	ID:             "R-operator-references-stakeholder",
-	Claim:          "An Operator.stakeholder shall reference an existing Stakeholder.id.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-operator-acting-facet (stakeholder reference concern). check_no_dangling_ids validates the reference.",
@@ -282,6 +281,7 @@ var _ = Requirements.MustRegister("R-operator-references-stakeholder", ontology.
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      31,
+	ImplementedBy:  []string{"internal/rules/operator.go:Actor.ActsForStakeholder"},
 })
 
 var _ = Requirements.MustRegister("R-operator-type-vs-facet", ontology.Requirement{

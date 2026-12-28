@@ -96,7 +96,6 @@ var _ = Requirements.MustRegister("R-empty-content-wellformed", ontology.Require
 
 var _ = Requirements.MustRegister("R-open-states-question", ontology.Requirement{
 	ID:             "R-open-states-question",
-	Claim:          "Every requirement whose status begins with 'OPEN' shall carry a non-empty question of the form OPEN(<question>).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "An OPEN with no question is a hole no one can act on. The harness surfaces OPEN items by their question; emptiness defeats the point of marking the requirement open at all.",
@@ -111,6 +110,7 @@ var _ = Requirements.MustRegister("R-open-states-question", ontology.Requirement
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      8,
+	ImplementedBy:  []string{"internal/rules/requirement.go:Question.IsStated"},
 })
 
 var _ = Requirements.MustRegister("R-uncrystallizable-automated", ontology.Requirement{

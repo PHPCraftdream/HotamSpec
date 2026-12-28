@@ -8,6 +8,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 func checkEntityTypeLifecycleWellformed(g *ontology.Graph) []Violation {
@@ -169,8 +170,7 @@ func checkAssumptionMachineChecksSyntactic(g *ontology.Graph) []Violation {
 		if a.MachineCheck == nil {
 			continue
 		}
-		mc := strings.TrimSpace(*a.MachineCheck)
-		if mc == "" {
+		if !(rules.Formula{Written: true, Text: *a.MachineCheck}).IsAbsentOrReal() {
 			out = append(out, Violation{
 				Check:   "check_assumption_machine_checks_syntactic",
 				ID:      a.ID,
@@ -185,11 +185,8 @@ func checkAssumptionMachineChecksSyntactic(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_assumption_machine_checks_syntactic", Invariant{
 	Name:  "check_assumption_machine_checks_syntactic",
 	Canon: methodology.Assumption,
-	Claim: "every machine_check that is set is non-empty.",
-	Rule: "for each Assumption whose machine_check is set (non-nil), the trimmed value MUST be non-empty. This check " +
-		"performs the structural non-empty check only; full expression-syntax validation (language-specific AST " +
-		"compilation) is deferred to a future validation layer that has access to the expression mini-language's parser. " +
-		"This does NOT execute the formula and does NOT assert it is TRUE.",
+	Claim: "every set machine_check passes rules.Formula.IsAbsentOrReal",
+	Rule:  "see rules.Formula.IsAbsentOrReal",
 	Why: "the two machine_checks carried in the self-domain graph evaluate against different, not-yet-materialized " +
 		"namespaces, so EXECUTING them would require inventing that namespace, which R-uncrystallizable-automated " +
 		"forbids doing speculatively. What CAN be guaranteed structurally, without inventing semantics, is that the " +
@@ -412,7 +409,7 @@ var _ = All.MustRegister("check_entity_field_kind_known", Invariant{
 func checkTypedAnchorsEntity(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, e := range g.Entities {
-		if !strings.HasPrefix(e.ID, "ENT-") {
+		if !(rules.Anchor{Kind: "Entity", ID: e.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_entity",
 				ID:      e.ID,

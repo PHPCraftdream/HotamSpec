@@ -20,7 +20,6 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-constituting-requirements-converge", ontology.Requirement{
 	ID:             "R-constituting-requirements-converge",
-	Claim:          "The set of SETTLED requirements composing the operator-prompt shall be pairwise consistent on declared axes, with structural contradictions between constituting atoms forbidden.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "SETTLED (BUILD-TRIGGER fired): R-operator-prompt-from-substrate has landed -- gen_spec generates the CONSTITUTION block from SETTLED requirements, making the constituting set explicit and machine-known. PROMOTED STRUCTURAL->ENFORCED (Wave 10, closeable->0): check_constituting_not_in_unresolved_conflict is the machine-checkable face of pairwise consistency -- no unresolved Conflict (DETECTED/ACKNOWLEDGED) may hold two SETTLED constituting atoms while the CONSTITUTION presents both as settled truth. Scoped to the self-host graph (the one that DEFINES this atom): a business domain's DETECTED conflict with SETTLED members is a NORMAL held tension awaiting its resolver (e.g. hotam-dev C-ec1ec532), NOT incoherence, and those atoms do not compose the operator-prompt -- so the demand binds only to the self-host constitution index (honest scope per this atom's own claim 'composing the operator-prompt').",
@@ -35,18 +34,19 @@ var _ = Requirements.MustRegister("R-constituting-requirements-converge", ontolo
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      83,
+	ImplementedBy:  []string{"internal/rules/signoff.go:Standoff.IsConverged"},
 })
 
 var _ = Requirements.MustRegister("R-constitution-is-index", ontology.Requirement{
 	ID:             "R-constitution-is-index",
-	Claim:          "The CONSTITUTION block in root CLAUDE.md shall render each SETTLED requirement as id + enforcement flag [E/S/P] grouped by category, with a pointer to docs/gen/REQUIREMENTS.md for full claims.",
+	Claim:          "The constitution shall be an index, not a catalog: root CLAUDE.md carries the count of SETTLED requirements per category, docs/gen/AGENT-CONTEXT.md lists each of them as id + enforcement flag [E/S/P], and full claims stay in docs/gen/REQUIREMENTS.md.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The crystal is a seed plus indexes, not a catalog (R-crystal-reload-by-reference): full claims already live in the generated roster (docs/gen/REQUIREMENTS.md) and enforcement detail in docs/gen/UNENFORCED.md, so carrying them verbatim doubled the block (~38k chars of the 85k crystal). The index keeps every SETTLED anchor resident for the CONFRONT scan while cutting ~16k chars, and is orthogonal to Phase 3: relocating framework-plumbing atoms changes WHICH ids are listed, not the line format. R-operator-prompt-from-substrate stays true — all SETTLED requirements, grouped by category, generated deterministically. Phase 2.2b: claim text removed from index lines — the claim was truncated to 96 chars with ellipsis, contradicting R-crystal-carries-short-form; short_form(claim, summary) is the correct mechanism and lives in REQUIREMENTS.md.",
 	Assumptions:    []string{"A-finite-context-operators", "A-compaction-loses-working"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestBuildConstitution_ByteIdenticalToFixture"},
+	EnforcedBy:     []string{"TestConstitutionIsAnIndexNotACatalog"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -58,7 +58,6 @@ var _ = Requirements.MustRegister("R-constitution-is-index", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-constitution-separates-plumbing", ontology.Requirement{
 	ID:             "R-constitution-separates-plumbing",
-	Claim:          "The CONSTITUTION index in root CLAUDE.md shall render only business and discipline atoms, relocating framework-plumbing atoms to a generated docs/gen/FRAMEWORK-INVARIANTS.md named by an in-block pointer, with the partition total equal to all SETTLED atoms.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "hotam-spec-self is the framework modeling itself, so a majority of its SETTLED requirements are internal guarantees of the framework's own machinery (Entity/Agent/Domain/Process/Operator-internals/Lifecycle-keystone/Generator/bijection/anchor mechanics/CLAUDE.md machinery) rather than business claims the operator mediates as reality. Phase 3 (task #9) relocates those atoms out of the resident CONSTITUTION index into a generated FRAMEWORK-INVARIANTS.md, reachable by pointer, so the operator's resident index reflects what it actually mediates. This is presentational only: no atom's status changes and no atom is dropped from the full REQUIREMENTS.md roster (kept, not deleted, mirroring R-rejected-preserved-not-deleted's anti-loss discipline).",
@@ -66,6 +65,7 @@ var _ = Requirements.MustRegister("R-constitution-separates-plumbing", ontology.
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestFrameworkPartitionPreservesSettledObligationsAndExcludesDrafts"},
+	ImplementedBy:  []string{"internal/rules/crystal.go:Placement.IsIndexed"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -134,7 +134,6 @@ var _ = Requirements.MustRegister("R-engine-docs-fingerprint-current", ontology.
 
 var _ = Requirements.MustRegister("R-enforceability-kind-declared", ontology.Requirement{
 	ID:             "R-enforceability-kind-declared",
-	Claim:          "A requirement shall carry an enforceability kind from the set ENFORCEABLE or INHERENTLY_PROSE, distinguishing real closeable debt from permanent discipline.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The enforcement-gradient P0 REFLECTION conflated two categories: requirements that could have a check_* but don't yet (real debt) and requirements that are fundamentally judgment calls no check_* could ever verify (permanent discipline). Without this distinction the debt metric never converges -- inherent-prose rules were counted as debt forever. Splitting the two makes the P0 REFLECTION an honest, closeable signal.",
@@ -149,11 +148,11 @@ var _ = Requirements.MustRegister("R-enforceability-kind-declared", ontology.Req
 	SettledAt:      "2026-07-01",
 	SourceRefs:     []string{},
 	DeclOrder:      186,
+	ImplementedBy:  []string{"internal/rules/requirement.go:Enforceability.IsKnown"},
 })
 
 var _ = Requirements.MustRegister("R-m-tag-format-valid", ontology.Requirement{
 	ID:             "R-m-tag-format-valid",
-	Claim:          "Every Requirement.m_tag (when non-empty) shall match `^M[1-9][0-9]*$`, be unique across the graph, and appear only on OPEN requirements.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The M-decision registry (DECISIONS.md) bijection depends on m_tag discipline. Was orphan policy; now claimed. Atomic — one concern (M-tag well-formedness) with three sub-rules all in one check_*; if we later split the check, this R splits with it.",
@@ -168,6 +167,7 @@ var _ = Requirements.MustRegister("R-m-tag-format-valid", ontology.Requirement{
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      81,
+	ImplementedBy:  []string{"internal/rules/requirement.go:DecisionTag.IsWellPlaced"},
 })
 
 var _ = Requirements.MustRegister("R-no-hand-edit-graph", ontology.Requirement{
@@ -441,7 +441,6 @@ var _ = Requirements.MustRegister("R-speculative-aspects-frozen", ontology.Requi
 
 var _ = Requirements.MustRegister("R-stale-substrate", ontology.Requirement{
 	ID:             "R-stale-substrate",
-	Claim:          "Crystallized knowledge whose enforcing assumption has died shall be surfaced as stale (enforced-but-wrong, a bad habit).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "SETTLED (P6): the structural detection path now exists. The stale-substrate signal is produced by ReflectDeadAssumptionOnEnforcer (internal/diagnose/finding.go): for each SETTLED+ENFORCED Requirement whose Assumptions include a DEAD one, it emits a Finding (Condition=\"reflect_dead_assumption_on_enforcer\", Target=requirement id) whose Imperative names the dead assumption and the requirement resting on it -- surfacing the bad-habit case where an enforced rule's premise has quietly died. This Finding flows through AllFindings into the what-now attention signals (internal/diagnose/signal.go) via the same registry as every other reflection predicate (R-reflection-predicates-first-class). Today the hotam-spec-self domain carries zero DEAD assumptions, so no stale substrate actually fires; the structural detection path is in place for when one does. TestReflectDeadAssumptionOnEnforcer_Fires (internal/diagnose/finding_test.go) pins the firing path; TestReflectDeadAssumptionOnEnforcer_ProseNotEnforced pins that PROSE requirements do not trigger it.",
@@ -456,6 +455,7 @@ var _ = Requirements.MustRegister("R-stale-substrate", ontology.Requirement{
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"internal/diagnose/finding.go", "internal/diagnose/signal.go", "internal/diagnose/finding_test.go"},
 	DeclOrder:      58,
+	ImplementedBy:  []string{"internal/rules/attention.go:Footing.IsStale"},
 })
 
 var _ = Requirements.MustRegister("R-tool-is-its-own-requirement", ontology.Requirement{

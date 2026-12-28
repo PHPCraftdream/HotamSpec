@@ -3,7 +3,7 @@
 Changes to the HotamSpec engine, newest first. The format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
-`[0.1.0]` is the first tagged release. In short, it brings:
+No version is released yet; everything below is on the default branch. In short, it brings:
 
 - requirements as code: a documented method and its `Fact`/`Holds` test give the requirement's text, id and links
   (`hotam sync-domain`), with rule cases, multi-step scenarios and documents in English, Russian and Chinese;
@@ -12,11 +12,19 @@ Changes to the HotamSpec engine, newest first. The format loosely follows
 - a graph of assumptions, conflicts and decisions that keeps contradictions visible, and the next action from any state
   (`hotam what-now`).
 
-Its section below is the full development log since the first entries, not a list of differences from an earlier release.
+`[Unreleased]` is the full development log since the first entries.
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-28
+### Changed
+- The framework states the rules of a well-formed graph as self-executing atoms (`internal/rules`): conflicts, requirements,
+  assumptions, operators, state machines, staged reviews, what the documents show. The checks call them, ids stay.
+- `hotam all-violations` can report more: an operator that is its own parent, and a staged review whose reason, words or
+  evidence are only spaces.
+
+### Fixed
+- The framework's own lifecycles are checked for an event that leads two ways and for a state nothing leads to; two
+  requirements promised this and no check did.
 
 ### Removed
 - `docs/methodology/atoms/`, pages left from the Python prototype; the generated ones are

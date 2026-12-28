@@ -10,6 +10,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 // This file holds the MECHANICAL checks for the authored-spec discipline:
@@ -895,14 +896,15 @@ var _ = All.MustRegister("check_verified_by_no_unrelated_reuse", Invariant{
 	Check: checkVerifiedByNoUnrelatedReuse,
 })
 
-// namesRealEnforcer reports an entry that is not a stub check.
-func namesRealEnforcer(enforcedBy []string) bool {
+// realEnforcers leaves out the stub checks, which can never fail.
+func realEnforcers(enforcedBy []string) []string {
+	var out []string
 	for _, entry := range enforcedBy {
 		if inv, ok := All.Get(strings.TrimSpace(entry)); !ok || !inv.Stub {
-			return true
+			out = append(out, entry)
 		}
 	}
-	return false
+	return out
 }
 
 // checkEnforcedRequiresEnforcerOrAuthoredLink is the DISJUNCTIVE ENFORCED
@@ -920,9 +922,8 @@ func checkEnforcedRequiresEnforcerOrAuthoredLink(g *ontology.Graph) []Violation 
 		if r.Status != ontology.StatusSETTLED || r.Enforcement != ontology.EnforcementENFORCED {
 			continue
 		}
-		engineMechanism := namesRealEnforcer(r.EnforcedBy)
-		authoredMechanism := len(r.ImplementedBy) > 0 && len(r.VerifiedBy) > 0
-		if !engineMechanism && !authoredMechanism {
+		proof := rules.Proof{Enforcement: r.Enforcement, Checks: realEnforcers(r.EnforcedBy), Code: r.ImplementedBy, Tests: r.VerifiedBy}
+		if !proof.IsReal() {
 			out = append(out, Violation{
 				Check: "check_enforced_requires_enforcer_or_authored_link",
 				ID:    r.ID,

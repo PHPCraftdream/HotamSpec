@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 var slugPattern = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
@@ -711,7 +712,7 @@ func (p ProposedReviewMark) validate() error {
 	if strings.TrimSpace(p.RequirementID) == "" {
 		return validationError("'requirement_id' is required for a ReviewMark proposal.")
 	}
-	if len(trimNonEmpty(p.Evidence)) == 0 {
+	if !(rules.Attestation{Evidence: p.Evidence}).IsGiven() {
 		return validationError(
 			"'evidence' is required for a ReviewMark proposal — it is the attestation " +
 				"the resolver inspects to confirm the review was substantive; without it a mark " +

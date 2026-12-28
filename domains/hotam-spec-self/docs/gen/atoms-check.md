@@ -75,11 +75,15 @@ The atomic requirements about how rules are enforced — atomicity of claims, at
 
 ## `R-decided-conflict-justifies-itself` (ENFORCED)
 
-**Claim.** Every Conflict in DECIDED lifecycle shall carry either a non-empty rationale in DECIDED(...) or at least one derived Requirement.
+**Claim.** A decided conflict records why, or names the requirement it led to.
 
 **Why.** Anti-relitigation — a DECIDED conflict without recorded reasoning gets re-litigated. Was orphan check; now claimed. Distinct from R-decided-needs-human-signoff (about decided_by attribution) — this is about the resolution's justification.
 
 **Enforced by:** `check_decided_has_rationale_or_derived`
+
+**Implemented by:** `internal/rules/conflict.go:Outcome.IsJustified`
+
+**Verified by:** `internal/rules/conflict_test.go:TestOutcomeIsJustified`
 
 **Last reviewed.** 2026-06-30
 
@@ -88,14 +92,19 @@ The atomic requirements about how rules are enforced — atomicity of claims, at
 **Change history.**
 
 - 2026-07-12 — last_reviewed_at: →2026-06-30; review_after: →2026-12-30
+- 2026-12-28 — field Claim: Every Conflict in DECIDED lifecycle shall carry either a non-empty rationale in DECIDED(...) or at least one derived Requirement. -> A decided conflict records why, or names the requirement it led to.; field ImplementedBy: null -> ["internal/rules/conflict.go:Outcome.IsJustified"]; field VerifiedBy: null -> ["internal/rules/conflict_test.go:TestOutcomeIsJustified"]; field AtomKind:  -> rule; field AtomDiscovered: false -> true; field Cases: null -> [{"id":"outcome-empty-reason","test":"internal/rules/conflict_test.go:TestOutcomeIsJustified","atom_ids":["R-decided-conflict-justifies-itself"],"input":{"kind":"object","fields":{"Derived":{"kind":"array","items":[]},"Lifecycle":{"kind":"text","text":"DECIDED( )","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"outcome-silent","test":"internal/rules/conflict_test.go:TestOutcomeIsJustified","atom_ids":["R-decided-conflict-justifies-itself"],"input":{"kind":"object","fields":{"Derived":{"kind":"array","items":[]},"Lifecycle":{"kind":"text","text":"DECIDED","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"outcome-not-decided-yet","test":"internal/rules/conflict_test.go:TestOutcomeIsJustified","atom_ids":["R-decided-conflict-justifies-itself"],"input":{"kind":"object","fields":{"Derived":{"kind":"array","items":[]},"Lifecycle":{"kind":"text","text":"DETECTED","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}},{"id":"outcome-with-derived","test":"internal/rules/conflict_test.go:TestOutcomeIsJustified","atom_ids":["R-decided-conflict-justifies-itself"],"input":{"kind":"object","fields":{"Derived":{"kind":"array","items":[{"kind":"text","text":"R-ship-weekly","scalar_kind":"string"}]},"Lifecycle":{"kind":"text","text":"DECIDED","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}},{"id":"outcome-with-reason","test":"internal/rules/conflict_test.go:TestOutcomeIsJustified","atom_ids":["R-decided-conflict-justifies-itself"],"input":{"kind":"object","fields":{"Derived":{"kind":"array","items":[]},"Lifecycle":{"kind":"text","text":"DECIDED(ship weekly)","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}}]
 
 ## `R-decided-needs-human-signoff` (ENFORCED)
 
-**Claim.** A Conflict in DECIDED(...) or REVISIT_WHEN(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant.
+**Claim.** A conflict that is decided, parked or held open names the person who did it.
 
 **Why.** SETTLED (P3): Conflict.decided_by field added; check_decided_has_decided_by fires when lifecycle starts with DECIDED but decided_by is empty or owned by a member. Makes the hard boundary structural at the decision moment — the AI cannot silently write DECIDED without naming a human decider who is outside the conflict's members. REVISIT_WHEN closes a conflict just as DECIDED does (it stops blocking), so it carries the same lock, both in the proposal validator and in the invariants.
 
 **Enforced by:** `check_decided_has_nonempty_decided_by`, `check_decided_by_is_known_stakeholder`, `check_decided_by_not_member_owner`
+
+**Implemented by:** `internal/rules/conflict.go:Decider.IsNamed`
+
+**Verified by:** `internal/rules/conflict_test.go:TestDeciderIsNamed`
 
 **Last reviewed.** 2026-06-30
 
@@ -105,6 +114,7 @@ The atomic requirements about how rules are enforced — atomicity of claims, at
 
 - 2026-07-12 — last_reviewed_at: →2026-06-30; review_after: →2026-12-30
 - 2026-12-24 — field Claim: A Conflict in DECIDED(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant. -> A Conflict in DECIDED(...) or REVISIT_WHEN(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant.; field Why: SETTLED (P3): Conflict.decided_by field added; check_decided_has_decided_by fires when lifecycle starts with DECIDED but decided_by is empty or owned by a member. Makes the hard boundary structural at the decision moment — the AI cannot silently write DECIDED without naming a human decider who is outside the conflict's members. -> SETTLED (P3): Conflict.decided_by field added; check_decided_has_decided_by fires when lifecycle starts with DECIDED but decided_by is empty or owned by a member. Makes the hard boundary structural at the decision moment — the AI cannot silently write DECIDED without naming a human decider who is outside the conflict's members. REVISIT_WHEN closes a conflict just as DECIDED does (it stops blocking), so it carries the same lock, both in the proposal validator and in the invariants.
+- 2026-12-28 — field Claim: A Conflict in DECIDED(...) or REVISIT_WHEN(...) lifecycle shall carry a decided_by: Stakeholder.id field (later: a cryptographic signature) — enforced by a new invariant. -> A conflict that is decided, parked or held open names the person who did it.; field ImplementedBy: null -> ["internal/rules/conflict.go:Decider.IsNamed"]; field VerifiedBy: null -> ["internal/rules/conflict_test.go:TestDeciderIsNamed"]; field AtomKind:  -> rule; field AtomDiscovered: false -> true; field Cases: null -> [{"id":"decider-missing-held","test":"internal/rules/conflict_test.go:TestDeciderIsNamed","atom_ids":["R-decided-needs-human-signoff"],"input":{"kind":"object","fields":{"DecidedBy":{"kind":"text","text":"","scalar_kind":"string"},"Lifecycle":{"kind":"text","text":"HELD(both sides stand)","scalar_kind":"string"},"Stakeholders":{"kind":"array","items":[]}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"decider-missing-parked","test":"internal/rules/conflict_test.go:TestDeciderIsNamed","atom_ids":["R-decided-needs-human-signoff"],"input":{"kind":"object","fields":{"DecidedBy":{"kind":"text","text":"","scalar_kind":"string"},"Lifecycle":{"kind":"text","text":"REVISIT_WHEN(a defect ships)","scalar_kind":"string"},"Stakeholders":{"kind":"array","items":[]}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"decider-missing-decided","test":"internal/rules/conflict_test.go:TestDeciderIsNamed","atom_ids":["R-decided-needs-human-signoff"],"input":{"kind":"object","fields":{"DecidedBy":{"kind":"text","text":"","scalar_kind":"string"},"Lifecycle":{"kind":"text","text":"DECIDED(ship weekly)","scalar_kind":"string"},"Stakeholders":{"kind":"array","items":[]}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"decider-not-needed-yet","test":"internal/rules/conflict_test.go:TestDeciderIsNamed","atom_ids":["R-decided-needs-human-signoff"],"input":{"kind":"object","fields":{"DecidedBy":{"kind":"text","text":"","scalar_kind":"string"},"Lifecycle":{"kind":"text","text":"ACKNOWLEDGED","scalar_kind":"string"},"Stakeholders":{"kind":"array","items":[]}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}},{"id":"decider-named","test":"internal/rules/conflict_test.go:TestDeciderIsNamed","atom_ids":["R-decided-needs-human-signoff"],"input":{"kind":"object","fields":{"DecidedBy":{"kind":"text","text":"carol","scalar_kind":"string"},"Lifecycle":{"kind":"text","text":"DECIDED(ship weekly)","scalar_kind":"string"},"Stakeholders":{"kind":"array","items":[]}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}}]
 
 ## `R-enforcement-first-class` (ENFORCED)
 
@@ -127,11 +137,15 @@ The atomic requirements about how rules are enforced — atomicity of claims, at
 
 ## `R-enforcement-levels-declared` (ENFORCED)
 
-**Claim.** A requirement shall carry an enforcement level from the set PROSE, STRUCTURAL, ENFORCED.
+**Claim.** A requirement is enforced by a check, visible in the structure, or prose.
 
 **Why.** Atom of R-enforcement-gradient (levels-declared concern). The three levels make 'how deeply crystallized' measurable and auditable.
 
 **Enforced by:** `check_enforced_names_invariant`
+
+**Implemented by:** `internal/rules/requirement.go:Enforcement.IsKnown`
+
+**Verified by:** `internal/rules/requirement_test.go:TestEnforcementIsKnown`
 
 **Last reviewed.** 2026-06-30
 
@@ -140,6 +154,7 @@ The atomic requirements about how rules are enforced — atomicity of claims, at
 **Change history.**
 
 - 2026-07-12 — last_reviewed_at: →2026-06-30; review_after: →2026-12-30
+- 2026-12-28 — field Claim: A requirement shall carry an enforcement level from the set PROSE, STRUCTURAL, ENFORCED. -> A requirement is enforced by a check, visible in the structure, or prose.; field ImplementedBy: null -> ["internal/rules/requirement.go:Enforcement.IsKnown"]; field VerifiedBy: null -> ["internal/rules/requirement_test.go:TestEnforcementIsKnown"]; field AtomKind:  -> rule; field AtomDiscovered: false -> true; field Cases: null -> [{"id":"enforcement-unknown","test":"internal/rules/requirement_test.go:TestEnforcementIsKnown","atom_ids":["R-enforcement-levels-declared"],"input":{"kind":"object","fields":{"Level":{"kind":"text","text":"MAYBE","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"enforcement-prose","test":"internal/rules/requirement_test.go:TestEnforcementIsKnown","atom_ids":["R-enforcement-levels-declared"],"input":{"kind":"object","fields":{"Level":{"kind":"text","text":"PROSE","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}},{"id":"enforcement-structural","test":"internal/rules/requirement_test.go:TestEnforcementIsKnown","atom_ids":["R-enforcement-levels-declared"],"input":{"kind":"object","fields":{"Level":{"kind":"text","text":"STRUCTURAL","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}},{"id":"enforcement-enforced","test":"internal/rules/requirement_test.go:TestEnforcementIsKnown","atom_ids":["R-enforcement-levels-declared"],"input":{"kind":"object","fields":{"Level":{"kind":"text","text":"ENFORCED","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}}]
 
 ## `R-enforcement-perimeter-baselines-guarded` (PROSE)
 

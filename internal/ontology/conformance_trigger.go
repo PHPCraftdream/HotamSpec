@@ -1,7 +1,7 @@
 package ontology
 
 // DeclaresConformance reports whether any rule/case or conformance-owned field
-// is present: the trigger of the conformance audit and of evidence pages.
+// is present: the trigger of the conformance audit.
 func (g *Graph) DeclaresConformance() bool {
 	if g == nil {
 		return false
@@ -19,3 +19,8 @@ func (g *Graph) DeclaresConformance() bool {
 	}
 	return false
 }
+
+// PublishesEvidence reports whether gen-spec writes evidence pages. The engine's
+// own domain does not: a page per requirement would only add noise to its
+// repository, and `hotam evidence` prints the same on demand.
+func (g *Graph) PublishesEvidence() bool { return g.DeclaresConformance() && !g.SelfHosting }

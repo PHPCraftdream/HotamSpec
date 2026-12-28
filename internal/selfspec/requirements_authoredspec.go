@@ -486,10 +486,9 @@ var _ = Requirements.MustRegister("R-normative-document-valid", ontology.Require
 
 var _ = Requirements.MustRegister("R-mirror-mark-shape", ontology.Requirement{
 	ID:             "R-mirror-mark-shape",
-	Claim:          "A recorded mirror mark -- a reader's verdict on whether a requirement's phrase matches its code and test -- shall name a human or an LLM as reviewer, a verdict from a fixed set, a non-empty rationale and a well-formed pair hash, and refer to an existing requirement -- mechanically checked by check_mirror_mark_shape.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Whether text means what code does cannot be formalized (R-structural-floor-vs-mirror-audit), so the engine never issues the verdict: reviewer_kind admits only human and llm. It checks that a reading is attributable and complete, and keeps the readings append-only in docs/reviews/mirror-marks.json beside the findings reviews. Sprint 2026-12, first slice of docs/reviews/2026-12-14-mirror-mark-design.md.",
+	Why:            "Whether text means what code does cannot be formalized (R-structural-floor-vs-mirror-audit), so the engine never issues the verdict: reviewer_kind admits only human and llm. It checks that a reading is attributable and complete, that the recorded mark also carries a 64-digit hex pair hash, a YYYY-MM-DD date and the id of an existing requirement, and keeps the readings append-only in docs/reviews/mirror-marks.json beside the findings reviews. Sprint 2026-12, first slice of docs/reviews/2026-12-14-mirror-mark-design.md.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
 	Enforcement:    "ENFORCED",
@@ -501,6 +500,7 @@ var _ = Requirements.MustRegister("R-mirror-mark-shape", ontology.Requirement{
 	SettledAt:      "2026-12-14",
 	SourceRefs:     []string{"internal/mirror/mirror.go", "internal/invariants/mirror_marks.go", "cmd/hotam/mirror.go"},
 	DeclOrder:      0,
+	ImplementedBy:  []string{"internal/rules/record.go:Reading.IsComplete"},
 })
 
 var _ = Requirements.MustRegister("R-gaps-hints-what-examples-leave-out", ontology.Requirement{

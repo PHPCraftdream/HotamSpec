@@ -39,7 +39,6 @@ var _ = Requirements.MustRegister("R-history-from-rejected-markers", ontology.Re
 
 var _ = Requirements.MustRegister("R-history-generated-from-decided", ontology.Requirement{
 	ID:             "R-history-generated-from-decided",
-	Claim:          "docs/gen/HISTORY.md shall include entries generated from DECIDED and REVISIT_WHEN lifecycle states on Conflicts.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Atom of R-history-from-rejected-markers (DECIDED/REVISIT source stream). Conflict decisions are the historian's primary source for resolved tensions.",
@@ -47,6 +46,7 @@ var _ = Requirements.MustRegister("R-history-generated-from-decided", ontology.R
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-history-from-rejected-markers"}},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestBuildHistory_ByteIdenticalToFixture"},
+	ImplementedBy:  []string{"internal/rules/crystal.go:Ruling.IsHistory"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -58,7 +58,6 @@ var _ = Requirements.MustRegister("R-history-generated-from-decided", ontology.R
 
 var _ = Requirements.MustRegister("R-history-generated-from-rejected", ontology.Requirement{
 	ID:             "R-history-generated-from-rejected",
-	Claim:          "docs/gen/HISTORY.md shall include entries generated from REJECTED markers in requirement WHY blocks.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Atom of R-history-from-rejected-markers (REJECTED source stream). REJECTED requirements are the historian's primary source for design dead-ends.",
@@ -66,6 +65,7 @@ var _ = Requirements.MustRegister("R-history-generated-from-rejected", ontology.
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-history-from-rejected-markers"}},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestBuildHistory_ByteIdenticalToFixture"},
+	ImplementedBy:  []string{"internal/rules/crystal.go:Discard.IsHistory"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -77,7 +77,6 @@ var _ = Requirements.MustRegister("R-history-generated-from-rejected", ontology.
 
 var _ = Requirements.MustRegister("R-recently-rejected-surfaced", ontology.Requirement{
 	ID:             "R-recently-rejected-surfaced",
-	Claim:          "Root CLAUDE.md shall contain a RECENTLY-REJECTED sentinel block listing every REJECTED requirement whose why contains 'REJECTED — REPLACES' to surface anti-relitigation evidence before re-derivation.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Anti-relitigation discipline made structural: when the operator considers proposing an architectural change, the substrate puts previously-rejected proposals in front of it. Eliminates re-deriving rejected claims without citation of the replacement. ENFORCED 2026-07-13: TestRenderRecentlyRejectedBlock_SurfacesEveryMarkerCarrier in internal/generator/claudemd_coverage_test.go mechanically verifies this claim against the generated crystal on the fixture graph.",
@@ -85,6 +84,7 @@ var _ = Requirements.MustRegister("R-recently-rejected-surfaced", ontology.Requi
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestRenderRecentlyRejectedBlock_SurfacesEveryMarkerCarrier"},
+	ImplementedBy:  []string{"internal/rules/crystal.go:Rejection.IsSurfaced"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -115,7 +115,6 @@ var _ = Requirements.MustRegister("R-rejected-preserved-not-deleted", ontology.R
 
 var _ = Requirements.MustRegister("R-review-mark-carries-evidence", ontology.Requirement{
 	ID:             "R-review-mark-carries-evidence",
-	Claim:          "A ProposedReviewMark proposal shall fail validation unless it carries at least one non-whitespace evidence entry.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Structural well-formedness gate, not a substance-quality metric: it asserts only that the attestation artifact EXISTS (at least one non-blank evidence string), never that the review was truthful. This keeps it clear of R-boot-cite-measured (REJECTED, REPLACES by R-agent-conduct-is-rules-not-tests), which was a lexical form-metric that produced a compliance score nobody read. This gate produces no metric and no log; it is a fail-loud validation precondition, the same class of syntactic-only enforcement already blessed by R-requirement-freshness-fields / check_requirement_history_wellformed (which requires non-empty at/summary on History entries — the same 'record must not be blank' principle). The substance of the evidence IS reviewed, but by the RESOLVER at the present moment per R-review-mark-requires-substantive-review (INHERENTLY_PROSE); this change is a structural PRECONDITION of that existing PROSE discipline — it guarantees evidence exists to be reviewed — not a replacement or duplicate. Without it, a ReviewMark can stamp last_reviewed_at with zero evidence, indistinguishable from the cmd/seed-due administrative date backfill whose stale attestations the P0-4 content-refresh wave later had to repair. Forward-looking only: the rule constrains the PROPOSAL, not the graph — existing SETTLED nodes that legitimately carry empty evidence remain valid graph state after this change; the gate bites on the next ReviewMark applied. ENFORCED 2026-07-13: TestApply_ReviewMark_WithoutEvidenceFails and TestApply_ReviewMark_WhitespaceEvidenceFails in internal/proposal/review_mark_test.go mechanically verify a proposal with reviewed_at/review_after set but empty or whitespace-only evidence is rejected by validation.",
@@ -130,6 +129,7 @@ var _ = Requirements.MustRegister("R-review-mark-carries-evidence", ontology.Req
 	SettledAt:      "2026-07-13",
 	SourceRefs:     nil,
 	DeclOrder:      0,
+	ImplementedBy:  []string{"internal/rules/requirement.go:Attestation.IsGiven"},
 })
 
 var _ = Requirements.MustRegister("R-review-mark-requires-substantive-review", ontology.Requirement{

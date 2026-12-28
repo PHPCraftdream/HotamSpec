@@ -23,6 +23,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 // MarksFile is the append-only mark store, relative to a domain directory.
@@ -36,11 +37,11 @@ const SchemaVersion = 1
 // matches, so it reads STALE.
 const PairVersion = 2
 
-// Verdicts a reader may record. "cannot_judge" is a legitimate answer.
-var Verdicts = []string{"matches", "partial", "mismatch", "cannot_judge"}
+// Verdicts a reader may record.
+var Verdicts = rules.Verdicts
 
-// ReviewerKinds a mark may name. There is deliberately no "engine".
-var ReviewerKinds = []string{"human", "llm"}
+// ReviewerKinds a mark may name.
+var ReviewerKinds = rules.ReviewerKinds
 
 // Mark is one recorded reading of one requirement's pair.
 type Mark struct {
@@ -216,32 +217,24 @@ func Validate(marks []Mark) []Problem {
 		if len(m.PairHash) != 64 || !isHex(m.PairHash) {
 			add(m, "pair_hash must be 64 hex characters")
 		}
-		if !contains(Verdicts, m.Verdict) {
+		reading := rules.Reading{ReviewerKind: m.ReviewerKind, Reviewer: m.Reviewer, Verdict: m.Verdict, Rationale: m.Rationale}
+		if !reading.HasVerdict() {
 			add(m, fmt.Sprintf("verdict %q not one of %v", m.Verdict, Verdicts))
 		}
-		if !contains(ReviewerKinds, m.ReviewerKind) {
+		if !reading.HasReaderKind() {
 			add(m, fmt.Sprintf("reviewer_kind %q not one of %v (the engine never issues a verdict)", m.ReviewerKind, ReviewerKinds))
 		}
-		if strings.TrimSpace(m.Reviewer) == "" {
+		if !reading.HasReader() {
 			add(m, "reviewer is empty")
 		}
 		if _, err := time.Parse("2006-01-02", m.Date); err != nil {
 			add(m, fmt.Sprintf("date %q is not YYYY-MM-DD", m.Date))
 		}
-		if strings.TrimSpace(m.Rationale) == "" {
+		if !reading.HasReason() {
 			add(m, "rationale is empty")
 		}
 	}
 	return out
-}
-
-func contains(set []string, v string) bool {
-	for _, s := range set {
-		if s == v {
-			return true
-		}
-	}
-	return false
 }
 
 func isHex(s string) bool {

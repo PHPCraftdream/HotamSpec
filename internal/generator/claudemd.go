@@ -4,10 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
@@ -17,6 +15,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/localization"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 // Canon: §Graph — root CLAUDE.md generation (R-claude-md-template-driven).
@@ -336,86 +335,13 @@ func RenderMindContent(g *ontology.Graph, domainName string, consumer bool) stri
 	return strings.Join(parts, "\n")
 }
 
-// shortForm renders a meaningful short form of text per
-// R-crystal-carries-short-form: it prefers an explicit summary when one is
-// provided, otherwise falls back to the first whole sentence of text. It NEVER
-// mechanically truncates mid-word with an ellipsis — the resolver verdict
-// ("All that gets truncated must not be truncated but have a short version")
-// declares mid-word stubs an illusion of knowledge. A sentence boundary is a
-// '.', '!', or '?' followed by whitespace or end-of-string; with no boundary
-// the whole trimmed text is returned.
+// shortForm is rules.Abridged.Short: the summary, else the first whole sentence.
 func shortForm(text, summary string) string {
-	if s := strings.TrimSpace(summary); s != "" {
-		return s
-	}
-	return firstWholeSentence(text)
+	return rules.Abridged{Text: text, Summary: summary}.Short()
 }
 
-// firstWholeSentence returns the leading sentence of text: a '.', '!' or '?'
-// followed by whitespace and an uppercase letter (or a line break, or the end),
-// or a CJK terminator. In doubt (abbreviation, number, caseless script) the
-// whole trimmed text is returned: a short form never loses meaning.
 func firstWholeSentence(text string) string {
-	runes := []rune(strings.TrimSpace(text))
-	for i := 0; i < len(runes); i++ {
-		switch runes[i] {
-		case '。', '！', '？':
-			end := i + 1
-			for end < len(runes) && strings.ContainsRune(sentenceClosers, runes[end]) {
-				end++
-			}
-			return string(runes[:end])
-		case '.', '!', '?':
-			end := i + 1
-			for end < len(runes) && strings.ContainsRune(sentenceClosers, runes[end]) {
-				end++
-			}
-			if end == len(runes) || !unicode.IsSpace(runes[end]) {
-				continue
-			}
-			if runes[i] == '.' && abbreviationBefore(runes[:i]) {
-				continue
-			}
-			next, newline := end, false
-			for next < len(runes) && unicode.IsSpace(runes[next]) {
-				newline = newline || runes[next] == '\n'
-				next++
-			}
-			for next < len(runes) && strings.ContainsRune(sentenceOpeners, runes[next]) {
-				next++
-			}
-			if newline || (next < len(runes) && unicode.IsUpper(runes[next])) {
-				return string(runes[:end])
-			}
-		}
-	}
-	return string(runes)
-}
-
-const (
-	sentenceClosers = ")]}\"'»”’`*_」』）】"
-	sentenceOpeners = "([{\"'«“‘„`*_§"
-)
-
-// longAbbreviations: abbreviations longer than two letters that often precede
-// a capitalized word.
-var longAbbreviations = map[string]bool{
-	"approx": true, "art": true, "cf": true, "etc": true, "fig": true, "inc": true, "ltd": true,
-	"prof": true, "sec": true, "напр": true, "прим": true, "просп": true, "рис": true, "руб": true,
-	"коп": true, "тыс": true, "млн": true, "млрд": true, "стр": true, "таб": true, "пер": true,
-	"обл": true, "пос": true, "наб": true, "тел": true, "доп": true, "мин": true, "макс": true,
-}
-
-// abbreviationBefore reports whether the word ending at a period looks like an
-// abbreviation: one or two letters, dotted letters ("т.е", "U.S") or listed.
-func abbreviationBefore(runes []rune) bool {
-	start := len(runes)
-	for start > 0 && (unicode.IsLetter(runes[start-1]) || runes[start-1] == '.') {
-		start--
-	}
-	word := string(runes[start:])
-	n := utf8.RuneCountInString(word)
-	return n > 0 && (n <= 2 || strings.Contains(word, ".") || longAbbreviations[strings.ToLower(word)])
+	return shortForm(text, "")
 }
 
 // summaryForTarget returns the Summary of the Requirement whose ID equals
@@ -776,12 +702,8 @@ func renderConceptMapBlock(language string, consumer bool) string {
 // regeneration of the root crystal).
 const recentlyRejectedCap = 3
 
-// rejectedReplacesRE matches the "REJECTED <dash> REPLACES" marker across
-// em-dash, en-dash, double-dash, and single-hyphen variants.
-var rejectedReplacesRE = regexp.MustCompile(`REJECTED\s*(?:—|–|--|-)\s*REPLACES`)
-
 func hasRejectedReplacesMarker(why string) bool {
-	return rejectedReplacesRE.MatchString(why)
+	return rules.Rejection{Why: why}.HasReplacesMarker()
 }
 
 // replacesMap mirrors graph.replaces_map: REJECTED-id -> ordered tuple of
@@ -822,11 +744,7 @@ func RenderRecentlyRejectedBlock(g *ontology.Graph) string {
 
 	var rejected []ontology.Requirement
 	for _, r := range g.Requirements {
-		if r.Status != ontology.StatusREJECTED {
-			continue
-		}
-		_, hasEdge := rmap[r.ID]
-		if hasEdge || hasRejectedReplacesMarker(r.Why) {
+		if (rules.Rejection{Status: r.Status, Why: r.Why, Successors: rmap[r.ID]}).IsSurfaced() {
 			rejected = append(rejected, r)
 		}
 	}

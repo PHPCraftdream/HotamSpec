@@ -23,10 +23,23 @@ import (
 
 // analystView reports whether the domain's rule page is written for an
 // analyst: a consumer atom domain, or the rule-case root that lists all its
-// rules. The engine's own self-hosted domain keeps its technical layout:
-// its reader cites requirement ids.
+// rules. The engine's own domain gets such a page for a package whose every
+// requirement is an atom; its mixed pages keep the technical layout, because
+// their reader cites requirement ids.
 func analystView(g *ontology.Graph) bool {
-	return !g.SelfHosting && (g.SelfExecutingAtoms || (g.Conformance != nil && g.Conformance.RuleCases))
+	if g.SelfHosting {
+		return onlyAtoms(g.Requirements)
+	}
+	return g.SelfExecutingAtoms || (g.Conformance != nil && g.Conformance.RuleCases)
+}
+
+func onlyAtoms(reqs []ontology.Requirement) bool {
+	for _, r := range reqs {
+		if !r.AtomDiscovered {
+			return false
+		}
+	}
+	return len(reqs) > 0
 }
 
 // analystGroup is one object of the page: its rules in declaration order.

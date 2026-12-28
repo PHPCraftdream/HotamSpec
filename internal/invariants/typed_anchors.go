@@ -2,18 +2,20 @@ package invariants
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 func checkTypedAnchorsVariant(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, c := range g.Conflicts {
 		for _, v := range c.Variants {
-			if !strings.HasPrefix(v.ID, "V-") {
+			if !(rules.Anchor{Kind: "Variant", ID: v.ID}).NamesItsKind() {
 				out = append(out, Violation{
 					Check:   "check_typed_anchors_variant",
 					ID:      fmt.Sprintf("%s:%s", c.ID, v.ID),
@@ -45,21 +47,14 @@ func checkSignoffChosenVariantResolves(g *ontology.Graph) []Violation {
 			continue
 		}
 		cv := c.Signoff.ChosenVariant
-		if cv == "" {
-			continue
+		variantIDs := make([]string, len(c.Variants))
+		for i, v := range c.Variants {
+			variantIDs[i] = v.ID
 		}
-		variantIDs := map[string]struct{}{}
-		for _, v := range c.Variants {
-			variantIDs[v.ID] = struct{}{}
-		}
-		if _, ok := variantIDs[cv]; !ok {
-			sortedIDs := make([]string, 0, len(variantIDs))
-			for id := range variantIDs {
-				sortedIDs = append(sortedIDs, id)
-			}
-			sort.Strings(sortedIDs)
+		if !(rules.ChosenWay{Chosen: cv, Variants: variantIDs}).IsOnRecord() {
+			sort.Strings(variantIDs)
 			none := "none"
-			listing := strings.Join(sortedIDs, ", ")
+			listing := strings.Join(slices.Compact(variantIDs), ", ")
 			if listing == "" {
 				listing = none
 			}
@@ -76,13 +71,8 @@ func checkSignoffChosenVariantResolves(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_signoff_chosen_variant_resolves", Invariant{
 	Name:  "check_signoff_chosen_variant_resolves",
 	Canon: methodology.Signoff,
-	Claim: "a signoff.chosen_variant (when non-empty) resolves to a Variant id on the conflict carrying the signoff.",
-	Rule: "for each Conflict with a non-None signoff whose chosen_variant is non-empty, " +
-		"chosen_variant MUST be the id of one of the conflict's variants. A chosen_variant " +
-		"pointing at a variant that is NOT on the conflict (or at nothing) breaks the " +
-		"anti-relitigation guarantee: the non-chosen variants' implies/costs survive the " +
-		"decision precisely so the chosen one can be cited — an unresolvable chosen_variant " +
-		"severs that citation.",
+	Claim: "every conflict signoff passes rules.ChosenWay.IsOnRecord.",
+	Rule:  "for each Conflict with a signoff, rules.ChosenWay.IsOnRecord over signoff.chosen_variant and the conflict's variant ids.",
 	Why: "this check is on the Conflict (not the Signoff alone): the chosen variant is " +
 		"meaningful ONLY relative to the variants the resolver was choosing BETWEEN, which live " +
 		"on the Conflict. A Signoff detached from its conflict has no variants to resolve " +
@@ -96,10 +86,8 @@ func checkDecidedConflictCarriesSignoff(g *ontology.Graph) []Violation {
 		if c.Signoff == nil {
 			continue
 		}
-		if !(isClosedByHuman(c) || c.IsHeld()) {
-			continue
-		}
-		if c.Signoff.DecidedBy != c.DecidedBy {
+		signed := rules.SignedDecision{Lifecycle: c.Lifecycle, DecidedBy: c.DecidedBy, SignedBy: c.Signoff.DecidedBy}
+		if !signed.IsConsistent() {
 			out = append(out, Violation{
 				Check:   "check_decided_conflict_carries_signoff",
 				ID:      c.ID,
@@ -113,13 +101,8 @@ func checkDecidedConflictCarriesSignoff(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_decided_conflict_carries_signoff", Invariant{
 	Name:  "check_decided_conflict_carries_signoff",
 	Canon: methodology.Signoff,
-	Claim: "a DECIDED/REVISIT_WHEN/HELD conflict's signoff is consistent with its decided_by field (SOFT: pre-existing decisions without signoff are legitimate).",
-	Rule: "this invariant does NOT require every DECIDED/HELD conflict to carry a signoff — " +
-		"decisions taken before the §Signoff mechanism landed are legitimate and are NOT forced " +
-		"to migrate. Instead it enforces CONSISTENCY: when a signoff IS present on a DECIDED/HELD " +
-		"or REVISIT_WHEN conflict, signoff.decided_by MUST equal the conflict's decided_by field. A mismatch " +
-		"would mean the provenance record and the conflict's own decided_by disagree about WHO " +
-		"decided — exactly the kind of silent drift R-trust-anchor-mechanism exists to prevent.",
+	Claim: "every conflict signoff passes rules.SignedDecision.IsConsistent (SOFT: a missing signoff is legitimate).",
+	Rule:  "for each Conflict carrying a signoff, rules.SignedDecision.IsConsistent; a Conflict without one is skipped.",
 	Why: "there are 8 pre-existing DECIDED conflicts in the live graph decided before this field " +
 		"existed; demanding a signoff on each would manufacture false P1s that are not this " +
 		"wave's to fix. The consistency check (when signoff IS present) is the honest boundary: " +
@@ -131,7 +114,7 @@ var _ = All.MustRegister("check_decided_conflict_carries_signoff", Invariant{
 func checkTypedAnchorsRequirement(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
-		if !strings.HasPrefix(r.ID, "R-") {
+		if !(rules.Anchor{Kind: "Requirement", ID: r.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_requirement",
 				ID:      r.ID,
@@ -155,7 +138,7 @@ var _ = All.MustRegister("check_typed_anchors_requirement", Invariant{
 func checkTypedAnchorsAssumption(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, a := range g.Assumptions {
-		if !strings.HasPrefix(a.ID, "A-") {
+		if !(rules.Anchor{Kind: "Assumption", ID: a.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_assumption",
 				ID:      a.ID,
@@ -178,7 +161,7 @@ var _ = All.MustRegister("check_typed_anchors_assumption", Invariant{
 func checkTypedAnchorsConflict(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, c := range g.Conflicts {
-		if !strings.HasPrefix(c.ID, "C-") {
+		if !(rules.Anchor{Kind: "Conflict", ID: c.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_conflict",
 				ID:      c.ID,
@@ -201,7 +184,7 @@ var _ = All.MustRegister("check_typed_anchors_conflict", Invariant{
 func checkTypedAnchorsOperator(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, op := range g.Operators {
-		if !strings.HasPrefix(op.ID, "OP-") {
+		if !(rules.Anchor{Kind: "Operator", ID: op.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_operator",
 				ID:      op.ID,
@@ -224,7 +207,7 @@ var _ = All.MustRegister("check_typed_anchors_operator", Invariant{
 func checkTypedAnchorsProcess(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, p := range g.Processes {
-		if !strings.HasPrefix(p.ID, "PR-") {
+		if !(rules.Anchor{Kind: "Process", ID: p.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_process",
 				ID:      p.ID,
@@ -247,7 +230,7 @@ var _ = All.MustRegister("check_typed_anchors_process", Invariant{
 func checkTypedAnchorsGoal(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, go_ := range g.Goals {
-		if !strings.HasPrefix(go_.ID, "GOAL-") {
+		if !(rules.Anchor{Kind: "Goal", ID: go_.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_goal",
 				ID:      go_.ID,

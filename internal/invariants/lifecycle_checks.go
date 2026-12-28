@@ -8,6 +8,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 func lifecycleWellformedIssues(lc ontology.Lifecycle) []string {
@@ -38,45 +39,10 @@ func lifecycleWellformedIssues(lc ontology.Lifecycle) []string {
 		}
 	}
 
-	if !lc.Cyclic && len(initials) > 0 {
-		start := initials[0].Name
-		reachable := map[string]struct{}{start: {}}
-		queue := []string{start}
-		adjacency := map[string][]string{}
-		for _, s := range lc.States {
-			adjacency[s.Name] = nil
-		}
-		for _, t := range lc.Transitions {
-			if _, ok := adjacency[t.Src]; ok {
-				adjacency[t.Src] = append(adjacency[t.Src], t.Dst)
-			}
-		}
-		for len(queue) > 0 {
-			cur := queue[0]
-			queue = queue[1:]
-			for _, nxt := range adjacency[cur] {
-				if _, ok := reachable[nxt]; !ok {
-					reachable[nxt] = struct{}{}
-					queue = append(queue, nxt)
-				}
-			}
-		}
-		stateByName := map[string]ontology.State{}
-		for _, s := range lc.States {
-			stateByName[s.Name] = s
-		}
-		terminalReachable := false
-		for n := range reachable {
-			if s, ok := stateByName[n]; ok && s.IsTerminal() {
-				terminalReachable = true
-				break
-			}
-		}
-		if !terminalReachable {
-			issues = append(issues, fmt.Sprintf(
-				"%s: no terminal/quiescent state reachable from INITIAL %q (mark cyclic=True if intentional)",
-				lc.Slug, start))
-		}
+	if len(initials) > 0 && !rules.MachineOf(lc).CanRest() {
+		issues = append(issues, fmt.Sprintf(
+			"%s: no terminal/quiescent state reachable from INITIAL %q (mark cyclic=True if intentional)",
+			lc.Slug, initials[0].Name))
 	}
 
 	return issues
@@ -85,7 +51,7 @@ func lifecycleWellformedIssues(lc ontology.Lifecycle) []string {
 func checkRequirementStatusInLifecycle(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
-		if _, ok := ontology.RequirementStatusLifecycle.Matches(r.Status); !ok {
+		if !(rules.RequirementStage{Status: r.Status}).IsKnown() {
 			out = append(out, Violation{
 				Check: "check_requirement_status_in_lifecycle",
 				ID:    r.ID,
@@ -113,9 +79,9 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
 		prevAt := ""
-		hasPrev := false
 		for idx, entry := range r.History {
-			if entry.At == "" {
+			revision := rules.Revision{At: entry.At, Summary: entry.Summary, Previous: prevAt}
+			if !revision.IsDated() {
 				out = append(out, Violation{
 					Check: "check_requirement_history_wellformed",
 					ID:    r.ID,
@@ -124,7 +90,7 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 						idx),
 				})
 			}
-			if entry.Summary == "" {
+			if !revision.SaysWhatChanged() {
 				out = append(out, Violation{
 					Check: "check_requirement_history_wellformed",
 					ID:    r.ID,
@@ -133,7 +99,7 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 						idx),
 				})
 			}
-			if hasPrev && entry.At != "" && entry.At < prevAt {
+			if !revision.IsInOrder() {
 				out = append(out, Violation{
 					Check: "check_requirement_history_wellformed",
 					ID:    r.ID,
@@ -145,7 +111,6 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 			}
 			if entry.At != "" {
 				prevAt = entry.At
-				hasPrev = true
 			}
 		}
 	}
@@ -155,12 +120,8 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_requirement_history_wellformed", Invariant{
 	Name:  "check_requirement_history_wellformed",
 	Canon: methodology.Requirement,
-	Claim: "every Requirement history tuple is structurally well-formed.",
-	Rule: "SYNTACTIC ONLY, three sub-rules over each Requirement's history HistoryEntry tuple: 1. every HistoryEntry MUST " +
-		"have a non-empty `at` stamp. 2. every HistoryEntry MUST have a non-empty `summary`. 3. the history entries MUST be " +
-		"monotonically non-decreasing in `at` (each stamp >= the preceding stamp), because the history trail is append-only " +
-		"and never travels backwards in time. Stamps compare as plain strings (ISO-8601 sorts lexicographically == " +
-		"chronologically).",
+	Claim: "every Requirement history entry passes rules.Revision.IsWellFormed.",
+	Rule:  "for each entry of each Requirement's history, the parts of rules.Revision.IsWellFormed, each reported on its own.",
 	Why: "only structure, never content: this history check deliberately does NOT judge whether a summary is 'accurate' or " +
 		"a review is 'current'. The history trail is derived from the field diff; the only thing this check_* can honestly " +
 		"guarantee is that each derived history record is shaped correctly (dated, non-empty, ordered), not that its prose " +
@@ -171,7 +132,7 @@ var _ = All.MustRegister("check_requirement_history_wellformed", Invariant{
 func checkConflictLifecycleInLifecycle(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, c := range g.Conflicts {
-		if _, ok := ontology.ConflictLifecycle.Matches(c.Lifecycle); !ok {
+		if !(rules.Stage{Conflict: c.Lifecycle}).IsConflictStage() {
 			out = append(out, Violation{
 				Check: "check_conflict_lifecycle_in_lifecycle",
 				ID:    c.ID,
@@ -198,7 +159,7 @@ var _ = All.MustRegister("check_conflict_lifecycle_in_lifecycle", Invariant{
 func checkOperatorLifecycleInLifecycle(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, op := range g.Operators {
-		if _, ok := ontology.OperatorLifecycle.Matches(op.Lifecycle); !ok {
+		if !(rules.OperatorStage{Lifecycle: op.Lifecycle}).IsKnown() {
 			out = append(out, Violation{
 				Check: "check_operator_lifecycle_in_lifecycle",
 				ID:    op.ID,
@@ -225,7 +186,7 @@ var _ = All.MustRegister("check_operator_lifecycle_in_lifecycle", Invariant{
 func checkGoalLifecycleInLifecycle(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, go_ := range g.Goals {
-		if _, ok := ontology.GoalLifecycle.Matches(go_.Lifecycle); !ok {
+		if !(rules.GoalStage{Lifecycle: go_.Lifecycle}).IsKnown() {
 			out = append(out, Violation{
 				Check: "check_goal_lifecycle_in_lifecycle",
 				ID:    go_.ID,
@@ -282,7 +243,15 @@ func checkCanonicalLifecyclesWellformed(g *ontology.Graph) []Violation {
 	}
 	var out []Violation
 	for _, lc := range canonical {
-		for _, issue := range lifecycleWellformedIssues(lc) {
+		issues := lifecycleWellformedIssues(lc)
+		machine := rules.MachineOf(lc)
+		for _, move := range machine.Ambiguous() {
+			issues = append(issues, fmt.Sprintf("%s: event %q leads two ways from %q and the guards do not tell them apart", lc.Slug, move.Event, move.From))
+		}
+		for _, state := range machine.Unreachable() {
+			issues = append(issues, fmt.Sprintf("%s: state %q cannot be reached from the initial state", lc.Slug, state))
+		}
+		for _, issue := range issues {
 			out = append(out, Violation{
 				Check:   "check_canonical_lifecycles_wellformed",
 				ID:      lc.Slug,
@@ -328,7 +297,7 @@ func checkOperatorResolverNotSelf(g *ontology.Graph) []Violation {
 		}
 		for sid := range memberOwners {
 			for _, opID := range opByStakeholder[sid] {
-				if c.Resolver == opID {
+				if !(rules.ActingJudge{Resolver: c.Resolver, MemberOperators: []string{opID}}).IsOutside() {
 					out = append(out, Violation{
 						Check: "check_operator_resolver_not_self",
 						ID:    c.ID,
@@ -394,7 +363,7 @@ func checkOperatorWithinBudget(g *ontology.Graph) []Violation {
 		switch op.ContextBudget.Measure {
 		case ontology.BudgetMeasureNODE_COUNT:
 			size := len(g.Requirements) + len(g.Conflicts) + len(g.Assumptions)
-			if size > limit {
+			if !(rules.Load{Limit: limit, Size: size}).IsWithinLimit() {
 				out = append(out, Violation{
 					Check: "check_operator_within_budget",
 					ID:    op.ID,
@@ -412,7 +381,7 @@ func checkOperatorWithinBudget(g *ontology.Graph) []Violation {
 					size = utf8.RuneCountInString(string(data))
 				}
 			}
-			if size > limit {
+			if !(rules.Load{Limit: limit, Size: size}).IsWithinLimit() {
 				out = append(out, Violation{
 					Check: "check_operator_within_budget",
 					ID:    op.ID,
