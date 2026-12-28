@@ -14,4 +14,4 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 `hotam sync-domain [--domain <path>] [--today YYYY-MM-DD] [--confirm-hash <hex>] [--reason "..."] [--ack-conflict <C-id>] [--decision-ref "..."] [--json]`
 
-Mirrors a CONSUMER domain's own Go requirements registry (spec/requirements.go, read via a `go run ./registrydump` subprocess inside the domain's own spec/ module) onto that domain's graph.json — the domain-scoped generalization of hotam sync-self (task #366, RAC2 Phase B). Same dry-run-by-default / --confirm-hash handshake and confront/violation/append-only gate order as sync-self.
+Writes the requirements a domain keeps in code onto its graph.json: atoms (documented methods run by their hotamspec tests) and the entries of spec/requirements.go. Dry run by default: prints the difference and a diff-hash; --confirm-hash writes it, regenerates the documents and checks the graph.

@@ -41,6 +41,8 @@ History predating this file is not backfilled — see `git log` and
   1050 unchanged atoms a dry run takes 10 seconds instead of 32.
 - README has one table of all commands, a map of the documents and tested worked examples (`docs/demo/README.md`).
   `hotam init -h` says the new graph is empty. Run `hotam gen-spec`.
+- The domain README that `init-project` writes tells to edit the method and its `Fact`/`Holds` test, as the `CLAUDE.md`
+  beside it does; `hotam sync-domain -h` names atoms. `PROPOSAL-REFERENCE.md` documents `GateSignoffBatch`.
 - The top action and the other `what-now` messages are in the language of the document in Russian and Chinese domains.
   Check messages stay English. Run `hotam gen-spec`.
 - Debt that waits for a missing feature is counted apart from debt that can be closed now and is no longer shown as the

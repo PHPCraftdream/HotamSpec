@@ -20,7 +20,7 @@ with the current engine. Read the model and its test side by side.
 
 To try one: `hotam init-project try --domain library`, copy the example's `spec/` over `try/domains/library/spec/`, merge
 the `manifest` keys of its `corpus.json` into `try/domains/library/manifest.json`, and continue from step 4 of the
-[quickstart](../QUICKSTART-CONSUMER.md). `clinic` also has proposals to apply before and after `sync-domain`; the
+[quickstart](../QUICKSTART-CONSUMER.md) inside `try/`, with `domains/library` for `domains/main`. `clinic` also has proposals to apply before and after `sync-domain`; the
 [corpus page](../../cmd/hotam/testdata/corpus/README.md) gives the order.
 
 Generated documents of a real domain: [`domains/hotam-spec-self/docs/gen/`](../../domains/hotam-spec-self/docs/gen/),

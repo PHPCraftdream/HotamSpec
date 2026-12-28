@@ -18,7 +18,7 @@ From these two the engine derives the requirement **"Birth year — 1987."**, it
 the method and the test. You write the model, the phrase and the test by hand; `hotam` writes the text and the documents.
 
 What it does not do: it does not generate your code or tests, and it does not decide whether a phrase means what the
-method does. It shows the phrase, the code and the examples side by side (`hotam mirror`) and records the verdict of the
+method does. It shows the phrase, the code and the test together (`hotam mirror`) and records the verdict of the
 person or model that read them.
 
 ## Status
@@ -74,10 +74,9 @@ Beyond the first requirement:
 - Rule/case atoms via `hotamspec.WithCase` (requires `conformance.rule_cases`
   in the manifest) — see
   [Rule/case atoms (WithCase)](docs/QUICKSTART-CONSUMER.md#rulecase-atoms-withcase).
-- Authored reader documents via `conformance.document_sections`: stable section/
-  block identities, shared Go text references and explicitly selected examples.
-  Concrete `ClauseIDs` scope witnesses without treating method traceability as
-  complete proof; technical diagnostics stay in linked evidence.
+- A reader's document with your own sections and chosen examples
+  (`conformance.document_sections`) — see the
+  [contract §13](docs/AUTHORED-SPEC-CONTRACT.md#13-atomic-multilingual-and-conformance-specifications).
 - What the examples leave out (`hotam gaps`) and whether a phrase matches its code (`hotam mirror`) — see
   [DESCRIBING-ANY-SPEC.md](docs/DESCRIBING-ANY-SPEC.md#what-the-examples-leave-out-hotam-gaps).
 - Inspecting failures with `hotam evidence` / `hotam findings` without
@@ -115,7 +114,8 @@ hotam version
 hotam --version
 ```
 
-Prints `hotam dev (commit: unknown, built: unknown)` for a plain `go build` or `go install`.
+Prints `hotam dev (commit: unknown, built: unknown)` for a plain `go build` or `go install`;
+`go version -m "$(command -v hotam)"` then names the installed module version.
 Release builds inject the version (and commit/build date) via `-ldflags`:
 
 ```bash

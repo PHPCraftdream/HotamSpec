@@ -45,6 +45,15 @@ func TestInitProjectNextStepsAgreeWithCrystal(t *testing.T) {
 			t.Errorf("init-project output does not mention %q, which the crystal it wrote requires:\n%s", step, out)
 		}
 	}
+	guide, err := os.ReadFile(filepath.Join(dir, "domains", "main", "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []string{"hotamspec.Fact", "spec/requirements.go` keeps only REJECTED", "--confirm-hash", "all-violations"} {
+		if !strings.Contains(string(guide), step) {
+			t.Errorf("the domain README does not mention %q, which the crystal beside it requires:\n%s", step, guide)
+		}
+	}
 	if strings.Contains(out, "scenario test and the literal") {
 		t.Errorf("init-project tells to author requirement literals, the crystal forbids it:\n%s", out)
 	}

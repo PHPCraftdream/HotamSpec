@@ -47,8 +47,8 @@ reader: ai-agent
 - `hotam propose` — drafts valid proposal JSON from flags and runs an automatic confront check before writing, collapsing the draft→confront→write→(land) workflow into one invocation.
 - `hotam version` — prints the hotam binary's version, commit, and build date.
 - `hotam sync-self` — mirrors the engine's own Go requirements registry onto its self-hosting domain graph, gated by a confirm-hash dry-run/confirm handshake plus confront/violation/append-only gates.
-- `hotam vendor-ontology` — vendors the engine's canonical minimal Requirement+Registry mirror into a consumer domain's own spec/ Go module, the RAC2 (task #365) infrastructure prerequisite for a domain to author its own Go requirements registry.
-- `hotam scaffold-registrydump` — scaffolds the domain-side registrydump program that bridges a consumer domain's spec/ Go module boundary for hotam sync-domain to read (task #366).
+- `hotam vendor-ontology` — vendors the engine's canonical minimal Requirement+Registry mirror into a consumer domain's own spec/ Go module, the infrastructure prerequisite for a domain to author its own Go requirements registry.
+- `hotam scaffold-registrydump` — scaffolds the domain-side registrydump program that bridges a consumer domain's spec/ Go module boundary for hotam sync-domain to read.
 - `hotam sync-domain` — mirrors a consumer domain's own Go requirements registry onto its graph.json, generalizing hotam sync-self's mechanism to any domain that has adopted the Go-code-only authority path, gated by the same confirm-hash dry-run/confirm handshake plus confront/violation/append-only gates.
 - `hotam evidence` — collects fresh source-to-method-to-test evidence and preserves observed discrepancies alongside passing proof without changing the source graph.
 - `hotam findings` — lets a human inspect observed findings and record explicit review notes separately without inferring semantic blame or changing proof payloads.

@@ -106,7 +106,9 @@ func init() {
         call: scaffold a base domain under <dir>/domains/<name> (default
         <name>=main), write the project-root marker (.hotam-spec-project), and
         render the root crystal (CLAUDE.md/AGENTS.md/GEMINI.md) + all docs/gen/*
-        via gen-spec. --require-provenance sets require_provenance: true in
+        via gen-spec. The domain gets the "atoms" profile and a spec/ Go module;
+        --discipline "" leaves both out. --owner names the first requirement
+        owner. --require-provenance sets require_provenance: true in
         the base domain's manifest.json. Refuses to overwrite an existing
         project marker or CLAUDE.md. <dir> may be anywhere on disk.
 `},
@@ -252,16 +254,14 @@ func init() {
         fresh). --ack-conflict/--decision-ref override a confront-gate
         refusal, mirroring "hotam land"'s same two flags.
 `},
-		{"sync-domain", cmdSyncDomain, `        The sync-self command generalized to any consumer domain that has
-        adopted the spec/requirements.go Go-authoring path (see
-        scaffold-registrydump above): subprocess-execs "go run ./registrydump"
-        inside <domain>/spec (its own separate Go module) to read the
-        domain's current Go-authored Requirement registry, then mirrors it
-        onto <domain>/graph.json — same dry-run-by-default / --confirm-hash
-        handshake and the same confront/pre-post-violation/append-only gate
-        order as sync-self. Unlike sync-self, it carries no stale-binary
-        guard: every run re-executes "go run" fresh, so there is no
-        embedded-in-binary registry that could go stale.
+		{"sync-domain", cmdSyncDomain, `        Write the requirements a domain keeps in code onto <domain>/graph.json:
+        atoms (documented methods in spec/model/ run by their hotamspec tests,
+        in a domain with self_executing_atoms) and the entries of
+        spec/requirements.go. DRY-RUN by default: prints the difference and a
+        "diff-hash: <hex>", writes nothing. Pass the hash back via
+        --confirm-hash (with --today) to write the graph, regenerate the
+        documents and check the graph; the same gates as sync-self.
+        --ack-conflict/--decision-ref override a confront-gate refusal.
 `},
 		{"version", cmdVersion, `        Print the hotam binary version.
 

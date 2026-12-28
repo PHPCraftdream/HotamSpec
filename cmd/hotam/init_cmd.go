@@ -322,9 +322,13 @@ Close every step with ` + "`hotam gen-spec`" + ` and read
 
 The graph is never hand-edited.
 
-- **Requirements in code** (manifest ` + "`requirements_authority: code`" + `, the
-  ` + "`hotam init-project`" + ` default): edit the scenario test and the requirement
-  literal in ` + "`spec/requirements.go`" + `, run ` + "`hotam sync-domain --domain .`" + `
+- **Self-executing requirements** (manifest ` + "`profile: atoms`" + `, the
+  ` + "`hotam init-project`" + ` default): in ` + "`spec/model/`" + ` edit the method, the
+  phrase above it and its ` + "`hotamspec.Fact`" + `/` + "`Holds`" + ` test;
+  ` + "`spec/requirements.go`" + ` keeps only REJECTED entries and overrides. A
+  domain with ` + "`requirements_authority: code`" + ` alone writes the scenario test
+  and the requirement literal in ` + "`spec/requirements.go`" + `.
+  Either way run ` + "`hotam sync-domain --domain .`" + `
   (dry-run: prints the diff and a hash), show the diff to the owner, then
   ` + "`hotam sync-domain --domain . --today YYYY-MM-DD --confirm-hash <hex>`" + `.
   Finish with ` + "`hotam all-violations --domain .`" + ` = 0. ` + "`hotam land`" + ` refuses
