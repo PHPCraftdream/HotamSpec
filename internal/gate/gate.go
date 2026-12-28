@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 type GateResult struct {
@@ -71,7 +72,8 @@ func (session *ExecutionSession) SelectTier1(targetAnchor string, g *ontology.Gr
 }
 
 func selectFromRequirement(targetAnchor string, enforcedBy []string, domainDir string, session *ExecutionSession) GateResult {
-	if len(enforcedBy) == 0 {
+	selection := rules.Selection{Enforcers: enforcedBy}
+	if !selection.NamesEnforcers() {
 		return GateResult{
 			Confident: false,
 			Reason: fmt.Sprintf(
@@ -94,11 +96,10 @@ func selectFromRequirement(targetAnchor string, enforcedBy []string, domainDir s
 	for _, n := range alwaysRun {
 		nodeSet[n] = struct{}{}
 	}
-	var unresolved []string
 	for _, entry := range enforcedBy {
 		resolved := resolveOne(strings.TrimSpace(entry), scan)
 		if resolved == nil {
-			unresolved = append(unresolved, entry)
+			selection.Unresolved = append(selection.Unresolved, entry)
 			continue
 		}
 		for _, n := range resolved {
@@ -106,19 +107,19 @@ func selectFromRequirement(targetAnchor string, enforcedBy []string, domainDir s
 		}
 	}
 
-	if len(unresolved) > 0 {
-		noun := entryNoun(len(unresolved))
+	if !selection.ResolvesAll() {
+		noun := entryNoun(len(selection.Unresolved))
 		return GateResult{
 			Confident: false,
 			Reason: fmt.Sprintf(
 				"target %q: %d enforced_by %s could not be resolved to a Go test function (%v) — fail-closed to full suite.",
-				targetAnchor, len(unresolved), noun, unresolved),
+				targetAnchor, len(selection.Unresolved), noun, selection.Unresolved),
 		}
 	}
 
 	nodeIDs := keysSorted(nodeSet)
 	return GateResult{
-		Confident: true,
+		Confident: selection.IsConfident(),
 		NodeIDs:   nodeIDs,
 		Reason: fmt.Sprintf(
 			"target %q: resolved %d enforced_by %s to %d Go test function(s) (plus %d always-run).",
