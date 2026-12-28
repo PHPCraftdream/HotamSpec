@@ -17,6 +17,9 @@ No version is released yet; everything below is on the default branch. In short,
 ## [Unreleased]
 
 ### Changed
+- The framework's atoms are one decision each: ten that joined several are split, and a test fails when production code does
+  not call an atom's method.
+- A requirement's `why` holds only today's reason; its history stays in git.
 - `COVERAGE.md` shows how each accepted requirement is proven (atom, recorded scenario, plain test, check, or why nothing
   proves it) and no longer calls a plain test a debt.
 - Checks of a package with many atoms are faster: a requirement decodes only the artifacts of its own tests, not those of
