@@ -7,6 +7,12 @@ runs:
       with:
         go-version-file: go.mod
         cache: false
+    # The system disk of the Windows machines is several times slower than the work disk.
+    - if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/go-build" "$RUNNER_TEMP/tmp"
+        printf '%s\n' "GOCACHE=$RUNNER_TEMP\go-build" "TMP=$RUNNER_TEMP\tmp" "TEMP=$RUNNER_TEMP\tmp" >> "$GITHUB_ENV"
     - id: gocache
       shell: bash
       run: echo "dir=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
