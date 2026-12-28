@@ -23,7 +23,7 @@ func TestBuildRequirements_ConsumerProfileDropsFrameworkNoise(t *testing.T) {
 
 	// Marker strings characteristic of each removed section.
 	const toolDerivedMarker = "## Tool-derived requirements" // BuildToolDerivedSection's own heading text
-	const methodologyMarker = "## Methodology (generated from module docstrings)"
+	const methodologyMarker = "## Methodology"
 
 	if !strings.Contains(full, toolDerivedMarker) {
 		t.Errorf("full profile must contain the tool-derived section marker %q — precondition for this test is broken", toolDerivedMarker)

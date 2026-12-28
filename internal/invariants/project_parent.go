@@ -139,8 +139,8 @@ func checkProjectParentDeclared(g *ontology.Graph) []Violation {
 		Check: "check_project_parent_declared",
 		ID:    g.DomainDir,
 		Message: fmt.Sprintf(
-			"manifest.json lacks a \"parent\" key for %s -- D6 makes parent a MANDATORY field once a domain has a manifest at "+
-				"all: add \"parent\": null (this is a root domain) or \"parent\": \"<parent-domain-name>\" (this is a child domain) "+
+			"manifest.json lacks a \"parent\" key for %s: every manifest declares its parent -- "+
+				"add \"parent\": null (this is a root domain) or \"parent\": \"<parent-domain-name>\" (this is a child domain) "+
 				"to manifest.json so sub-project inheritance is machine-readable",
 			g.DomainDir),
 	}}

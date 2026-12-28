@@ -3,7 +3,7 @@
 # GLOSSARY.md — Methodology controlled vocabulary (Hotam-Spec)
 
 Generated mirror of the methodology's own canon terms — the framework's
-controlled vocabulary that every docstring and generated doc must use
+controlled vocabulary that the engine and every generated doc must use
 consistently. Terminology drift is invisibility (R-glossary-sync-test).
 
 Source: `internal/generator/glossary_terms_data.go`. Domain-side business terms
