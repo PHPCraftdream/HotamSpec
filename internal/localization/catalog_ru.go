@@ -975,4 +975,30 @@ var catalogRU = map[string]string{
 	"nothing: only a person can judge it": "ничем: судить может только человек",
 
 	"**Linked to code: %d. Checked: %d. Text taken from the code: %d.** Who read a rule against its code is shown by `hotam mirror todo`.": "**Связано с кодом: %d. Проверяется: %d. Текст взят из кода: %d.** Кто сверил правило с кодом, показывает `hotam mirror todo`.",
+
+	"# SPEC.md — contents": "# SPEC.md — содержание",
+
+	"Start here: open the topic you need. Each page can be read on its own.": "Начните отсюда: откройте нужную тему. Каждую страницу можно читать отдельно.",
+
+	"| Topic | Rules with examples | Other requirements |": "| Тема | Правила с примерами | Другие требования |",
+
+	"## By package": "## По пакетам",
+
+	"Contents": "Содержание",
+
+	"**Why:** %s": "**Зачем:** %s",
+
+	"**Code:** %s": "**Код:** %s",
+
+	"**Builds on:** %s": "**Опирается на:** %s",
+
+	"**Proven by:** %s": "**Доказано:** %s",
+
+	"**Judged by a person**": "**Судит человек**",
+
+	"**Not proven yet, waits for:** %s": "**Пока не доказано, ждёт:** %s",
+
+	"**Not proven yet**": "**Пока не доказано**",
+
+	"_Not accepted yet: %s._": "_Ещё не принято: %s._",
 }

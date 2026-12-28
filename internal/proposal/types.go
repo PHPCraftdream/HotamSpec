@@ -60,6 +60,7 @@ type ProposedRequirement struct {
 	Evidence       []string                      `json:"evidence"`
 	SourceRefs     []string                      `json:"source_refs"`
 	BlockedOn      string                        `json:"blocked_on"`
+	Topic          string                        `json:"topic,omitempty"`
 	ImplementedBy  []string                      `json:"implemented_by"`
 	VerifiedBy     []string                      `json:"verified_by"`
 	SourceLinks    []ontology.SourceLink         `json:"source_links,omitempty"`

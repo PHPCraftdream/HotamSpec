@@ -224,6 +224,7 @@ func firstStructuralFieldDiff(reg, graphReq ontology.Requirement) string {
 		{"strength", reg.Strength, graphReq.Strength},
 		{"applicability", reg.Applicability, graphReq.Applicability},
 		{"precedence", reg.Precedence, graphReq.Precedence},
+		{"topic", reg.Topic, graphReq.Topic},
 	}
 	for _, c := range checks {
 		var equal bool

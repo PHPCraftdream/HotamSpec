@@ -128,6 +128,9 @@ type DomainManifest struct {
 	DefaultLanguage string `json:"default_language,omitempty"`
 	// Conformance carries optional rule/case and source-owned audit declarations.
 	Conformance *ontology.ConformanceConfig `json:"conformance,omitempty"`
+	// Topics is the optional table of contents: SPEC.md gets a page per topic,
+	// in this order.
+	Topics []ontology.Topic `json:"topics,omitempty"`
 
 	// Parent names the parent domain, or nil for a root domain
 	// (ResolveParent). *string without omitempty so an explicit JSON null

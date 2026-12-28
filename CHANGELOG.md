@@ -16,6 +16,10 @@ No version is released yet; everything below is on the default branch. In short,
 
 ## [Unreleased]
 
+### Added
+- A table of contents for a domain: list `topics` in the manifest and give a requirement its `topic`. `SPEC.md` then opens
+  with the topics, and each topic has a page with its rules, examples, reasons and links to the code and the tests.
+
 ### Changed
 - The framework's atoms are one decision each: ten that joined several are split, and a test fails when production code does
   not call an atom's method.
