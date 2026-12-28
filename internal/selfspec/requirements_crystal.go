@@ -242,7 +242,7 @@ var _ = Requirements.MustRegister("R-crystal-carries-short-form", ontology.Requi
 	Topic:          "crystal",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Resolver verdict 2026-07-05: what gets truncated must instead have a short version. A mid-word cut looks like knowledge but is an illusion. This governs crystal rendering, not CLI previews. The end is plain when a capital letter or a new line follows it, or when the mark is a full-width one; it is not after a known abbreviation or a word of one or two letters.",
+	Why:            "Resolver verdict 2026-07-05: what gets truncated must instead have a short version. A mid-word cut looks like knowledge but is an illusion. This governs crystal rendering, not CLI previews. The end is plain when a capital letter or a new line follows it, or when the mark is a full-width one; it is not after a known abbreviation, a word of one or two letters or a number that opens the text.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",

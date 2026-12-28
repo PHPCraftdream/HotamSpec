@@ -45,7 +45,7 @@ func firstWholeSentence(text string) string {
 			if end == len(runes) || !unicode.IsSpace(runes[end]) {
 				continue
 			}
-			if runes[i] == '.' && abbreviationBefore(runes[:i]) {
+			if runes[i] == '.' && (abbreviationBefore(runes[:i]) || isListNumber(runes[:i])) {
 				continue
 			}
 			next, newline := end, false
@@ -63,6 +63,9 @@ func firstWholeSentence(text string) string {
 	}
 	return string(runes)
 }
+
+// isListNumber: the text starts "1." and goes on.
+func isListNumber(before []rune) bool { return strings.Trim(string(before), "0123456789") == "" }
 
 const (
 	sentenceClosers = ")]}\"'»”’`*_」』）】"
