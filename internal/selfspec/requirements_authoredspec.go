@@ -235,10 +235,10 @@ var _ = Requirements.MustRegister("R-cited-model-is-complete", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-claim-matches-its-scenario", ontology.Requirement{
 	ID:             "R-claim-matches-its-scenario",
-	Claim:          "In a domain that declares discipline \"full\", the claim of a requirement with verified_by shall equal the text its passing scenarios record.",
+	Claim:          "In a domain that takes its claims from proofs -- self_executing_atoms, or discipline \"full\" with claim_authority \"scenario\" -- the claim of a requirement with verified_by shall equal the text its passing tests record.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Split 2026-12-25 from R-scenario-spec-obligations-mechanically-enforced (docs/reviews/2026-12-25-framework-review.md, P2-6): one claim held five promises, and a reader could not match any of them with its check at a glance. The recorded text is the source of the claim; a claim edited by hand, or a scenario edited without a sync, is drift.",
+	Why:            "Split 2026-12-25 from R-scenario-spec-obligations-mechanically-enforced (docs/reviews/2026-12-25-framework-review.md, P2-6): one claim held five promises, and a reader could not match any of them with its check at a glance. The recorded text is the source of the claim; a claim edited by hand, or a scenario edited without a sync, is drift. Corrected 2026-12-28: the claim named discipline \"full\" alone, which the check never took as consent.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-scenario-spec-obligations-mechanically-enforced"}},
 	Enforcement:    "ENFORCED",

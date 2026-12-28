@@ -88,7 +88,7 @@ type GatePlace struct {
 	Order []string
 }
 
-// A signed stage of the declared order is ordered with the others; acceptance left out of the order is a signal, any other stage left out is undeclared
+// A signed stage of the declared order is checked in its turn; acceptance left out of the order is a signal, any other stage left out is undeclared
 func (p GatePlace) Treatment() string {
 	if slices.Contains(p.Order, p.Stage) {
 		return StageOrdered
