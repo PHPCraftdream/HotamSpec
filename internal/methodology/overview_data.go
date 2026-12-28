@@ -76,7 +76,7 @@ THE AI'S THREE ROLES + THE HARD BOUNDARY:
 STORAGE: the store is a JSON graph file (domains/<name>/graph.json), loaded into
 Go structs (internal/ontology). Edges are ids; traversal is plain functions;
 invariants are check_* functions that return violations; anti-drift is generator
-+ meta-test. With code authority the Requirements are projected from Go code.
+plus meta-test. With code authority the Requirements are projected from Go code.
 No RDF/SHACL/Postgres.
 
 CONTENT-FREE FRAMEWORK: the package itself ships ZERO business data — no example

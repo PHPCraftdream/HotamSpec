@@ -8,7 +8,7 @@ One advisory pass of the loop: load the graph, diagnose, show the resolver what 
 
 ## Narrative
 
-The Drive organ runs the closed loop one cycle: load the graph, call diagnose() (all_violations + reflection findings + attention signals), and emit a TickReport. It is ADVISORY (M32 conservative): it presents the prioritized next-action surface to the resolver; it does not itself mutate the graph.
+One pass of the closed loop: load the graph, collect the violations, the reflection findings and the attention signals, and print them by priority. It is ADVISORY: it presents the next-action surface to the resolver; it does not itself mutate the graph.
 
 ## Why
 

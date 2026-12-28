@@ -12,4 +12,4 @@ An Axis names the DIMENSION along which two requirements diverge inside a Confli
 
 ## Why
 
-WHY a controlled vocabulary: conflicts CLUSTER by axis — many C-nodes on one axis are one unresolved ARCHITECTURAL choice, not ten local disputes. Clustering only works if the axis is a normalized, shared slug rather than ad-hoc prose. The vocabulary lives on TensionGraph.axes (not a module constant) because Hotam-Spec is a CONTENT-FREE framework: the framework ships zero axes; each domain owns its own.
+WHY a controlled vocabulary: conflicts CLUSTER by axis — many C-nodes on one axis are one unresolved ARCHITECTURAL choice, not ten local disputes. Clustering only works if the axis is a normalized, shared slug rather than ad-hoc prose. The vocabulary lives in the graph (not in the engine) because Hotam-Spec is a CONTENT-FREE framework: the framework ships zero axes; each domain owns its own.
