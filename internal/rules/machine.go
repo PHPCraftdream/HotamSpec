@@ -24,6 +24,15 @@ type Move struct {
 	Guard string
 }
 
+// String keeps a move on one line of an example.
+func (v Move) String() string {
+	text := v.From + " -" + v.Event + "-> " + v.To
+	if v.Guard != "" {
+		text += " if " + v.Guard
+	}
+	return text
+}
+
 // MachineOf reads a lifecycle of the graph as a machine.
 func MachineOf(lc ontology.Lifecycle) Machine {
 	m := Machine{Cyclic: lc.Cyclic}
