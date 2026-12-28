@@ -719,7 +719,7 @@ func TestReorderFlagsFirst_HelpFlagDoesNotConsumePositional(t *testing.T) {
 func TestApplyProposal_SmokeEndToEnd(t *testing.T) {
 	t.Parallel()
 	domainDir := copyNonSelfHostingDomain(t)
-	proposalJSON := `{"kind":"Requirement","ID":"R-smoke-test","Claim":"smoke claim","Owner":"framework-author","Status":"DRAFT","Why":"smoke"}`
+	proposalJSON := `{"kind":"Requirement","ID":"R-applied-in-a-test","Claim":"smoke claim","Owner":"framework-author","Status":"DRAFT","Why":"smoke"}`
 	p, err := parseProposal([]byte(proposalJSON))
 	if err != nil {
 		t.Fatalf("parseProposal: %v", err)
@@ -732,8 +732,8 @@ func TestApplyProposal_SmokeEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read graph: %v", err)
 	}
-	if !contains(string(data), "R-smoke-test") {
-		t.Error("R-smoke-test not found in graph after apply")
+	if !contains(string(data), "R-applied-in-a-test") {
+		t.Error("R-applied-in-a-test not found in graph after apply")
 	}
 }
 
