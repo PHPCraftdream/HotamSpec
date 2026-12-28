@@ -73,11 +73,11 @@ type State string
 
 const (
 	// StateNone: no mark was ever recorded for the requirement.
-	StateNone State = "NONE"
+	StateNone State = rules.ReadingAbsent
 	// StateCurrent: the latest mark was recorded against the current pair.
-	StateCurrent State = "CURRENT"
+	StateCurrent State = rules.ReadingCurrent
 	// StateStale: the pair changed after the latest mark; read it again.
-	StateStale State = "STALE"
+	StateStale State = rules.ReadingStale
 )
 
 // Part is one fingerprinted piece of a pair, shown to the reader verbatim.
@@ -190,14 +190,11 @@ func Latest(marks []Mark, id string) *Mark {
 // StateOf reports how the latest mark for id relates to currentHash.
 func StateOf(marks []Mark, id, currentHash string) (State, *Mark) {
 	m := Latest(marks, id)
-	switch {
-	case m == nil:
-		return StateNone, nil
-	case m.PairHash == currentHash:
-		return StateCurrent, m
-	default:
-		return StateStale, m
+	pair := rules.MarkedPair{Now: currentHash}
+	if m != nil {
+		pair.Marked, pair.Read = true, m.PairHash
 	}
+	return State(pair.State()), m
 }
 
 // Problem is one structural defect in a recorded mark.

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 // PairEvidencePrefix marks the evidence entry of an acceptance that names the
@@ -52,21 +53,18 @@ func AcceptedPair(gs ontology.GateSignoff) string {
 }
 
 // acceptanceOf classifies r's latest acceptance against the current pair.
-type acceptance int
+type acceptance string
 
 const (
-	acceptanceNone acceptance = iota
-	acceptanceCurrent
-	acceptanceChanged
+	acceptanceNone    acceptance = rules.AcceptanceMissing
+	acceptanceCurrent acceptance = rules.AcceptanceHeld
+	acceptanceChanged acceptance = rules.AcceptanceOutdated
 )
 
 func acceptanceOf(r ontology.Requirement, currentHash string) acceptance {
-	gs := LatestAcceptance(r)
-	if gs == nil || gs.State != ontology.GateSignoffStateSigned {
-		return acceptanceNone
+	latest := rules.Acceptance{Now: currentHash}
+	if gs := LatestAcceptance(r); gs != nil {
+		latest.State, latest.Named = gs.State, AcceptedPair(*gs)
 	}
-	if AcceptedPair(*gs) == currentHash {
-		return acceptanceCurrent
-	}
-	return acceptanceChanged
+	return acceptance(latest.Standing())
 }

@@ -27,6 +27,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
 )
 
@@ -99,18 +100,10 @@ import (
 // already excludes every ComparesOnDiskProjection check for exactly this
 // reason; this check inherits that exclusion by carrying the same flag.
 func checkClaimMatchesScenario(g *ontology.Graph) (out []Violation) {
-	if !g.SelfExecutingAtoms && g.Discipline != loader.DisciplineFull {
-		// Soft discipline -- honest no-op, mirroring
-		// checkSettledRequiresScenario's identical guard.
-		return nil
-	}
-	if !g.SelfExecutingAtoms && !g.ClaimAuthorityScenario {
-		// discipline:full alone is NOT enough (task #388/W0.1): a domain
-		// that flipped discipline:"full" before this check's own opt-in
-		// trigger (claim_authority:"scenario") ever existed never consented
-		// to Claim's TEXT being held to byte-for-byte scenario derivation --
-		// see loader.ClaimAuthorityScenario's doc comment. Honest no-op,
-		// exactly like the discipline guard above.
+	// discipline:"full" alone is not an opt-in to claim text (task #388/W0.1).
+	authority := rules.ClaimAuthority{Atoms: g.SelfExecutingAtoms,
+		FullDiscipline: g.Discipline == loader.DisciplineFull, ScenarioClaims: g.ClaimAuthorityScenario}
+	if !authority.IsBinding() {
 		return nil
 	}
 	specRoot := gate.SpecRootForGraph(g)

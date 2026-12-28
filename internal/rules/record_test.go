@@ -48,3 +48,25 @@ func TestIntroductionIsComplete(t *testing.T) {
 	canon.Holds(t, noGoal.IsComplete, no("introduction-no-goal", noGoal)...)
 	canon.Holds(t, noDirector.IsComplete, no("introduction-no-director", noDirector)...)
 }
+
+func TestMarkedPairState(t *testing.T) {
+	same := MarkedPair{Marked: true, Read: "a1", Now: "a1"}
+	edited := MarkedPair{Marked: true, Read: "a1", Now: "b2"}
+	unread := MarkedPair{Now: "a1"}
+	canon.Fact(t, same.State, "CURRENT", yes("reading-state-same-pair", same)...)
+	canon.Fact(t, edited.State, "STALE", yes("reading-state-edited-pair", edited)...)
+	canon.Fact(t, unread.State, "NONE", yes("reading-state-unread", unread)...)
+}
+
+func TestAcceptanceStanding(t *testing.T) {
+	held := Acceptance{State: "SIGNED", Named: "a1", Now: "a1"}
+	outdated := Acceptance{State: "SIGNED", Named: "a1", Now: "b2"}
+	nameless := Acceptance{State: "SIGNED", Now: "a1"}
+	declined := Acceptance{State: "DEFERRED", Named: "a1", Now: "a1"}
+	absent := Acceptance{Now: "a1"}
+	canon.Fact(t, held.Standing, "accepted", yes("acceptance-same-pair", held)...)
+	canon.Fact(t, outdated.Standing, "changed since accepted", yes("acceptance-edited-pair", outdated)...)
+	canon.Fact(t, nameless.Standing, "changed since accepted", yes("acceptance-names-no-pair", nameless)...)
+	canon.Fact(t, declined.Standing, "not accepted", yes("acceptance-declined", declined)...)
+	canon.Fact(t, absent.Standing, "not accepted", yes("acceptance-none", absent)...)
+}
