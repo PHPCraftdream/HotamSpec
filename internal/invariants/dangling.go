@@ -53,10 +53,8 @@ func checkAssumptionStatusValid(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_assumption_status_valid", Invariant{
 	Name:  "check_assumption_status_valid",
 	Canon: methodology.Invariants,
-	Claim: "every Assumption.status is a known ASSUMPTION_STATE.",
-	Rule: "for each Assumption, status MUST be one of ASSUMPTION_STATES (HOLDS | UNCERTAIN | DEAD | IMPLEMENTS). " +
-		"An unrecognised status is drift — the harness's status-keyed filters (dead_assumptions, uncertain_assumptions) " +
-		"silently skip it, so it would sit in the graph invisible to every diagnosis.",
+	Claim: "every assumption passes rules.Belief.IsKnown",
+	Rule:  "see rules.Belief.IsKnown",
 	Why: "this is the enforcer of the IMPLEMENTS род: IMPLEMENTS is the fourth, VOLITIONAL status (an aspiration — " +
 		"'we strive to make this true'), distinct from the three epistemic fact-claim statuses. This single-field " +
 		"set-membership check is what makes the new status a first-class, admitted value rather than an unchecked string: " +
@@ -245,9 +243,8 @@ func checkNoDanglingOperatorRefs(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_no_dangling_operator_refs", Invariant{
 	Name:  "check_no_dangling_operator_refs",
 	Canon: methodology.Invariants,
-	Claim: "every Operator.stakeholder and Operator.parent resolve.",
-	Rule: "Operator.stakeholder MUST be in stakeholder_ids(g); Operator.parent (if set) MUST be in operator_ids(g). " +
-		"A dangling operator ref makes the delegation hierarchy structurally broken.",
+	Claim: "every operator passes rules.Actor.ActsForStakeholder and rules.Delegate.HasPlace",
+	Rule:  "see rules.Actor.ActsForStakeholder and rules.Delegate.HasPlace",
 	Why: "the operator tree is the recursive delegation structure (R-operator-crystal-is-claude-md); a dangling parent " +
 		"or stakeholder collapses the tree invisibly.",
 	Check: checkNoDanglingOperatorRefs,

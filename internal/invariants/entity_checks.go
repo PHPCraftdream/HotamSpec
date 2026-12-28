@@ -185,11 +185,8 @@ func checkAssumptionMachineChecksSyntactic(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_assumption_machine_checks_syntactic", Invariant{
 	Name:  "check_assumption_machine_checks_syntactic",
 	Canon: methodology.Assumption,
-	Claim: "every machine_check that is set is non-empty.",
-	Rule: "for each Assumption whose machine_check is set (non-nil), the trimmed value MUST be non-empty. This check " +
-		"performs the structural non-empty check only; full expression-syntax validation (language-specific AST " +
-		"compilation) is deferred to a future validation layer that has access to the expression mini-language's parser. " +
-		"This does NOT execute the formula and does NOT assert it is TRUE.",
+	Claim: "every set machine_check passes rules.Formula.IsAbsentOrReal",
+	Rule:  "see rules.Formula.IsAbsentOrReal",
 	Why: "the two machine_checks carried in the self-domain graph evaluate against different, not-yet-materialized " +
 		"namespaces, so EXECUTING them would require inventing that namespace, which R-uncrystallizable-automated " +
 		"forbids doing speculatively. What CAN be guaranteed structurally, without inventing semantics, is that the " +
