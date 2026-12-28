@@ -28,7 +28,7 @@ The minimal core from which the "agent is never lost" property is demonstrable:
 - **The harness.** `hotam what-now` — the Diagnosis step of the closed loop,
   emitting a typed, prioritized next-action list from any graph state.
 - **The operating contract.** `CLAUDE.md` — the loop, the three-layer rules, the
-  AI roles + hard boundary, the OPEN methodology decisions.
+  AI roles + hard boundary.
 - **The gate.** `hotam land` — single CLI entry point over `apply-proposal` →
   `gen-spec` → `all-violations`; `hotam gate <anchor>` for targeted T1 test
   selection.
@@ -99,32 +99,4 @@ living organization. The answer is an **external anchor**:
   CORE. The seam is ready: `Conflict.resolver` and `Stakeholder.domain` already
   give the binding between a tension and the human who must sign for it.
 
-This ritual is decision **M5** in the CLAUDE.md OPEN list — the signature
-mechanism and cadence await user confirmation.
-
-## Open methodology decisions
-
-M1–M31 are catalogued in the "OPEN methodology decisions" table of
-[`../../CLAUDE.md`](../../CLAUDE.md). The original M1–M9 cover the pre-operator
-core; the following new decision layers were crystallized as DRAFT requirements
-(UNBUILT per `C-06e2d84e`) during the operator/context dossiers:
-
-- **Operator/budget/delegation** (M17–M18, M20, M24–M25): `R-operator-acting-
-  facet`, `R-context-budget-rule`, `R-delegation-conclusions-only`,
-  `R-context-bounded-delegation`, `R-dependency-graph-parallelism`,
-  `R-operator-crystal-is-claude-md`.
-- **Goal/gap** (M19, M23): `R-goal-as-target-state`, `R-goal-type-vs-facet`.
-- **Lifecycle aspects** (M10–M13, M16): `R-lifecycle-abstraction`,
-  `R-process-aspect-first`, `R-task-vs-action-distinct-altitudes`,
-  `R-statemachine-wellformedness`.
-- **Crystallization + anchoring super-rules** (M22, M26–M31):
-  `R-crystallize-knowledge-to-code`, `R-anchor-everything`,
-  `R-speak-by-reference`, `R-crystallize-before-split`,
-  `R-working-vs-substrate-budget`, `R-enforcement-gradient`,
-  `R-requirement-enforced`, `R-uncrystallizable-is-missing-type`,
-  `R-stale-substrate`, `R-enforcement-first-class`, `R-anchor-taxonomy`,
-  `R-uncrystallizable-automated`.
-
-All decisions are implemented with sensible defaults and remain open until the
-user confirms or overrides — the framework practicing its own discipline of
-visible openness.
+The signature mechanism and cadence are undecided.

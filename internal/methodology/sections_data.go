@@ -7,7 +7,7 @@ var Requirement = Sections.MustRegister("§Requirement", Section{
 	Narrative: "A Requirement is an atomic object with a method that does exactly what it says; the scenario test that runs the method (the hotamspec recorder) is also the generator of its text, so one run proves the behavior and emits a minimal sentence that mirrors back into the same code. As a graph node it is a claim the system shall satisfy, written machine-checkable where possible and otherwise " +
 		"EARS-style ('the system shall ...'). It is NOT a truth: it changes, it contradicts its siblings, and it rests on " +
 		"assumptions that can die. The contradiction itself never lives here; it lives on the Conflict connector node (§Conflict).",
-	Why: "Relations are typed tuple-of-id fields (not a generic graph): refines and depends_on are the SUPPORTIVE " +
+	Why: "Relations are typed links by id (not a generic graph): refines and depends_on are the SUPPORTIVE " +
 		"non-adversarial edges. A contradiction is deliberately NOT among them — you cannot express a conflict as a " +
 		"Requirement field, because a conflict belongs to neither requirement. This is the structural enforcement of " +
 		"'conflict is a node, not an edge'.",
@@ -50,7 +50,7 @@ var Axis = Sections.MustRegister("§Axis", Section{
 		"born only from their meeting and lives on the connector node (§Conflict).",
 	Why: "WHY a controlled vocabulary: conflicts CLUSTER by axis — many C-nodes on one axis are one unresolved " +
 		"ARCHITECTURAL choice, not ten local disputes. Clustering only works if the axis is a normalized, shared slug rather " +
-		"than ad-hoc prose. The vocabulary lives on TensionGraph.axes (not a module constant) because Hotam-Spec is a " +
+		"than ad-hoc prose. The vocabulary lives in the graph (not in the engine) because Hotam-Spec is a " +
 		"CONTENT-FREE framework: the framework ships zero axes; each domain owns its own.",
 })
 
@@ -87,14 +87,14 @@ var Graph = Sections.MustRegister("§Graph", Section{
 	Slug:  "§Graph",
 	Kind:  PLUMBING,
 	Canon: "The requirement store (with its conflict bookkeeping) and its traversal helpers.",
-	Narrative: "The store IS the code: a frozen TensionGraph holding tuples of Axes, Stakeholders, Assumptions, " +
-		"Requirements and Conflicts; edges are tuple-of-id fields on those objects; traversal is the plain functions " +
-		"below. No database, no RDF — the graph instance the invariants, the generator and the harness all read is the one " +
-		"assembled by the loader. CONTENT-FREE FRAMEWORK: this module ships ZERO business data; real domains populate " +
-		"domains/<name>/graph.json, loaded by internal/loader into an internal/ontology.Graph.",
-	Why: "WHY traversal lives here as functions (not methods on a graph class doing logic): keeps the ontology " +
-		"dataclasses pure data and the queries in one auditable place, mirroring the predecessor project where chain logic is module " +
-		"functions over frozen dataclasses.",
+	Narrative: "The store is a JSON file, domains/<name>/graph.json, loaded by internal/loader into an " +
+		"internal/ontology.Graph: lists of Axes, Stakeholders, Assumptions, Requirements and Conflicts that name each " +
+		"other by id. The invariants, the generator and the commands all read this one instance. In a domain with code " +
+		"authority the Requirements are a projection of its Go code, written by sync-domain. CONTENT-FREE FRAMEWORK: " +
+		"the engine ships ZERO business data.",
+	Why: "WHY traversal lives in functions outside the node types: the ontology types stay pure data and the queries " +
+		"stay in one auditable place. WHY a file and not a database: the graph is reviewed, versioned and merged like " +
+		"the code beside it, and graph.lock refuses a hand edit.",
 })
 
 var Lifecycle = Sections.MustRegister("§Lifecycle", Section{
@@ -103,8 +103,8 @@ var Lifecycle = Sections.MustRegister("§Lifecycle", Section{
 	Canon: "The generic state-machine value-type (framework keystone).",
 	Narrative: "Every modeled state machine (Requirement.status, Conflict.lifecycle, and future Operator/Process " +
 		"lifecycles) MUST validate against a framework-supplied Lifecycle constant. This module ships the SHAPE " +
-		"(State / Transition / Lifecycle) plus the canonical framework instances (REQUIREMENT_STATUS_LIFECYCLE and " +
-		"CONFLICT_LIFECYCLE). It is content-free: no business data lives here.",
+		"(State / Transition / Lifecycle) plus the canonical framework instances (RequirementStatusLifecycle and " +
+		"ConflictLifecycle). It is content-free: no business data lives here.",
 	Why: "WHY one module, two constants: Requirement.status and Conflict.lifecycle are BOTH hand-rolled prefix-test " +
 		"state machines with the same shape. Generalizing them into Lifecycle makes the stored strings the single source of " +
 		"truth, adds a structural invariant that validates stored values against canonical states, and establishes the " +
@@ -119,7 +119,7 @@ var Operator = Sections.MustRegister("§Operator", Section{
 	Narrative: "An Operator is the acting facet of a Stakeholder (§Stakeholder). Where a Stakeholder answers 'who is " +
 		"accountable', an Operator answers 'who can act, within what context, over which slice of the graph'. The two " +
 		"facets MUST stay separate. Every Operator carries a typed anchor starting with 'OP-', references a Stakeholder.id, " +
-		"has a lifecycle matched by OPERATOR_LIFECYCLE, carries a ContextBudget bounding its WORKING store, and optionally " +
+		"has a lifecycle matched by OperatorLifecycle, carries a ContextBudget bounding its WORKING store, and optionally " +
 		"has a parent Operator (the delegation hierarchy).",
 	Why: "WHY a new type (M20 = new type, not a Stakeholder facet): separating them (Operator is a NEW TYPE referencing " +
 		"Stakeholder) preserves the resolver-distinct boundary at the methodology altitude. A Stakeholder is an " +
@@ -172,7 +172,7 @@ var Scope = Sections.MustRegister("§Scope", Section{
 	Slug:  "§Scope",
 	Kind:  DISCIPLINE,
 	Canon: "An operator's sub-domain as a PROJECTION (id-set view) over the shared graph, not a copy.",
-	Narrative: "A Scope is a VIEW (a filtered set of ids) computed from the single shared TensionGraph by prefix match " +
+	Narrative: "A Scope is a VIEW (a filtered set of ids) computed from the single shared graph by prefix match " +
 		"on typed anchors. No node is ever copied into a sub-operator's own storage; two operators' Scopes may name the " +
 		"SAME Requirement/Conflict/Assumption id, and that overlap is not an error — it is rendered visibly rather than " +
 		"hidden by a hard partition.",
@@ -186,12 +186,11 @@ var Ticket = Sections.MustRegister("§Ticket", Section{
 	Slug:  "§Ticket",
 	Kind:  PLUMBING,
 	Canon: "A durable on-disk work item: a header + Markdown body + history, kept by hand under tickets/.",
-	Narrative: "A ticket lives at tickets/<status>/T-<n>.md with a frontmatter header and a Markdown body. It is mutated " +
-		"only through the ticket_* tools (create, edit, move, comment, show, list), which auto-maintain its status-and-text " +
-		"History so every transition and edit is recorded for anti-relitigation.",
+	Narrative: "A ticket lives at tickets/<status>/T-<n>.md with a JSON header, a Markdown body and a History section. It is " +
+		"edited by hand today: no command creates or moves tickets, so whoever changes one adds the History line.",
 	Why: "WHY on-disk tickets (not in-graph state): a ticket is operational scratch tracked in the filesystem, " +
-		"deliberately outside the tension graph so it cannot pollute the content-free substrate. The auto-maintained " +
-		"History makes the work-item's lifecycle auditable without a hand-kept changelog.",
+		"deliberately outside the graph so it cannot pollute the content-free substrate. The History makes the work " +
+		"item's lifecycle auditable without a separate changelog.",
 })
 
 var Proposal = Sections.MustRegister("§Proposal", Section{
@@ -202,8 +201,8 @@ var Proposal = Sections.MustRegister("§Proposal", Section{
 		"ProposedConflictTransition / ProposedRejection / ProposedConflict), the resolver approves it out-of-band (review + " +
 		"greenlight), and `hotam apply-proposal` (internal/proposal) mechanically writes the change to the active domain's " +
 		"graph.json + runs the regen+verify pipeline. No free-text AI editing of source.",
-	Why: "This honors R-ai-presents-not-decides (the AI never closes a conflict silently) AND R-active-loop-playbooks " +
-		"(each what_now band has a playbook + a mechanical apply path). The AI TRANSLATES outcomes into typed proposals but " +
+	Why: "This honors R-ai-presents-not-decides (the AI never closes a conflict silently) AND R-active-loop-playbook-doc " +
+		"(docs/playbooks/ describes the agent's role). The AI TRANSLATES outcomes into typed proposals but " +
 		"never decides; the resolver decides and the mechanical writer lands it deterministically.",
 })
 
@@ -223,9 +222,9 @@ var Tick = Sections.MustRegister("§Tick", Section{
 	Slug:  "§Tick",
 	Kind:  PROCESS,
 	Canon: "One advisory pass of the loop: load the graph, diagnose, show the resolver what needs attention. Run by hand as `hotam what-now`.",
-	Narrative: "The Drive organ runs the closed loop one cycle: load the graph, call diagnose() (all_violations + " +
-		"reflection findings + attention signals), and emit a TickReport. It is ADVISORY (M32 conservative): it presents the " +
-		"prioritized next-action surface to the resolver; it does not itself mutate the graph.",
+	Narrative: "One pass of the closed loop: load the graph, collect the violations, the reflection findings and the attention " +
+		"signals, and print them by priority. It is ADVISORY: it presents the next-action surface to the resolver; it " +
+		"does not itself mutate the graph.",
 	Why: "WHY advisory (not auto-acting): the hard boundary forbids the AI from closing anything silently; the Tick's " +
 		"job is to make the operator's state and next correct action visible, not to take the resolver's decision. A " +
 		"structural failure in all_violations outranks every softer signal because a malformed graph makes all downstream " +
@@ -236,13 +235,11 @@ var Conscience = Sections.MustRegister("§Conscience", Section{
 	Slug:  "§Conscience",
 	Kind:  DISCIPLINE,
 	Canon: "The question an operator asks of every own edit: does it introduce a contradiction? Answered by `hotam all-violations`.",
-	Narrative: "The methodology's critical core is the narrow set of invariants whose violation would silently break " +
-		"the hard boundary or anti-drift. The §Conscience property-test sweep (go test ./internal/invariants/...) runs over " +
-		"this critical core; `hotam all-violations` runs the full set (both rings — critical core and secondary).",
-	Why: "WHY a conscience (narrow scope, M7): property-testing the WHOLE invariant surface is expensive and noisy; " +
-		"scoping the conscience to the critical core keeps the property sweep fast and focused on the paths by which a " +
-		"contradiction could be INTRODUCED without being seen. Secondary invariants pass the same suite but are not the " +
-		"primary conscience boundary.",
+	Narrative: "The methodology's critical core is the narrow set of invariants whose violation would silently break the hard " +
+		"boundary or anti-drift. `hotam all-violations` runs the full set, critical core and the rest, on the graph as " +
+		"it is; the tests in internal/invariants show each check firing on a deliberately broken graph.",
+	Why: "WHY a conscience: a contradiction is cheapest to see at the moment it is introduced. Asking after every edit, " +
+		"and refusing a write that adds a violation, leaves no path by which one enters unseen.",
 })
 
 var Constitution = Sections.MustRegister("§Constitution", Section{
@@ -261,14 +258,14 @@ var Reflection = Sections.MustRegister("§Reflection", Section{
 	Slug:  "§Reflection",
 	Kind:  DISCIPLINE,
 	Canon: "The operator's P0 self-diagnosis band — named predicates that diagnose the operator's OWN readiness.",
-	Narrative: "Every P0 REFLECTION condition the harness can raise MUST be a named, pure, graph-only predicate in this " +
-		"module — draft-overhang, unenforced-settled, over-budget-operators, dead-assumption-on-enforcer, derived-but-" +
-		"unbuilt, implements-decay, replaces-edge-migration, all-members-rejected — composed by what_now via all_findings() " +
-		"in REFLECTION_PREDICATES order, never re-inlined in tool code.",
+	Narrative: "Every P0 REFLECTION condition the harness can raise MUST be a named, pure, graph-only predicate in " +
+		"internal/diagnose — draft-overhang, unenforced-settled, over-budget-operators, dead-assumption-on-enforcer, derived-but-" +
+		"unbuilt, implements-decay, replaces-edge-migration, all-members-rejected — composed by hotam what-now " +
+		"through diagnose.AllFindings, never re-inlined in command code.",
 	Why: "WHY a first-class module (mirror of §Invariants): the check_* layer diagnoses the domain graph's structural " +
 		"form, but the operator's own readiness lived as tool-inlined code — important-yet-invisible. Named predicates give " +
-		"each self-diagnosis condition a stable, testable anchor and keep the harness a thin renderer over substrate. WHY " +
-		"ranked P0 (above §Invariants P1 STRUCTURE): an operator that cannot see its own state is worse than a malformed graph.",
+		"each self-diagnosis condition a stable, testable anchor and keep the harness a thin renderer over substrate. A " +
+		"violation still comes first: a malformed graph makes every softer diagnosis unreliable.",
 })
 
 var Process = Sections.MustRegister("§Process", Section{
@@ -318,7 +315,7 @@ var Atoms = Sections.MustRegister("§Atoms", Section{
 	Kind:  PLUMBING,
 	Canon: "The atomized methodology docs generated as docs/gen/atoms-*.md from SETTLED requirements grouped by topic.",
 	Narrative: "Atoms are the atomized methodology documents generated from SETTLED requirements, one coherent topic " +
-		"per atom, rendered under docs/methodology/atoms/. They are the reader-facing distillation of the substrate's " +
+		"per atom, rendered as docs/gen/atoms-*.md. They are the reader-facing distillation of the substrate's " +
 		"SETTLED laws — the prose mirror of the graph, generated so it cannot drift.",
 	Why: "WHY atomized docs (R-atomicity-ratchet-no-growth): a single monolithic methodology doc hides compound claims " +
 		"and grows without bound; atomizing by topic keeps each doc atomic (one claim, one WHY) and lets the atomicity " +
@@ -343,23 +340,21 @@ var Domain = Sections.MustRegister("§Domain", Section{
 	Slug:  "§Domain",
 	Kind:  PROCESS,
 	Canon: "A self-contained business domain directory (domains/<name>/) with a manifest, graph.json, docs/gen/ and its authored spec/; tools/ and agents/ appear only when used.",
-	Narrative: "Exactly ONE function, resolve_active_domain(domains_root), implements the active-domain resolution " +
-		"order shared by every tool: (1) HOTAM_SPEC_ACTIVE_DOMAIN env var, (2) domains/.active-domain pin file (committed, " +
-		"version-controlled), (3) first domains/<name>/ alphabetically (deterministic fallback so a fresh repo is never " +
-		"'lost'). It returns the domain NAME; callers compose their own paths.",
-	Why: "WHY a single resolver (the bug this closes): before this module, three copies of the env->pin->alphabetical " +
-		"walk lived in graph, gen_spec and apply_proposal — editing one without synchronizing the others was a real source " +
-		"of silent divergence (observed: apply_proposal ignored the env var and always targeted the alphabetical-first " +
-		"domain). Centralizing the walk makes divergence structurally impossible — there is only one implementation.",
+	Narrative: "Every command resolves the active domain the same way: an explicit --domain <path>; else the HOTAM_DOMAIN env " +
+		"var, a domain name; else the active_domain recorded in the project's .hotam-spec-project marker, set by " +
+		"init-project or `hotam use <name>`; else domains/hotam-spec-self, this repository's own default. The second " +
+		"and third print one line on stderr, so a bare command never silently targets an unexpected domain.",
+	Why: "WHY a single resolver: several copies of this walk once disagreed, and a command wrote to a domain nobody " +
+		"named. With one implementation the commands cannot diverge.",
 })
 
 var Entity = Sections.MustRegister("§Entity", Section{
 	Slug:  "§Entity",
 	Kind:  ONTOLOGY,
 	Canon: "Domain-declared business concept with its own lifecycle (M12 opt-in aspect): EntityType + EntityField + EntityInstance.",
-	Narrative: "A domain (e.g. a finance app) declares EntityType('customer', lifecycle=…, fields=…) in its " +
-		"build_graph(); the framework accepts it as first-class and the check_entity_* family covers every declared type " +
-		"by iteration. No new code per entity — coverage is generated by iterating g.entity_types and g.entities. It " +
+	Narrative: "A domain (e.g. a finance app) declares an EntityType 'customer' with a lifecycle and fields " +
+		"through a proposal; the framework accepts it as first-class and the check_entity_* family covers every declared type " +
+		"by iteration. No new code per entity — coverage is generated by iterating the declared types and instances. It " +
 		"reuses the §Lifecycle keystone: EntityType.lifecycle is a Lifecycle, validated by check_lifecycle_wellformed — no " +
 		"parallel state machinery for entity states.",
 	Why: "WHY a declarative aspect (not framework code per entity): domain-declared entities keep the framework " +
@@ -374,8 +369,8 @@ var Signoff = Sections.MustRegister("§Signoff", Section{
 	Canon: "The frozen provenance payload (decided_by + date + verbatim + instrument + chosen_variant) attached to a node a human resolver decided on; not a node type, a payload like Variant.",
 	Narrative: "Every resolver-approved transition (Conflict -> DECIDED/HELD, Assumption -> HOLDS/DEAD/IMPLEMENTS) MUST " +
 		"be auditable from the substrate. Before this record, decided_by lived only in the gitignored proposal JSON and " +
-		"evaporated when the writer landed. The Signoff payload closes that gap — it is NOT a new node type, it is a frozen " +
-		"dataclass payload attached to the node the human already governed (the same rationale that keeps Variant a payload " +
+		"evaporated when the writer landed. The Signoff payload closes that gap — it is NOT a new node type, it is a " +
+		"payload attached to the node the human already governed (the same rationale that keeps Variant a payload " +
 		"on Conflict).",
 	Why: "WHY instrument is an explicit SEAM (not a hidden assumption): the resolver has not yet decided whether to bind " +
 		"provenance to git commit authorship or a cryptographic signature; instrument names HOW this signoff was captured " +
@@ -387,14 +382,10 @@ var Attention = Sections.MustRegister("§Attention", Section{
 	Slug:  "§Attention",
 	Kind:  DISCIPLINE,
 	Canon: "What asks for the operator's attention now, as typed signals ranked by priority band; `hotam what-now` prints them.",
-	Narrative: "Every signal an agent is obliged to notice — 'here is what needs your attention right now' — is " +
-		"produced by a NAMED source in a single registry, and collect(g, ...) runs the registry and returns a flat list of " +
-		"typed AttentionSignal records. GRAPH sources read only the in-memory TensionGraph (pure, deterministic); " +
-		"RUNTIME-FS sources read the filesystem and are injected by the live consumer, never built into the core registry. " +
-		"For a live agent, collect(...) is a SUPERSET of diagnose_signals(g); for the substrate, only the deterministic " +
-		"diagnose subset is consumed.",
-	Why: "WHY a core (not just tool functions): the 'what needs attention' signals were scattered — half in diagnose(g), " +
-		"half as CLI-only bands owned by `hotam what-now`. There was no single, agent-agnostic, importable-as-a-library source. " +
-		"A core registry means no agent, on any platform, has to remember where the signals live: it runs the core and " +
-		"reads the list; the platform adapter is merely one consumer, not the owner.",
+	Narrative: "Every signal an agent is obliged to notice — 'here is what needs your attention right now' — is produced by a " +
+		"NAMED source in internal/diagnose and returned as a flat list of typed Signal records, read from the graph " +
+		"alone, so the same graph gives the same list. What depends on today's date (overdue reviews) or on files " +
+		"outside the graph (unread rules) is added only by the live commands, never written into a committed document.",
+	Why: "WHY one list (not a signal per command): scattered signals make every agent remember where to look. With one " +
+		"source `hotam what-now`, `hotam status` and the crystal say the same thing, and a new signal needs one place.",
 })

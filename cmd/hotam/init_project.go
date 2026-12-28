@@ -122,7 +122,7 @@ func cmdInitProject(args []string) error {
 	if *discipline == "full" {
 		fmt.Printf("  # requirements come from documented methods and executed values: write the\n")
 		fmt.Printf("  # method in %s/spec/model/ with its hotamspec.Fact test;\n", domainRel)
-		fmt.Printf("  # %s/spec/requirements.go keeps only REJECTED entries and overrides.\n", domainRel)
+		fmt.Printf("  # %s/spec/requirements.go keeps only REJECTED entries, overrides and prose rules.\n", domainRel)
 		fmt.Printf("  # Then project it (dry-run first; show the diff to the owner):\n")
 		fmt.Printf("  hotam sync-domain --domain %s\n", domainRel)
 		fmt.Printf("  hotam sync-domain --domain %s --today %s --confirm-hash <hex>\n", domainRel, today)
@@ -147,8 +147,10 @@ func cmdInitProject(args []string) error {
 // project is born with: an empty registry in the spec root package. %s is the
 // spec module path (documentation only; the import is module-relative).
 const emptyRequirementsGoTemplate = `// Requirements of this domain, authored as code (manifest
-// requirements_authority: "code"). Register each requirement here next to its
-// scenario test, then project it with ` + "`hotam sync-domain`" + `.
+// requirements_authority: "code"). Under the atoms profile the documented methods
+// in model/ and their hotamspec.Fact/Holds tests are the requirements; this file
+// holds only REJECTED entries, overrides and rules no test can run (prose).
+// Project both with ` + "`hotam sync-domain`" + `.
 // Module: %s.
 package spec
 

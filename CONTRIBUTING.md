@@ -15,13 +15,14 @@ Thank you for your interest in contributing!
 
 ### The closed loop
 
-All changes to a domain graph (`domains/*/graph.json`) go through `hotam apply-proposal`. **`graph.json` is never hand-edited** -- it is a generated/managed artifact, and direct edits will be lost or rejected by invariant checks.
+**`graph.json` is never edited by hand**: a write is refused when it does not match `graph.lock`.
 
-1. Run `hotam what-now --domain <path>` to find the top-priority action.
-2. Construct a JSON proposal (`ProposedRequirement` / `ProposedConflictTransition` / `ProposedRejection` / `ProposedEntityType` / ...) -- field reference: `docs/PROPOSAL-REFERENCE.md`.
-3. Apply: `hotam apply-proposal proposal.json --domain <path> --today YYYY-MM-DD`.
-4. Regenerate docs: `hotam gen-spec --domain <path>`.
-5. Verify: `hotam all-violations --domain <path>` -- exit code 1 means at least one structural invariant broke; fix before committing.
+1. `hotam what-now --domain <path>` -- the top-priority action.
+2. Make the change where it belongs. The framework's own requirements are Go code, see
+   [Adding a requirement](#adding-a-requirement). Everything else is a JSON proposal, see `docs/PROPOSAL-REFERENCE.md`.
+3. Write it: `hotam sync-self` for requirements, `hotam land proposal.json --domain <path> --today YYYY-MM-DD` for a
+   proposal. Both regenerate the documents and check the graph.
+4. `hotam all-violations --domain <path>` -- exit code 1 means at least one structural invariant broke; fix before committing.
 
 ### Test layers
 
@@ -51,7 +52,7 @@ Compile artifacts belong to the process that created `hotam-compile-*`, not to
 a persistent cross-process cache. CLI command handlers must return errors/status
 and use `parseCommandFlags`; only the outer `main` calls `os.Exit`, after cleanup.
 Test packages that can execute gate compilation must call
-`gate.CleanupCompileCache()` after `m.Run` in `TestMain`, check its error, then
+`gate.CloseExecutionSessions()` after `m.Run` in `TestMain`, check its error, then
 exit. Cleanup requires all cache users to have stopped. A failed deletion keeps
 the owned path for another cleanup call and must not be ignored. Abrupt process
 termination cannot run cleanup; never delete another process's directories by

@@ -10,24 +10,22 @@ so they cannot drift from the engine. Copy them as they are; replace only `<YYYY
 date and `<hex>` with the diff-hash the previous command printed. Run everything from the directory
 each step leaves you in.
 
-### 1. Build the CLI
+### 1. Install the CLI
 
-You need Go 1.25+. Install from a clone of this repo, then leave the clone:
+You need Go 1.25+:
 
-<!-- quickstart:skip clones and installs; the test builds the CLI from the checkout itself -->
+<!-- quickstart:skip installs from the network; the test builds the CLI from the checkout itself -->
 ```bash
-git clone <this-repo-url> HotamSpec
-cd HotamSpec
-go install ./cmd/hotam
-cd ..
+go install github.com/PHPCraftdream/HotamSpec/cmd/hotam@latest
 ```
 
 `go install` puts `hotam` in `$(go env GOPATH)/bin` (or `$GOBIN`); that directory must be on your
-`PATH`.
+`PATH`. Prebuilt binaries are attached to each
+[release](https://github.com/PHPCraftdream/HotamSpec/releases); running a domain's tests needs Go all the same.
 
 ### 2. Scaffold the project
 
-Outside the clone:
+In the directory where the project should live:
 
 <!-- quickstart:run -->
 ```bash
@@ -247,7 +245,11 @@ as the most copy-pasteable form.
 To add a SECOND domain, or a base domain outside the default layout, use a
 bare `hotam init domains/my-second-shop --name my-second-shop` instead — it
 scaffolds only the domain (no project marker, no root crystal, and unlike
-`init-project` no `spec/` scaffolding). Passing `--discipline ""` to
+`init-project` no `spec/` scaffolding). For executable requirements there, copy
+from `domains/main` the manifest's `profile` and `atom_defaults`, and
+`spec/go.mod`, `spec/requirements.go` and `spec/stakeholders.go`, renaming
+`main-spec` in them to `<name>-spec`; then run `hotam vendor-recorder`,
+`hotam vendor-ontology` and `hotam scaffold-registrydump` with its `--domain`. Passing `--discipline ""` to
 `init-project` gives a domain without `spec/` whose requirements go through
 the JSON-proposal path (`hotam apply-proposal` / `hotam land`) — see
 [PROPOSAL-REFERENCE.md](PROPOSAL-REFERENCE.md) for every proposal shape with
@@ -276,11 +278,19 @@ through `sync-domain` or proposals; `req` is read-only.
 
 ### Bool relations (Holds)
 
-For a bool relation use `hotamspec.Holds(t, predicate, evidence...)`; each
-evidence argument is a result of `Fact`. `hotamspec.Expect(false)` checks a
-false relation without wrapping or renaming its method, and false bool
-methods carry the negation as a `// not: <phrase>` doc line. See the
-[contract §8](AUTHORED-SPEC-CONTRACT.md#8-the-scenario-layer-hotamspec--generated-specmd-and-its-gates).
+A yes/no rule is a method returning `bool`, checked with `hotamspec.Holds`:
+
+<!-- quickstart:skip an example from cmd/hotam/testdata/corpus/library, which CI runs -->
+```go
+// A book can be borrowed only while at least one copy is on the shelf
+// not: A book with no copy on the shelf cannot be borrowed
+func (b Book) CanBeBorrowed() bool { return b.Available() > 0 }
+```
+
+`hotamspec.Expect(false)` checks the "no" case without another method, and the
+`// not:` line is its phrase. After the method `Holds` also takes the results of
+`Fact` calls the rule rests on, and the options below (`WithCase`, `WithInput`).
+See the [contract §9](AUTHORED-SPEC-CONTRACT.md#9-self-executing-atoms).
 
 ### Multi-step scenarios
 
@@ -395,14 +405,15 @@ flag always wins over the profile's default; an unknown profile name is a
 load error). Under `requirements_authority: "code"` the Go registry is the
 only requirement authority — `apply-proposal`/`land` cannot hand-author
 Requirement proposals for the domain — and `requirements.go` holds only
-REJECTED entries and explicit overrides. IDs default to
+REJECTED entries, explicit overrides and rules no test can run (prose, see
+[DESCRIBING-ANY-SPEC.md](DESCRIBING-ANY-SPEC.md#requirements-that-cannot-be-run)). IDs default to
 `R-<receiver-kebab>-<method-kebab>`. After renaming a method or a type run
 `sync-domain`: it lists every requirement that lost its method and prints the
 registry entries for both ways out — keep the old ID (only the code was
 renamed) or reject it with a `replaces` relation on its successor (the rule
 changed). The graph remains append-only. Tests under `spec/model/` are discovered recursively,
-requirements follow source order, and recording uses native
-`go test -json` caching. See the
+requirements follow source order, and each command runs the tests once, afresh.
+See the
 [contract §11](AUTHORED-SPEC-CONTRACT.md#11-code-authority-requirements-as-go-code-sync-domain)
 and the root [README](../README.md)'s `sync-domain` entry for the full
 `vendor-ontology` / `scaffold-registrydump` / `sync-domain` command
@@ -417,7 +428,10 @@ and one with `blocked_on` read as GUARDED instead of overdue. Leave it out if
 
 - [DESCRIBING-ANY-SPEC.md](DESCRIBING-ANY-SPEC.md) — how to describe functions
   with parameters, state changes, tables of cases, prose-only rules and rejected
-  decisions with the patterns above.
+  decisions; how to find missing examples (`hotam gaps`), check a phrase against
+  its code (`hotam mirror`) and record the analyst's acceptance.
+- [Worked examples](demo/README.md) — small complete domains that CI runs.
+- [MANIFEST-REFERENCE.md](MANIFEST-REFERENCE.md) — every key of `manifest.json`: purpose, goals, languages, stricter rules.
 - [PROPOSAL-REFERENCE.md](PROPOSAL-REFERENCE.md) — the full JSON reference for every proposal kind.
 - The root [README.md](../README.md) — build instructions, the full command
   list, and repository layout.

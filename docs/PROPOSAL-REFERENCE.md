@@ -24,14 +24,16 @@ Each fenced JSON proposal below is checked against the actual decoder by
 Usage:
 
 ```bash
-hotam apply-proposal proposal.json --domain domains/my-shop --today 2026-07-12
+hotam land proposal.json --domain domains/my-shop --today 2026-07-12
 ```
+
+`hotam propose <kind> [flags]` drafts the JSON of a requirement, rejection,
+stakeholder, axis, assumption or conflict for you; the other kinds are written
+by hand from the shapes below.
 
 ## How a proposal is persisted (graph.json, not source code)
 
-Unlike the historical Python prototype (which spliced Python source inside a
-hand-authored `graph.py` via `ast` line/column edits), the Go CLI's graph is
-plain data in `domains/<name>/graph.json`. `hotam apply-proposal`
+The graph is plain data in `domains/<name>/graph.json`. `hotam apply-proposal`
 (`cmd/hotam/apply_proposal.go` → `internal/proposal.Apply`,
 `internal/proposal/apply.go`) does the following, in order:
 
@@ -100,11 +102,8 @@ The intended direction of progress is `PROSE` → `STRUCTURAL` → `ENFORCED`.
 Each entry in `relations` is a JSON **object** of the shape
 `{"kind": "<kind>", "target": "<id>"}`, where `target` is the id of another
 Requirement already in the graph — e.g.
-`{"kind": "refines", "target": "R-parent"}`. (A compact `[kind, target]`
-array pair is the historical Python prototype's wire format; the Go decoder
-has no custom `UnmarshalJSON` to accept it, so an array here is a hard parse
-error: `cannot unmarshal array into Go struct field
-ProposedRequirement.relations`.)
+`{"kind": "refines", "target": "R-parent"}`. (A `[kind, target]` array pair is a
+parse error.)
 
 | Kind | Meaning | Direction |
 |------|---------|-----------|
@@ -167,10 +166,8 @@ distinct stakeholders before you can hold a tension.
 
 Adds a new controlled-vocabulary tension dimension (e.g. "speed vs rigor"),
 or UPDATES an existing one's `description` (when `slug` already resolves to
-a node in the graph). Conflicts cluster around axes. There is no dedicated
-`hotam create-axis` scaffolding command in this Go CLI yet (unlike the
-historical Python prototype) — an Axis proposal is written and applied the
-same way as every other kind below, via `hotam apply-proposal`.
+a node in the graph). Conflicts cluster around axes. `hotam propose axis`
+drafts one from flags.
 
 **Required:** `slug` (kebab-case; on CREATE must not already exist and
 `description` is then also required; on UPDATE must match an existing Axis)
@@ -291,7 +288,8 @@ discovery of rule atoms requires both `requirements_authority: "code"` and
 declared in `manifest.json` and referenced from Requirements.
 
 In the manifest's `conformance` object, the exact keys are `rule_cases`,
-`clauses`, `profiles` and `compositions`. A clause uses `id`, `source_links`
+`clauses`, `profiles`, `compositions` and `document_sections` (see the
+[contract §13](AUTHORED-SPEC-CONTRACT.md#13-atomic-multilingual-and-conformance-specifications)). A clause uses `id`, `source_links`
 (`source_id` plus `anchor`), `sides`, `strength` and `applicability`; a profile
 uses `id`, `operations`, `features`, `integer_min`, `integer_max`,
 `float_domain`, `rounding`, `preserves_order` and `capabilities`; a composition
@@ -377,7 +375,7 @@ When `id` already names an existing Requirement, `ProposedRequirement.mutate`
 **required on every UPDATE too** (there's no partial identity — you always
 restate what the node currently is/should be for those three), but every
 OTHER field is **patched**: if you omit an optional field (or send it at its
-bare dataclass default — `""`, `[]`, `"PROSE"`, `"ENFORCEABLE"`), the
+bare default — `""`, `[]`, `"PROSE"`, `"ENFORCEABLE"`), the
 **existing value on the node is left untouched**, not overwritten with the
 default. Only a field whose value you actually set to something non-default
 is written. This means a minimal UPDATE proposal —
@@ -428,7 +426,7 @@ trail below — see that subsection for why.
 creation), it diffs the changed fields (after the patch-coalescing above — a
 field the UPDATE left untouched never appears as a phantom "change") and
 appends one `HistoryEntry` (`at` · `summary` · optional `decided_by`) to the
-node's `history` tuple — the change trail lives IN the committed graph, next
+node's `history` list — the change trail lives IN the committed graph, next
 to the claim (not only in git blame or gitignored runtime JSON). `history` is
 a DERIVED field: it is **not** a proposal key, and supplying `"history"` in a
 Requirement proposal is rejected. Its structure (dated, non-empty entries,
@@ -654,6 +652,48 @@ real evidence naturally as each one comes up for its own `review_after` date
 (the patient reading), or whether some other forward-looking policy is
 warranted, is a resolver call, not decided here.
 
+## GateSignoffBatch
+
+Records that requirements passed a stage of a staged process, or that the
+passage was postponed. Each entry appends one signoff to its requirement; the
+whole batch lands or nothing does. The stage names are yours: declare their
+order in the manifest's `gate_stage_order`, and `check_gate_signoff_monotonic`
+keeps it within one `pipeline_run`. For the analyst's acceptance of one rule use
+`hotam mirror accept` instead: it writes the same record bound to the rule's
+current text, code and examples.
+
+**Required:** `entries` (non-empty list). In each entry: `requirement_id` (an
+existing Requirement), `stage`, `state` (`SIGNED` | `DEFERRED`), `pipeline_run`;
+for `SIGNED` also `decided_by`, `verbatim` and `evidence` (at least one
+non-whitespace string); for `DEFERRED` also `deferred_reason` (a Conflict id
+named there must exist)
+**Optional:** `date` (ISO date, defaults to today), `instrument` (default
+`"personal"`)
+
+```json
+{
+  "kind": "GateSignoffBatch",
+  "entries": [
+    {
+      "requirement_id": "R-ship-fast",
+      "stage": "design-review",
+      "state": "SIGNED",
+      "pipeline_run": "release-2026-07",
+      "decided_by": "carol",
+      "verbatim": "Approved at the design review.",
+      "evidence": ["docs/design-review-2026-07.md"]
+    },
+    {
+      "requirement_id": "R-verify-all",
+      "stage": "design-review",
+      "state": "DEFERRED",
+      "pipeline_run": "release-2026-07",
+      "deferred_reason": "waits for the load test"
+    }
+  ]
+}
+```
+
 ## OperatorBudget
 
 Replaces an existing Operator's context budget (limit + measure). Used to
@@ -672,9 +712,7 @@ move an operator off a stale or mismeasured budget.
 Adds a domain-declared business concept with its own lifecycle (states +
 transitions) and optional typed fields. The most structurally involved kind.
 Unlike every other kind above, `states`/`transitions`/`fields` are lists of
-JSON **objects** (not compact array-triples — that was the Python
-prototype's wire format; the Go decoder has no custom `UnmarshalJSON` to
-accept it, so an array-of-arrays value here is a parse error).
+JSON **objects**; an array of arrays is a parse error.
 
 **Required:** `slug` (kebab-case), `description`, `states` (non-empty list of
 `{"name", "kind", "why"}` objects; `kind` is one of `initial` | `normal` |
@@ -752,7 +790,7 @@ ordered Steps + `roles_required` + `drives_entities` — see
 `domains/hotam-spec-self/graph.json` for the one worked example). Supports
 both CREATE (below) and a narrow UPDATE mode for an already-landed Process
 (see "UPDATE mode" subsection further down) — this mirrors EntityType's
-CREATE/UPDATE split (ffa4977).
+CREATE/UPDATE split.
 
 The Process's `lifecycle` is NOT author-supplied on either CREATE or UPDATE:
 every landed Process is stamped with the single shared
@@ -790,7 +828,7 @@ is rejected with a clear error naming it), `why` (default `""`)
 
 When `id` already names a Process in the graph, the proposal is an UPDATE
 instead of a duplicate-rejected CREATE. UPDATE mode is deliberately narrow
-(mirrors EntityType's UPDATE-mode scope limit, ffa4977): it can APPEND new
+(mirrors EntityType's UPDATE-mode scope limit): it can APPEND new
 entries to `steps` and `drives_entities`, and REPLACE `why` — but it can
 never redefine, remove, or reorder an existing step or `drives_entities`
 entry, and it never touches `lifecycle`.
@@ -833,9 +871,9 @@ was updated.
 
 ## Goal
 
-Adds a new §Goal node (the first-class target-state type, M19: a moving
+Adds a new §Goal node (the first-class target-state type: a moving
 target that yields a Gap driving a Process — `internal/ontology/process.go`).
-Resolved (task #392/W0.5) onto the ordinary Proposed* JSON path, symmetric to
+It uses the ordinary Proposed* JSON path, like
 Conflict/Assumption/EntityType above: Goal is a typed graph node with its own
 semantics, not a structural domain-model object, so it does NOT move to
 Go-code authorship the way Requirement/Rejection do under
@@ -850,7 +888,7 @@ single shared `ontology.GoalLifecycle`'s INITIAL state (`ACTIVE`) — there is
 no field to override it.
 
 **Required:** `id` (must start with `GOAL-`), `owner` (must resolve to a
-declared Operator id — the acting facet that pursues the goal, M19),
+declared Operator id — the acting facet that pursues the goal),
 `target_state` (object `{"kind", "predicate", "target"}` — `kind` must be one
 of `GRAPH_PROPERTY` | `BUSINESS_STATE` | `ENTITY_STATE`; `target` is required
 and non-empty; `predicate` is a free-text description of the condition)
@@ -874,7 +912,7 @@ and non-empty; `predicate` is a free-text description of the condition)
 
 Adds a concrete instance of an already-declared EntityType (§Entity's
 EntityType + EntityField + EntityInstance triad — `internal/ontology/entity.go`).
-Resolved (task #392/W0.5) onto the ordinary Proposed* JSON path, symmetric to
+It uses the ordinary Proposed* JSON path, like
 `EntityType` above: an EntityInstance is a graph node with its own
 referential-integrity semantics (`entity_type`/`state`/`field_values`
 resolution against the rest of the graph), not a structural domain-model

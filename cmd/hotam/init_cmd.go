@@ -86,9 +86,9 @@ func cmdInit(args []string) error {
 	fs := newFlagSet("init")
 	name := fs.String("name", "", "domain name (default: the last path segment of <dir>)")
 	profile := fs.String("profile", "", "gen-spec profile: consumer|full (default: consumer, matching init-project; full produces the heavier framework-self-hosting doc set)")
-	todayFlag := fs.String("today", "", "date in YYYY-MM-DD format (default: system date) — reserved for reproducible/byte-identical scaffolding (currently unused: task #364 removed the seed Requirement this flag used to date-stamp)")
+	todayFlag := fs.String("today", "", "date in YYYY-MM-DD format (default: system date) — accepted for symmetry with the other commands; nothing written by init carries a date")
 	requireProvenance := fs.Bool("require-provenance", false, "require source_refs/last_reviewed_at/review_after on every SETTLED requirement landed into this domain (writes require_provenance: true into manifest.json; see internal/loader.ResolveRequireProvenance)")
-	parentFlag := fs.String("parent", "", "name of this domain's parent domain (default: none — this is a root domain, written as \"parent\": null; the scenario-spec design). Not validated against a live filesystem lookup.")
+	parentFlag := fs.String("parent", "", "name of this domain's parent domain (default: none — this is a root domain, written as \"parent\": null). Not validated against a live filesystem lookup.")
 	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
 	}
@@ -322,9 +322,14 @@ Close every step with ` + "`hotam gen-spec`" + ` and read
 
 The graph is never hand-edited.
 
-- **Requirements in code** (manifest ` + "`requirements_authority: code`" + `, the
-  ` + "`hotam init-project`" + ` default): edit the scenario test and the requirement
-  literal in ` + "`spec/requirements.go`" + `, run ` + "`hotam sync-domain --domain .`" + `
+- **Self-executing requirements** (manifest ` + "`profile: atoms`" + `, the
+  ` + "`hotam init-project`" + ` default): in ` + "`spec/model/`" + ` edit the method, the
+  phrase above it and its ` + "`hotamspec.Fact`" + `/` + "`Holds`" + ` test;
+  ` + "`spec/requirements.go`" + ` keeps only REJECTED entries, overrides and
+  rules no test can run (prose). A
+  domain with ` + "`requirements_authority: code`" + ` alone writes the scenario test
+  and the requirement literal in ` + "`spec/requirements.go`" + `.
+  Either way run ` + "`hotam sync-domain --domain .`" + `
   (dry-run: prints the diff and a hash), show the diff to the owner, then
   ` + "`hotam sync-domain --domain . --today YYYY-MM-DD --confirm-hash <hex>`" + `.
   Finish with ` + "`hotam all-violations --domain .`" + ` = 0. ` + "`hotam land`" + ` refuses

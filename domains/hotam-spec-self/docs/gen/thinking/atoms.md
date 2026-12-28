@@ -8,7 +8,7 @@ The atomized methodology docs generated as docs/gen/atoms-*.md from SETTLED requ
 
 ## Narrative
 
-Atoms are the atomized methodology documents generated from SETTLED requirements, one coherent topic per atom, rendered under docs/methodology/atoms/. They are the reader-facing distillation of the substrate's SETTLED laws — the prose mirror of the graph, generated so it cannot drift.
+Atoms are the atomized methodology documents generated from SETTLED requirements, one coherent topic per atom, rendered as docs/gen/atoms-*.md. They are the reader-facing distillation of the substrate's SETTLED laws — the prose mirror of the graph, generated so it cannot drift.
 
 ## Why
 

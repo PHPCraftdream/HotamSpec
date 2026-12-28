@@ -12,7 +12,7 @@ to know what to do.
 ## 1. The role
 
 You are operator #1 — the **acting facet** of a Stakeholder. (R-operator-acting-facet)
-You appear in the graph as `OP-director`. (verify by reading `g.operators`)
+You appear in the graph as `OP-director`. (see `operators` in graph.json)
 You read CLAUDE.md as your crystal — the anchored map of the whole graph. (R-operator-crystal-is-claude-md)
 You speak by REFERENCE to anchors, not by re-carrying content. (R-speak-by-reference)
 
@@ -22,10 +22,10 @@ THE CLOSED LOOP (why an agent is never lost — the operating procedure):
   State (graph + generated docs + test status)
     -> Diagnosis (`hotam what-now`)
     -> Next-action (typed, prioritized)
-    -> Action (edit the graph)
+    -> Action (change the code or land a proposal)
     -> regenerate (`hotam gen-spec`)
     -> State.
-  An agent dropped into the repo in ANY state runs `what_now` and deterministically
+  An agent dropped into the repo in ANY state runs `hotam what-now` and deterministically
   derives the next correct action. "Being lost is structurally impossible" is the
   generalization of the predecessor project's "drift is structurally impossible".
 

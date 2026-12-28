@@ -334,7 +334,7 @@ func renderConsumerHowToChange(g *ontology.Graph, domainName string) string {
 		lines = append(lines,
 			serviceText(g, "Requirements come from documented methods and executed values (`self_executing_atoms: true`)."),
 			serviceText(g, "1. Edit the documented value method and `hotamspec.Fact(t, object.Method, want)` test; use `hotamspec.Holds(t, object.Predicate, evidence...)` for relations."),
-			serviceText(g, "2. Keep `%s/spec/requirements.go` for REJECTED entries and explicit overrides only.", d),
+			serviceText(g, "2. Keep `%s/spec/requirements.go` for REJECTED entries, explicit overrides and rules no test can run (prose) only.", d),
 			serviceText(g, "3. `hotam sync-domain --domain %s` prints the diff and hash; present them to the owner.", d),
 			serviceText(g, "4. After approval: `hotam sync-domain --domain %s --today YYYY-MM-DD --confirm-hash <hex>`.", d),
 			serviceText(g, "5. `hotam gen-spec --domain %s --spec`, then `hotam all-violations --domain %s` must print 0.", d, d),

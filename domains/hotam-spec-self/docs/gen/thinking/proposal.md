@@ -12,4 +12,4 @@ The closed loop's ACT half: the AI operator emits a structured proposal (Propose
 
 ## Why
 
-This honors R-ai-presents-not-decides (the AI never closes a conflict silently) AND R-active-loop-playbooks (each what_now band has a playbook + a mechanical apply path). The AI TRANSLATES outcomes into typed proposals but never decides; the resolver decides and the mechanical writer lands it deterministically.
+This honors R-ai-presents-not-decides (the AI never closes a conflict silently) AND R-active-loop-playbook-doc (docs/playbooks/ describes the agent's role). The AI TRANSLATES outcomes into typed proposals but never decides; the resolver decides and the mechanical writer lands it deterministically.

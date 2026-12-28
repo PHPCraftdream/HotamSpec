@@ -71,7 +71,7 @@ func BuildConstitution(g *ontology.Graph, domainName string, consumer bool) stri
 	if len(g.Operators) > 0 {
 		opIDs = []string{g.Operators[0].ID}
 	}
-	lines = append(lines, serviceText(g, "You appear in the graph as `%s`. (verify by reading `g.operators`)", opIDs[0]))
+	lines = append(lines, serviceText(g, "You appear in the graph as `%s`. (see `operators` in graph.json)", opIDs[0]))
 	lines = append(lines, serviceText(g, "You read CLAUDE.md as your crystal — the anchored map of the whole graph. (R-operator-crystal-is-claude-md)"))
 	lines = append(lines, serviceText(g, "You speak by REFERENCE to anchors, not by re-carrying content. (R-speak-by-reference)"))
 	lines = append(lines, "")

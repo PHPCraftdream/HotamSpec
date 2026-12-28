@@ -192,7 +192,7 @@ func BuildRequirements(g *ontology.Graph, domainName string, consumer bool) stri
 		lines = append(lines, BuildToolDerivedSectionLocalized(g.RenderLanguage))
 		lines = append(lines, "---")
 		lines = append(lines, "")
-		lines = append(lines, serviceText(g, "## Methodology (generated from module docstrings)"))
+		lines = append(lines, serviceText(g, "## Methodology"))
 		lines = append(lines, "")
 		for i, me := range ModuleOrder {
 			doc := ModuleDocstring(me.Mod)

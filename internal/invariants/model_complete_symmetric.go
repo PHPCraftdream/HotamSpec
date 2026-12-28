@@ -248,7 +248,7 @@ func evaluatePublicSurfaceSymbol(
 		ID:    id,
 		Message: fmt.Sprintf(
 			"exported %s %s (%s) is neither linked (cited + scenario-complete) nor explicitly marked "+
-				"infrastructure/ignored (task #396/W1.4, the symmetric inverse of check_model_complete): %s",
+				"infrastructure/ignored: %s",
 			category, id, relPath, detail),
 	}, true
 }

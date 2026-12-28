@@ -32,7 +32,7 @@ Generated from the executable model: the methodology narrative comes from the fr
 | `R-domain-founded-in-wave-order` | SETTLED | `framework-author` | — | A new domain MUST be founded general before specific, in this order: purpose and terms, processes, object model, operations and policies, tests, requirements, assumptions and conflicts, generated documents; each step closes with `hotam gen-spec` before the next one opens. |
 | `R-domain-overview-projection` | SETTLED | `framework-author` | — | Every domain MUST answer the overview question ("how is this domain structured as a whole") with ONE generated projection (OVERVIEW/PIPELINE.md), assembled from Process nodes plus EntityType plus the pipeline references between entities. This projection ALWAYS speaks in the language of the methodology/business-domain author: stage names are taken verbatim from Process.steps as authored, and any Go/code identifier appears ONLY as an adjacent annotation, never as a replacement for the author's own name. The projection's regenerability is the mechanical completeness test against the domain's original prose description: a stage or concept present in the source prose that does not surface anywhere in the projection is a discoverable coverage defect, not a silent gap. |
 | `R-enforced-requires-enforcer-or-authored-link` | SETTLED | `framework-author` | — | A SETTLED requirement with enforcement ENFORCED shall be valid iff EITHER the engine mechanism (enforced_by non-empty) OR the authored mechanism (implemented_by AND verified_by both non-empty) names a real enforcer; neither present is a violation. |
-| `R-entity-type-realized-by-go-symbol-never-generated` | SETTLED | `framework-author` | — | An EntityType MAY declare model_symbol naming the Go type in the domain's authored spec/model/ that realizes it; the Go type is the PRIMARY source, EntityType is a graph-level reference/projection of it. The methodology shall NEVER generate a Go struct, lifecycle methods, or transition tests FROM an EntityType -- the direction is Go-code-to-graph, never graph-to-Go-code (docs/AUTHORED-SPEC-CONTRACT.md §9). |
+| `R-entity-type-realized-by-go-symbol-never-generated` | SETTLED | `framework-author` | — | An EntityType MAY declare model_symbol naming the Go type in the domain's authored spec/model/ that realizes it; the Go type is the PRIMARY source, EntityType is a graph-level reference/projection of it. The methodology shall NEVER generate a Go struct, lifecycle methods, or transition tests FROM an EntityType -- the direction is Go-code-to-graph, never graph-to-Go-code (docs/AUTHORED-SPEC-CONTRACT.md, "History: leaving gen-code"). |
 | `R-gaps-hints-what-examples-leave-out` | SETTLED | `framework-author` | — | hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers. |
 | `R-gate-cohort-explicit-denominator` | DRAFT | `framework-author` | — | When a domain declares gate_cohort, a gate_signoff_count assert MUST count a cohort requirement that was never assessed at the stage as not passed, and MUST refuse to add up signoffs of different pipeline runs unless it names the run. |
 | `R-gate-signoff-single-carrier` | SETTLED | `framework-author` | — | A domain that reviews requirements in stages shall record each passage as a gate_signoffs entry on the requirement, and within one pipeline_run no stage shall be SIGNED before every earlier stage of its gate_stage_order. |
@@ -434,23 +434,23 @@ Projected from the tool registry, one entry per tool whose first doc line matche
 - **R-tool-gate** — *T1 tiered LAND gate: select a targeted enforcer subset instead of the full suite.* [STRUCTURAL·tool · §Closure] [enforcer: `test_tool_gate`]
 - **R-tool-gate-status** — *read the runtime land-log.jsonl and answer the commit-boundary question.* [STRUCTURAL·tool · §Closure] [enforcer: `test_tool_gate_status`]
 - **R-tool-gen-spec** — *regenerates docs/gen/ from the executable model (methodology + graph), making drift structurally impossible.* [STRUCTURAL·tool · §Generator] [enforcer: (none)]
-- **R-tool-init** — *scaffolds a new domain with a minimal graph.json (seed Stakeholder + seed SETTLED Requirement, all-violations=0 immediately), manifest.json, docs/gen/, and a README.md.* [STRUCTURAL·tool · §Domain] [enforcer: (none)]
+- **R-tool-init** — *scaffolds a new domain with an empty graph.json (0 nodes, so all-violations=0), manifest.json, docs/gen/, and a README.md.* [STRUCTURAL·tool · §Domain] [enforcer: (none)]
 - **R-tool-init-project** — *bootstraps an external business project's full Hotam-Spec layout in one call: scaffolds a base domain, writes the project-root marker, and renders the root crystal + all docs/gen/* via gen-spec.* [STRUCTURAL·tool · §Domain] [enforcer: (none)]
 - **R-tool-inspect** — *advisory listing of semantic conflict candidates with evidence: shared-assumption clusters, entity-state suspects, lexical claim overlap, axis co-reference.* [STRUCTURAL·tool · §Conflict] [enforcer: (none)]
 - **R-tool-invoke-agent** — *invokes a sub-agent by loading its CLAUDE.md as the operator-prompt and printing it to stdout.* [STRUCTURAL·tool · §Agent] [enforcer: `test_tool_invoke_agent`]
-- **R-tool-land** — *single CLI entry point over gate/gate_status/closure.* [STRUCTURAL·tool · §Closure] [enforcer: `test_tool_land`]
+- **R-tool-land** — *applies a proposal, regenerates the documents and checks the graph again in one step.* [STRUCTURAL·tool · §Closure] [enforcer: `test_tool_land`]
 - **R-tool-mark-revisit-evaluated** — *record that a DECIDED conflict's revisit_marker was evaluated.* [STRUCTURAL·tool · §Conflict] [enforcer: `test_tool_mark_revisit_evaluated`]
 - **R-tool-mirror** — *records readings and acceptances of a requirement's phrase against its code and test; the engine never issues the verdict.* [STRUCTURAL·tool · §Requirement] [enforcer: (none)]
 - **R-tool-propose** — *drafts valid proposal JSON from flags and runs an automatic confront check before writing, collapsing the draft→confront→write→(land) workflow into one invocation.* [STRUCTURAL·tool · §Proposal] [enforcer: (none)]
 - **R-tool-req** — *compact agentic read interface over the domain graph, answering 'what is R-x' / 'what touches R-x' without loading the full graph.json or a generated doc.* [STRUCTURAL·tool · §Requirement] [enforcer: (none)]
 - **R-tool-review** — *single CLI entry point over the low-traffic review tools.* [STRUCTURAL·tool · §Closure] [enforcer: `test_tool_review`]
-- **R-tool-scaffold-registrydump** — *scaffolds the domain-side registrydump program that bridges a consumer domain's spec/ Go module boundary for hotam sync-domain to read (task #366).* [STRUCTURAL·tool · §Requirement] [enforcer: (none)]
+- **R-tool-scaffold-registrydump** — *scaffolds the domain-side registrydump program that bridges a consumer domain's spec/ Go module boundary for hotam sync-domain to read.* [STRUCTURAL·tool · §Requirement] [enforcer: (none)]
 - **R-tool-setup-context-hook** — *installs/removes the project-local hook that feeds the context producer.* [STRUCTURAL·tool · §Context] [enforcer: `test_tool_setup_context_hook`]
 - **R-tool-setup-hooks** — *generate the committable, portable project sensorium.* [STRUCTURAL·tool · §Operator] [enforcer: `test_tool_setup_hooks`]
 - **R-tool-spawn-agent** — *composes a sub-agent's task prompt by prepending the agent's CLAUDE.md crystal, so the subagent boots from substrate (not from raw text).* [STRUCTURAL·tool · §Agent] [enforcer: `test_tool_spawn_agent`]
 - **R-tool-spawn-log-isolation-status** — *reads the runtime spawn-log.jsonl and flags mutating agents recorded without worktree isolation.* [STRUCTURAL·tool · §Agent] [enforcer: `test_tool_spawn_log_isolation_status`]
 - **R-tool-status** — *single-shot compact summary combining what-now's top action + debt, due's freshness counts, and all-violations' violation count, so an agent doesn't need to run all three separately.* [STRUCTURAL·tool · §Operator] [enforcer: (none)]
-- **R-tool-sync-domain** — *mirrors a consumer domain's own Go requirements registry onto its graph.json, generalizing hotam sync-self's mechanism to any domain that has adopted the Go-code-only authority path, gated by the same confirm-hash dry-run/confirm handshake plus confront/violation/append-only gates.* [STRUCTURAL·tool · §Requirement] [enforcer: (none)]
+- **R-tool-sync-domain** — *writes the requirements a domain keeps in Go code (atoms and spec/requirements.go) onto its graph.json: a dry run first, then --confirm-hash, behind the same gates as hotam sync-self.* [STRUCTURAL·tool · §Requirement] [enforcer: (none)]
 - **R-tool-sync-self** — *mirrors the engine's own Go requirements registry onto its self-hosting domain graph, gated by a confirm-hash dry-run/confirm handshake plus confront/violation/append-only gates.* [STRUCTURAL·tool · §Requirement] [enforcer: (none)]
 - **R-tool-ticket-comment** — *append a stamped comment to a ticket (and a History "commented" entry).* [STRUCTURAL·tool · §Ticket] [enforcer: `test_tool_ticket_comment`]
 - **R-tool-ticket-create** — *create a new on-disk ticket (auto-id, initial status, first History entry).* [STRUCTURAL·tool · §Ticket] [enforcer: `test_tool_ticket_create`]
@@ -460,14 +460,14 @@ Projected from the tool registry, one entry per tool whose first doc line matche
 - **R-tool-ticket-show** — *print one ticket's header, body, comments and full History (read-only).* [STRUCTURAL·tool · §Ticket] [enforcer: (none)]
 - **R-tool-upgrade** — *brings a domain up to the current engine: re-vendors engine copies, regenerates docs, prints violations.* [STRUCTURAL·tool · §Generator] [enforcer: (none)]
 - **R-tool-use** — *sets the active-domain preference for the current project by recording it in the project-root marker, so a bare `hotam <command>` targets the chosen domain.* [STRUCTURAL·tool · §Domain] [enforcer: (none)]
-- **R-tool-vendor-ontology** — *vendors the engine's canonical minimal Requirement+Registry mirror into a consumer domain's own spec/ Go module, the RAC2 (task #365) infrastructure prerequisite for a domain to author its own Go requirements registry.* [STRUCTURAL·tool · §Requirement] [enforcer: (none)]
+- **R-tool-vendor-ontology** — *vendors the engine's canonical minimal Requirement+Registry mirror into a consumer domain's own spec/ Go module, the infrastructure prerequisite for a domain to author its own Go requirements registry.* [STRUCTURAL·tool · §Requirement] [enforcer: (none)]
 - **R-tool-vendor-recorder** — *vendors the engine's canonical scenario recorder into a consumer domain's own spec/ Go module.* [STRUCTURAL·tool · §Requirement] [enforcer: (none)]
 - **R-tool-version** — *prints the hotam binary's version, commit, and build date.* [STRUCTURAL·tool · §Operator] [enforcer: (none)]
 - **R-tool-what-now** — *derives the prioritized next correct action from any graph state, making being-lost structurally impossible.* [STRUCTURAL·tool · §Harness] [enforcer: (none)]
 
 ---
 
-## Methodology (generated from module docstrings)
+## Methodology
 
 ### 1. Methodology overview + the closed loop — `hotam_spec.__init__`
 
@@ -516,10 +516,10 @@ THE CLOSED LOOP (why an agent is never lost — the operating procedure):
   State (graph + generated docs + test status)
     -> Diagnosis (`hotam what-now`)
     -> Next-action (typed, prioritized)
-    -> Action (edit the graph)
+    -> Action (change the code or land a proposal)
     -> regenerate (`hotam gen-spec`)
     -> State.
-  An agent dropped into the repo in ANY state runs `what_now` and deterministically
+  An agent dropped into the repo in ANY state runs `hotam what-now` and deterministically
   derives the next correct action. "Being lost is structurally impossible" is the
   generalization of the predecessor project's "drift is structurally impossible".
 
@@ -533,9 +533,9 @@ THE AI'S THREE ROLES + THE HARD BOUNDARY:
   invisibility returns, now AI-created.
 
 STORAGE: the store is a JSON graph file (domains/\<name>/graph.json), loaded into
-Go structs (internal/ontology). Objects are
-frozen dataclasses; edges are tuple-of-id fields; traversal is plain functions;
-invariants are boolean check_* functions; anti-drift is generator + meta-test.
+Go structs (internal/ontology). Edges are ids; traversal is plain functions;
+invariants are check_* functions that return violations; anti-drift is generator
+plus meta-test. With code authority the Requirements are projected from Go code.
 No RDF/SHACL/Postgres.
 
 CONTENT-FREE FRAMEWORK: the package itself ships ZERO business data — no example
@@ -543,9 +543,8 @@ requirements, no example axes. Hotam-Spec is a blank kit; the framework hosts th
 ontology, the invariants, the generator and the harness. A real domain is loaded
 from `domains/<name>/graph.json`, loaded via internal/loader into an
 internal/ontology.Graph; an empty
-content slot is the legitimate ship state. The worked example lives outside the
-framework, in a test fixture graph.json, and is loaded only via the explicit
-`--demo` flag of the tools or by the tests.
+content slot is the legitimate ship state. Worked examples live in
+cmd/hotam/testdata/corpus/ and are listed in docs/demo/README.md.
 
 Package structure (module = ontology section / methodology chapter):
   stakeholder — Stakeholder: who owns requirements and resolvers conflicts.
@@ -564,9 +563,9 @@ CANON-SECTION SCHEME (every public object carries a `Canon: §<name>` label):
   §Requirement, §Conflict, §Assumption, §Axis, §Stakeholder — the ontology;
   §Invariants — the structural rules;
   §Graph — the store and its traversal;
-  §Loop — the what_now operating procedure (documented, exercised by the harness);
-  §Ticket — a durable on-disk work item (tickets/\<status>/T-\<n>.md) mutated only
-            through the ticket_* tools, which auto-maintain its History;
+  §Loop — the operating procedure around `hotam what-now`;
+  §Ticket — a durable on-disk work item (tickets/\<status>/T-\<n>.md), kept by hand
+            together with its History;
   §Glossary — the controlled methodology vocabulary (internal/methodology Sections registry).
   §Constitution — the operator's boot sequence generated from the SETTLED laws;
                   a fresh agent reads this to reconstitute as operator without
@@ -576,7 +575,7 @@ and emits the human layer (REQUIREMENTS.md, TENSIONS.md, OPEN.md, GLOSSARY.md,
 CONSTITUTION.md); the byte-identical golden tests (internal/generator/*_test.go)
 make regeneration == committed, byte-for-byte.
 
-§Atoms — per-topic narrative files under docs/methodology/atoms/ generated from
+§Atoms — per-topic narrative files docs/gen/atoms-*.md generated from
   SETTLED requirements grouped by topic (R-docs-generated-from-requirements).
 
 OPERATOR / SUBSTRATE CONCEPTS (deferred layers, terminology anchored here):
@@ -584,10 +583,10 @@ OPERATOR / SUBSTRATE CONCEPTS (deferred layers, terminology anchored here):
              crystallized substrate is the durable store free of context cost.
   DRIFT_FALLOUT — a DEAD assumption with live dependents that must be revisited.
   latent connector — a requirement pair that SHOULD have a Conflict node but
-             doesn't; the heuristic hunt lives in graph.latent_connector_suspects.
+             doesn't; `hotam inspect` hunts for them.
   three-cipher pulse — the operator's per-turn vital-signs anchored in R-boot-from-substrate
-             (context % + top what_now action + unenforced-SETTLED+DRAFT debt count).
-  boot ritual — the per-turn sequence (CLAUDE.md§Operator boot ritual) that re-loads
+             (context % + top what-now action + unenforced-SETTLED+DRAFT debt count).
+  boot ritual — the ORIENT step of the mediation loop in CLAUDE.md, which re-loads
              the operator from the substrate so every reply is grounded in the live
              substrate rather than session memory.
 
@@ -605,7 +604,7 @@ Canon: §Axis — Controlled vocabulary of tension dimensions.
 
 An Axis names the DIMENSION along which two requirements diverge inside a Conflict (latency vs completeness; cost vs flexibility; privacy vs analytics). The axis is not a property of either requirement — it is born only from their meeting and lives on the connector node (§Conflict).
 
-WHY a controlled vocabulary: conflicts CLUSTER by axis — many C-nodes on one axis are one unresolved ARCHITECTURAL choice, not ten local disputes. Clustering only works if the axis is a normalized, shared slug rather than ad-hoc prose. The vocabulary lives on TensionGraph.axes (not a module constant) because Hotam-Spec is a CONTENT-FREE framework: the framework ships zero axes; each domain owns its own.
+WHY a controlled vocabulary: conflicts CLUSTER by axis — many C-nodes on one axis are one unresolved ARCHITECTURAL choice, not ten local disputes. Clustering only works if the axis is a normalized, shared slug rather than ad-hoc prose. The vocabulary lives in the graph (not in the engine) because Hotam-Spec is a CONTENT-FREE framework: the framework ships zero axes; each domain owns its own.
 
 ### 4. §Assumption — beliefs with a lifecycle — `hotam_spec.assumption`
 
@@ -621,7 +620,7 @@ Canon: §Requirement — A requirement as executable code — an atomic object w
 
 A Requirement is an atomic object with a method that does exactly what it says; the scenario test that runs the method (the hotamspec recorder) is also the generator of its text, so one run proves the behavior and emits a minimal sentence that mirrors back into the same code. As a graph node it is a claim the system shall satisfy, written machine-checkable where possible and otherwise EARS-style ('the system shall ...'). It is NOT a truth: it changes, it contradicts its siblings, and it rests on assumptions that can die. The contradiction itself never lives here; it lives on the Conflict connector node (§Conflict).
 
-WHY Relations are typed tuple-of-id fields (not a generic graph): refines and depends_on are the SUPPORTIVE non-adversarial edges. A contradiction is deliberately NOT among them — you cannot express a conflict as a Requirement field, because a conflict belongs to neither requirement. This is the structural enforcement of 'conflict is a node, not an edge'.
+WHY Relations are typed links by id (not a generic graph): refines and depends_on are the SUPPORTIVE non-adversarial edges. A contradiction is deliberately NOT among them — you cannot express a conflict as a Requirement field, because a conflict belongs to neither requirement. This is the structural enforcement of 'conflict is a node, not an edge'.
 
 ### 6. §Conflict — the connector node — `hotam_spec.conflict`
 
@@ -635,15 +634,15 @@ WHY a node, not an edge: an edge conflicts_with holds nothing — remove it and 
 
 Canon: §Graph — The requirement store (with its conflict bookkeeping) and its traversal helpers.
 
-The store IS the code: a frozen TensionGraph holding tuples of Axes, Stakeholders, Assumptions, Requirements and Conflicts; edges are tuple-of-id fields on those objects; traversal is the plain functions below. No database, no RDF — the graph instance the invariants, the generator and the harness all read is the one assembled by the loader. CONTENT-FREE FRAMEWORK: this module ships ZERO business data; real domains populate domains/\<name>/graph.json, loaded by internal/loader into an internal/ontology.Graph.
+The store is a JSON file, domains/\<name>/graph.json, loaded by internal/loader into an internal/ontology.Graph: lists of Axes, Stakeholders, Assumptions, Requirements and Conflicts that name each other by id. The invariants, the generator and the commands all read this one instance. In a domain with code authority the Requirements are a projection of its Go code, written by sync-domain. CONTENT-FREE FRAMEWORK: the engine ships ZERO business data.
 
-WHY traversal lives here as functions (not methods on a graph class doing logic): keeps the ontology dataclasses pure data and the queries in one auditable place, mirroring the predecessor project where chain logic is module functions over frozen dataclasses.
+WHY traversal lives in functions outside the node types: the ontology types stay pure data and the queries stay in one auditable place. WHY a file and not a database: the graph is reviewed, versioned and merged like the code beside it, and graph.lock refuses a hand edit.
 
 ### 8. §Lifecycle — the generic state-machine keystone — `hotam_spec.lifecycle`
 
 Canon: §Lifecycle — The generic state-machine value-type (framework keystone).
 
-Every modeled state machine (Requirement.status, Conflict.lifecycle, and future Operator/Process lifecycles) MUST validate against a framework-supplied Lifecycle constant. This module ships the SHAPE (State / Transition / Lifecycle) plus the canonical framework instances (REQUIREMENT_STATUS_LIFECYCLE and CONFLICT_LIFECYCLE). It is content-free: no business data lives here.
+Every modeled state machine (Requirement.status, Conflict.lifecycle, and future Operator/Process lifecycles) MUST validate against a framework-supplied Lifecycle constant. This module ships the SHAPE (State / Transition / Lifecycle) plus the canonical framework instances (RequirementStatusLifecycle and ConflictLifecycle). It is content-free: no business data lives here.
 
 WHY one module, two constants: Requirement.status and Conflict.lifecycle are BOTH hand-rolled prefix-test state machines with the same shape. Generalizing them into Lifecycle makes the stored strings the single source of truth, adds a structural invariant that validates stored values against canonical states, and establishes the keystone so Operator.lifecycle / Goal.status / Process.lifecycle in later phases can reuse it — no parallel machinery.
 
@@ -651,7 +650,7 @@ WHY one module, two constants: Requirement.status and Conflict.lifecycle are BOT
 
 Canon: §Operator — The acting facet of a Stakeholder (M20: NEW TYPE).
 
-An Operator is the acting facet of a Stakeholder (§Stakeholder). Where a Stakeholder answers 'who is accountable', an Operator answers 'who can act, within what context, over which slice of the graph'. The two facets MUST stay separate. Every Operator carries a typed anchor starting with 'OP-', references a Stakeholder.id, has a lifecycle matched by OPERATOR_LIFECYCLE, carries a ContextBudget bounding its WORKING store, and optionally has a parent Operator (the delegation hierarchy).
+An Operator is the acting facet of a Stakeholder (§Stakeholder). Where a Stakeholder answers 'who is accountable', an Operator answers 'who can act, within what context, over which slice of the graph'. The two facets MUST stay separate. Every Operator carries a typed anchor starting with 'OP-', references a Stakeholder.id, has a lifecycle matched by OperatorLifecycle, carries a ContextBudget bounding its WORKING store, and optionally has a parent Operator (the delegation hierarchy).
 
 WHY a new type (M20 = new type, not a Stakeholder facet): separating them (Operator is a NEW TYPE referencing Stakeholder) preserves the resolver-distinct boundary at the methodology altitude. A Stakeholder is an accountability node; the acting/context/domain facet lives on Operator. Conflating them would merge accountability with action and re-introduce the invisibility the boundary forbids.
 

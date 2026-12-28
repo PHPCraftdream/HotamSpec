@@ -3,7 +3,7 @@
 # GLOSSARY.md — Methodology controlled vocabulary (Hotam-Spec)
 
 Generated mirror of the methodology's own canon terms — the framework's
-controlled vocabulary that every docstring and generated doc must use
+controlled vocabulary that the engine and every generated doc must use
 consistently. Terminology drift is invisibility (R-glossary-sync-test).
 
 Source: `internal/generator/glossary_terms_data.go`. Domain-side business terms
@@ -21,7 +21,7 @@ listed in REQUIREMENTS.md / TENSIONS.md — not duplicated here.
 | `§Axis` | A controlled-vocabulary entry naming a tension dimension. |
 | `§Stakeholder` | Accountability facet: who owns a requirement or resolvers a conflict. |
 | `§Invariants` | Structural rules over the requirement store (check_* functions). |
-| `§Graph` | The TensionGraph container + traversal + loader. |
+| `§Graph` | The requirement store: graph.json, its loader and traversal. |
 | `§Lifecycle` | The generic state-machine value-type — keystone for Requirement.status / Conflict.lifecycle / future Operator/Process lifecycles. |
 | `§Operator` | The acting facet of a Stakeholder — owns a sub-domain, carries a context budget, and runs the closed loop. |
 | `§ContextBudget` | The working-store ceiling of an Operator; the substrate is free. |
@@ -54,6 +54,7 @@ listed in REQUIREMENTS.md / TENSIONS.md — not duplicated here.
 | `ACKNOWLEDGED` | Resolver accepts the conflict is real and owns it. |
 | `DECIDED` | Resolved with recorded rationale and/or a derived requirement. |
 | `REVISIT_WHEN` | Parked with an explicit revisit condition (anti-relitigation). |
+| `HELD` | Kept open on purpose with at least two recorded variants, until a human chooses one. |
 
 ## Statuses
 | slug | definition |
@@ -65,6 +66,7 @@ listed in REQUIREMENTS.md / TENSIONS.md — not duplicated here.
 | `HOLDS` | Assumption currently believed true. |
 | `UNCERTAIN` | Assumption whose truth is unconfirmed. |
 | `DEAD` | Assumption known false — dependents are surfaced as DRIFT_FALLOUT. |
+| `IMPLEMENTS` | Assumption that is an aim being worked toward, not a fact. |
 | `PROSE` | Enforcement level: recorded only, unenforced (soft context-debt). |
 | `STRUCTURAL` | Enforcement level: visible/addressable but no predicate fires. |
 | `ENFORCED` | Enforcement level: a check_* invariant or test fires on violation. |
@@ -84,12 +86,17 @@ listed in REQUIREMENTS.md / TENSIONS.md — not duplicated here.
 | `crystallize` | Move knowledge from working context into the durable substrate (graph + invariants + docs). |
 | `anchor` | A stable, short, typed identifier (R-/C-/A-/§) the operator references rather than re-carries. |
 | `substrate` | The durable, enforced/regenerable/addressable store — free of context cost. |
-| `burn-down` | Promotion of DRAFT requirements to ENFORCED; the methodology's honesty governor. |
-| `playbook` | A band-specific procedure the AI operator follows to convert a what_now action into a structured proposal for resolver approval. |
+| `burn-down` | Paying off debt: a requirement that can be enforced today gets the code and test that prove it. |
+| `playbook` | A band-specific procedure the AI operator follows to convert a what-now action into a structured proposal for resolver approval. |
 | `apply_proposal` | The mechanical writer (`hotam apply-proposal`) that lands a resolver-approved proposal into the domain's graph.json; the AI never edits the graph by hand. |
 | `critical core` | The set of invariants whose violation would silently break the hard boundary or anti-drift — the conscience's narrow scope (M7). |
 | `Step` | One step in a Process — a verb requiring a declared role (requires_role must be in Process.roles_required). |
 | `Gap` | The distance between a Goal's target_state and the current state — drives Process execution and is the measurable work remaining. |
 | `target_state` | The desired-state predicate carried by a Goal (kind in TARGET_KINDS: GRAPH_PROPERTY \| BUSINESS_STATE \| ENTITY_STATE). |
-| `three-cipher pulse` | The operator's per-turn vital-signs: context % + top what_now action + unenforced-SETTLED+DRAFT debt count. |
-| `boot ritual` | The per-turn sequence that re-loads the operator from the substrate (go test → what_now → tick → skim UNENFORCED/DECISIONS). |
+| `three-cipher pulse` | The operator's per-turn vital-signs: context % + top what-now action + unenforced-SETTLED+DRAFT debt count. |
+| `boot ritual` | The start of every turn: top action, debt and context, read from the generated crystal or `hotam status`. |
+| `atom` | A requirement that is a documented method run by its test: the phrase and the executed value make its text (hotamspec.Fact, hotamspec.Holds). |
+| `rule case` | One example of a rule atom (hotamspec.WithCase): its input and the required result. |
+| `mirror pair` | The phrase of a requirement beside its code and test, read together by a person or a model (hotam mirror); the reading goes stale when any of them changes. |
+| `acceptance` | The analyst's recorded yes to a rule as shown, with their words, bound to the mirror pair. |
+| `code authority` | Requirements come from Go code through sync-domain; JSON proposals for them are refused. |

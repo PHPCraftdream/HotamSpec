@@ -41,6 +41,20 @@ func TestProposalReferenceExamples_AllParse(t *testing.T) {
 		t.Fatalf("no ```json fenced blocks found in %s -- extraction regex or doc structure changed", docPath)
 	}
 
+	source, err := os.ReadFile(filepath.Join(repoRoot, "internal", "proposal", "types.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := kindConstRe.FindAllSubmatch(source, -1)
+	if len(kinds) == 0 {
+		t.Fatal("no Kind constants found in internal/proposal/types.go")
+	}
+	for _, k := range kinds {
+		if !regexp.MustCompile(`"kind"\s*:\s*"` + string(k[1]) + `"`).Match(data) {
+			t.Errorf("PROPOSAL-REFERENCE.md has no example of kind %s", k[1])
+		}
+	}
+
 	for i, m := range matches {
 		block := m[1]
 		t.Run(rangeLabel(i, block), func(t *testing.T) {
@@ -59,6 +73,9 @@ func TestProposalReferenceExamples_AllParse(t *testing.T) {
 // "kind" field (falling back to its index) so a failure's -run path names
 // which proposal kind's example broke without needing to open the doc.
 var kindFieldRe = regexp.MustCompile(`"kind"\s*:\s*"([^"]+)"`)
+
+// kindConstRe finds the proposal kinds the decoder knows.
+var kindConstRe = regexp.MustCompile(`(?m)^\tKind\w+\s*= "(\w+)"`)
 
 func rangeLabel(i int, block []byte) string {
 	if m := kindFieldRe.FindSubmatch(block); m != nil {

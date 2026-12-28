@@ -40,7 +40,7 @@ func BuildGlossary(g *ontology.Graph, consumer bool) string {
 	lines := []string{localizedBanner(g), ""}
 	lines = append(lines, serviceText(g, "# GLOSSARY.md — Methodology controlled vocabulary (Hotam-Spec)"))
 	lines = append(lines, "")
-	lines = append(lines, serviceText(g, "Generated mirror of the methodology's own canon terms — the framework's\ncontrolled vocabulary that every docstring and generated doc must use\nconsistently. Terminology drift is invisibility (R-glossary-sync-test)."))
+	lines = append(lines, serviceText(g, "Generated mirror of the methodology's own canon terms — the framework's\ncontrolled vocabulary that the engine and every generated doc must use\nconsistently. Terminology drift is invisibility (R-glossary-sync-test)."))
 	lines = append(lines, "")
 	// Under consumer, drop the "Source: `internal/generator/...`." clause — a
 	// dead-end framework-source-file reference for an external consumer with no

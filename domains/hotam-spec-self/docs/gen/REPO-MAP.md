@@ -20,7 +20,7 @@ reader: ai-agent
 - `internal/ontology/signoff.go` — the frozen provenance record of a human resolver decision.
 - `internal/ontology/stakeholder.go` — who owns requirements and resolvers conflicts.
 - `internal/invariants/` — structural rules over the requirement store (the check_* layer).
-- `internal/diagnose/` — the operator's next-action diagnosis (what_now equivalent).
+- `internal/diagnose/` — the operator's next-action diagnosis (`hotam what-now`).
 - `internal/proposal/` — structured operator-→-resolver change proposals + the mechanical apply writer.
 - `internal/loader/` — reads a domain's graph.json into an in-memory Graph.
 - `internal/generator/` — regenerates docs/gen/ from the graph (the gen-spec engine).
@@ -40,16 +40,16 @@ reader: ai-agent
 - `hotam status` — single-shot compact summary combining what-now's top action + debt, due's freshness counts, and all-violations' violation count, so an agent doesn't need to run all three separately.
 - `hotam inspect` — advisory listing of semantic conflict candidates with evidence: shared-assumption clusters, entity-state suspects, lexical claim overlap, axis co-reference.
 - `hotam confront` — the CONFRONT step's tool: ranks a candidate claim's lexical overlap against SETTLED reality and REJECTED history before anything is written.
-- `hotam land` — single CLI entry point over gate/gate_status/closure.
-- `hotam init` — scaffolds a new domain with a minimal graph.json (seed Stakeholder + seed SETTLED Requirement, all-violations=0 immediately), manifest.json, docs/gen/, and a README.md.
+- `hotam land` — applies a proposal, regenerates the documents and checks the graph again in one step.
+- `hotam init` — scaffolds a new domain with an empty graph.json (0 nodes, so all-violations=0), manifest.json, docs/gen/, and a README.md.
 - `hotam init-project` — bootstraps an external business project's full Hotam-Spec layout in one call: scaffolds a base domain, writes the project-root marker, and renders the root crystal + all docs/gen/* via gen-spec.
 - `hotam use` — sets the active-domain preference for the current project by recording it in the project-root marker, so a bare `hotam <command>` targets the chosen domain.
 - `hotam propose` — drafts valid proposal JSON from flags and runs an automatic confront check before writing, collapsing the draft→confront→write→(land) workflow into one invocation.
 - `hotam version` — prints the hotam binary's version, commit, and build date.
 - `hotam sync-self` — mirrors the engine's own Go requirements registry onto its self-hosting domain graph, gated by a confirm-hash dry-run/confirm handshake plus confront/violation/append-only gates.
-- `hotam vendor-ontology` — vendors the engine's canonical minimal Requirement+Registry mirror into a consumer domain's own spec/ Go module, the RAC2 (task #365) infrastructure prerequisite for a domain to author its own Go requirements registry.
-- `hotam scaffold-registrydump` — scaffolds the domain-side registrydump program that bridges a consumer domain's spec/ Go module boundary for hotam sync-domain to read (task #366).
-- `hotam sync-domain` — mirrors a consumer domain's own Go requirements registry onto its graph.json, generalizing hotam sync-self's mechanism to any domain that has adopted the Go-code-only authority path, gated by the same confirm-hash dry-run/confirm handshake plus confront/violation/append-only gates.
+- `hotam vendor-ontology` — vendors the engine's canonical minimal Requirement+Registry mirror into a consumer domain's own spec/ Go module, the infrastructure prerequisite for a domain to author its own Go requirements registry.
+- `hotam scaffold-registrydump` — scaffolds the domain-side registrydump program that bridges a consumer domain's spec/ Go module boundary for hotam sync-domain to read.
+- `hotam sync-domain` — writes the requirements a domain keeps in Go code (atoms and spec/requirements.go) onto its graph.json: a dry run first, then --confirm-hash, behind the same gates as hotam sync-self.
 - `hotam evidence` — collects fresh source-to-method-to-test evidence and preserves observed discrepancies alongside passing proof without changing the source graph.
 - `hotam findings` — lets a human inspect observed findings and record explicit review notes separately without inferring semantic blame or changing proof payloads.
 - `hotam mirror` — records readings and acceptances of a requirement's phrase against its code and test; the engine never issues the verdict.

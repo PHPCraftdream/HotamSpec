@@ -26,7 +26,7 @@ func repoMapFrameworkBodyContentForLanguage(language string) string {
 		localization.Text(language, "- `internal/ontology/signoff.go` — the frozen provenance record of a human resolver decision."),
 		localization.Text(language, "- `internal/ontology/stakeholder.go` — who owns requirements and resolvers conflicts."),
 		localization.Text(language, "- `internal/invariants/` — structural rules over the requirement store (the check_* layer)."),
-		localization.Text(language, "- `internal/diagnose/` — the operator's next-action diagnosis (what_now equivalent)."),
+		localization.Text(language, "- `internal/diagnose/` — the operator's next-action diagnosis (`hotam what-now`)."),
 		localization.Text(language, "- `internal/proposal/` — structured operator-→-resolver change proposals + the mechanical apply writer."),
 		localization.Text(language, "- `internal/loader/` — reads a domain's graph.json into an in-memory Graph."),
 		localization.Text(language, "- `internal/generator/` — regenerates docs/gen/ from the graph (the gen-spec engine)."),

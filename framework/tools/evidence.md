@@ -14,4 +14,4 @@ Implemented — this is a real `hotam` CLI subcommand; running it does something
 
 `hotam evidence [--domain <path>] [--write] [--json]`
 
-Collects source checks and per-test observations into a fresh evidence report; --write emits docs/gen/EVIDENCE.md, FINDINGS.md, and evidence.json without changing the graph, including when real checks fail.
+Collects source checks and per-test observations into a fresh evidence report; --write saves docs/gen/EVIDENCE.md, FINDINGS.md and their detail pages, --json --write also evidence.json; the graph is never changed, and failures are saved too.

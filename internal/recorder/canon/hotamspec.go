@@ -1,58 +1,39 @@
-// Package hotamspec is the CANONICAL source of the scenario-recorder API
-// authored verified_by tests use to narrate a requirement's proof in the
-// domain's own words (task W1.1).
+// Package hotamspec records what a test proves, so the engine can write the
+// requirement's text from it.
 //
-// THIS FILE IS THE CANON. It is never imported directly by a consumer
-// domain's spec/ module (that would require a cross-module `replace`,
-// forbidden per NEW-2-bis -- see internal/gate/test_exec.go's
-// hashPackageInputs NEW-2 doc comment for the sibling precedent on why
-// cross-module coupling is treated as a structural hazard in this engine).
-// Instead this file is VENDORED -- copied byte-for-byte, banner-stamped
-// "do not edit", into each consumer spec/ module as its own single-file
-// `hotamspec` package (internal/generator/recorder_vendor.go's
-// VendoredRecorderSource does the copying; cmd/hotam's `gen-spec` writes the
-// vendored copy to <domainDir>/spec/hotamspec/hotamspec.go, mirroring the
-// existing crystal-vendoring precedent in claudemd_static.go for markdown,
-// applied here to Go source instead). internal/invariants/recorder_check.go's
-// check_recorder_current invariant sha256-compares the vendored copy against
-// this canonical file (post banner-strip) and fires a violation on drift.
+// This file is copied into a domain's spec/hotamspec/ by `hotam init-project`,
+// `hotam vendor-recorder` and `hotam upgrade`. Do not edit the copy:
+// check_recorder_current compares it with the engine's own source
+// (internal/recorder/canon).
 //
-// API SHAPE (the scenario-spec design, confirmed against the pilot's actual
-// authored-test style -- domains/acme/spec/model/brd_package_test.go /
-// forecast_test.go -- both currently plain `func Test*(t *testing.T)` using
-// bare t.Fatalf/t.Errorf, NOT any assertion library):
+// The usual form is one line about one documented method:
 //
-//	s := hotamspec.Scenario(t, "R-brd-integrity-zero-blockers", "BRD sign-off requires zero blockers")
-//	s.Given("a BRD package with one outstanding blocker", "rule_id", "ac-orphan")
-//	err := p.SignOffP_G3()
-//	s.When("SignOffP_G3 is called")
-//	s.Then("sign-off is rejected with ErrBrdHasBlockers", errors.Is(err, ErrBrdHasBlockers))
-//	s.Value("blocker_count", p.BlockerCount())
+//	// Birth year
+//	func (h Human) BirthYear() BirthYear { return h.Born }
 //
-// A plain `go test` run is PURE ASSERTS: Then still calls t.Errorf/t.Fatalf
-// exactly like the hand-rolled tests it replaces (so an author who deletes
-// every hotamspec.* call except Then loses nothing -- the recorder is a
-// strict superset of "the test still asserts", never a replacement asserter
-// bolted on top of a separately-passing test). No artifact is written in
-// this mode: the Scenario only starts writing an artifact when the ENGINE
-// (never the author, never the test itself) sets an env var requesting one
-// -- that record-mode wiring is W1.2's job (test_exec.go), NOT this file's;
-// this file only defines the recording MECHANISM (Steps accumulate, Render
-// produces canonical bytes) that a future env-gated writer in W1.2 can call.
-// The env var name and the actual write-on-request wiring are intentionally
-// NOT present here yet, so this task cannot accidentally pre-empt W1.2's own
-// design decisions about where/how the artifact lands on disk.
+//	hotamspec.Fact(t, Init().BirthYear, BirthYear(1987)) // "Birth year — 1987."
+//	hotamspec.Holds(t, book.CanBeBorrowed)               // a yes/no rule
+//	hotamspec.Holds(t, lent.CanBeBorrowed, hotamspec.Expect(false))
 //
-// DETERMINISM (mandatory: this becomes the source for byte-identical SPEC.md
-// generation in W1.3): every Step's rendered form is a pure function of its
-// own fields, values are canonically rendered (renderValue below), Given/
-// Value keyed maps are impossible by construction (kv pairs are stored as an
-// ORDERED slice, never a map, so there is no map-iteration order to sort
-// away), and no wall-clock time, random number, pointer address, or other
-// non-reproducible quantity is ever captured into a Step. Callers who pass a
-// pointer/struct value to Given/Value get its %v/%q rendering, which for the
-// float/map/pointer-address hazards this package explicitly avoids (see
-// renderValue) is stable across runs on the same inputs.
+// WithCase turns such a line into one example of a rule, WithInput shows what
+// went in, WithTolerance compares floats, WithContext names what was tested.
+//
+// A story of several steps is a scenario:
+//
+//	s := hotamspec.NewScenario(t, "R-happy-path-final-state", "An order is paid and shipped")
+//	s.Given("a created order", "total_cents", order.TotalCents())
+//	err := order.Pay()
+//	s.When("the customer pays")
+//	s.Then("payment is accepted", err == nil)
+//	s.Eq("order state", order.State, Paid)
+//	s.Value("charged_cents", order.ChargedCents)
+//
+// Under a plain `go test` these calls are ordinary assertions and nothing is
+// written. The engine sets HOTAM_RECORD_DIR when it needs the record; the
+// result of the test is the same either way.
+//
+// The record is deterministic: values are rendered canonically, key/value pairs
+// keep their order, and no time, random number or pointer address enters it.
 package hotamspec
 
 import (
@@ -143,8 +124,8 @@ type kv struct {
 
 // Step is one recorded moment in a Scenario's narrative -- a Given
 // precondition, the When action, a Then assertion (with its outcome), or a
-// bare Value capture. Exported so a future artifact writer (W1.2) and SPEC.md
-// generator (W1.3) can walk s.Steps() without this package growing a second,
+// bare Value capture. Exported so the artifact writer and the SPEC.md
+// generator can walk s.Steps() without this package growing a second,
 // parallel serialization path.
 type Step struct {
 	Kind StepKind
@@ -713,7 +694,7 @@ func WithWhen(desc string) Option {
 // exact file-naming and content contract. When unset (the default -- what
 // every plain `go test` invocation sees, including a human running `go test
 // ./...` locally), NewScenario writes nothing at all: a Scenario-based test
-// is byte-for-byte the same pure-asserts run W1.1 already established,
+// is byte-for-byte the same plain-assertions run,
 // record-mode is purely additive.
 const RecordDirEnv = "HOTAM_RECORD_DIR"
 
@@ -757,39 +738,16 @@ type ArtifactFact struct {
 	Value string `json:"v"`
 }
 
-// NewScenario starts a new Scenario bound to t, narrating the proof of
-// requirement reqID under the human-readable title. reqID is expected to be
-// an R-anchor (e.g. "R-brd-integrity-zero-blockers") matching the
-// requirement this test's verified_by entry is cited from, but this package
-// does not itself validate that shape or cross-check it against a graph --
-// that linkage is the mirror audit's job (
-// the authored-spec design's HONESTY BOUNDARY), not a mechanical property this recorder enforces.
+// NewScenario starts a story about requirement reqID under a human-readable
+// title. Under the atoms profile reqID is the id of an atom or of an existing
+// requirement; the engine refuses one that matches neither.
 //
-// Named NewScenario (not the shorter Scenario used in the package doc
-// comment's illustrative sketch) because Scenario is also this file's
-// exported TYPE name -- Go does not allow a function and a type to share one
-// identifier in the same package, so the constructor takes the New-prefixed
-// form used throughout this codebase's own conventions (see
-// model.NewBrdPackage / model.NewForecast in the pilot's authored spec/, the
-// exact style this recorder is designed to sit alongside).
-//
-// RECORD-MODE: if RecordDirEnv is set (non-empty) in this process's
-// environment AND t additionally satisfies recordT (a real *testing.T always
-// does), NewScenario registers a t.Cleanup that -- after the test function
-// itself has returned, so every Given/When/Then/Value call the test makes has
-// already landed in s.steps -- serializes this Scenario to an Artifact and
-// writes it as canonical JSON to
-// <RecordDirEnv>/<reqID>__<sanitized test name>.json. This is purely
-// ADDITIVE to the plain-asserts contract: Then still calls t.Errorf exactly
-// as before, record-mode never changes whether the test itself passes or
-// fails, only whether a side artifact also gets written. Any error while
-// writing the artifact (directory unwritable or marshal failure) is reported
-// via t.Errorf, not silently swallowed. Typed raw values are JSON data with
-// deterministic string-key maps. A record-mode failure is visible to callers,
-// never a quiet no-op that looks identical to successful artifact production.
+// When RecordDirEnv is set, the scenario is written there as canonical JSON
+// after the test function returns. That never changes whether the test passes;
+// a record that cannot be written fails the test instead of being lost.
 //
 // Options: WithWhen(desc) sets a default When step for scenarios that all
-// repeat the same action narration -- see WithWhen.
+// repeat the same action.
 func NewScenario(t T, reqID, title string, opts ...Option) *Scenario {
 	t.Helper()
 	s := &Scenario{t: t, reqID: reqID, title: title}
@@ -920,13 +878,12 @@ func (s *Scenario) Steps() []Step {
 	return out
 }
 
-// Given records a precondition the scenario starts from. kv is an optional,
-// even-length list of alternating key, value, key, value, ... pairs (the
-// same convention log/slog uses) -- e.g.
-// s.Given("a BRD package with one outstanding blocker", "rule_id", "ac-orphan").
-// An odd-length kv is a caller bug: Given reports it via t.Fatalf immediately
-// (fail loudly at the call site, not silently drop the dangling key) rather
-// than guessing which half of the pair was meant.
+// Given records a precondition the scenario starts from. kvPairs is an optional
+// list of alternating keys and values:
+//
+//	s.Given("a package with one outstanding blocker", "rule_id", "ac-orphan")
+//
+// An odd-length list fails the test at once instead of dropping the last key.
 func (s *Scenario) Given(desc string, kvPairs ...any) {
 	s.t.Helper()
 	facts, ok := pairsToFacts(kvPairs)
@@ -937,16 +894,8 @@ func (s *Scenario) Given(desc string, kvPairs ...any) {
 	s.steps = append(s.steps, Step{Kind: StepGiven, Desc: desc, Values: facts})
 }
 
-// When records the action under test -- the one thing the scenario does
-// that the subsequent Then steps judge. When does not itself take a
-// value/error to record: the pilot's own authored-test style
-// (brd_package_test.go/forecast_test.go) calls the real method directly
-// (err := p.SignOffP_G3()) and asserts on its result via a plain `if`, so
-// When's job is purely narrative -- naming what just happened -- while the
-// actual value flows into the following Then's condition exactly as it
-// already does in a hand-written test. This keeps When from becoming a
-// second, parallel calling convention alongside the direct method call the
-// test already makes.
+// When names the action under test. It is narrative only: call the real method
+// directly and judge its result in the Then steps that follow.
 func (s *Scenario) When(desc string) {
 	s.whenDone = true
 	s.steps = append(s.steps, Step{Kind: StepWhen, Desc: desc})
@@ -967,19 +916,9 @@ func (s *Scenario) ensureWhen() {
 	}
 }
 
-// Then asserts cond and records the outcome. On cond==false it reports a
-// failure via t.Errorf(desc) -- non-fatal, exactly like a hand-written
-// `t.Errorf(...)` in the pilot's existing tests (brd_package_test.go uses
-// t.Fatalf for setup-invariant violations but the assertion pattern
-// throughout is "compute, then judge with a plain if + t.Errorf/t.Fatalf");
-// Then intentionally uses the non-fatal Errorf form (not Fatalf) so multiple
-// Then steps in one Scenario all get a chance to report, matching Go's own
-// t.Error-over-t.Fatal convention for "more than one thing worth telling the
-// caller about in one test run" (see TestForecastVersion_String_
-// MatchesClaimNaming's t.Errorf-in-a-loop precedent in forecast_test.go). A
-// caller who needs fatal-on-failure semantics can call t.Fatal itself
-// immediately after inspecting Then's own return (bool, so this is
-// possible) instead of Then trying to guess when fatal is appropriate.
+// Then asserts cond and records the outcome. A false cond is reported with
+// t.Errorf, not Fatalf, so later steps still report; Then returns cond for a
+// caller that wants to stop.
 func (s *Scenario) Then(desc string, cond bool) bool {
 	s.t.Helper()
 	s.ensureWhen()

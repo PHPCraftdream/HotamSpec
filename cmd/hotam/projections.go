@@ -473,13 +473,8 @@ func (p projection) genDocFiles(includeSpec bool, specDocs map[string]string) ([
 	// plumbing atoms THIS domain carries), so it stays in docs/gen/. REPO-MAP.md's
 	// own "Generated docs" section lists exactly this docs/gen/ set, and a
 	// separate "Framework reference (project-shared)" section lists framework/ —
-	// it deliberately excludes atoms-*.md and live-state.md, which are only
-	// ever materialized at the repo-root docs/methodology/atoms/ (and inside
-	// root CLAUDE.md's LIVE-STATE block) for the single active domain, never
-	// per-domain under docs/gen/. REPO-MAP.md's own "Generated docs" section
-	// must list exactly this set to stay byte-identical, even though
-	// atoms-*.md/live-state.md are additionally written alongside them on
-	// disk (see mdDocs below).
+	// it deliberately excludes atoms-*.md and live-state.md, which are written
+	// alongside this set in docs/gen/ (see mdDocs below).
 	// gateOrder (task #331, R4-process-why): the domain's declared
 	// gate_stage_order, threaded into BuildPipeline so PIPELINE.md's
 	// generated "Live state" section can render a live SIGNED/DEFERRED

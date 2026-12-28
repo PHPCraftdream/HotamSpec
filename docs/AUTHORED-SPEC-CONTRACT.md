@@ -99,8 +99,9 @@ R-enforced-requires-enforcer-or-authored-link). There is no `ENFORCED` without a
 
 ### 3.1 The domain manifest: the `profile` field
 
-A domain manifest (`manifest.json`) may carry an optional `"profile"`, a named profile that expands into a set of
-manifest flags on load (`internal/loader`). One profile is known now: `"atoms"` — `discipline: "full"`,
+Every manifest key is listed in [MANIFEST-REFERENCE.md](MANIFEST-REFERENCE.md). A domain manifest (`manifest.json`) may
+carry an optional `"profile"`, a named profile that expands into a set of
+manifest flags on load (`internal/loader`). One profile One profile is known now: `"atoms"` — `discipline: "full"`,
 `requirements_authority: "code"`, `self_executing_atoms: true`, `gen_profile: "consumer"`. The rules: a profile expands
 in one place, on load; a flag set explicitly in the manifest always wins over the profile's value; an unknown profile
 name is a load error. Domains without `profile` load unchanged. The profile does not set `conformance.rule_cases`: that
@@ -333,7 +334,8 @@ of `Fact`, not repeated executions of the methods. `true` is expected by default
 The default ID is `R-<receiver-kebab>-<method-kebab>`; an explicit override in the registry is matched by the method in
 `implemented_by`. The other links are derived: `implemented_by` is the union of the subjects, `verified_by` the test
 that executed them. The manifest's `atom_defaults` sets owner, status, why, created_at and settled_at; the default owner
-comes from director, the default status is SETTLED. The registry holds only REJECTED entries and exceptions. A rename
+comes from director, the default status is SETTLED. The registry holds only REJECTED entries,
+overrides and requirements no test can run (PROSE). A rename
 that derives a new ID needs one of two entries: an override that keeps the old ID and names the new method in
 `implemented_by` (the rule is the same, its history and acceptances stay), or an explicit REJECTED for the old
 requirement and `replaces` on the new one. `sync-domain` lists all lost requirements at once and prints both. A handwritten
@@ -347,8 +349,8 @@ proven in several tests takes the earliest position; a manual `DeclOrder` is not
 of the package pages `docs/gen/spec/<pkg>.md`. If the inline requirements of a consumer crystal exceed 6000 characters,
 links to the packages with counters are printed instead of nothing.
 
-Recording runs `go test -json` per package: Go's own cache replays the canonical artifacts from stdout for unchanged
-packages, changed packages execute again. There is no verdict cache of our own on disk. The checks of the phrase,
+A command compiles each package's tests once and runs them once; every check and document of that command reads the same
+results. The next command runs them again: no verdict is cached on disk. The checks of the phrase,
 atomicity and single subject are structural; semantic proof stays with the mirror audit (§6).
 
 ## History: leaving gen-code
@@ -995,9 +997,10 @@ semantic review decisions, not claims of structural conformance.
      matched by `implemented_by[0]`, as in `sync-domain`. To replace a handwritten requirement with an atom, move the old
      one to REJECTED and give the atom `replaces` (the graph is append-only).
 
-3. **The first atoms** are in `internal/localization`: `Catalog.Supported`, `Catalog.Translated` and
-   `MissingTranslation.Message`, tested through `hotamspec.Fact`/`Holds`. The package has pure functions with observable
-   values and no dependency on the ontology.
+3. **The atoms today** are in `internal/freshness` (the review calendar: `Review.IsOverdue` and its neighbours) and
+   `internal/localization`: `Catalog.Supported`, `Catalog.Translated` and
+   `MissingTranslation.Message`, tested through `hotamspec.Fact`/`Holds`. Both packages have pure methods with observable
+   values.
 
 4. **Which form a framework requirement takes:**
    - **Atoms (Fact/Holds)** — requirements about pure methods with an observable value: invariants of domain types,

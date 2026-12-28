@@ -8,8 +8,8 @@ The requirement store (with its conflict bookkeeping) and its traversal helpers.
 
 ## Narrative
 
-The store IS the code: a frozen TensionGraph holding tuples of Axes, Stakeholders, Assumptions, Requirements and Conflicts; edges are tuple-of-id fields on those objects; traversal is the plain functions below. No database, no RDF — the graph instance the invariants, the generator and the harness all read is the one assembled by the loader. CONTENT-FREE FRAMEWORK: this module ships ZERO business data; real domains populate domains/\<name>/graph.json, loaded by internal/loader into an internal/ontology.Graph.
+The store is a JSON file, domains/\<name>/graph.json, loaded by internal/loader into an internal/ontology.Graph: lists of Axes, Stakeholders, Assumptions, Requirements and Conflicts that name each other by id. The invariants, the generator and the commands all read this one instance. In a domain with code authority the Requirements are a projection of its Go code, written by sync-domain. CONTENT-FREE FRAMEWORK: the engine ships ZERO business data.
 
 ## Why
 
-WHY traversal lives here as functions (not methods on a graph class doing logic): keeps the ontology dataclasses pure data and the queries in one auditable place, mirroring the predecessor project where chain logic is module functions over frozen dataclasses.
+WHY traversal lives in functions outside the node types: the ontology types stay pure data and the queries stay in one auditable place. WHY a file and not a database: the graph is reviewed, versioned and merged like the code beside it, and graph.lock refuses a hand edit.

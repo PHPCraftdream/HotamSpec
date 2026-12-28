@@ -379,6 +379,15 @@ reads them, records a verdict, and the reading goes **STALE** the moment the
 claim, either source or a declaration that code or test depends on changes. The engine
 never issues a verdict itself.
 
+```bash
+hotam mirror record R-parcel-too-heavy --domain domains/parcels --pair-hash <hash> \
+  --verdict matches --reviewer-kind human --reviewer "<name>" \
+  --rationale "The method refuses above 30000 g, as the phrase says; the edge is shown."
+```
+
+`--verdict` is `matches`, `partial`, `mismatch` or `cannot_judge`; a model records
+`--reviewer-kind llm` and its name.
+
 For an atom, the pair also shows the helpers it calls: the package functions
 and methods its body reaches, followed through further helpers but never into
 another requirement's atom (that atom has its own phrase and its own pair). A

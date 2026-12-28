@@ -37,7 +37,7 @@ var (
 			return fmt.Sprintf(
 				"discipline regression detected for %s: graph.lock pins discipline:\"full\" as previously observed, "+
 					"but the current manifest.json no longer resolves discipline:\"full\" (current value: %q) -- "+
-					"The scenario-spec design makes the discipline:\"full\" flip a ONE-WAY door; "+
+					"discipline:\"full\" is a ONE-WAY door; "+
 					"restore \"discipline\": \"full\" in manifest.json, or if the downgrade is intentional, delete the \"discipline_full_observed\" line "+
 					"from graph.lock by hand in a reviewed commit (no command resets the pin)",
 				g.DomainDir, g.Discipline)
@@ -50,9 +50,8 @@ var (
 		message: func(g *ontology.Graph) string {
 			return fmt.Sprintf(
 				"claim_authority regression detected for %s: graph.lock pins claim_authority:\"scenario\" as previously "+
-					"observed, but the current manifest.json no longer resolves claim_authority:\"scenario\" -- task #388 "+
-					"(W0.1) makes the claim_authority:\"scenario\" flip a ONE-WAY door, symmetric with discipline:\"full\"'s "+
-					"own F2 ratchet (check_discipline_ratchet); restore \"claim_authority\": \"scenario\" in manifest.json, "+
+					"observed, but the current manifest.json no longer resolves claim_authority:\"scenario\" -- "+
+					"claim_authority:\"scenario\" is a ONE-WAY door; restore \"claim_authority\": \"scenario\" in manifest.json, "+
 					"or if the downgrade is intentional, delete the \"claim_authority_scenario_observed\" line "+
 					"from graph.lock by hand in a reviewed commit (no command resets the pin)",
 				g.DomainDir)
@@ -66,9 +65,7 @@ var (
 			return fmt.Sprintf(
 				"public_surface_authority regression detected for %s: graph.lock pins public_surface_authority:\"linked\" "+
 					"as previously observed, but the current manifest.json no longer resolves "+
-					"public_surface_authority:\"linked\" -- task #396 (W1.4) makes the public_surface_authority:\"linked\" "+
-					"flip a ONE-WAY door, symmetric with discipline:\"full\"'s own F2 ratchet (check_discipline_ratchet) and "+
-					"claim_authority:\"scenario\"'s own ratchet (check_claim_authority_ratchet); restore "+
+					"public_surface_authority:\"linked\" -- public_surface_authority:\"linked\" is a ONE-WAY door; restore "+
 					"\"public_surface_authority\": \"linked\" in manifest.json, or if the downgrade is intentional, delete the \"public_surface_authority_linked_observed\" line "+
 					"from graph.lock by hand in a reviewed commit (no command resets the pin)",
 				g.DomainDir)
@@ -82,10 +79,7 @@ var (
 			return fmt.Sprintf(
 				"scenario_authority regression detected for %s: graph.lock pins scenario_authority:\"quality\" as "+
 					"previously observed, but the current manifest.json no longer resolves "+
-					"scenario_authority:\"quality\" -- task #397 (W1.5) makes the scenario_authority:\"quality\" flip a "+
-					"ONE-WAY door, symmetric with discipline:\"full\"'s own F2 ratchet (check_discipline_ratchet), "+
-					"claim_authority:\"scenario\"'s own ratchet (check_claim_authority_ratchet), and "+
-					"public_surface_authority:\"linked\"'s own ratchet (check_public_surface_authority_ratchet); restore "+
+					"scenario_authority:\"quality\" -- scenario_authority:\"quality\" is a ONE-WAY door; restore "+
 					"\"scenario_authority\": \"quality\" in manifest.json, or if the downgrade is intentional, delete the \"scenario_authority_quality_observed\" line "+
 					"from graph.lock by hand in a reviewed commit (no command resets the pin)",
 				g.DomainDir)
