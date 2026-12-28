@@ -5,7 +5,7 @@ reader: domain-user
 
 Domain rules are authored by executable model methods and grouped by the object they belong to. Each rule states its required behavior in this language; its examples show the case, what went in and the required result, and a failed check shows what the code returned. Technical evidence holds the execution context and full observations. Passing examples do not prove exhaustive coverage.
 
-**Domain rules:** 38; **with recorded checks:** 38; **without a declared check:** 0.
+**Domain rules:** 57; **with recorded checks:** 57; **without a declared check:** 0.
 
 ---
 
@@ -264,7 +264,7 @@ Stage is the lifecycle text of a conflict.
 
 <a id="rule-R-lifecycle-validates-conflict"></a>
 
-### A conflict is detected, acknowledged, decided, held open or parked until a named condition
+### A conflict is detected, acknowledged, decided, held open or parked
 
 **Domain operation:** `Stage.IsConflictStage`
 
@@ -279,6 +279,142 @@ Stage is the lifecycle text of a conflict.
 
 **Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
+## Placement
+
+Placement is a requirement's status and whether it describes the framework's own machinery.
+
+**Fields:** Status (`string`), Plumbing (`bool`)
+
+<a id="rule-R-constitution-separates-plumbing"></a>
+
+### The constitution index holds the settled requirements that are not framework plumbing
+
+**Domain operation:** `Placement.IsIndexed`
+
+| Case | Status | Plumbing | Result |
+|---|---|---|---|
+| index-business | SETTLED | no | yes |
+| index-plumbing | SETTLED | yes | no |
+| index-draft | DRAFT | no | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-placement-is-framework-invariant"></a>
+
+### A settled requirement of framework plumbing is listed on the framework invariants page
+
+**Domain operation:** `Placement.IsFrameworkInvariant`
+
+| Case | Status | Plumbing | Result |
+|---|---|---|---|
+| invariants-plumbing | SETTLED | yes | yes |
+| invariants-business | SETTLED | no | no |
+| invariants-draft | DRAFT | yes | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## Rejection
+
+Rejection is a requirement's status, its recorded why and the requirements replacing it.
+
+**Fields:** Status (`string`), Why (`string`), Successors (`[]string`)
+
+<a id="rule-R-recently-rejected-surfaced"></a>
+
+### A rejected requirement with a known replacement is surfaced as recently rejected
+
+**Domain operation:** `Rejection.IsSurfaced`
+
+| Case | Status | Why | Successors | Result |
+|---|---|---|---|---|
+| rejection-replaced | REJECTED | "" | [R-ship-weekly] | yes |
+| rejection-marked | REJECTED | REJECTED — REPLACES R-ship-daily | [] | yes |
+| rejection-without-successor | REJECTED | nobody wants it | [] | no |
+| rejection-not-rejected | SETTLED | "" | [R-ship-weekly] | no |
+
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## Discard
+
+Discard is the status of a requirement.
+
+**Fields:** Status (`string`)
+
+<a id="rule-R-history-generated-from-rejected"></a>
+
+### The history keeps every rejected requirement
+
+**Domain operation:** `Discard.IsHistory`
+
+| Case | Status | Result |
+|---|---|---|
+| history-rejected | REJECTED | yes |
+| history-settled | SETTLED | no |
+
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## Ruling
+
+Ruling is the lifecycle text of a conflict.
+
+**Fields:** Lifecycle (`string`)
+
+<a id="rule-R-history-generated-from-decided"></a>
+
+### The history keeps every conflict that was decided or parked
+
+**Domain operation:** `Ruling.IsHistory`
+
+| Case | Lifecycle | Result |
+|---|---|---|
+| history-decided | DECIDED(ship weekly) | yes |
+| history-parked | REVISIT_WHEN(the team doubles) | yes |
+| history-detected | DETECTED | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## Door
+
+Door is a manifest opt-in as graph.lock remembers it and as the manifest says now.
+
+**Fields:** Pinned (`bool`), Open (`bool`)
+
+<a id="rule-R-door-stays-open"></a>
+
+### An opt-in a domain was once seen with stays declared in its manifest
+
+**Domain operation:** `Door.StaysOpen`
+
+| Case | Pinned | Open | Result |
+|---|---|---|---|
+| door-kept | yes | yes | yes |
+| door-never-pinned | no | no | yes |
+| door-dropped | yes | no | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## Revision
+
+Revision is one entry of a requirement's history and the latest date before it.
+
+**Fields:** At (`string`), Summary (`string`), Previous (`string`)
+
+<a id="rule-R-revision-is-well-formed"></a>
+
+### An entry of a requirement's history is dated, says what changed and is not older than the entries before it
+
+**Domain operation:** `Revision.IsWellFormed`
+
+| Case | At | Summary | Previous | Result |
+|---|---|---|---|---|
+| revision-first | 2026-07-01 | claim reworded | "" | yes |
+| revision-same-day | 2026-07-01 | owner changed | 2026-07-01 | yes |
+| revision-undated | "" | claim reworded | "" | no |
+| revision-silent | 2026-07-01 | "" | "" | no |
+| revision-backwards | 2026-06-01 | claim reworded | 2026-07-01 | no |
+
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
 ## Machine
 
 Machine is a lifecycle: where it starts, its states, those it may rest in and the moves between them.
@@ -287,7 +423,7 @@ Machine is a lifecycle: where it starts, its states, those it may rest in and th
 
 <a id="rule-R-statemachine-deterministic"></a>
 
-### In one state an event leads to one place: two moves with the same event differ in their guards
+### In one state an event leads to one place: two moves with the same event have different guards, and both have one
 
 **Domain operation:** `Machine.IsDeterministic`
 
@@ -299,18 +435,8 @@ Machine is a lifecycle: where it starts, its states, those it may rest in and th
 {
   Cyclic: false,
   Moves: [
-    {
-      Event: "pay",
-      From: "new",
-      Guard: "",
-      To: "paid"
-    },
-    {
-      Event: "ship",
-      From: "paid",
-      Guard: "",
-      To: "shipped"
-    }
+    "new -pay-\u003e paid",
+    "paid -ship-\u003e shipped"
   ],
   Rests: [
     "shipped"
@@ -336,24 +462,9 @@ true
 {
   Cyclic: false,
   Moves: [
-    {
-      Event: "pay",
-      From: "new",
-      Guard: "",
-      To: "paid"
-    },
-    {
-      Event: "ship",
-      From: "paid",
-      Guard: "",
-      To: "shipped"
-    },
-    {
-      Event: "pay",
-      From: "new",
-      Guard: "the card is refused",
-      To: "new"
-    }
+    "new -pay-\u003e paid if the card is accepted",
+    "paid -ship-\u003e shipped",
+    "new -pay-\u003e new if the card is refused"
   ],
   Rests: [
     "shipped"
@@ -379,24 +490,9 @@ true
 {
   Cyclic: false,
   Moves: [
-    {
-      Event: "pay",
-      From: "new",
-      Guard: "",
-      To: "paid"
-    },
-    {
-      Event: "ship",
-      From: "paid",
-      Guard: "",
-      To: "shipped"
-    },
-    {
-      Event: "pay",
-      From: "new",
-      Guard: "",
-      To: "shipped"
-    }
+    "new -pay-\u003e paid",
+    "paid -ship-\u003e shipped",
+    "new -pay-\u003e new if the card is refused"
   ],
   Rests: [
     "shipped"
@@ -416,7 +512,35 @@ true
 false
 ```
 
-**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Input**
+
+```json5
+{
+  Cyclic: false,
+  Moves: [
+    "new -pay-\u003e paid",
+    "paid -ship-\u003e shipped",
+    "new -pay-\u003e shipped"
+  ],
+  Rests: [
+    "shipped"
+  ],
+  Start: "new",
+  States: [
+    "new",
+    "paid",
+    "shipped"
+  ]
+}
+```
+
+**Expected result**
+
+```json5
+false
+```
+
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 <a id="rule-R-statemachine-reachable"></a>
 
@@ -424,82 +548,10 @@ false
 
 **Domain operation:** `Machine.IsReachable`
 
-### Verified domain examples
-
-**Input**
-
-```json5
-{
-  Cyclic: false,
-  Moves: [
-    {
-      Event: "pay",
-      From: "new",
-      Guard: "",
-      To: "paid"
-    },
-    {
-      Event: "ship",
-      From: "paid",
-      Guard: "",
-      To: "shipped"
-    }
-  ],
-  Rests: [
-    "shipped"
-  ],
-  Start: "new",
-  States: [
-    "new",
-    "paid",
-    "shipped"
-  ]
-}
-```
-
-**Expected result**
-
-```json5
-true
-```
-
-**Input**
-
-```json5
-{
-  Cyclic: false,
-  Moves: [
-    {
-      Event: "pay",
-      From: "new",
-      Guard: "",
-      To: "paid"
-    },
-    {
-      Event: "ship",
-      From: "paid",
-      Guard: "",
-      To: "shipped"
-    }
-  ],
-  Rests: [
-    "shipped"
-  ],
-  Start: "new",
-  States: [
-    "new",
-    "paid",
-    "shipped",
-    "returned"
-  ]
-}
-```
-
-**Expected result**
-
-```json5
-false
-```
+| Case | Start | States | Rests | Moves | Cyclic | Result |
+|---|---|---|---|---|---|---|
+| machine-connected | new | [new, paid, shipped] | [shipped] | [new -pay-> paid, paid -ship-> shipped] | no | yes |
+| machine-island | new | [new, paid, shipped, returned] | [shipped] | [new -pay-> paid, paid -ship-> shipped] | no | no |
 
 **Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
@@ -509,145 +561,12 @@ false
 
 **Domain operation:** `Machine.CanRest`
 
-### Verified domain examples
-
-**Input**
-
-```json5
-{
-  Cyclic: false,
-  Moves: [
-    {
-      Event: "pay",
-      From: "new",
-      Guard: "",
-      To: "paid"
-    },
-    {
-      Event: "ship",
-      From: "paid",
-      Guard: "",
-      To: "shipped"
-    }
-  ],
-  Rests: [
-    "shipped"
-  ],
-  Start: "new",
-  States: [
-    "new",
-    "paid",
-    "shipped"
-  ]
-}
-```
-
-**Expected result**
-
-```json5
-true
-```
-
-**Input**
-
-```json5
-{
-  Cyclic: true,
-  Moves: [
-    {
-      Event: "pay",
-      From: "new",
-      Guard: "",
-      To: "paid"
-    },
-    {
-      Event: "ship",
-      From: "paid",
-      Guard: "",
-      To: "shipped"
-    }
-  ],
-  Rests: [],
-  Start: "new",
-  States: [
-    "new",
-    "paid",
-    "shipped"
-  ]
-}
-```
-
-**Expected result**
-
-```json5
-true
-```
-
-**Input**
-
-```json5
-{
-  Cyclic: false,
-  Moves: [
-    {
-      Event: "pay",
-      From: "new",
-      Guard: "",
-      To: "paid"
-    },
-    {
-      Event: "ship",
-      From: "paid",
-      Guard: "",
-      To: "shipped"
-    }
-  ],
-  Rests: [],
-  Start: "new",
-  States: [
-    "new",
-    "paid",
-    "shipped"
-  ]
-}
-```
-
-**Expected result**
-
-```json5
-false
-```
-
-**Input**
-
-```json5
-{
-  Cyclic: false,
-  Moves: [
-    {
-      Event: "pay",
-      From: "new",
-      Guard: "",
-      To: "paid"
-    }
-  ],
-  Rests: [
-    "shipped"
-  ],
-  Start: "new",
-  States: [
-    "new",
-    "paid",
-    "shipped"
-  ]
-}
-```
-
-**Expected result**
-
-```json5
-false
-```
+| Case | Start | States | Rests | Moves | Cyclic | Result |
+|---|---|---|---|---|---|---|
+| machine-ends | new | [new, paid, shipped] | [shipped] | [new -pay-> paid, paid -ship-> shipped] | no | yes |
+| machine-goes-round | new | [new, paid, shipped] | [] | [new -pay-> paid, paid -ship-> shipped] | yes | yes |
+| machine-never-rests | new | [new, paid, shipped] | [] | [new -pay-> paid, paid -ship-> shipped] | no | no |
+| machine-end-out-of-reach | new | [new, paid, shipped] | [shipped] | [new -pay-> paid] | no | no |
 
 **Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
@@ -672,10 +591,11 @@ Anchor is the id of a node beside the kind of the node.
 | anchor-operator | Operator | OP-director | yes |
 | anchor-process | Process | PR-release | yes |
 | anchor-goal | Goal | GOAL-no-debt | yes |
+| anchor-entity | Entity | ENT-release-1 | yes |
 | anchor-bare | Requirement | ship-fast | no |
 | anchor-of-another-kind | Requirement | A-ship-fast | no |
 
-**Executed checks:** 9 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 10 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Belief
 
@@ -764,7 +684,7 @@ Actor is an operator beside the people of its graph.
 
 Delegate is an operator beside the one it answers to.
 
-**Fields:** HasParent (`bool`), Parent (`string`), Operators (`[]string`)
+**Fields:** ID (`string`), HasParent (`bool`), Parent (`string`), Operators (`[]string`)
 
 <a id="rule-R-operator-may-have-parent"></a>
 
@@ -772,13 +692,14 @@ Delegate is an operator beside the one it answers to.
 
 **Domain operation:** `Delegate.HasPlace`
 
-| Case | HasParent | Parent | Operators | Result |
-|---|---|---|---|---|
-| delegate-root | no | "" | [OP-director] | yes |
-| delegate-child | yes | OP-director | [OP-director, OP-billing] | yes |
-| delegate-orphan | yes | OP-gone | [OP-director] | no |
+| Case | ID | HasParent | Parent | Operators | Result |
+|---|---|---|---|---|---|
+| delegate-root | OP-director | no | "" | [OP-director] | yes |
+| delegate-child | OP-billing | yes | OP-director | [OP-director, OP-billing] | yes |
+| delegate-orphan | OP-billing | yes | OP-gone | [OP-director, OP-billing] | no |
+| delegate-of-itself | OP-billing | yes | OP-billing | [OP-director, OP-billing] | no |
 
-**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Load
 
@@ -1038,6 +959,201 @@ Attestation is the evidence of one review.
 
 **Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
+## Selection
+
+Selection is what a target names as its enforcers and which of them resolve to no test.
+
+**Fields:** Enforcers (`[]string`), Unresolved (`[]string`)
+
+<a id="rule-R-land-gate-tier-selector-fails-closed"></a>
+
+### A targeted test selection is trusted only when the target names its enforcers and each resolves to a test
+
+**Domain operation:** `Selection.IsConfident`
+
+| Case | Enforcers | Unresolved | Result |
+|---|---|---|---|
+| selection-resolved | [TestShip] | [] | yes |
+| selection-no-enforcers | [] | [] | no |
+| selection-one-unresolved | [TestShip, check_gone] | [check_gone] | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## DraftBacklog
+
+DraftBacklog is the drafts of a graph beside its settled requirements.
+
+**Fields:** Drafts (`int`), Settled (`int`)
+
+<a id="rule-R-draft-backlog-is-overhung"></a>
+
+### Drafts that reach half the number of settled requirements are an overhang to burn down
+
+**Domain operation:** `DraftBacklog.IsOverhung`
+
+| Case | Drafts | Settled | Result |
+|---|---|---|---|
+| backlog-half | 5 | 10 | yes |
+| backlog-under-half | 4 | 10 | no |
+| backlog-nothing-settled | 3 | 0 | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## CloseableDebt
+
+CloseableDebt counts the settled requirements a test could prove today and none does.
+
+**Fields:** Count (`int`)
+
+<a id="rule-R-closeable-debt-tolerated"></a>
+
+### Unproven requirements a test could close today that are tolerated before the debt is raised — 5.
+
+**Domain operation:** `CloseableDebt.Tolerated`
+
+| Result |
+|---|
+| 5 |
+
+**Executed checks:** 1 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-closeable-debt-is-piled-up"></a>
+
+### Debt closeable today is put before the reader once it grows past what is tolerated
+
+**Domain operation:** `CloseableDebt.IsPiledUp`
+
+| Case | Count | Result |
+|---|---|---|
+| debt-past-tolerance | 6 | yes |
+| debt-tolerated | 5 | no |
+
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## Aspiration
+
+Aspiration is an assumption being worked toward and the days since it was last stamped.
+
+**Fields:** AgeDays (`int`)
+
+<a id="rule-R-aspiration-decay-days"></a>
+
+### Days an aspiration may stand without being affirmed again — 14.
+
+**Domain operation:** `Aspiration.DecayDays`
+
+| Result |
+|---|
+| 14 |
+
+**Executed checks:** 1 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-aspiration-is-decayed"></a>
+
+### An aspiration left unaffirmed for too long is put before the reader to affirm or drop
+
+**Domain operation:** `Aspiration.IsDecayed`
+
+| Case | AgeDays | Result |
+|---|---|---|
+| aspiration-old | 15 | yes |
+| aspiration-recent | 14 | no |
+
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## ChosenWay
+
+ChosenWay is the variant a signoff chose and the variants of its conflict.
+
+**Fields:** Chosen (`string`), Variants (`[]string`)
+
+<a id="rule-R-chosen-way-is-on-record"></a>
+
+### The variant a signoff chose is one of the variants of its conflict
+
+**Domain operation:** `ChosenWay.IsOnRecord`
+
+| Case | Chosen | Variants | Result |
+|---|---|---|---|
+| chosen-listed | V-weekly | [V-weekly, V-daily] | yes |
+| chosen-none | "" | [V-weekly, V-daily] | yes |
+| chosen-absent | V-monthly | [V-weekly, V-daily] | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## SignedDecision
+
+SignedDecision is the person a conflict names beside the person its signoff names.
+
+**Fields:** Lifecycle (`string`), DecidedBy (`string`), SignedBy (`string`)
+
+<a id="rule-R-signed-decision-is-consistent"></a>
+
+### The signoff of a decided, parked or held conflict names the same person as the conflict
+
+**Domain operation:** `SignedDecision.IsConsistent`
+
+| Case | Lifecycle | DecidedBy | SignedBy | Result |
+|---|---|---|---|---|
+| signed-same-person | DECIDED(ship weekly) | carol | carol | yes |
+| signed-not-closed | DETECTED | "" | carol | yes |
+| signed-other-person | HELD(both sides stand) | carol | alice | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## Testimony
+
+Testimony is what a signoff kept in a node's history says, beside the stakeholders of the graph.
+
+**Fields:** DecidedBy (`string`), Words (`string`), Stakeholders (`[]string`)
+
+<a id="rule-R-testimony-is-attributed"></a>
+
+### A signoff in a node's history names who decided and keeps what the person said
+
+**Domain operation:** `Testimony.IsAttributed`
+
+| Case | DecidedBy | Words | Stakeholders | Result |
+|---|---|---|---|---|
+| testimony-full | carol | land it | [] | yes |
+| testimony-nameless | "" | land it | [] | no |
+| testimony-wordless | carol | "" | [] | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+<a id="rule-R-testimony-is-by-stakeholder"></a>
+
+### The person a signoff in a node's history names is a stakeholder of the graph
+
+**Domain operation:** `Testimony.IsByStakeholder`
+
+| Case | DecidedBy | Words | Stakeholders | Result |
+|---|---|---|---|---|
+| testimony-stakeholder | carol | "" | [alice, carol] | yes |
+| testimony-stranger | mallory | "" | [alice, carol] | no |
+
+**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## Standoff
+
+Standoff is a conflict's state, its requirements and the settled requirements of the graph.
+
+**Fields:** Lifecycle (`string`), Members (`[]string`), Settled (`[]string`)
+
+<a id="rule-R-constituting-requirements-converge"></a>
+
+### No unresolved conflict stands between two settled requirements of the framework
+
+**Domain operation:** `Standoff.IsConverged`
+
+| Case | Lifecycle | Members | Settled | Result |
+|---|---|---|---|---|
+| standoff-decided | DECIDED(ship weekly) | [R-ship-fast, R-verify-all] | [R-ship-fast, R-verify-all] | yes |
+| standoff-one-settled | DETECTED | [R-ship-fast, R-draft] | [R-ship-fast, R-verify-all] | yes |
+| standoff-two-settled | DETECTED | [R-ship-fast, R-verify-all] | [R-ship-fast, R-verify-all] | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
 ## Postponement
 
 Postponement is a stage a requirement did not pass yet and the conflicts of its graph.
@@ -1055,7 +1171,7 @@ Postponement is a stage a requirement did not pass yet and the conflicts of its 
 | postponed-with-reason | DEFERRED | waits for the load test | [] | yes |
 | postponed-by-conflict | DEFERRED | blocked by C-0e8eb1bb | [C-0e8eb1bb] | yes |
 | postponed-not-at-all | SIGNED | "" | [] | yes |
-| postponed-silently | DEFERRED | "" | [] | no |
+| postponed-silently | DEFERRED |   | [] | no |
 | postponed-by-missing-conflict | DEFERRED | blocked by C-00000001 | [C-0e8eb1bb] | no |
 
 **Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
@@ -1078,7 +1194,7 @@ Passage is a stage a person let a requirement through.
 | passage-postponed | DEFERRED | "" | "" | [] | [] | yes |
 | passage-by-nobody | SIGNED | "" | Approved. | [docs/review.md] | [alice, carol] | no |
 | passage-without-words | SIGNED | carol | "" | [docs/review.md] | [alice, carol] | no |
-| passage-without-evidence | SIGNED | carol | Approved. | [] | [alice, carol] | no |
+| passage-without-evidence | SIGNED | carol | Approved. | [ ] | [alice, carol] | no |
 | passage-by-stranger | SIGNED | mallory | Approved. | [docs/review.md] | [alice, carol] | no |
 
 **Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
@@ -1102,3 +1218,24 @@ Step is one stage passed in a run, the order of the stages and those already pas
 | step-skips-review | release | [draft, review, release] | [draft] | no |
 
 **Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## Abridged
+
+Abridged is a text and the summary its author gave it, if any.
+
+**Fields:** Text (`string`), Summary (`string`)
+
+<a id="rule-R-crystal-carries-short-form"></a>
+
+### The short form of a text is its summary, else its first whole sentence, never a cut through a word
+
+**Domain operation:** `Abridged.Short`
+
+| Case | Text | Summary | Result |
+|---|---|---|---|
+| short-summary | First sentence. Second sentence. | The short version | The short version |
+| short-first-sentence | Ship weekly. Verify everything. | "" | Ship weekly. |
+| short-decimal | The value is 3.14 exactly | "" | The value is 3.14 exactly |
+| short-abbreviation | Compare e.g. The first release. | "" | Compare e.g. The first release. |
+
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.

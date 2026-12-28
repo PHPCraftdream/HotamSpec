@@ -57,7 +57,7 @@ Anchors: R-agent-never-lost, R-deterministic-generation, R-drift-structurally-im
 
 **ANCHOR** (R-anchor-everything):
   Claim: The id of a node begins with the prefix of its kind.
-  Why: SETTLED: structurally enforced via independent checks in internal/invariants. check_typed_anchors_* (typed_anchors.go) fire when any R-/A-/C-/OP-/GOAL-/PR-/entity id lacks its typed prefix; check_section_anchors_known (self_reference.go) fires when any §-token in framework docstrings is absent from the glossary. Together these make the anchor discipline machine-checkable at every invariant run.
+  Why: SETTLED: structurally enforced via independent checks in internal/invariants. check_typed_anchors_* (typed_anchors.go) fire when any R-/A-/C-/OP-/GOAL-/PR-/entity id lacks its typed prefix; check_section_anchors_known (self_reference.go) fires when any §-token in framework docstrings is absent from the glossary. An id stays short and stable for life: a rename keeps it through the registry. Together these make the anchor discipline machine-checkable at every invariant run.
 
 **REFERENCE** (R-speak-by-reference):
   Claim: An operator shall communicate by reference, ensuring every assertion cites at least one concrete anchor in the info-space.

@@ -15,45 +15,55 @@ Review is what the calendar says about one requirement today. Its methods are th
 
 **Fields:**
 
-- Requirement (`ontology.Requirement`)
+- Enforcement (`string`)
+- BlockedOn (`string`)
+- LastReviewedAt (`string`)
+- ReviewAfter (`string`)
 - Today (`string`)
 - SkipsGuarded (`bool`) — SkipsGuarded is the domain's review_skips_guarded.
 
 <a id="rule-R-review-calendar-skips-guarded"></a>
 
-### A domain that skips guarded reviews asks no date of a requirement that is proven or waits for a missing feature.
+### A domain that skips guarded reviews asks no date of a requirement that is proven or waits for a missing feature
 
 **Domain operation:** `Review.IsGuarded`
 
-| Result |
-|---|
-| yes |
+| Case | Enforcement | BlockedOn | LastReviewedAt | ReviewAfter | Today | SkipsGuarded | Result |
+|---|---|---|---|---|---|---|---|
+| calendar-guarded-proven | ENFORCED | "" | "" | "" | 2026-07-12 | yes | yes |
+| calendar-guarded-blocked | "" | a tool nobody built | "" | "" | 2026-07-12 | yes | yes |
+| calendar-guarded-nothing-reopens | PROSE | "" | "" | "" | 2026-07-12 | yes | no |
+| calendar-guarded-without-opt-in | ENFORCED | "" | "" | "" | 2026-07-12 | no | no |
 
-**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 <a id="rule-R-review-is-never-reviewed"></a>
 
-### A requirement with neither a past review nor a next date was never reviewed.
+### A requirement with neither a past review nor a next date was never reviewed
 
 **Domain operation:** `Review.IsNeverReviewed`
 
-| Result |
-|---|
-| yes |
+| Case | Enforcement | BlockedOn | LastReviewedAt | ReviewAfter | Today | SkipsGuarded | Result |
+|---|---|---|---|---|---|---|---|
+| calendar-never-reviewed | "" | "" | "" | "" | 2026-07-12 | no | yes |
+| calendar-never-has-next-date | "" | "" | "" | 2026-07-12 | 2026-07-12 | no | no |
+| calendar-never-has-past-review | "" | "" | 2026-01-01 | "" | 2026-07-12 | no | no |
 
-**Executed checks:** 1 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 <a id="rule-R-review-is-overdue"></a>
 
-### A review is overdue from the day after its date.
+### A review is overdue from the day after its date
 
 **Domain operation:** `Review.IsOverdue`
 
-| Result |
-|---|
-| yes |
+| Case | Enforcement | BlockedOn | LastReviewedAt | ReviewAfter | Today | SkipsGuarded | Result |
+|---|---|---|---|---|---|---|---|
+| calendar-overdue-day-after | "" | "" | "" | 2026-07-11 | 2026-07-12 | no | yes |
+| calendar-overdue-on-date | "" | "" | "" | 2026-07-12 | 2026-07-12 | no | no |
+| calendar-overdue-no-date | "" | "" | "" | "" | 2026-07-12 | no | no |
 
-**Executed checks:** 1 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 <a id="rule-R-review-due-soon-window"></a>
 
@@ -69,12 +79,16 @@ Review is what the calendar says about one requirement today. Its methods are th
 
 <a id="rule-R-review-is-due-soon"></a>
 
-### A review is due soon on its date and in the window before it.
+### A review is due soon on its date and in the window before it
 
 **Domain operation:** `Review.IsDueSoon`
 
-| Result |
-|---|
-| yes |
+| Case | Enforcement | BlockedOn | LastReviewedAt | ReviewAfter | Today | SkipsGuarded | Result |
+|---|---|---|---|---|---|---|---|
+| calendar-due-soon-on-date | "" | "" | "" | 2026-07-12 | 2026-07-12 | no | yes |
+| calendar-due-soon-last-day | "" | "" | "" | 2026-08-10 | 2026-07-12 | no | yes |
+| calendar-due-soon-first-day-outside | "" | "" | "" | 2026-08-11 | 2026-07-12 | no | no |
+| calendar-due-soon-already-overdue | "" | "" | "" | 2026-07-11 | 2026-07-12 | no | no |
+| calendar-due-soon-no-date | "" | "" | "" | "" | 2026-07-12 | no | no |
 
-**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.

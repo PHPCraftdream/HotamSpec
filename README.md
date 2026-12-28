@@ -102,10 +102,8 @@ go install github.com/PHPCraftdream/HotamSpec/cmd/hotam@latest
 ```
 
 This puts the `hotam` binary in `$GOBIN` (or `$(go env GOPATH)/bin`). It requires
-Go 1.25+ (see `go.mod`). `@latest` resolves to the newest release tag; to pin what you install, use
-`@v0.1.0` or `@<commit>`, or build from a clone (see [Build](#build) below). Prebuilt binaries for
-Linux, macOS and Windows are attached to each
-[release](https://github.com/PHPCraftdream/HotamSpec/releases).
+Go 1.25+ (see `go.mod`). No version is released yet, so `@latest` installs the newest commit of the
+default branch; to pin what you install, use `@<commit>`, or build from a clone (see [Build](#build) below).
 
 ### Version
 

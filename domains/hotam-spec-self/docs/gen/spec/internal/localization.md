@@ -17,34 +17,27 @@ Catalog is an atomic facade over the authored service catalogs for one exact (la
 
 <a id="rule-R-catalog-supported"></a>
 
-### The catalog covers the language.
+### The catalog covers the language
 
 **Domain operation:** `Catalog.Supported`
 
-| Result |
-|---|
-| yes |
-
-**Scenario:** The catalog covers the language
-
-- Given a catalog for ru and a catalog for de (covered=ru, not covered=de)
-- Then the catalog does not cover de
+| Case | Language | Template | Result |
+|---|---|---|---|
+| catalog-language-ru | ru | ## Status | yes |
+| catalog-language-de | de | ## Status | no |
 
 **Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 <a id="rule-R-catalog-translated"></a>
 
-### The template has an authored translation.
+### The template has an authored translation
 
 **Domain operation:** `Catalog.Translated`
 
-| Result |
-|---|
-| yes |
-
-**Scenario:** The template has an authored translation
-
-- Given a ru catalog and the template it translates (language=ru, template=## Status)
+| Case | Language | Template | Result |
+|---|---|---|---|
+| catalog-template-known | ru | ## Status | yes |
+| catalog-template-unknown | ru | ## No such section | no |
 
 **Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
@@ -60,8 +53,4 @@ Catalog is an atomic facade over the authored service catalogs for one exact (la
 |---|
 | missing authored translation for locale "de" and template "## Status" |
 
-**Scenario:** The missing-translation error names the locale and template
-
-- Given a missing translation (locale=de, template=## Status)
-
-**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 1 passed; 0 failed. These examples do not establish exhaustive input coverage.
