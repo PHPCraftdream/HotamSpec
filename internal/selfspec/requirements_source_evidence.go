@@ -27,10 +27,52 @@ var _ = Requirements.MustRegister("R-source-clause-links-resolve", ontology.Requ
 var _ = Requirements.MustRegister("R-coverage-qualification-is-authored", ontology.Requirement{
 	ID:    "R-coverage-qualification-is-authored",
 	Owner: "framework-author", Status: "SETTLED",
-	Why:         "A declared limitation or domain proof differs from an observed test verdict and must not hide an actual discrepancy. The qualification duty activates only for the new explicit Coverage field.",
+	Why:         "A declared limitation differs from an observed test verdict and must not hide an actual discrepancy.",
 	Enforcement: "ENFORCED", Enforceability: "ENFORCEABLE",
 	EnforcedBy: []string{"check_coverage_declarations_justified"},
 	CreatedAt:  "2026-10-02", SettledAt: "2026-10-02",
 	SourceRefs:    []string{"internal/source/source.go", "internal/invariants/source_evidence.go", "internal/ontology/source_evidence.go"},
-	ImplementedBy: []string{"internal/rules/record.go:Qualification.IsJustified"},
+	ImplementedBy: []string{"internal/rules/record.go:Qualification.IsAuthored"},
+})
+
+var _ = Requirements.MustRegister("R-coverage-qualification-gives-its-reason", ontology.Requirement{
+	ID:             "R-coverage-qualification-gives-its-reason",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A limitation without a reason cannot be reviewed.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-coverage-qualification-is-authored"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_coverage_declarations_justified"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Qualification.HasRationale"},
+})
+
+var _ = Requirements.MustRegister("R-unreachable-coverage-names-its-profile", ontology.Requirement{
+	ID:             "R-unreachable-coverage-names-its-profile",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Unreachable holds only for a particular environment.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-coverage-qualification-is-authored"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_coverage_declarations_justified"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Qualification.NamesProfile"},
+})
+
+var _ = Requirements.MustRegister("R-coverage-qualification-names-its-source", ontology.Requirement{
+	ID:             "R-coverage-qualification-names-its-source",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "The limitation must lead back to the clause it limits.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-coverage-qualification-is-authored"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_coverage_declarations_justified"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Qualification.NamesSource"},
 })

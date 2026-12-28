@@ -445,3 +445,55 @@ var _ = Requirements.MustRegister("R-review-calendar-skips-guarded", ontology.Re
 	ImplementedBy:  []string{"internal/freshness/review.go:Review.IsGuarded"},
 	DeclOrder:      0,
 })
+
+var _ = Requirements.MustRegister("R-revision-is-well-formed", ontology.Requirement{
+	ID:             "R-revision-is-well-formed",
+	Claim:          "An entry of a requirement's history is dated, says what changed and is not older than the entries before it.",
+	Owner:          "framework-author",
+	Status:         "REJECTED",
+	Why:            "REJECTED — REPLACES by R-revision-is-dated + R-revision-says-what-changed + R-revision-is-not-backdated: three rules that the check reports one by one.",
+	Enforcement:    "PROSE",
+	Enforceability: "ENFORCEABLE",
+})
+
+var _ = Requirements.MustRegister("R-revision-is-dated", ontology.Requirement{
+	ID:             "R-revision-is-dated",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "An undated entry has no place in the history.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-revision-is-well-formed"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_requirement_history_wellformed"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/history.go:Revision.IsDated"},
+})
+
+var _ = Requirements.MustRegister("R-revision-says-what-changed", ontology.Requirement{
+	ID:             "R-revision-says-what-changed",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "An entry that says nothing does not explain the change.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-revision-is-well-formed"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_requirement_history_wellformed"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/history.go:Revision.SaysWhatChanged"},
+})
+
+var _ = Requirements.MustRegister("R-revision-is-not-backdated", ontology.Requirement{
+	ID:             "R-revision-is-not-backdated",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "The history is append-only, so its dates never go back.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-revision-is-well-formed"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_requirement_history_wellformed"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/history.go:Revision.IsInOrder"},
+})

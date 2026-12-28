@@ -14,14 +14,16 @@ type Tension struct {
 	Resolver string
 }
 
-// A conflict names its axis, the context where its sides collide and its resolver
-// not: A conflict without an axis, a context or a resolver is not visible
-func (t Tension) IsVisible() bool { return t.HasAxis() && t.HasContext() && t.HasResolver() }
-
+// A conflict names the axis on which its sides collide
+// not: A conflict with a blank axis is refused
 func (t Tension) HasAxis() bool { return !isBlank(t.Axis) }
 
+// A conflict describes the context where its sides collide
+// not: A conflict with a blank context is refused
 func (t Tension) HasContext() bool { return !isBlank(t.Context) }
 
+// A conflict names the resolver who holds it
+// not: A conflict with a blank resolver is refused
 func (t Tension) HasResolver() bool { return !isBlank(t.Resolver) }
 
 // Sides are the requirements a conflict stands between.

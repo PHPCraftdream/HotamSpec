@@ -120,8 +120,8 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_requirement_history_wellformed", Invariant{
 	Name:  "check_requirement_history_wellformed",
 	Canon: methodology.Requirement,
-	Claim: "every Requirement history entry passes rules.Revision.IsWellFormed.",
-	Rule:  "for each entry of each Requirement's history, the parts of rules.Revision.IsWellFormed, each reported on its own.",
+	Claim: "every Requirement history entry passes rules.Revision.IsDated, SaysWhatChanged and IsInOrder.",
+	Rule:  "for each entry of each Requirement's history, rules.Revision.IsDated, SaysWhatChanged and IsInOrder, each reported on its own.",
 	Why: "only structure, never content: this history check deliberately does NOT judge whether a summary is 'accurate' or " +
 		"a review is 'current'. The history trail is derived from the field diff; the only thing this check_* can honestly " +
 		"guarantee is that each derived history record is shaped correctly (dated, non-empty, ordered), not that its prose " +

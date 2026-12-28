@@ -82,11 +82,11 @@ var _ = Requirements.MustRegister("R-deferred-gate-names-its-reason", ontology.R
 	ID:             "R-deferred-gate-names-its-reason",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Split 2026-12-25 from R-gate-signoff-single-carrier (docs/reviews/2026-12-25-framework-review.md, P2-6). A deferral without a reason cannot be reopened when the reason goes away.",
+	Why:            "A deferral without a reason cannot be reopened when the reason goes away.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-gate-signoff-single-carrier"}},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_gate_signoff_deferred_reason_present", "check_gate_signoff_deferred_conflict_resolves"},
+	EnforcedBy:     []string{"check_gate_signoff_deferred_reason_present"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -94,18 +94,18 @@ var _ = Requirements.MustRegister("R-deferred-gate-names-its-reason", ontology.R
 	SettledAt:      "2026-12-25",
 	SourceRefs:     []string{"docs/reviews/2026-12-25-framework-review.md"},
 	DeclOrder:      0,
-	ImplementedBy:  []string{"internal/rules/stage.go:Postponement.IsExplained"},
+	ImplementedBy:  []string{"internal/rules/stage.go:Postponement.HasReason"},
 })
 
 var _ = Requirements.MustRegister("R-signed-gate-names-its-signer", ontology.Requirement{
 	ID:             "R-signed-gate-names-its-signer",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Split 2026-12-25 from R-gate-signoff-single-carrier (docs/reviews/2026-12-25-framework-review.md, P2-6). A signature nobody can be asked about is not a decision.",
+	Why:            "A signature nobody can be asked about is not a decision.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-gate-signoff-single-carrier"}},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_gate_signoff_signed_has_provenance", "check_gate_signoff_decided_by_is_known_stakeholder"},
+	EnforcedBy:     []string{"check_gate_signoff_signed_has_provenance"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -113,7 +113,7 @@ var _ = Requirements.MustRegister("R-signed-gate-names-its-signer", ontology.Req
 	SettledAt:      "2026-12-25",
 	SourceRefs:     []string{"docs/reviews/2026-12-25-framework-review.md"},
 	DeclOrder:      0,
-	ImplementedBy:  []string{"internal/rules/stage.go:Passage.IsSigned"},
+	ImplementedBy:  []string{"internal/rules/stage.go:Passage.NamesSigner"},
 })
 
 var _ = Requirements.MustRegister("R-land-gate-tier-selector", ontology.Requirement{
@@ -290,4 +290,60 @@ var _ = Requirements.MustRegister("R-write-carries-debt-it-did-not-introduce", o
 	ImplementedBy:  []string{"cmd/hotam/carried_violations.go:splitCarried"},
 	VerifiedBy:     []string{"cmd/hotam/carried_violations_test.go:TestSplitCarried", "cmd/hotam/carried_violations_test.go:TestCmdLand_CarriesDebtItDidNotIntroduce"},
 	DeclOrder:      0,
+})
+
+var _ = Requirements.MustRegister("R-deferred-gate-names-a-real-conflict", ontology.Requirement{
+	ID:             "R-deferred-gate-names-a-real-conflict",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A reference to a missing conflict looks resolved and leads nowhere.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-gate-signoff-single-carrier"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_gate_signoff_deferred_conflict_resolves"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/stage.go:Postponement.NamesRealConflict"},
+})
+
+var _ = Requirements.MustRegister("R-signed-gate-keeps-the-words", ontology.Requirement{
+	ID:             "R-signed-gate-keeps-the-words",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "The words show what was actually approved.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-gate-signoff-single-carrier"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_gate_signoff_signed_has_provenance"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/stage.go:Passage.KeepsWords"},
+})
+
+var _ = Requirements.MustRegister("R-signed-gate-carries-evidence", ontology.Requirement{
+	ID:             "R-signed-gate-carries-evidence",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Evidence lets a later reader check why the stage was passed.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-gate-signoff-single-carrier"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_gate_signoff_signed_has_provenance"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/stage.go:Passage.CarriesEvidence"},
+})
+
+var _ = Requirements.MustRegister("R-signed-gate-signer-is-known", ontology.Requirement{
+	ID:             "R-signed-gate-signer-is-known",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A name the graph does not know cannot be traced to an accountable person.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-gate-signoff-single-carrier"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_gate_signoff_decided_by_is_known_stakeholder"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/stage.go:Passage.IsByStakeholder"},
 })

@@ -13,15 +13,25 @@ func yes(id string, object any) []canon.Evidence {
 
 func no(id string, object any) []canon.Evidence { return append(yes(id, object), canon.Expect(false)) }
 
-func TestTensionIsVisible(t *testing.T) {
-	named := Tension{Axis: "speed-vs-rigor", Context: "the first release", Resolver: "carol"}
-	noAxis := Tension{Context: "the first release", Resolver: "carol"}
-	noContext := Tension{Axis: "speed-vs-rigor", Context: " ", Resolver: "carol"}
-	noResolver := Tension{Axis: "speed-vs-rigor", Context: "the first release"}
-	canon.Holds(t, named.IsVisible, yes("tension-named", named)...)
-	canon.Holds(t, noAxis.IsVisible, no("tension-no-axis", noAxis)...)
-	canon.Holds(t, noContext.IsVisible, no("tension-blank-context", noContext)...)
-	canon.Holds(t, noResolver.IsVisible, no("tension-no-resolver", noResolver)...)
+func TestTensionHasAxis(t *testing.T) {
+	named := Tension{Axis: "speed-vs-rigor"}
+	blank := Tension{Axis: " ", Context: "the first release"}
+	canon.Holds(t, named.HasAxis, yes("tension-with-axis", named)...)
+	canon.Holds(t, blank.HasAxis, no("tension-blank-axis", blank)...)
+}
+
+func TestTensionHasContext(t *testing.T) {
+	named := Tension{Context: "the first release"}
+	blank := Tension{Axis: "speed-vs-rigor", Context: " "}
+	canon.Holds(t, named.HasContext, yes("tension-with-context", named)...)
+	canon.Holds(t, blank.HasContext, no("tension-blank-context", blank)...)
+}
+
+func TestTensionHasResolver(t *testing.T) {
+	named := Tension{Resolver: "carol"}
+	missing := Tension{Axis: "speed-vs-rigor", Context: "the first release"}
+	canon.Holds(t, named.HasResolver, yes("tension-with-resolver", named)...)
+	canon.Holds(t, missing.HasResolver, no("tension-no-resolver", missing)...)
 }
 
 func TestSidesAreAtLeastTwo(t *testing.T) {

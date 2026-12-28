@@ -176,12 +176,13 @@ var _ = Requirements.MustRegister("R-conflict-resolved-in-members-or-mediator", 
 var _ = Requirements.MustRegister("R-conflict-structurally-visible", ontology.Requirement{
 	ID:             "R-conflict-structurally-visible",
 	Owner:          "framework-author",
-	Status:         "SETTLED",
-	Why:            "These three fields are the knowledge that makes the contradiction visible (R-conflict-is-connector-node). A Conflict missing any of them is an invisible contradiction. Atomized claim — one structural rule with three required fields, all enforced by the same check_*.",
+	Claim:          "A conflict names its axis, the context where its sides collide and its resolver.",
+	Status:         "REJECTED",
+	Why:            "REJECTED — REPLACES by R-conflict-names-its-axis + R-conflict-names-its-context + R-conflict-names-its-resolver: three rules that the checks report one by one.",
 	Assumptions:    []string{"A-stakeholders-care"},
 	Relations:      []ontology.Relation{},
-	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_conflict_has_axis", "check_conflict_has_context", "check_conflict_has_resolver"},
+	Enforcement:    "PROSE",
+	EnforcedBy:     []string{},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -189,7 +190,6 @@ var _ = Requirements.MustRegister("R-conflict-structurally-visible", ontology.Re
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      78,
-	ImplementedBy:  []string{"internal/rules/conflict.go:Tension.IsVisible"},
 })
 
 var _ = Requirements.MustRegister("R-decided-by-verifiable-signature", ontology.Requirement{
@@ -437,4 +437,49 @@ var _ = Requirements.MustRegister("R-variant-choice-is-decision", ontology.Requi
 	SettledAt:      "2026-07-02",
 	SourceRefs:     []string{},
 	DeclOrder:      225,
+})
+
+var _ = Requirements.MustRegister("R-conflict-names-its-axis", ontology.Requirement{
+	ID:             "R-conflict-names-its-axis",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "The axis is what makes conflicts cluster into architectural choices.",
+	Assumptions:    []string{"A-stakeholders-care"},
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-conflict-structurally-visible"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_conflict_has_axis"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/conflict.go:Tension.HasAxis"},
+})
+
+var _ = Requirements.MustRegister("R-conflict-names-its-context", ontology.Requirement{
+	ID:             "R-conflict-names-its-context",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Without a context the conflict cannot be explained to the person who settles it.",
+	Assumptions:    []string{"A-stakeholders-care"},
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-conflict-structurally-visible"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_conflict_has_context"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/conflict.go:Tension.HasContext"},
+})
+
+var _ = Requirements.MustRegister("R-conflict-names-its-resolver", ontology.Requirement{
+	ID:             "R-conflict-names-its-resolver",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A tension nobody holds is never settled.",
+	Assumptions:    []string{"A-stakeholders-care"},
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-conflict-structurally-visible"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_conflict_has_resolver"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/conflict.go:Tension.HasResolver"},
 })

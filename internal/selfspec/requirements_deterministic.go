@@ -155,11 +155,11 @@ var _ = Requirements.MustRegister("R-m-tag-format-valid", ontology.Requirement{
 	ID:             "R-m-tag-format-valid",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "The M-decision registry (DECISIONS.md) bijection depends on m_tag discipline. Was orphan policy; now claimed. Atomic — one concern (M-tag well-formedness) with three sub-rules all in one check_*; if we later split the check, this R splits with it.",
+	Why:            "The M-decision registry (DECISIONS.md) is read by tag, so a tag has one form.",
 	Assumptions:    []string{"A-text-grounded-in-models"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_m_tag_valid_format", "check_m_tag_unique", "check_m_tag_open_only"},
+	EnforcedBy:     []string{"check_m_tag_valid_format"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -167,7 +167,7 @@ var _ = Requirements.MustRegister("R-m-tag-format-valid", ontology.Requirement{
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      81,
-	ImplementedBy:  []string{"internal/rules/requirement.go:DecisionTag.IsWellPlaced"},
+	ImplementedBy:  []string{"internal/rules/requirement.go:DecisionTag.HasForm"},
 })
 
 var _ = Requirements.MustRegister("R-no-hand-edit-graph", ontology.Requirement{
@@ -532,4 +532,34 @@ var _ = Requirements.MustRegister("R-work-within-launch-dir", ontology.Requireme
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      257,
+})
+
+var _ = Requirements.MustRegister("R-m-tag-unique", ontology.Requirement{
+	ID:             "R-m-tag-unique",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "One M-decision maps to exactly one requirement.",
+	Assumptions:    []string{"A-text-grounded-in-models"},
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-m-tag-format-valid"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_m_tag_unique"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/requirement.go:DecisionTag.IsFree"},
+})
+
+var _ = Requirements.MustRegister("R-m-tag-only-on-open", ontology.Requirement{
+	ID:             "R-m-tag-only-on-open",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "The M-registry lists only decisions that are still open.",
+	Assumptions:    []string{"A-text-grounded-in-models"},
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-m-tag-format-valid"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_m_tag_open_only"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/requirement.go:DecisionTag.IsOnOpen"},
 })

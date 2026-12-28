@@ -7,13 +7,14 @@ type Revision struct {
 	Previous string
 }
 
-// An entry of a requirement's history is dated, says what changed and is not older than the entries before it
-// not: A history entry without a date or a summary, or dated before an earlier entry, is refused
-func (r Revision) IsWellFormed() bool { return r.IsDated() && r.SaysWhatChanged() && r.IsInOrder() }
-
+// An entry of a requirement's history carries its date
+// not: A history entry without a date is refused
 func (r Revision) IsDated() bool { return r.At != "" }
 
+// An entry of a requirement's history says what changed
+// not: A history entry without a summary is refused
 func (r Revision) SaysWhatChanged() bool { return r.Summary != "" }
 
-// IsInOrder compares ISO-8601 stamps as strings; an undated entry has no place to miss.
+// A dated entry of a requirement's history is not older than the dates before it
+// not: A history entry dated before an earlier entry is refused
 func (r Revision) IsInOrder() bool { return r.At == "" || r.At >= r.Previous }

@@ -53,17 +53,31 @@ func TestProofIsReal(t *testing.T) {
 	canon.Holds(t, nothing.IsReal, no("proof-nothing", nothing)...)
 }
 
-func TestDecisionTagIsWellPlaced(t *testing.T) {
-	placed := DecisionTag{Tag: "M12", Status: "OPEN(who pays?)"}
-	absent := DecisionTag{Status: "SETTLED"}
-	malformed := DecisionTag{Tag: "M0", Status: "OPEN(who pays?)"}
-	twice := DecisionTag{Tag: "M12", Status: "OPEN(who pays?)", TakenBy: []string{"R-refund"}}
+func TestDecisionTagHasForm(t *testing.T) {
+	first := DecisionTag{Tag: "M1"}
+	later := DecisionTag{Tag: "M12"}
+	zero := DecisionTag{Tag: "M0"}
+	padded := DecisionTag{Tag: "M012"}
+	absent := DecisionTag{}
+	canon.Holds(t, first.HasForm, yes("tag-first", first)...)
+	canon.Holds(t, later.HasForm, yes("tag-two-digits", later)...)
+	canon.Holds(t, zero.HasForm, no("tag-zero", zero)...)
+	canon.Holds(t, padded.HasForm, no("tag-leading-zero", padded)...)
+	canon.Holds(t, absent.HasForm, no("tag-empty", absent)...)
+}
+
+func TestDecisionTagIsFree(t *testing.T) {
+	free := DecisionTag{Tag: "M12"}
+	twice := DecisionTag{Tag: "M12", TakenBy: []string{"R-refund"}}
+	canon.Holds(t, free.IsFree, yes("tag-free", free)...)
+	canon.Holds(t, twice.IsFree, no("tag-taken", twice)...)
+}
+
+func TestDecisionTagIsOnOpen(t *testing.T) {
+	open := DecisionTag{Tag: "M12", Status: "OPEN(who pays?)"}
 	settled := DecisionTag{Tag: "M12", Status: "SETTLED"}
-	canon.Holds(t, placed.IsWellPlaced, yes("tag-placed", placed)...)
-	canon.Holds(t, absent.IsWellPlaced, yes("tag-absent", absent)...)
-	canon.Holds(t, malformed.IsWellPlaced, no("tag-malformed", malformed)...)
-	canon.Holds(t, twice.IsWellPlaced, no("tag-taken", twice)...)
-	canon.Holds(t, settled.IsWellPlaced, no("tag-on-settled", settled)...)
+	canon.Holds(t, open.IsOnOpen, yes("tag-on-open", open)...)
+	canon.Holds(t, settled.IsOnOpen, no("tag-on-settled", settled)...)
 }
 
 func TestAttestationIsGiven(t *testing.T) {

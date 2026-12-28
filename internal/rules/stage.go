@@ -14,12 +14,12 @@ type Postponement struct {
 	Conflicts []string
 }
 
-// A postponed stage gives its reason, and a conflict named in the reason exists
-// not: A postponed stage without a reason, or blamed on a conflict that does not exist, is refused
-func (p Postponement) IsExplained() bool { return p.HasReason() && p.NamesRealConflict() }
-
+// A postponed stage gives its reason
+// not: A postponed stage with a blank reason is refused
 func (p Postponement) HasReason() bool { return !p.isPostponed() || !isBlank(p.Reason) }
 
+// A conflict named as the reason for a postponed stage exists
+// not: A postponed stage blamed on a conflict that does not exist is refused
 func (p Postponement) NamesRealConflict() bool {
 	return !p.isPostponed() || p.Conflict() == "" || slices.Contains(p.Conflicts, p.Conflict())
 }
@@ -40,25 +40,35 @@ type Passage struct {
 	Stakeholders []string
 }
 
-// A passed stage carries evidence, the words of the decision and the stakeholder who gave it
-// not: A passed stage without evidence, words or a known stakeholder is refused
-func (p Passage) IsSigned() bool { return len(p.Missing()) == 0 && p.IsByStakeholder() }
+// A passed stage names who gave the decision
+// not: A passed stage signed by nobody is refused
+func (p Passage) NamesSigner() bool { return !p.isPassed() || p.DecidedBy != "" }
+
+// A passed stage keeps the words of the decision
+// not: A passed stage with blank words is refused
+func (p Passage) KeepsWords() bool { return !p.isPassed() || !isBlank(p.Words) }
+
+// A passed stage carries at least one piece of evidence that is not blank
+// not: A passed stage without evidence is refused
+func (p Passage) CarriesEvidence() bool { return !p.isPassed() || (Attestation{p.Evidence}).IsGiven() }
 
 // Missing names the parts a passed stage lacks.
 func (p Passage) Missing() []string {
 	var missing []string
-	if p.isPassed() && p.DecidedBy == "" {
+	if !p.NamesSigner() {
 		missing = append(missing, "signoff.decided_by")
 	}
-	if p.isPassed() && isBlank(p.Words) {
+	if !p.KeepsWords() {
 		missing = append(missing, "signoff.verbatim")
 	}
-	if p.isPassed() && !(Attestation{p.Evidence}).IsGiven() {
+	if !p.CarriesEvidence() {
 		missing = append(missing, "evidence")
 	}
 	return missing
 }
 
+// The person who passed a stage is a stakeholder of the graph
+// not: A stage passed by someone the graph does not know is refused
 func (p Passage) IsByStakeholder() bool {
 	return !p.isPassed() || p.DecidedBy == "" || slices.Contains(p.Stakeholders, p.DecidedBy)
 }

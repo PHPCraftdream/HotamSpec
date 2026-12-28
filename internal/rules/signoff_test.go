@@ -24,13 +24,18 @@ func TestSignedDecisionIsConsistent(t *testing.T) {
 	canon.Holds(t, other.IsConsistent, no("signed-other-person", other)...)
 }
 
-func TestTestimonyIsAttributed(t *testing.T) {
-	full := Testimony{DecidedBy: "carol", Words: "land it"}
+func TestTestimonyNamesDecider(t *testing.T) {
+	named := Testimony{DecidedBy: "carol"}
 	nameless := Testimony{Words: "land it"}
+	canon.Holds(t, named.NamesDecider, yes("testimony-named", named)...)
+	canon.Holds(t, nameless.NamesDecider, no("testimony-nameless", nameless)...)
+}
+
+func TestTestimonyKeepsWords(t *testing.T) {
+	quoted := Testimony{Words: "land it"}
 	wordless := Testimony{DecidedBy: "carol"}
-	canon.Holds(t, full.IsAttributed, yes("testimony-full", full)...)
-	canon.Holds(t, nameless.IsAttributed, no("testimony-nameless", nameless)...)
-	canon.Holds(t, wordless.IsAttributed, no("testimony-wordless", wordless)...)
+	canon.Holds(t, quoted.KeepsWords, yes("testimony-quoted", quoted)...)
+	canon.Holds(t, wordless.KeepsWords, no("testimony-wordless", wordless)...)
 }
 
 func TestTestimonyIsByStakeholder(t *testing.T) {

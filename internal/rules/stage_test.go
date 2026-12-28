@@ -6,33 +6,64 @@ import (
 	canon "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 )
 
-func TestPostponementIsExplained(t *testing.T) {
+func TestPostponementHasReason(t *testing.T) {
 	reason := Postponement{State: "DEFERRED", Reason: "waits for the load test"}
-	conflict := Postponement{State: "DEFERRED", Reason: "blocked by C-0e8eb1bb", Conflicts: []string{"C-0e8eb1bb"}}
 	passed := Postponement{State: "SIGNED"}
 	silent := Postponement{State: "DEFERRED", Reason: " "}
-	ghost := Postponement{State: "DEFERRED", Reason: "blocked by C-00000001", Conflicts: []string{"C-0e8eb1bb"}}
-	canon.Holds(t, reason.IsExplained, yes("postponed-with-reason", reason)...)
-	canon.Holds(t, conflict.IsExplained, yes("postponed-by-conflict", conflict)...)
-	canon.Holds(t, passed.IsExplained, yes("postponed-not-at-all", passed)...)
-	canon.Holds(t, silent.IsExplained, no("postponed-silently", silent)...)
-	canon.Holds(t, ghost.IsExplained, no("postponed-by-missing-conflict", ghost)...)
+	canon.Holds(t, reason.HasReason, yes("postponed-with-reason", reason)...)
+	canon.Holds(t, passed.HasReason, yes("postponed-not-at-all", passed)...)
+	canon.Holds(t, silent.HasReason, no("postponed-silently", silent)...)
 }
 
-func TestPassageIsSigned(t *testing.T) {
-	known := []string{"alice", "carol"}
-	signed := Passage{"SIGNED", "carol", "Approved.", []string{"docs/review.md"}, known}
+func TestPostponementNamesRealConflict(t *testing.T) {
+	real := Postponement{State: "DEFERRED", Reason: "blocked by C-0e8eb1bb", Conflicts: []string{"C-0e8eb1bb"}}
+	unnamed := Postponement{State: "DEFERRED", Reason: "waits for the load test"}
+	passed := Postponement{State: "SIGNED", Reason: "blocked by C-00000001"}
+	ghost := Postponement{State: "DEFERRED", Reason: "blocked by C-00000001", Conflicts: []string{"C-0e8eb1bb"}}
+	canon.Holds(t, real.NamesRealConflict, yes("postponed-by-conflict", real)...)
+	canon.Holds(t, unnamed.NamesRealConflict, yes("postponed-naming-no-conflict", unnamed)...)
+	canon.Holds(t, passed.NamesRealConflict, yes("passed-stage-ignores-the-conflict", passed)...)
+	canon.Holds(t, ghost.NamesRealConflict, no("postponed-by-missing-conflict", ghost)...)
+}
+
+func TestPassageNamesSigner(t *testing.T) {
+	signed := Passage{State: "SIGNED", DecidedBy: "carol"}
 	postponed := Passage{State: "DEFERRED"}
-	nobody := Passage{"SIGNED", "", "Approved.", []string{"docs/review.md"}, known}
-	wordless := Passage{"SIGNED", "carol", "", []string{"docs/review.md"}, known}
-	unproven := Passage{"SIGNED", "carol", "Approved.", []string{" "}, known}
-	stranger := Passage{"SIGNED", "mallory", "Approved.", []string{"docs/review.md"}, known}
-	canon.Holds(t, signed.IsSigned, yes("passage-signed", signed)...)
-	canon.Holds(t, postponed.IsSigned, yes("passage-postponed", postponed)...)
-	canon.Holds(t, nobody.IsSigned, no("passage-by-nobody", nobody)...)
-	canon.Holds(t, wordless.IsSigned, no("passage-without-words", wordless)...)
-	canon.Holds(t, unproven.IsSigned, no("passage-without-evidence", unproven)...)
-	canon.Holds(t, stranger.IsSigned, no("passage-by-stranger", stranger)...)
+	nobody := Passage{State: "SIGNED", Words: "Approved."}
+	canon.Holds(t, signed.NamesSigner, yes("passage-signed", signed)...)
+	canon.Holds(t, postponed.NamesSigner, yes("passage-postponed-needs-no-signer", postponed)...)
+	canon.Holds(t, nobody.NamesSigner, no("passage-by-nobody", nobody)...)
+}
+
+func TestPassageKeepsWords(t *testing.T) {
+	quoted := Passage{State: "SIGNED", Words: "Approved."}
+	postponed := Passage{State: "DEFERRED"}
+	wordless := Passage{State: "SIGNED", Words: " "}
+	canon.Holds(t, quoted.KeepsWords, yes("passage-with-words", quoted)...)
+	canon.Holds(t, postponed.KeepsWords, yes("passage-postponed-needs-no-words", postponed)...)
+	canon.Holds(t, wordless.KeepsWords, no("passage-without-words", wordless)...)
+}
+
+func TestPassageCarriesEvidence(t *testing.T) {
+	proven := Passage{State: "SIGNED", Evidence: []string{"docs/review.md"}}
+	postponed := Passage{State: "DEFERRED"}
+	unproven := Passage{State: "SIGNED", Evidence: []string{" "}}
+	empty := Passage{State: "SIGNED"}
+	canon.Holds(t, proven.CarriesEvidence, yes("passage-with-evidence", proven)...)
+	canon.Holds(t, postponed.CarriesEvidence, yes("passage-postponed-needs-no-evidence", postponed)...)
+	canon.Holds(t, unproven.CarriesEvidence, no("passage-blank-evidence", unproven)...)
+	canon.Holds(t, empty.CarriesEvidence, no("passage-without-evidence", empty)...)
+}
+
+func TestPassageIsByStakeholder(t *testing.T) {
+	known := Passage{State: "SIGNED", DecidedBy: "carol", Stakeholders: []string{"alice", "carol"}}
+	postponed := Passage{State: "DEFERRED", DecidedBy: "mallory"}
+	unsigned := Passage{State: "SIGNED"}
+	stranger := Passage{State: "SIGNED", DecidedBy: "mallory", Stakeholders: []string{"alice", "carol"}}
+	canon.Holds(t, known.IsByStakeholder, yes("passage-by-stakeholder", known)...)
+	canon.Holds(t, postponed.IsByStakeholder, yes("passage-postponed-by-stranger", postponed)...)
+	canon.Holds(t, unsigned.IsByStakeholder, yes("passage-signer-not-named", unsigned)...)
+	canon.Holds(t, stranger.IsByStakeholder, no("passage-by-stranger", stranger)...)
 }
 
 func TestStepIsInOrder(t *testing.T) {

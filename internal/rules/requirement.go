@@ -82,16 +82,16 @@ type DecisionTag struct {
 	TakenBy []string
 }
 
-// A decision tag reads M and a number, belongs to one requirement and stands only on an open one
-// not: A decision tag in another form, taken twice or on a requirement that is not open is refused
-func (d DecisionTag) IsWellPlaced() bool {
-	return d.Tag == "" || (d.HasForm() && d.IsFree() && d.IsOnOpen())
-}
-
+// A decision tag reads M followed by a positive number without leading zeros
+// not: A tag in another form, such as M0 or M012, is refused
 func (d DecisionTag) HasForm() bool { return decisionTag.MatchString(d.Tag) }
 
+// A decision tag belongs to one requirement only
+// not: A tag already carried by another requirement is refused
 func (d DecisionTag) IsFree() bool { return len(d.TakenBy) == 0 }
 
+// A decision tag stands only on an open requirement
+// not: A tag on a requirement that is not open is refused
 func (d DecisionTag) IsOnOpen() bool { return strings.HasPrefix(d.Status, ontology.StatusOPENPrefix) }
 
 var decisionTag = regexp.MustCompile(`^M[1-9][0-9]*$`)

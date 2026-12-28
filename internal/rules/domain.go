@@ -29,12 +29,12 @@ type Body struct {
 	Depth      int
 }
 
-// The strict shape holds a body to five statements, nested ones counted, and to one level of branching
-// not: A sixth statement, or a branch inside a branch, breaks the strict shape
-func (b Body) FitsStrictSize() bool { return b.FitsStatements() && b.FitsDepth() }
-
+// The strict shape holds a body to five statements, nested ones counted
+// not: A sixth statement breaks the strict shape
 func (b Body) FitsStatements() bool { return b.Statements <= BodyMaxStatements }
 
+// The strict shape allows one level of branching
+// not: A branch inside a branch breaks the strict shape
 func (b Body) FitsDepth() bool { return b.Depth <= BodyMaxBranchDepth }
 
 // The limits of the strict shape.

@@ -487,12 +487,13 @@ var _ = Requirements.MustRegister("R-normative-document-valid", ontology.Require
 var _ = Requirements.MustRegister("R-mirror-mark-shape", ontology.Requirement{
 	ID:             "R-mirror-mark-shape",
 	Owner:          "framework-author",
-	Status:         "SETTLED",
-	Why:            "Whether text means what code does cannot be formalized (R-structural-floor-vs-mirror-audit), so the engine never issues the verdict: reviewer_kind admits only human and llm. It checks that a reading is attributable and complete, that the recorded mark also carries a 64-digit hex pair hash, a YYYY-MM-DD date and the id of an existing requirement, and keeps the readings append-only in docs/reviews/mirror-marks.json beside the findings reviews. Sprint 2026-12, first slice of docs/reviews/2026-12-14-mirror-mark-design.md.",
+	Claim:          "A reading names the person or model that read, one of the known verdicts and why it follows.",
+	Status:         "REJECTED",
+	Why:            "REJECTED — REPLACES by R-reading-by-person-or-model + R-reading-names-its-reader + R-reading-gives-known-verdict + R-reading-gives-its-reason + R-mirror-mark-records-what-was-read: separate rules reported one by one.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
-	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_mirror_mark_shape"},
+	Enforcement:    "PROSE",
+	EnforcedBy:     []string{},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -500,7 +501,6 @@ var _ = Requirements.MustRegister("R-mirror-mark-shape", ontology.Requirement{
 	SettledAt:      "2026-12-14",
 	SourceRefs:     []string{"internal/mirror/mirror.go", "internal/invariants/mirror_marks.go", "cmd/hotam/mirror.go"},
 	DeclOrder:      0,
-	ImplementedBy:  []string{"internal/rules/record.go:Reading.IsComplete"},
 })
 
 var _ = Requirements.MustRegister("R-gaps-hints-what-examples-leave-out", ontology.Requirement{
@@ -686,4 +686,113 @@ var _ = Requirements.MustRegister("R-acceptance-stage-outside-gate-order", ontol
 	SourceRefs:     []string{"docs/reviews/2026-12-15-analyst-plan-decisions.md", "internal/invariants/gate_signoff_checks.go"},
 	DeclOrder:      0,
 	ImplementedBy:  []string{"internal/rules/stage.go:GatePlace.Treatment"},
+})
+
+var _ = Requirements.MustRegister("R-reading-by-person-or-model", ontology.Requirement{
+	ID:             "R-reading-by-person-or-model",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Whether text means what code does cannot be formalized, so the engine never issues the verdict.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-mirror-mark-shape"}, {Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_mirror_mark_shape"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Reading.HasReaderKind"},
+})
+
+var _ = Requirements.MustRegister("R-reading-names-its-reader", ontology.Requirement{
+	ID:             "R-reading-names-its-reader",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A verdict nobody can be asked about cannot be relied on.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-mirror-mark-shape"}, {Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_mirror_mark_shape"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Reading.HasReader"},
+})
+
+var _ = Requirements.MustRegister("R-reading-gives-known-verdict", ontology.Requirement{
+	ID:             "R-reading-gives-known-verdict",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A fixed set keeps readings comparable and lets a reader say that no judgment is possible.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-mirror-mark-shape"}, {Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_mirror_mark_shape"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Reading.HasVerdict"},
+})
+
+var _ = Requirements.MustRegister("R-reading-gives-its-reason", ontology.Requirement{
+	ID:             "R-reading-gives-its-reason",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Without the reason a verdict cannot be checked by the next reader.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-mirror-mark-shape"}, {Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_mirror_mark_shape"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Reading.HasReason"},
+})
+
+var _ = Requirements.MustRegister("R-mirror-mark-records-what-was-read", ontology.Requirement{
+	ID:             "R-mirror-mark-records-what-was-read",
+	Claim:          "A recorded mirror mark carries a 64-digit hex pair hash, a YYYY-MM-DD date and the id of an existing requirement.",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A reading is worth something only while one can tell which pair was read, when, and for which requirement.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-mirror-mark-shape"}, {Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_mirror_mark_shape"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	SourceRefs:     []string{"internal/mirror/mirror.go", "internal/invariants/mirror_marks.go"},
+})
+
+var _ = Requirements.MustRegister("R-body-fits-strict-size", ontology.Requirement{
+	ID:             "R-body-fits-strict-size",
+	Claim:          "The strict shape holds a body to five statements, nested ones counted, and to one level of branching.",
+	Owner:          "framework-author",
+	Status:         "REJECTED",
+	Why:            "REJECTED — REPLACES by R-body-fits-statement-limit + R-body-fits-branch-depth: two limits that are reported separately.",
+	Enforcement:    "PROSE",
+	Enforceability: "ENFORCEABLE",
+})
+
+var _ = Requirements.MustRegister("R-body-fits-statement-limit", ontology.Requirement{
+	ID:             "R-body-fits-statement-limit",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A short body can be read whole against its claim.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-body-fits-strict-size"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_atom_shape_strict"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/domain.go:Body.FitsStatements"},
+})
+
+var _ = Requirements.MustRegister("R-body-fits-branch-depth", ontology.Requirement{
+	ID:             "R-body-fits-branch-depth",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Nested branches hide cases that the claim does not name.",
+	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-body-fits-strict-size"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_atom_shape_strict"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/domain.go:Body.FitsDepth"},
 })

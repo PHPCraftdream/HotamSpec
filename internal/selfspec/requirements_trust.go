@@ -93,3 +93,29 @@ var _ = Requirements.MustRegister("R-trust-anchor-mechanism", ontology.Requireme
 	DeclOrder:      14,
 	ImplementedBy:  []string{"internal/rules/conflict.go:Decider.IsKnown"},
 })
+
+var _ = Requirements.MustRegister("R-testimony-is-attributed", ontology.Requirement{
+	ID:             "R-testimony-is-attributed",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A signoff with no name is an unattributed silent pass.",
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_history_signoff_has_provenance"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/signoff.go:Testimony.NamesDecider"},
+})
+
+var _ = Requirements.MustRegister("R-testimony-keeps-the-words", ontology.Requirement{
+	ID:             "R-testimony-keeps-the-words",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Without the words nobody can tell what was approved.",
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_history_signoff_has_provenance"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/signoff.go:Testimony.KeepsWords"},
+})

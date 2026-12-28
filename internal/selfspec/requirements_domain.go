@@ -138,12 +138,13 @@ var _ = Requirements.MustRegister("R-domain-has-docs-dir", ontology.Requirement{
 var _ = Requirements.MustRegister("R-domain-has-manifest", ontology.Requirement{
 	ID:             "R-domain-has-manifest",
 	Owner:          "framework-author",
+	Claim:          "Every domain directory of the framework repository that holds a graph.json has a manifest.json that loads.",
 	Status:         "SETTLED",
-	Why:            "Every domains/<name>/ of the framework repository that holds a graph.json also holds a manifest.json that loads (check_domain_manifest_exists_and_importable); this rule says what it must state. The manifest is the machine-readable identity of the domain: the root DOMAIN-MAP block and any operator can learn what a domain is for, what it aims at and who answers for it without loading its graph (R-agent-never-lost). ENFORCED since delegation DG-7 (2026-12-25) by checks that read every sibling manifest.json from disk (internal/invariants/domain_structure.go); before that they were empty stubs, and the claim promised an id and a description field the manifest format never had: the id is the directory name, the description is `purpose`. check_project_parent_declared proves the parent field. The checks run only for the self-hosting domain, so a consumer project gets no new obligation.",
+	Why:            "The manifest is the identity of a domain for the DOMAIN-MAP block and for operators; what it must state is told by the rules that refine this one.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_domain_manifest_exists_and_importable", "check_domain_manifest_description_nonempty", "check_domain_manifest_goals_nonempty", "check_domain_manifest_director_nonempty", "check_project_parent_declared"},
+	EnforcedBy:     []string{"check_domain_manifest_exists_and_importable", "check_project_parent_declared"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -151,7 +152,6 @@ var _ = Requirements.MustRegister("R-domain-has-manifest", ontology.Requirement{
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"internal/invariants/domain_structure.go", "internal/loader/manifest.go"},
 	DeclOrder:      155,
-	ImplementedBy:  []string{"internal/rules/record.go:Introduction.IsComplete"},
 })
 
 var _ = Requirements.MustRegister("R-domain-is-a-directory", ontology.Requirement{
@@ -326,4 +326,46 @@ var _ = Requirements.MustRegister("R-domain-self-hosting-flag", ontology.Require
 	SourceRefs:     []string{"internal/loader/loader.go", "internal/invariants/all_violations.go", "internal/ontology/graph.go"},
 	DeclOrder:      232,
 	ImplementedBy:  []string{"internal/rules/domain.go:Jurisdiction.IsInForce"},
+})
+
+var _ = Requirements.MustRegister("R-domain-manifest-states-purpose", ontology.Requirement{
+	ID:             "R-domain-manifest-states-purpose",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Without a purpose a reader sees only a directory name.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-domain-has-manifest"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_domain_manifest_description_nonempty"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Introduction.HasPurpose"},
+})
+
+var _ = Requirements.MustRegister("R-domain-manifest-states-a-goal", ontology.Requirement{
+	ID:             "R-domain-manifest-states-a-goal",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A domain without declared goals has no visible intent.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-domain-has-manifest"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_domain_manifest_goals_nonempty"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Introduction.HasGoal"},
+})
+
+var _ = Requirements.MustRegister("R-domain-manifest-names-its-director", ontology.Requirement{
+	ID:             "R-domain-manifest-names-its-director",
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Without a director nobody answers for the domain.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-domain-has-manifest"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	EnforcedBy:     []string{"check_domain_manifest_director_nonempty"},
+	CreatedAt:      "2026-12-28",
+	SettledAt:      "2026-12-28",
+	ImplementedBy:  []string{"internal/rules/record.go:Introduction.HasDirector"},
 })

@@ -26,13 +26,18 @@ func TestClaimAuthorityIsBinding(t *testing.T) {
 	canon.Holds(t, soft.IsBinding, no("authority-without-discipline", soft)...)
 }
 
-func TestBodyFitsStrictSize(t *testing.T) {
-	limit := Body{Statements: 5, Depth: 1}
-	long := Body{Statements: 6, Depth: 1}
-	nested := Body{Statements: 3, Depth: 2}
-	canon.Holds(t, limit.FitsStrictSize, yes("body-at-the-limit", limit)...)
-	canon.Holds(t, long.FitsStrictSize, no("body-six-statements", long)...)
-	canon.Holds(t, nested.FitsStrictSize, no("body-nested-branch", nested)...)
+func TestBodyFitsStatements(t *testing.T) {
+	limit := Body{Statements: 5}
+	long := Body{Statements: 6}
+	canon.Holds(t, limit.FitsStatements, yes("body-five-statements", limit)...)
+	canon.Holds(t, long.FitsStatements, no("body-six-statements", long)...)
+}
+
+func TestBodyFitsDepth(t *testing.T) {
+	limit := Body{Depth: 1}
+	nested := Body{Depth: 2}
+	canon.Holds(t, limit.FitsDepth, yes("body-one-branch-level", limit)...)
+	canon.Holds(t, nested.FitsDepth, no("body-nested-branch", nested)...)
 }
 
 func TestCitationHasRunnableCode(t *testing.T) {

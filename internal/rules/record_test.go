@@ -6,47 +6,101 @@ import (
 	canon "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 )
 
-func TestReadingIsComplete(t *testing.T) {
-	person := Reading{"human", "carol", "matches", "The edge is shown."}
-	model := Reading{"llm", "a model", "cannot_judge", "The rule depends on a file."}
-	engine := Reading{"engine", "hotam", "matches", "The test passed."}
-	nobody := Reading{"human", " ", "matches", "The edge is shown."}
-	vague := Reading{"human", "carol", "fine", "The edge is shown."}
-	silent := Reading{"human", "carol", "matches", ""}
-	canon.Holds(t, person.IsComplete, yes("reading-by-person", person)...)
-	canon.Holds(t, model.IsComplete, yes("reading-by-model", model)...)
-	canon.Holds(t, engine.IsComplete, no("reading-by-engine", engine)...)
-	canon.Holds(t, nobody.IsComplete, no("reading-by-nobody", nobody)...)
-	canon.Holds(t, vague.IsComplete, no("reading-unknown-verdict", vague)...)
-	canon.Holds(t, silent.IsComplete, no("reading-without-reason", silent)...)
+func TestReadingHasReaderKind(t *testing.T) {
+	person := Reading{ReviewerKind: "human"}
+	model := Reading{ReviewerKind: "llm"}
+	engine := Reading{ReviewerKind: "engine"}
+	canon.Holds(t, person.HasReaderKind, yes("reading-by-person", person)...)
+	canon.Holds(t, model.HasReaderKind, yes("reading-by-model", model)...)
+	canon.Holds(t, engine.HasReaderKind, no("reading-by-engine", engine)...)
 }
 
-func TestQualificationIsJustified(t *testing.T) {
-	unsupported := Qualification{Status: "unsupported_recommendation", Rationale: "the recommendation needs a printer", Sources: 1}
-	unreachable := Qualification{Status: "unreachable", Rationale: "32-bit only", Profile: "wasm32", Sources: 1}
-	unverified := Qualification{Status: "unverified", Rationale: "no device to test on"}
+func TestReadingHasReader(t *testing.T) {
+	named := Reading{Reviewer: "carol"}
+	nobody := Reading{Reviewer: " "}
+	canon.Holds(t, named.HasReader, yes("reading-named-reader", named)...)
+	canon.Holds(t, nobody.HasReader, no("reading-by-nobody", nobody)...)
+}
+
+func TestReadingHasVerdict(t *testing.T) {
+	matches := Reading{Verdict: "matches"}
+	partial := Reading{Verdict: "partial"}
+	mismatch := Reading{Verdict: "mismatch"}
+	unjudged := Reading{Verdict: "cannot_judge"}
+	vague := Reading{Verdict: "fine"}
+	canon.Holds(t, matches.HasVerdict, yes("reading-matches", matches)...)
+	canon.Holds(t, partial.HasVerdict, yes("reading-partial", partial)...)
+	canon.Holds(t, mismatch.HasVerdict, yes("reading-mismatch", mismatch)...)
+	canon.Holds(t, unjudged.HasVerdict, yes("reading-cannot-judge", unjudged)...)
+	canon.Holds(t, vague.HasVerdict, no("reading-unknown-verdict", vague)...)
+}
+
+func TestReadingHasReason(t *testing.T) {
+	reasoned := Reading{Rationale: "The edge is shown."}
+	silent := Reading{Rationale: " "}
+	canon.Holds(t, reasoned.HasReason, yes("reading-with-reason", reasoned)...)
+	canon.Holds(t, silent.HasReason, no("reading-without-reason", silent)...)
+}
+
+func TestQualificationIsAuthored(t *testing.T) {
+	unsupported := Qualification{Status: "unsupported_recommendation"}
+	unreachable := Qualification{Status: "unreachable"}
+	unverified := Qualification{Status: "unverified"}
 	claimed := Qualification{Status: "verified", Rationale: "trust me"}
-	noReason := Qualification{Status: "unverified"}
-	noProfile := Qualification{Status: "unreachable", Rationale: "32-bit only", Sources: 1}
-	noSource := Qualification{Status: "unsupported_recommendation", Rationale: "the recommendation needs a printer"}
-	canon.Holds(t, unsupported.IsJustified, yes("qualified-unsupported", unsupported)...)
-	canon.Holds(t, unreachable.IsJustified, yes("qualified-unreachable", unreachable)...)
-	canon.Holds(t, unverified.IsJustified, yes("qualified-unverified", unverified)...)
-	canon.Holds(t, claimed.IsJustified, no("qualified-as-verified", claimed)...)
-	canon.Holds(t, noReason.IsJustified, no("qualified-without-reason", noReason)...)
-	canon.Holds(t, noProfile.IsJustified, no("qualified-without-profile", noProfile)...)
-	canon.Holds(t, noSource.IsJustified, no("qualified-without-source", noSource)...)
+	canon.Holds(t, unsupported.IsAuthored, yes("qualified-unsupported", unsupported)...)
+	canon.Holds(t, unreachable.IsAuthored, yes("qualified-unreachable", unreachable)...)
+	canon.Holds(t, unverified.IsAuthored, yes("qualified-unverified", unverified)...)
+	canon.Holds(t, claimed.IsAuthored, no("qualified-as-verified", claimed)...)
 }
 
-func TestIntroductionIsComplete(t *testing.T) {
-	full := Introduction{Purpose: "a lending library", Goals: []string{"no book is lost"}, Director: "alice"}
-	noPurpose := Introduction{Goals: []string{"no book is lost"}, Director: "alice"}
-	noGoal := Introduction{Purpose: "a lending library", Goals: []string{" "}, Director: "alice"}
-	noDirector := Introduction{Purpose: "a lending library", Goals: []string{"no book is lost"}}
-	canon.Holds(t, full.IsComplete, yes("introduction-full", full)...)
-	canon.Holds(t, noPurpose.IsComplete, no("introduction-no-purpose", noPurpose)...)
-	canon.Holds(t, noGoal.IsComplete, no("introduction-no-goal", noGoal)...)
-	canon.Holds(t, noDirector.IsComplete, no("introduction-no-director", noDirector)...)
+func TestQualificationHasRationale(t *testing.T) {
+	reasoned := Qualification{Status: "unverified", Rationale: "no device to test on"}
+	silent := Qualification{Status: "unverified", Rationale: " "}
+	canon.Holds(t, reasoned.HasRationale, yes("qualified-with-reason", reasoned)...)
+	canon.Holds(t, silent.HasRationale, no("qualified-without-reason", silent)...)
+}
+
+func TestQualificationNamesProfile(t *testing.T) {
+	profiled := Qualification{Status: "unreachable", Profile: "wasm32"}
+	other := Qualification{Status: "unverified"}
+	bare := Qualification{Status: "unreachable", Profile: " "}
+	canon.Holds(t, profiled.NamesProfile, yes("qualified-with-profile", profiled)...)
+	canon.Holds(t, other.NamesProfile, yes("qualified-needs-no-profile", other)...)
+	canon.Holds(t, bare.NamesProfile, no("qualified-without-profile", bare)...)
+}
+
+func TestQualificationNamesSource(t *testing.T) {
+	sourced := Qualification{Status: "unsupported_recommendation", Sources: 1}
+	other := Qualification{Status: "unverified"}
+	unsupported := Qualification{Status: "unsupported_recommendation"}
+	unreachable := Qualification{Status: "unreachable"}
+	canon.Holds(t, sourced.NamesSource, yes("qualified-with-source", sourced)...)
+	canon.Holds(t, other.NamesSource, yes("qualified-needs-no-source", other)...)
+	canon.Holds(t, unsupported.NamesSource, no("qualified-without-source", unsupported)...)
+	canon.Holds(t, unreachable.NamesSource, no("qualified-unreachable-without-source", unreachable)...)
+}
+
+func TestIntroductionHasPurpose(t *testing.T) {
+	stated := Introduction{Purpose: "a lending library"}
+	blank := Introduction{Purpose: " ", Director: "alice"}
+	canon.Holds(t, stated.HasPurpose, yes("introduction-with-purpose", stated)...)
+	canon.Holds(t, blank.HasPurpose, no("introduction-no-purpose", blank)...)
+}
+
+func TestIntroductionHasGoal(t *testing.T) {
+	stated := Introduction{Goals: []string{"no book is lost"}}
+	blank := Introduction{Goals: []string{" "}}
+	none := Introduction{Purpose: "a lending library"}
+	canon.Holds(t, stated.HasGoal, yes("introduction-with-goal", stated)...)
+	canon.Holds(t, blank.HasGoal, no("introduction-blank-goal", blank)...)
+	canon.Holds(t, none.HasGoal, no("introduction-no-goal", none)...)
+}
+
+func TestIntroductionHasDirector(t *testing.T) {
+	stated := Introduction{Director: "alice"}
+	blank := Introduction{Purpose: "a lending library", Director: " "}
+	canon.Holds(t, stated.HasDirector, yes("introduction-with-director", stated)...)
+	canon.Holds(t, blank.HasDirector, no("introduction-no-director", blank)...)
 }
 
 func TestMarkedPairState(t *testing.T) {

@@ -37,17 +37,21 @@ type Testimony struct {
 	Stakeholders []string
 }
 
-// A signoff in a node's history names who decided and keeps what the person said
-// not: A signoff in history without a name or without the words is refused
-func (t Testimony) IsAttributed() bool { return len(t.Missing()) == 0 }
+// A signoff in a node's history names who decided
+// not: A signoff in history without a name is refused
+func (t Testimony) NamesDecider() bool { return t.DecidedBy != "" }
+
+// A signoff in a node's history keeps what the person said
+// not: A signoff in history without the words is refused
+func (t Testimony) KeepsWords() bool { return t.Words != "" }
 
 // Missing names the parts the signoff lacks.
 func (t Testimony) Missing() []string {
 	var missing []string
-	if t.DecidedBy == "" {
+	if !t.NamesDecider() {
 		missing = append(missing, "signoff.decided_by")
 	}
-	if t.Words == "" {
+	if !t.KeepsWords() {
 		missing = append(missing, "signoff.verbatim")
 	}
 	return missing
