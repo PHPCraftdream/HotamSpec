@@ -139,14 +139,7 @@ func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, toda
 	// hotam land, and every pre-existing domain (no gen_profile field) keeps
 	// the full output set byte-identical.
 
-	// R-empty-content-gen-notice: a MISSING graph.json (os.IsNotExist — a
-	// freshly cloned framework with no domain populated yet) is treated as an
-	// empty graph, not a hard error. Every generator already handles
-	// g.IsEmpty() by rendering the calm EmptyNotice into docs/gen/*.md, so the
-	// missing-file case produces output identical to the empty-but-present
-	// case (the two are indistinguishable to an adopter with nothing modeled
-	// yet). Any OTHER read error (decode failure, permissions) still surfaces
-	// as a real error via loadGraphOrEmpty.
+	// R-empty-content-gen-notice: a missing graph.json loads as an empty graph.
 	g, err := loadGraphForGenSpec(domainDir)
 	if err != nil {
 		return nil, nil, err

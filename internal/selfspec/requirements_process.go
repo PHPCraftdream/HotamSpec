@@ -79,7 +79,7 @@ var _ = Requirements.MustRegister("R-dependency-graph-parallelism", ontology.Req
 
 var _ = Requirements.MustRegister("R-dependency-tracked", ontology.Requirement{
 	ID:             "R-dependency-tracked",
-	Claim:          "The system shall track the dependency network between requirements via Requirement.relations (depends_on, refines).",
+	Claim:          "Every entry of Requirement.relations shall use a known relation kind and name an existing requirement.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Relations are the data that makes dependency-driven delegation possible. The 'replaces' kind is for anti-relitigation and is not part of the dependency network.",

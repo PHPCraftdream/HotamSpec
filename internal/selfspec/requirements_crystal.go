@@ -39,11 +39,11 @@ var _ = Requirements.MustRegister("R-claude-md-budget-phi-cap", ontology.Require
 
 var _ = Requirements.MustRegister("R-claude-md-consolidates-when-single-agent", ontology.Requirement{
 	ID:             "R-claude-md-consolidates-when-single-agent",
-	Claim:          "While a repository has exactly one domain and zero actively-spawned concurrent sub-agents, `hotam gen-spec` shall generate exactly one CLAUDE.md file at repository root containing all operator-prompt content.",
+	Claim:          "While a repository has one domain and no sub-agents, the rendered root CLAUDE.md shall contain all operator-prompt blocks.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Splitting the operator prompt before a second concurrent operator needs its own crystal is premature: scaffold files nobody reads would have to be kept in sync.",
-	Assumptions:    []string{"A-python-stack"},
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-agent-has-own-crystal"}, {Kind: "replaces", Target: "R-domain-owns-claude-md"}, {Kind: "replaces", Target: "R-framework-claude-md-is-domain-free"}, {Kind: "replaces", Target: "R-root-claude-md-contains-domain-crystal"}},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestRenderClaudeMDFromTemplate_SingleDomainConsolidatesToOneCrystal"},
@@ -119,7 +119,7 @@ var _ = Requirements.MustRegister("R-claude-md-live-state-generated", ontology.R
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Commit 36ceabd hand-wrote 'Today: 15 unenforced' into CLAUDE.md — the auto-loaded file — and it drifted to 16 within one phase. The U5 lesson (single source + generated mirror) applied to the operator's own crystal. gen_spec is the 'hook that updates it with the logic run'.",
-	Assumptions:    []string{"A-python-stack"},
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestBuildLiveState_RendersOnFixture"},
@@ -138,7 +138,7 @@ var _ = Requirements.MustRegister("R-claude-md-template-driven", ontology.Requir
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Editing many marker pairs inside an existing file risked clobbering hand-written notes. Substituting only two placeholders keeps every other line, including human notes, through each regeneration, with the same anti-drift guarantee for the generated parts.",
-	Assumptions:    []string{"A-python-stack"},
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestRenderClaudeMDFromTemplate_SubstitutesPlaceholdersPreservesRest"},
@@ -172,7 +172,7 @@ var _ = Requirements.MustRegister("R-claude-md-tree-of-crystals", ontology.Requi
 
 var _ = Requirements.MustRegister("R-crystal-carries-mediation-loop", ontology.Requirement{
 	ID:             "R-crystal-carries-mediation-loop",
-	Claim:          "Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits this block), root CLAUDE.md shall contain a generated MEDIATION-LOOP sentinel block rendering the six-step input-processing loop -- ORIENT, LOCATE, CONFRONT, TRANSLATE, PRESENT, LAND -- each step naming its real tool command.",
+	Claim:          "Under the full gen profile, the MEDIATION-LOOP block of the crystal shall name the six input-processing steps (ORIENT, LOCATE, CONFRONT, TRANSLATE, PRESENT, LAND) and cite only registered hotam commands.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The loop is the operator's procedure for any input and binds its role to real commands, so it stays executable rather than aspirational; a pass that writes nothing is a valid conclusion.",
@@ -210,7 +210,7 @@ var _ = Requirements.MustRegister("R-crystal-carries-recursion-seed", ontology.R
 
 var _ = Requirements.MustRegister("R-crystal-carries-role-seed", ontology.Requirement{
 	ID:             "R-crystal-carries-role-seed",
-	Claim:          "Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits this block), root CLAUDE.md shall contain a generated OPERATOR-ROLE sentinel block stating the operator's scope, the core idea (requirements as executable code: an atomic object with a method whose scenario test generates its text), the guardian-of-consistency role across spec, tests, and business intent, and the single generative law of the methodology.",
+	Claim:          "Under the full gen profile, the OPERATOR-ROLE block of the crystal shall state the operator's scope, the guardian-of-consistency role across spec, tests and business intent, and the generative law of the methodology.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The operator's identity (requirements as executable code, guarded for consistency of spec, tests and business intent) must be the first resident content. It is generated, so the root stays free of hand-written prose and the same seed can narrow to a sub-operator.",
@@ -329,7 +329,7 @@ var _ = Requirements.MustRegister("R-root-claude-md-is-sentinel-only", ontology.
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Hand-written prose drifts; the root is a thin shell that gen-spec rewrites wholesale from the template and the graph, so hand edits between sentinels do not survive.",
-	Assumptions:    []string{"A-python-stack"},
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestRenderClaudeMDFromTemplate_NoProseBetweenSentinels"},

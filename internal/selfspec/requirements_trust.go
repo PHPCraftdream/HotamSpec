@@ -39,14 +39,14 @@ var _ = Requirements.MustRegister("R-ai-presents-not-decides", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-signoff-preserved-in-substrate", ontology.Requirement{
 	ID:             "R-signoff-preserved-in-substrate",
-	Claim:          "A resolver signoff on a DECIDED/HELD Conflict or a transitioned Assumption shall be preserved as a Signoff payload IN the graph node (not only in gitignored proposal JSON) -- decided_by, date, verbatim (optional), instrument and chosen_variant (for HELD->DECIDED) are auditable from the substrate.",
+	Claim:          "A human-signed ConflictTransition or AssumptionTransition shall preserve in the graph node a Signoff that names the decider.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A signature that lives only in gitignored proposal files cannot be audited from the graph, and the variant chosen when a HELD conflict is decided, along with the rejected ones, must survive to prevent relitigation. Decisions made without a signoff stay valid (no forced migration). This does not bind the signature to git or cryptography (R-decided-by-verifiable-signature is open).",
 	Assumptions:    []string{"A-stakeholders-care", "A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_signoff_chosen_variant_resolves", "check_decided_conflict_carries_signoff", "check_history_signoff_has_provenance", "check_history_signoff_decided_by_is_known_stakeholder"},
+	EnforcedBy:     []string{"check_signoff_chosen_variant_resolves", "check_decided_conflict_carries_signoff", "check_history_signoff_has_provenance", "check_history_signoff_decided_by_is_known_stakeholder", "TestApply_ConflictTransition_Decided", "TestApply_AssumptionTransition_Dead"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",

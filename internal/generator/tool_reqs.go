@@ -51,7 +51,7 @@ func BuildToolDerivedSection() string {
 func BuildToolDerivedSectionLocalized(language string) string {
 	toolReqs := ScanToolRequirements()
 	lines := []string{localization.Text(language, "## Tool-derived requirements"), ""}
-	lines = append(lines, localization.Text(language, "Projected from the tool registry, one entry per tool whose first doc line matches `Canon: §<topic> — <claim>` (R-tool-is-its-own-requirement). Tools without a Go CLI port yet are tracked here as not-yet-enforced. The doc line IS the claim; the body IS the check; the test IS the enforcer. Deleting the tool deletes the R."))
+	lines = append(lines, localization.Text(language, "Projected from the tool registry, one entry per registry entry (R-tool-is-its-own-requirement). The entry's claim is the requirement text; the enforcer name is documentary and is not resolved to a test. Deleting the entry deletes the R."))
 	lines = append(lines, "")
 	if len(toolReqs) == 0 {
 		lines = append(lines, localization.Text(language, "_No tools carry a Canon: §... marker yet._"))

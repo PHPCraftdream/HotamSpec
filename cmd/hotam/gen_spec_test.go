@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// TestGenSpec_MissingGraphRendersCalmNotice enforces R-empty-content-gen-notice:
+// TestGenSpec_MissingGraphWritesNothing enforces R-empty-content-gen-notice:
 // when the active domain has NO graph.json at all (a freshly cloned framework
 // with no domain populated yet), gen-spec must NOT fail. Task #364 changed
 // WHAT the calm behavior is: rather than rendering a "no content yet" notice
@@ -41,7 +41,7 @@ import (
 // graph.json that EXISTS but is malformed (a decode error, not IsNotExist)
 // must still surface as a real error, proving errors.Is(err, os.ErrNotExist)
 // is the discrimination rather than a blanket error-swallow.
-func TestGenSpec_MissingGraphRendersCalmNotice(t *testing.T) {
+func TestGenSpec_MissingGraphWritesNothing(t *testing.T) {
 	t.Parallel()
 	// A genuinely empty domain dir: exists, but NO graph.json. Placed under a
 	// domains/ parent so repoRootForDomain's tier-1 resolves the project root to

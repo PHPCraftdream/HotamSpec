@@ -100,7 +100,6 @@ var frameworkPlumbingIDs = set(
 	"R-enforceability-kind-declared",
 	"R-check-method-is-atomic",
 	"R-audit-atomicity-tool",
-	"R-method-matches-docstring",
 	"R-m-tag-format-valid",
 	"R-m-tag-unique",
 	"R-m-tag-only-on-open",

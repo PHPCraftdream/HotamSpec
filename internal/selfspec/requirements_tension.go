@@ -80,7 +80,7 @@ var _ = Requirements.MustRegister("R-recently-rejected-surfaced", ontology.Requi
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Before proposing an architectural change the operator sees what was already rejected, so dead ideas are not re-derived without citing their replacement.",
-	Assumptions:    []string{"A-python-stack"},
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestRenderRecentlyRejectedBlock_SurfacesEveryMarkerCarrier"},
@@ -173,7 +173,7 @@ var _ = Requirements.MustRegister("R-revisit-markers-evaluated", ontology.Requir
 
 var _ = Requirements.MustRegister("R-tension-audit-presents-only", ontology.Requirement{
 	ID:             "R-tension-audit-presents-only",
-	Claim:          "The deterministic tension-shortlist tool shall never mutate any domain graph.json: its only outputs are a printed shortlist and an advisory recommendation, and every surfaced pair is a SUSPECT for AI/resolver review, never a decided conflict.",
+	Claim:          "Building the tension shortlist shall not modify the graph it reads; every surfaced pair is a suspect for review, never a decided conflict.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Seeing a candidate is not deciding it: a tool that wrote Conflict nodes would decide that a tension exists (R-ai-presents-not-decides). The sweep is advisory, never blocks and leaves drafting a ProposedConflict to the resolver.",

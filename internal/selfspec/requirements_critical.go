@@ -20,14 +20,14 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-critical-core-methodology", ontology.Requirement{
 	ID:             "R-critical-core-methodology",
-	Claim:          "The methodology's own critical core shall be the six invariants named in criticalCoreNames (internal/generator/constitution.go), guarding every path by which a contradiction could be introduced without being seen.",
+	Claim:          "The methodology's own critical core shall be the six invariants named in criticalCoreNames (internal/generator/constitution.go).",
 	Owner:          "domain-user",
 	Status:         "SETTLED",
-	Why:            "These six guard every path by which a contradiction could be introduced without being seen.",
+	Why:            "These invariants guard the main paths by which a contradiction could slip in unseen. The names check_typed_anchors and check_no_dangling_ids stand for families of narrower checks.",
 	Assumptions:    []string{"A-text-grounded-in-models"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-critical-core-scope"}},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_no_dangling_assumption_owner", "check_no_dangling_requirement_owner", "check_no_dangling_requirement_assumptions", "check_no_dangling_requirement_relations", "check_no_dangling_conflict_refs"},
+	EnforcedBy:     []string{"check_resolver_not_a_member_owner", "check_operator_resolver_not_self", "check_decided_has_decided_by", "check_typed_anchors", "check_no_dangling_ids", "check_open_has_question", "check_no_dangling_assumption_owner", "check_no_dangling_requirement_owner", "check_no_dangling_requirement_assumptions", "check_no_dangling_requirement_relations", "check_no_dangling_conflict_refs"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",

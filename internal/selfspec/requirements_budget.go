@@ -20,7 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-budget-measure", ontology.Requirement{
 	ID:             "R-budget-measure",
-	Claim:          "An operator's context budget shall measure the SIZE of its resident business content in bytes/chars (tokens when the host exposes them), not node counts.",
+	Claim:          "A context budget with measure CRYSTAL_CHARS shall be compared with the size in characters of the domain's generated crystal.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Resolver verdict 2026-07-02: the budget is probably the size of business requirements, better in bytes or tokens. Counting nodes charges an operator for the crystallized substrate, which is meant to be free, so it remains only as a legacy opt-in; tokens wait for a host that exposes them.",
@@ -96,11 +96,11 @@ var _ = Requirements.MustRegister("R-measure-context-size", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-three-cipher-pulse-structurally-injected", ontology.Requirement{
 	ID:             "R-three-cipher-pulse-structurally-injected",
-	Claim:          "The three-cipher pulse (top action / debt / context) shall be structurally present in the LIVE-STATE block of the root CLAUDE.md, regenerated on every gen-spec / land, so the operator's per-turn ORIENT step reads it by reference rather than re-deriving it.",
+	Claim:          "The three-cipher pulse (top action / debt / context) shall be present in the generated LIVE-STATE block.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A pulse that is always present keeps the operator from forgetting to orient. It is only rendered in LIVE-STATE: there is no automatic per-turn hook, so the operator reads it by hand.",
-	Assumptions:    []string{"A-python-stack"},
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestBuildLiveState_ThreeCipherPulsePresent"},
