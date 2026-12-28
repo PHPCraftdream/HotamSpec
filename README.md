@@ -58,6 +58,7 @@ Change the value in the method and the test, repeat step 3, and the text follows
 | [DESCRIBING-ANY-SPEC.md](docs/DESCRIBING-ANY-SPEC.md) | functions with parameters, state, tables of cases, prose rules, checking meaning, the analyst's acceptance |
 | [Worked examples](docs/demo/README.md) | complete small domains that CI runs |
 | [AUTHORED-SPEC-CONTRACT.md](docs/AUTHORED-SPEC-CONTRACT.md) | the exact rules: links, atoms, languages, conformance, evidence |
+| [MANIFEST-REFERENCE.md](docs/MANIFEST-REFERENCE.md) | every key of a domain's `manifest.json`, and the environment variables |
 | [PROPOSAL-REFERENCE.md](docs/PROPOSAL-REFERENCE.md) | the JSON of assumptions, conflicts, decisions and other graph changes |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | working on the framework itself |
 

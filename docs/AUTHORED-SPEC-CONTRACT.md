@@ -99,8 +99,9 @@ R-enforced-requires-enforcer-or-authored-link). There is no `ENFORCED` without a
 
 ### 3.1 The domain manifest: the `profile` field
 
-A domain manifest (`manifest.json`) may carry an optional `"profile"`, a named profile that expands into a set of
-manifest flags on load (`internal/loader`). One profile is known now: `"atoms"` — `discipline: "full"`,
+Every manifest key is listed in [MANIFEST-REFERENCE.md](MANIFEST-REFERENCE.md). A domain manifest (`manifest.json`) may
+carry an optional `"profile"`, a named profile that expands into a set of
+manifest flags on load (`internal/loader`). One profile One profile is known now: `"atoms"` — `discipline: "full"`,
 `requirements_authority: "code"`, `self_executing_atoms: true`, `gen_profile: "consumer"`. The rules: a profile expands
 in one place, on load; a flag set explicitly in the manifest always wins over the profile's value; an unknown profile
 name is a load error. Domains without `profile` load unchanged. The profile does not set `conformance.rule_cases`: that
@@ -347,8 +348,8 @@ proven in several tests takes the earliest position; a manual `DeclOrder` is not
 of the package pages `docs/gen/spec/<pkg>.md`. If the inline requirements of a consumer crystal exceed 6000 characters,
 links to the packages with counters are printed instead of nothing.
 
-Recording runs `go test -json` per package: Go's own cache replays the canonical artifacts from stdout for unchanged
-packages, changed packages execute again. There is no verdict cache of our own on disk. The checks of the phrase,
+A command compiles each package's tests once and runs them once; every check and document of that command reads the same
+results. The next command runs them again: no verdict is cached on disk. The checks of the phrase,
 atomicity and single subject are structural; semantic proof stays with the mirror audit (§6).
 
 ## History: leaving gen-code

@@ -57,10 +57,10 @@ THE CLOSED LOOP (why an agent is never lost — the operating procedure):
   State (graph + generated docs + test status)
     -> Diagnosis (` + "`hotam what-now`" + `)
     -> Next-action (typed, prioritized)
-    -> Action (edit the graph)
+    -> Action (change the code or land a proposal)
     -> regenerate (` + "`hotam gen-spec`" + `)
     -> State.
-  An agent dropped into the repo in ANY state runs ` + "`what_now`" + ` and deterministically
+  An agent dropped into the repo in ANY state runs ` + "`hotam what-now`" + ` and deterministically
   derives the next correct action. "Being lost is structurally impossible" is the
   generalization of the predecessor project's "drift is structurally impossible".
 
@@ -74,9 +74,9 @@ THE AI'S THREE ROLES + THE HARD BOUNDARY:
   invisibility returns, now AI-created.
 
 STORAGE: the store is a JSON graph file (domains/<name>/graph.json), loaded into
-Go structs (internal/ontology). Objects are
-frozen dataclasses; edges are tuple-of-id fields; traversal is plain functions;
-invariants are boolean check_* functions; anti-drift is generator + meta-test.
+Go structs (internal/ontology). Edges are ids; traversal is plain functions;
+invariants are check_* functions that return violations; anti-drift is generator
++ meta-test. With code authority the Requirements are projected from Go code.
 No RDF/SHACL/Postgres.
 
 CONTENT-FREE FRAMEWORK: the package itself ships ZERO business data — no example
@@ -84,9 +84,8 @@ requirements, no example axes. Hotam-Spec is a blank kit; the framework hosts th
 ontology, the invariants, the generator and the harness. A real domain is loaded
 from ` + "`domains/<name>/graph.json`" + `, loaded via internal/loader into an
 internal/ontology.Graph; an empty
-content slot is the legitimate ship state. The worked example lives outside the
-framework, in a test fixture graph.json, and is loaded only via the explicit
-` + "`--demo`" + ` flag of the tools or by the tests.
+content slot is the legitimate ship state. Worked examples live in
+cmd/hotam/testdata/corpus/ and are listed in docs/demo/README.md.
 
 Package structure (module = ontology section / methodology chapter):
   stakeholder — Stakeholder: who owns requirements and resolvers conflicts.
@@ -105,9 +104,9 @@ CANON-SECTION SCHEME (every public object carries a ` + "`Canon: §<name>`" + ` 
   §Requirement, §Conflict, §Assumption, §Axis, §Stakeholder — the ontology;
   §Invariants — the structural rules;
   §Graph — the store and its traversal;
-  §Loop — the what_now operating procedure (documented, exercised by the harness);
-  §Ticket — a durable on-disk work item (tickets/<status>/T-<n>.md) mutated only
-            through the ticket_* tools, which auto-maintain its History;
+  §Loop — the operating procedure around ` + "`hotam what-now`" + `;
+  §Ticket — a durable on-disk work item (tickets/<status>/T-<n>.md), kept by hand
+            together with its History;
   §Glossary — the controlled methodology vocabulary (internal/methodology Sections registry).
   §Constitution — the operator's boot sequence generated from the SETTLED laws;
                   a fresh agent reads this to reconstitute as operator without
@@ -125,9 +124,9 @@ OPERATOR / SUBSTRATE CONCEPTS (deferred layers, terminology anchored here):
              crystallized substrate is the durable store free of context cost.
   DRIFT_FALLOUT — a DEAD assumption with live dependents that must be revisited.
   latent connector — a requirement pair that SHOULD have a Conflict node but
-             doesn't; the heuristic hunt lives in graph.latent_connector_suspects.
+             doesn't; ` + "`hotam inspect`" + ` hunts for them.
   three-cipher pulse — the operator's per-turn vital-signs anchored in R-boot-from-substrate
-             (context % + top what_now action + unenforced-SETTLED+DRAFT debt count).
-  boot ritual — the per-turn sequence (CLAUDE.md§Operator boot ritual) that re-loads
+             (context % + top what-now action + unenforced-SETTLED+DRAFT debt count).
+  boot ritual — the ORIENT step of the mediation loop in CLAUDE.md, which re-loads
              the operator from the substrate so every reply is grounded in the live
              substrate rather than session memory.`

@@ -399,8 +399,8 @@ REJECTED entries and explicit overrides. IDs default to
 registry entries for both ways out — keep the old ID (only the code was
 renamed) or reject it with a `replaces` relation on its successor (the rule
 changed). The graph remains append-only. Tests under `spec/model/` are discovered recursively,
-requirements follow source order, and recording uses native
-`go test -json` caching. See the
+requirements follow source order, and each command runs the tests once, afresh.
+See the
 [contract §11](AUTHORED-SPEC-CONTRACT.md#11-code-authority-requirements-as-go-code-sync-domain)
 and the root [README](../README.md)'s `sync-domain` entry for the full
 `vendor-ontology` / `scaffold-registrydump` / `sync-domain` command
@@ -418,6 +418,7 @@ and one with `blocked_on` read as GUARDED instead of overdue. Leave it out if
   decisions; how to find missing examples (`hotam gaps`), check a phrase against
   its code (`hotam mirror`) and record the analyst's acceptance.
 - [Worked examples](demo/README.md) — small complete domains that CI runs.
+- [MANIFEST-REFERENCE.md](MANIFEST-REFERENCE.md) — every key of `manifest.json`: purpose, goals, languages, stricter rules.
 - [PROPOSAL-REFERENCE.md](PROPOSAL-REFERENCE.md) — the full JSON reference for every proposal kind.
 - The root [README.md](../README.md) — build instructions, the full command
   list, and repository layout.

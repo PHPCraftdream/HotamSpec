@@ -1,17 +1,18 @@
 # Changelog
 
-All notable engine-level changes to Hotam-Spec are documented here. Format
-loosely follows [Keep a Changelog](https://keepachangelog.com/). `[0.1.0]` is
-the first tagged release and holds everything recorded before it.
+Changes to the HotamSpec engine, newest first. The format loosely follows
+[Keep a Changelog](https://keepachangelog.com/).
 
-Scope: this file covers the **HotamSpec engine repo** only (`internal/`,
-`cmd/hotam`). Consumer-domain history (`domains/acme`, `domains/globex` in
-the separate `consumer-repo` repo) is not tracked here.
+`[0.1.0]` is the first tagged release. In short, it brings:
 
-History predating this file is not backfilled — see `git log` and
-`docs/checkpoints/` for earlier waves. Entries below start from the
-"review-remediation" wave (external review scored the crystal-interface work
-6/10, up from 4–4.5/10) and continue through the follow-up backlog wave.
+- requirements as code: a documented method and its `Fact`/`Holds` test give the requirement's text, id and links
+  (`hotam sync-domain`), with rule cases, multi-step scenarios and documents in English, Russian and Chinese;
+- checks of the links and tests behind every requirement (`hotam all-violations`), of missing examples (`hotam gaps`)
+  and a record of who read a phrase against its code (`hotam mirror`);
+- a graph of assumptions, conflicts and decisions that keeps contradictions visible, and the next action from any state
+  (`hotam what-now`).
+
+Its section below is the full development log since the first entries, not a list of differences from an earlier release.
 
 ## [Unreleased]
 
@@ -43,6 +44,9 @@ History predating this file is not backfilled — see `git log` and
   `hotam init -h` says the new graph is empty. Run `hotam gen-spec`.
 - The domain README that `init-project` writes tells to edit the method and its `Fact`/`Holds` test, as the `CLAUDE.md`
   beside it does; `hotam sync-domain -h` names atoms. `PROPOSAL-REFERENCE.md` documents `GateSignoffBatch`.
+- `docs/MANIFEST-REFERENCE.md` lists every key of `manifest.json` and the environment variables. The glossary defines
+  atom, rule case, mirror pair, acceptance and code authority; the methodology pages describe the Go engine. Run
+  `hotam gen-spec`.
 - The top action and the other `what-now` messages are in the language of the document in Russian and Chinese domains.
   Check messages stay English. Run `hotam gen-spec`.
 - Debt that waits for a missing feature is counted apart from debt that can be closed now and is no longer shown as the

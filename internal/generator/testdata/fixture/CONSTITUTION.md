@@ -21,10 +21,10 @@ THE CLOSED LOOP (why an agent is never lost — the operating procedure):
   State (graph + generated docs + test status)
     -> Diagnosis (`hotam what-now`)
     -> Next-action (typed, prioritized)
-    -> Action (edit the graph)
+    -> Action (change the code or land a proposal)
     -> regenerate (`hotam gen-spec`)
     -> State.
-  An agent dropped into the repo in ANY state runs `what_now` and deterministically
+  An agent dropped into the repo in ANY state runs `hotam what-now` and deterministically
   derives the next correct action. "Being lost is structurally impossible" is the
   generalization of the predecessor project's "drift is structurally impossible".
 
