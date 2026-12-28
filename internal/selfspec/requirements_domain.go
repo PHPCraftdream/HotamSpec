@@ -43,7 +43,7 @@ var _ = Requirements.MustRegister("R-domain-declares-director", ontology.Require
 	Claim:          "Every domain's manifest shall declare a DIRECTOR agent that resolves to a real agent directory at `domains/<name>/agents/<DIRECTOR>/`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "A domain without a reachable director has no operator that can be loaded (R-agent-never-lost). No check verifies this today: invariants see only the in-memory graph, not the domain's agent directory.",
+	Why:            "A domain without a reachable director has no operator that can be loaded (R-agent-never-lost). No check verifies this today.",
 	Assumptions:    []string{"A-python-stack"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "PROSE",
