@@ -175,25 +175,3 @@ jobs:
 
       - name: consumer path end to end
         run: go test -count=1 -timeout 15m -run "^TestExternal_(Quickstart|RenamedType)" ./cmd/hotam
-
-  # TEMPORARY: where the slow tests spend CPU.
-  profile:
-    runs-on: ubuntu-latest
-    needs: lint-and-build
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {name: diagnose, pkg: ./internal/diagnose, run: TestTopAction_RealGraph$, race: ""}
-          - {name: generator, pkg: ./internal/generator, run: TestComputeCrystalCharCountFixpoint_RealDomainGraph$, race: ""}
-          - {name: generator-race, pkg: ./internal/generator, run: TestComputeCrystalCharCountFixpoint_RealDomainGraph$, race: "-race"}
-          - {name: invariants, pkg: ./internal/invariants, run: TestRegistryComplete_AllViolationsOnRealGraphDoesNotPanic$, race: ""}
-          - {name: cmd, pkg: ./cmd/hotam, run: TestCmdStatus_SmokeNoPanicOnRealDomain$, race: ""}
-          - {name: selfspec, pkg: ./internal/selfspec, run: ., race: ""}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-go
-      - run: go test -v ${{ matrix.race }} -count=1 -timeout 15m -run '${{ matrix.run }}' -cpuprofile cpu.out -blockprofile block.out -o t.test ${{ matrix.pkg }} | grep -E '^(---|ok|FAIL)'
-      - run: go tool pprof -top -nodecount=45 t.test cpu.out
-      - run: go tool pprof -top -cum -nodecount=90 t.test cpu.out
-      - run: go tool pprof -top -cum -nodecount=40 t.test block.out

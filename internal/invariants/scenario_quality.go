@@ -236,12 +236,12 @@ func checkScenarioQuality(g *ontology.Graph) (out []Violation) {
 				continue
 			}
 			for _, art := range result.Artifacts {
+				if name, ok := art.TestName(); ok && g.SelfExecutingAtoms && name != e.symbol && !strings.HasPrefix(name, e.symbol+"/") {
+					continue
+				}
 				parsed, ok := decodeScenarioQualityArtifact(art.RawJSON)
 				if !ok {
 					diagnostics = append(diagnostics, fmt.Sprintf("%s: artifact %s could not be decoded", e.raw, art.FileName))
-					continue
-				}
-				if g.SelfExecutingAtoms && parsed.Test != e.symbol && !strings.HasPrefix(parsed.Test, e.symbol+"/") {
 					continue
 				}
 				if parsed.Verdict != "pass" {

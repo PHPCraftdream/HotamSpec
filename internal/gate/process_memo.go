@@ -147,7 +147,8 @@ func cloneRecordingResult(result RecordingResult) RecordingResult {
 	if result.Artifacts != nil {
 		clone.Artifacts = make([]RecordedArtifact, len(result.Artifacts))
 		for index, artifact := range result.Artifacts {
-			clone.Artifacts[index] = RecordedArtifact{FileName: artifact.FileName, RawJSON: append([]byte{}, artifact.RawJSON...)}
+			artifact.RawJSON = append([]byte{}, artifact.RawJSON...)
+			clone.Artifacts[index] = artifact
 		}
 	}
 	return clone

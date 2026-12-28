@@ -1,7 +1,6 @@
 package invariants
 
 import (
-	"encoding/json"
 	"fmt"
 	"go/ast"
 	"os"
@@ -46,14 +45,9 @@ func recordedAtoms(file, test string, runs map[string]gate.RecordingResult) []ga
 		return nil
 	}
 	var artifacts []gate.AtomArtifact
-	for _, raw := range run.Artifacts {
-		var metadata struct {
-			Test string `json:"test"`
-		}
-		if json.Unmarshal(raw.RawJSON, &metadata) != nil || (metadata.Test != test && !strings.HasPrefix(metadata.Test, test+"/")) {
-			continue
-		}
-		if verdict := run.ForTest(metadata.Test); verdict.Err != nil || !verdict.Passed {
+	for _, raw := range run.ArtifactsOf(test) {
+		name, _ := raw.TestName()
+		if verdict := run.ForTest(name); verdict.Err != nil || !verdict.Passed {
 			continue
 		}
 		artifact, err := gate.DecodeAtomArtifact(raw.RawJSON)

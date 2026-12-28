@@ -28,6 +28,39 @@ type RecordedArtifact struct {
 	// across repeated runs of the same scenario (see
 	// the scenario-spec design's determinism requirement).
 	RawJSON []byte
+	test    string // read once by newRecordedArtifact
+	named   bool
+}
+
+func newRecordedArtifact(fileName string, raw []byte) RecordedArtifact {
+	a := RecordedArtifact{FileName: fileName, RawJSON: raw}
+	a.test, a.named = a.TestName()
+	return a
+}
+
+// TestName is the test that recorded the artifact; false when the JSON does not
+// name one.
+func (a RecordedArtifact) TestName() (string, bool) {
+	if a.named {
+		return a.test, true
+	}
+	var head struct {
+		Test string `json:"test"`
+	}
+	err := json.Unmarshal(a.RawJSON, &head)
+	return head.Test, err == nil
+}
+
+// ArtifactsOf keeps the artifacts that test or its subtests recorded. Decoding
+// only these keeps a package of many atoms linear.
+func (r RecordingResult) ArtifactsOf(test string) []RecordedArtifact {
+	var own []RecordedArtifact
+	for _, artifact := range r.Artifacts {
+		if name, ok := artifact.TestName(); ok && (name == test || strings.HasPrefix(name, test+"/")) {
+			own = append(own, artifact)
+		}
+	}
+	return own
 }
 
 // TestVerdict is one individual Go test or subtest's terminal result from
@@ -351,7 +384,7 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 			result.Err = errors.Join(result.Err, fmt.Errorf("invalid atom recording artifact"))
 			continue
 		}
-		result.Artifacts = append(result.Artifacts, RecordedArtifact{RawJSON: raw})
+		result.Artifacts = append(result.Artifacts, newRecordedArtifact("", raw))
 	}
 	if timedOut {
 		// already reported
@@ -613,7 +646,7 @@ func readArtifacts(dir string) ([]RecordedArtifact, error) {
 			// genuine recorder-produced artifact.
 			continue
 		}
-		artifacts = append(artifacts, RecordedArtifact{FileName: name, RawJSON: data})
+		artifacts = append(artifacts, newRecordedArtifact(name, data))
 	}
 	return artifacts, nil
 }

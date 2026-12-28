@@ -1135,7 +1135,10 @@ const maxCrystalFixpointIterations = 5
 // passing a nil override and an empty selfCrystalPath — see
 // ViolationsOverride's doc comment.
 func ComputeCrystalCharCountFixpoint(g *ontology.Graph, domainName, repoRoot string, domainGraphs map[string]*ontology.Graph, today string, consumer bool) (int, error) {
-	return ComputeCrystalCharCountFixpointWithViolations(g, domainName, repoRoot, domainGraphs, today, consumer, nil, "")
+	// One full check for every iteration; For stays empty, so each Domain Map
+	// entry still computes its own.
+	once := &ViolationsOverride{Violations: invariants.AllViolations(g)}
+	return ComputeCrystalCharCountFixpointWithViolations(g, domainName, repoRoot, domainGraphs, today, consumer, once, "")
 }
 
 // ComputeCrystalCharCountFixpointWithViolations is
