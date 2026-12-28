@@ -26,11 +26,11 @@ var _ = Requirements.MustRegister("R-source-clause-links-resolve", ontology.Requ
 
 var _ = Requirements.MustRegister("R-coverage-qualification-is-authored", ontology.Requirement{
 	ID:    "R-coverage-qualification-is-authored",
-	Claim: "Coverage declarations qualify unsupported recommendations, unreachable profile-specific branches, or unverified obligations with explicit rationale. An unreachable declaration includes its profile and source links; verified and discrepancy states come from execution evidence, not an authored passing verdict.",
 	Owner: "framework-author", Status: "SETTLED",
 	Why:         "A declared limitation or domain proof differs from an observed test verdict and must not hide an actual discrepancy. The qualification duty activates only for the new explicit Coverage field.",
 	Enforcement: "ENFORCED", Enforceability: "ENFORCEABLE",
 	EnforcedBy: []string{"check_coverage_declarations_justified"},
 	CreatedAt:  "2026-10-02", SettledAt: "2026-10-02",
-	SourceRefs: []string{"internal/source/source.go", "internal/invariants/source_evidence.go", "internal/ontology/source_evidence.go"},
+	SourceRefs:    []string{"internal/source/source.go", "internal/invariants/source_evidence.go", "internal/ontology/source_evidence.go"},
+	ImplementedBy: []string{"internal/rules/record.go:Qualification.IsJustified"},
 })

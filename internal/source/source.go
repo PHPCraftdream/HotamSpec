@@ -17,6 +17,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 const (
@@ -251,31 +252,15 @@ func ValidateCoverage(r ontology.Requirement) error {
 		return nil
 	}
 	c := r.Coverage
-	switch c.Status {
-	case ontology.CoverageVerified, ontology.CoverageDiscrepancy:
+	qualification := rules.Qualification{Status: c.Status, Rationale: c.Rationale, Profile: c.Profile, Sources: len(r.SourceLinks)}
+	switch {
+	case c.Status == ontology.CoverageVerified || c.Status == ontology.CoverageDiscrepancy:
 		return fmt.Errorf("requirement %q coverage %q is a computed outcome and cannot be authored", r.ID, c.Status)
-	case ontology.CoverageUnsupported, ontology.CoverageUnreachable, ontology.CoverageUnverified:
-		// These are the only authored qualification states.
-	default:
+	case !qualification.IsAuthored():
 		return fmt.Errorf("requirement %q has unknown authored coverage status %q", r.ID, c.Status)
 	}
-	if strings.TrimSpace(c.Rationale) == "" {
-		return fmt.Errorf("requirement %q coverage %q requires a non-empty rationale", r.ID, c.Status)
-	}
-	switch c.Status {
-	case ontology.CoverageUnsupported:
-		if len(r.SourceLinks) == 0 {
-			return fmt.Errorf("requirement %q coverage %q requires at least one source_link", r.ID, c.Status)
-		}
-	case ontology.CoverageUnreachable:
-		if strings.TrimSpace(c.Profile) == "" {
-			return fmt.Errorf("requirement %q coverage %q requires a profile", r.ID, c.Status)
-		}
-		if len(r.SourceLinks) == 0 {
-			return fmt.Errorf("requirement %q coverage %q requires at least one source_link", r.ID, c.Status)
-		}
-	case ontology.CoverageUnverified:
-		// Rationale is the complete authored qualification for unverified.
+	if lacks := qualification.Lacks(); lacks != "" {
+		return fmt.Errorf("requirement %q coverage %q requires %s", r.ID, c.Status, lacks)
 	}
 	return nil
 }

@@ -137,7 +137,6 @@ var _ = Requirements.MustRegister("R-domain-has-docs-dir", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-domain-has-manifest", ontology.Requirement{
 	ID:             "R-domain-has-manifest",
-	Claim:          "Every `domains/<name>/` directory of the framework repository that holds a graph.json shall also hold a `manifest.json` that loads and declares the domain's purpose, goals and director; the domain's id is its directory name.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The manifest is the machine-readable identity of the domain: the root DOMAIN-MAP block and any operator can learn what a domain is for, what it aims at and who answers for it without loading its graph (R-agent-never-lost). ENFORCED since delegation DG-7 (2026-12-25) by checks that read every sibling manifest.json from disk (internal/invariants/domain_structure.go); before that they were empty stubs, and the claim promised an id and a description field the manifest format never had: the id is the directory name, the description is `purpose`. check_project_parent_declared proves the parent field. The checks run only for the self-hosting domain, so a consumer project gets no new obligation.",
@@ -152,6 +151,7 @@ var _ = Requirements.MustRegister("R-domain-has-manifest", ontology.Requirement{
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"internal/invariants/domain_structure.go", "internal/loader/manifest.go"},
 	DeclOrder:      155,
+	ImplementedBy:  []string{"internal/rules/record.go:Introduction.IsComplete"},
 })
 
 var _ = Requirements.MustRegister("R-domain-is-a-directory", ontology.Requirement{

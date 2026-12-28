@@ -8,6 +8,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 const (
@@ -21,7 +22,7 @@ const (
 	PAdvisory        = 7
 )
 
-const UncertainAgingMinDependents = 5
+const UncertainAgingMinDependents = rules.DoubtThreshold
 
 // NoCalendar is the `today` every committed projection passes: date-dependent
 // signals (overdue review, aspiration decay) are left to the live commands, so
@@ -252,7 +253,7 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 
 	for _, a := range ontology.UncertainAssumptions(g) {
 		depReqs := ontology.RequirementsOnAssumption(g, a.ID)
-		if len(depReqs) < UncertainAgingMinDependents {
+		if !(rules.Doubt{Status: a.Status, Dependents: len(depReqs)}).NeedsResolver() {
 			continue
 		}
 		out = append(out, Signal{

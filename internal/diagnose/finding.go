@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 const ImplementsDecayDays = 14
@@ -130,22 +131,14 @@ func ReflectOverBudgetOperators(g *ontology.Graph) []Finding {
 }
 
 func ReflectDeadAssumptionOnEnforcer(g *ontology.Graph) []Finding {
-	deadIDs := map[string]struct{}{}
+	status := map[string]string{}
 	for _, a := range g.Assumptions {
-		if a.Status == ontology.AssumptionDEAD {
-			deadIDs[a.ID] = struct{}{}
-		}
+		status[a.ID] = a.Status
 	}
 	var out []Finding
-	if len(deadIDs) == 0 {
-		return out
-	}
 	for _, r := range g.Requirements {
-		if r.Enforcement != ontology.EnforcementENFORCED {
-			continue
-		}
 		for _, aid := range r.Assumptions {
-			if _, ok := deadIDs[aid]; ok {
+			if (rules.Footing{Enforcement: r.Enforcement, Rests: []rules.Belief{{Status: status[aid]}}}).IsStale() {
 				out = append(out, Finding{
 					Condition: "reflect_dead_assumption_on_enforcer",
 					Target:    r.ID,

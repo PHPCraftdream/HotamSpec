@@ -5,11 +5,11 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 // checkGraphLockPinsGraphJSON is the runtime (all-violations) half of
@@ -177,9 +177,13 @@ var _ = All.MustRegister("check_domain_manifest_exists_and_importable", Invarian
 	Check: checkDomainManifestExistsAndImportable,
 })
 
+func introductionOf(m *loader.DomainManifest) rules.Introduction {
+	return rules.Introduction{Purpose: m.Purpose, Goals: m.Goals, Director: m.Director}
+}
+
 func checkDomainManifestDescriptionNonempty(g *ontology.Graph) []Violation {
 	return manifestViolations(g, "check_domain_manifest_description_nonempty", "declares no \"purpose\"",
-		func(m *loader.DomainManifest) bool { return m != nil && strings.TrimSpace(m.Purpose) == "" })
+		func(m *loader.DomainManifest) bool { return m != nil && !introductionOf(m).HasPurpose() })
 }
 
 var _ = All.MustRegister("check_domain_manifest_description_nonempty", Invariant{
@@ -193,9 +197,7 @@ var _ = All.MustRegister("check_domain_manifest_description_nonempty", Invariant
 
 func checkDomainManifestGoalsNonempty(g *ontology.Graph) []Violation {
 	return manifestViolations(g, "check_domain_manifest_goals_nonempty", "declares no \"goals\"",
-		func(m *loader.DomainManifest) bool {
-			return m != nil && strings.TrimSpace(strings.Join(m.Goals, "")) == ""
-		})
+		func(m *loader.DomainManifest) bool { return m != nil && !introductionOf(m).HasGoal() })
 }
 
 var _ = All.MustRegister("check_domain_manifest_goals_nonempty", Invariant{
@@ -209,7 +211,7 @@ var _ = All.MustRegister("check_domain_manifest_goals_nonempty", Invariant{
 
 func checkDomainManifestDirectorNonempty(g *ontology.Graph) []Violation {
 	return manifestViolations(g, "check_domain_manifest_director_nonempty", "declares no \"director\"",
-		func(m *loader.DomainManifest) bool { return m != nil && strings.TrimSpace(m.Director) == "" })
+		func(m *loader.DomainManifest) bool { return m != nil && !introductionOf(m).HasDirector() })
 }
 
 var _ = All.MustRegister("check_domain_manifest_director_nonempty", Invariant{
