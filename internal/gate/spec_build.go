@@ -524,9 +524,9 @@ func scenarioRecordingOutcomeFromPackage(g *ontology.Graph, req ontology.Require
 		return out
 	}
 	var artifactProblem string
-	for _, recorded := range result.Artifacts {
+	for _, recorded := range result.ArtifactsOf(test) {
 		var art specArtifact
-		if json.Unmarshal(recorded.RawJSON, &art) != nil || (art.Test != test && !strings.HasPrefix(art.Test, test+"/")) {
+		if json.Unmarshal(recorded.RawJSON, &art) != nil {
 			continue
 		}
 		if art.Mode == "" {
@@ -616,9 +616,9 @@ func atomRecordingOutcome(sourceIndex *AtomSourceIndex, req ontology.Requirement
 		return out
 	}
 	var artifactProblem string
-	for _, recorded := range artifactsInCallOrder(result.Artifacts) {
+	for _, recorded := range artifactsInCallOrder(result.ArtifactsOf(test)) {
 		var art specArtifact
-		if json.Unmarshal(recorded.RawJSON, &art) != nil || (art.Test != test && !strings.HasPrefix(art.Test, test+"/")) {
+		if json.Unmarshal(recorded.RawJSON, &art) != nil {
 			continue
 		}
 		matches := art.ReqID == req.ID
@@ -743,14 +743,11 @@ func artifactsInCallOrder(artifacts []RecordedArtifact) []RecordedArtifact {
 	var order []string
 	byTest := map[string][]RecordedArtifact{}
 	for _, recorded := range artifacts {
-		var head struct {
-			Test string `json:"test"`
+		test, _ := recorded.TestName()
+		if _, seen := byTest[test]; !seen {
+			order = append(order, test)
 		}
-		_ = json.Unmarshal(recorded.RawJSON, &head)
-		if _, seen := byTest[head.Test]; !seen {
-			order = append(order, head.Test)
-		}
-		byTest[head.Test] = append(byTest[head.Test], recorded)
+		byTest[test] = append(byTest[test], recorded)
 	}
 	out := make([]RecordedArtifact, 0, len(artifacts))
 	for _, test := range order {

@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -121,6 +122,9 @@ func (s *ExecutionSession) doCompileTestBinary(moduleRoot, pkgPattern, coverPkgP
 	if coverPkgPattern != "" {
 		args = append(args, "-coverpkg="+coverPkgPattern)
 	}
+	if !goFlagsSetLinker(moduleRoot) {
+		args = append(args, "-ldflags=-w") // the binary is run once, never debugged
+	}
 	args = append(args, pkgPattern)
 	cmd := exec.CommandContext(ctx, "go", args...)
 	cmd.Dir = moduleRoot
@@ -146,6 +150,23 @@ func (s *ExecutionSession) doCompileTestBinary(moduleRoot, pkgPattern, coverPkgP
 		return &compiledBinary{output: output, err: fmt.Errorf("go test -c reported success but no compiled binary at %s: %w", binaryPath, err)}
 	}
 	return &compiledBinary{path: binaryPath, output: output}
+}
+
+var goFlags sync.Map // GOFLAGS environment value -> bool
+
+// goFlagsSetLinker: the user's own -ldflags (from the environment or `go env -w`)
+// must not be replaced by ours.
+func goFlagsSetLinker(moduleRoot string) bool {
+	key := os.Getenv("GOFLAGS")
+	if known, ok := goFlags.Load(key); ok {
+		return known.(bool)
+	}
+	cmd := exec.Command("go", "env", "GOFLAGS")
+	cmd.Dir = moduleRoot
+	out, err := cmd.Output()
+	set := err != nil || strings.Contains(string(out), "-ldflags")
+	goFlags.Store(key, set)
+	return set
 }
 
 // Unique filenames retain binaries already held by running users after a source

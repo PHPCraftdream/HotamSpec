@@ -312,9 +312,9 @@ func CollectFromSnapshot(g *ontology.Graph, snapshot *gate.AtomExecutionSnapshot
 				limitations = append(limitations, r.ID+": "+testEvidence.Problem+": "+raw)
 			}
 			hasLinkedAtom := false
-			for _, recorded := range run.Artifacts {
+			for _, recorded := range run.ArtifactsOf(testName) {
 				artifact, err := decodeArtifact(recorded.RawJSON)
-				if err != nil || !matchesTest(artifact.Test, testName) {
+				if err != nil {
 					continue
 				}
 				if g.SelfExecutingAtoms && (artifact.Mode == "fact" || artifact.Mode == "holds" || artifact.Mode == "rule") {
