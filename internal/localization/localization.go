@@ -14,7 +14,7 @@ type MissingTranslation struct {
 }
 
 func (e *MissingTranslation) Error() string {
-	return fmt.Sprintf("missing authored translation for locale %q and template %q", e.Language, e.Template)
+	return e.Message()
 }
 
 // Supported reports whether HotamSpec has a complete, author-written service

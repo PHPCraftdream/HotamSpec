@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 func defaultStr(v, def string) string {
@@ -866,7 +867,7 @@ func (p ProposedConflictMemberUpdate) mutate(g *ontology.Graph, today string) er
 	for _, m := range kept {
 		distinct[m] = struct{}{}
 	}
-	if len(distinct) < 2 {
+	if !(rules.Sides{Members: kept}).AreAtLeastTwo() {
 		return errTooFewMembers(p.ConflictID, len(distinct))
 	}
 	c.Members = kept

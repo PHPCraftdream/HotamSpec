@@ -10,6 +10,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 type graphDTO struct {
@@ -535,7 +536,7 @@ func validateGraphWithMode(g *ontology.Graph, validateConformance bool) error {
 			add("assumptions[%d]: empty id", i)
 		}
 		if a.Status != "" {
-			if _, ok := ontology.AssumptionStates[a.Status]; !ok {
+			if !(rules.Belief{Status: a.Status}).IsKnown() {
 				add("assumptions[%d] %s: invalid status %q", i, a.ID, a.Status)
 			}
 		}
@@ -545,17 +546,17 @@ func validateGraphWithMode(g *ontology.Graph, validateConformance bool) error {
 			add("requirements[%d]: empty id", i)
 		}
 		if r.Status != "" {
-			if _, ok := ontology.RequirementStatusLifecycle.Matches(r.Status); !ok {
+			if !(rules.RequirementStage{Status: r.Status}).IsKnown() {
 				add("requirements[%d] %s: invalid status %q", i, r.ID, r.Status)
 			}
 		}
 		if r.Enforcement != "" {
-			if _, ok := ontology.EnforcementLevels[r.Enforcement]; !ok {
+			if !(rules.Enforcement{Level: r.Enforcement}).IsKnown() {
 				add("requirements[%d] %s: invalid enforcement %q", i, r.ID, r.Enforcement)
 			}
 		}
 		if r.Enforceability != "" {
-			if _, ok := ontology.EnforceabilityKinds[r.Enforceability]; !ok {
+			if !(rules.Enforceability{Kind: r.Enforceability}).IsKnown() {
 				add("requirements[%d] %s: invalid enforceability %q", i, r.ID, r.Enforceability)
 			}
 		}
@@ -573,7 +574,7 @@ func validateGraphWithMode(g *ontology.Graph, validateConformance bool) error {
 			add("conflicts[%d] %s: empty axis", i, c.ID)
 		}
 		if c.Lifecycle != "" {
-			if _, ok := ontology.ConflictLifecycle.Matches(c.Lifecycle); !ok {
+			if !(rules.Stage{Conflict: c.Lifecycle}).IsConflictStage() {
 				add("conflicts[%d] %s: invalid lifecycle %q", i, c.ID, c.Lifecycle)
 			}
 		}
