@@ -42,7 +42,7 @@ func (p ProposedRequirement) validate() error {
 		return err
 	}
 	if (strings.TrimSpace(p.LastReviewedAt) != "" || strings.TrimSpace(p.ReviewAfter) != "") &&
-		len(trimNonEmpty(p.Evidence)) == 0 {
+		!(rules.Attestation{Evidence: p.Evidence}).IsGiven() {
 		return validationError(
 			"'evidence' is required when 'last_reviewed_at' or 'review_after' is set on a " +
 				"Requirement proposal — freshness fields are evidence-gated regardless of entry " +
@@ -232,28 +232,29 @@ func (p ProposedConflictTransition) validate() error {
 		return validationError("'new_lifecycle' is required and must be non-empty.")
 	}
 	decidedBy := strings.TrimSpace(p.DecidedBy)
-	if strings.HasPrefix(newLifecycle, ontology.ConflictDECIDEDPrefix) && decidedBy == "" {
+	named := (rules.Decider{Lifecycle: newLifecycle, DecidedBy: decidedBy}).IsNamed()
+	if strings.HasPrefix(newLifecycle, ontology.ConflictDECIDEDPrefix) && !named {
 		return validationError(
 			"new_lifecycle starts with DECIDED but decided_by is empty. " +
 				"A DECIDED transition requires a human decider.")
 	}
 	// Parking unblocks `land` exactly like deciding does, so it needs a human too.
-	if strings.HasPrefix(newLifecycle, ontology.ConflictREVISITPrefix) && decidedBy == "" {
+	if strings.HasPrefix(newLifecycle, ontology.ConflictREVISITPrefix) && !named {
 		return validationError(
 			"new_lifecycle starts with REVISIT_WHEN but decided_by is empty. " +
 				"A REVISIT_WHEN transition requires a human signoff.")
 	}
 	if strings.HasPrefix(newLifecycle, ontology.ConflictHELDPrefix) {
-		if decidedBy == "" {
+		if !named {
 			return validationError(
 				"new_lifecycle starts with HELD but decided_by is empty. " +
 					"A HELD transition requires a human signoff.")
 		}
-		distinct := map[string]struct{}{}
+		var ids []string
 		for _, v := range p.Variants {
-			distinct[v.ID] = struct{}{}
+			ids = append(ids, v.ID)
 		}
-		if len(distinct) < 2 {
+		if !(rules.Choice{Lifecycle: newLifecycle, Variants: ids}).IsOpen() {
 			return validationError(
 				"new_lifecycle starts with HELD but fewer than 2 distinct " +
 					"Variant ids were supplied (requires >= 2).")
@@ -296,11 +297,7 @@ func (p ProposedConflict) validate() error {
 		return validationError("'context' is required and must be non-empty.")
 	}
 	members := trimNonEmpty(p.Members)
-	seen := map[string]struct{}{}
-	for _, m := range members {
-		seen[m] = struct{}{}
-	}
-	if len(seen) < 2 {
+	if !(rules.Sides{Members: members}).AreAtLeastTwo() {
 		return validationError(
 			"'members' must contain at least two DISTINCT requirement ids.")
 	}
@@ -318,7 +315,8 @@ func (p ProposedConflict) validate() error {
 		initialLifecycle = ontology.ConflictDETECTED
 	}
 	decidedBy := strings.TrimSpace(p.DecidedBy)
-	if strings.HasPrefix(initialLifecycle, ontology.ConflictDECIDEDPrefix) && decidedBy == "" {
+	if strings.HasPrefix(initialLifecycle, ontology.ConflictDECIDEDPrefix) &&
+		!(rules.Decider{Lifecycle: initialLifecycle, DecidedBy: decidedBy}).IsNamed() {
 		return validationError(
 			"initial_lifecycle starts with DECIDED but decided_by is empty. " +
 				"Materializing a conflict already-DECIDED requires a human decider.")
@@ -395,7 +393,7 @@ func (p ProposedAssumption) validate() error {
 		return validationError("'statement' is required and must be non-empty.")
 	}
 	status := strings.TrimSpace(p.Status)
-	if _, ok := ontology.AssumptionStates[status]; !ok {
+	if !(rules.Belief{Status: status}).IsKnown() {
 		return validationError("'status' must be a valid assumption state; got %q.", status)
 	}
 	if strings.TrimSpace(p.Owner) == "" {
@@ -409,7 +407,7 @@ func (p ProposedAssumptionTransition) validate() error {
 		return validationError("'assumption_id' is required for an AssumptionTransition proposal.")
 	}
 	newStatus := strings.TrimSpace(p.NewStatus)
-	if _, ok := ontology.AssumptionStates[newStatus]; !ok {
+	if !(rules.Belief{Status: newStatus}).IsKnown() {
 		return validationError("'new_status' must be a valid assumption state; got %q.", newStatus)
 	}
 	if strings.TrimSpace(p.Reason) == "" {
@@ -693,7 +691,7 @@ func (p ProposedGateSignoffBatch) validate() error {
 						"decision with no record of what the decider actually said cannot be audited later.",
 					i, e.RequirementID)
 			}
-			if len(trimNonEmpty(e.Evidence)) == 0 {
+			if !(rules.Attestation{Evidence: e.Evidence}).IsGiven() {
 				return validationError(
 					"entry %d (%s): 'evidence' is required and must be non-empty when state=SIGNED — it is "+
 						"the attestation the resolver inspects to confirm the gate passage was substantive, "+

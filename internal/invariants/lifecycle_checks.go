@@ -243,14 +243,7 @@ func checkCanonicalLifecyclesWellformed(g *ontology.Graph) []Violation {
 	}
 	var out []Violation
 	for _, lc := range canonical {
-		issues := lifecycleWellformedIssues(lc)
-		machine := rules.MachineOf(lc)
-		for _, move := range machine.Ambiguous() {
-			issues = append(issues, fmt.Sprintf("%s: event %q leads two ways from %q and the guards do not tell them apart", lc.Slug, move.Event, move.From))
-		}
-		for _, state := range machine.Unreachable() {
-			issues = append(issues, fmt.Sprintf("%s: state %q cannot be reached from the initial state", lc.Slug, state))
-		}
+		issues := append(lifecycleWellformedIssues(lc), machineIssues(lc)...)
 		for _, issue := range issues {
 			out = append(out, Violation{
 				Check:   "check_canonical_lifecycles_wellformed",
@@ -260,6 +253,23 @@ func checkCanonicalLifecyclesWellformed(g *ontology.Graph) []Violation {
 		}
 	}
 	return out
+}
+
+// machineIssues reports the moves and states that break a machine.
+func machineIssues(lc ontology.Lifecycle) []string {
+	var issues []string
+	machine := rules.MachineOf(lc)
+	if !machine.IsDeterministic() {
+		for _, move := range machine.Ambiguous() {
+			issues = append(issues, fmt.Sprintf("%s: event %q leads two ways from %q and the guards do not tell them apart", lc.Slug, move.Event, move.From))
+		}
+	}
+	if !machine.IsReachable() {
+		for _, state := range machine.Unreachable() {
+			issues = append(issues, fmt.Sprintf("%s: state %q cannot be reached from the initial state", lc.Slug, state))
+		}
+	}
+	return issues
 }
 
 var _ = All.MustRegister("check_canonical_lifecycles_wellformed", Invariant{

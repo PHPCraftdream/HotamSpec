@@ -116,7 +116,11 @@ func checkGateSignoffMonotonic(g *ontology.Graph) []Violation {
 				if slices.Contains(passed[:i], stage) {
 					continue
 				}
-				for _, earlier := range (rules.Step{Stage: stage, Order: order, Passed: passed}).Skipped() {
+				step := rules.Step{Stage: stage, Order: order, Passed: passed}
+				if step.IsInOrder() {
+					continue
+				}
+				for _, earlier := range step.Skipped() {
 					out = append(out, Violation{
 						Check: "check_gate_signoff_monotonic",
 						ID:    r.ID,
