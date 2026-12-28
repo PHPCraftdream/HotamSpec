@@ -37,7 +37,7 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 ## `R-no-hand-edit-graph`
 
-**Claim:** Changes to domains/*/graph.json shall be made only through `hotam apply-proposal` / `hotam land` (or, for a self-hosting domain's Requirement/Rejection structural fields, through `hotam sync-self` projecting internal/selfspec.Requirements onto the graph), with direct hand-edits prohibited outside of bootstrap events.
+**Claim:** A domain's graph.json shall be changed only by the engine's write commands; a change made past them shall be reported as soon as graph.lock or the Go requirement registry no longer matches it.
 
 **Status:** SETTLED · **Enforcement:** ENFORCED
 

@@ -5,7 +5,7 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API: the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**3 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 1 carry no `verified_by` yet (no code carrier, honest gap).**
+**8 requirement(s) carry `verified_by`; 5 have at least one recorded scenario narrative; 1 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
@@ -20,6 +20,29 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 ### `cmd/hotam/mirror_accept_test.go:TestAcceptanceBatchBindsWordsToThePair`
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+## `R-land-is-transactional`
+
+**Claim:** hotam land shall leave a domain's graph.json and generated docs mutually consistent even when a later stage (doc regeneration or the post-regen violations check) fails after the proposal apply stage already wrote a new graph.json — a failure rolls back to the pre-land state rather than leaving the graph and docs divergent.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `cmd/hotam/land_test.go:TestCmdLand_GenSpecFailure_RollsBackGraphJSON`
+
+**A land whose document rebuild fails leaves the graph and documents as they were**
+
+- Given a small domain whose documents match its graph
+- Given a valid proposal adding one new requirement
+- Given a setup in which rebuilding the documents is bound to fail
+- When the proposal is landed
+- Then the proposal is applied, but the later rebuild of the documents fails — **held**
+- Then the command reports that it rolled everything back — **held**
+- Then the graph is byte for byte what it was before — **held**
+- Then the new requirement is not in the graph — **held**
+- Then the graph's integrity lock is also restored — **held**
+- Then the documents are exactly as before — **held**
+- When the documents are rebuilt afterwards without the fault
+- Then the requirements list is the same as before the failed land — **held**
 
 ## `R-status-single-command-summary`
 
@@ -48,6 +71,91 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 ### `cmd/hotam/carried_violations_test.go:TestCmdLand_CarriesDebtItDidNotIntroduce`
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+## `R-drift-structurally-impossible`
+
+**Claim:** The generated docs/gen/*.md shall equal the regeneration of the current graph, byte-for-byte.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `cmd/hotam/gen_docs_current_test.go:TestGenDocsCurrent_HandEditAndStaleDocumentAreReported`
+
+**A hand-edited or outdated document is reported until it is generated again**
+
+- Given a small domain with one accepted requirement and freshly generated documents
+- When the documents are compared with the graph
+- Then nothing is reported — **held**
+- When a person adds a line to the requirements list by hand
+- Then the requirements list is reported as not current — **held**
+- When the documents are generated again
+- Then nothing is reported — **held**
+- Then the hand-written line is gone — **held**
+- When a second requirement enters the graph and the documents are not generated
+- Then the outdated requirements list is reported — **held**
+- When the documents are generated again
+- Then nothing is reported — **held**
+
+## `R-deterministic-generation`
+
+**Claim:** The Go generator (internal/generator, surfaced as `hotam gen-spec`) shall produce byte-stable LF utf-8 output with no timestamps or randomness — two runs over an unchanged graph yield identical bytes.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `cmd/hotam/gen_spec_test.go:TestGenSpec_SecondRunChangesNothing`
+
+**Generating the documents twice over an unchanged graph gives the same bytes**
+
+- Given a small domain with one accepted requirement
+- When its documents are generated
+- Then documents appear — **held**
+- Then every document is UTF-8 text with Unix line ends — **held**
+- When they are generated again with nothing changed
+- Then no file of the domain is added, removed or altered — **held**
+
+## `R-rejected-preserved-not-deleted`
+
+**Claim:** Requirements that are rejected shall be marked REJECTED and kept in the graph for history, never deleted.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `cmd/hotam/sync_lost_test.go:TestSync_LostRequirementIsRefusedThenKeptRejected`
+
+**A requirement that lost its code cannot vanish: it stays in the graph as rejected**
+
+- Given a graph holding one accepted requirement that was produced by code (requirement=Total — 5.)
+- Given that code is then removed
+- When the sync compares the code with the graph
+- Then the sync is refused — **held**
+- Then the refusal names the lost requirement and asks to declare it rejected — **held**
+- When the author declares the requirement rejected and runs the comparison again
+- Then the sync is no longer refused — **held**
+- When the graph is synced
+- Then the requirement is still in the graph — **held**
+- Then it is marked rejected and keeps its wording — **held**
+- When a later sync no longer mentions it at all
+- Then the rejected requirement is still not deleted — **held**
+
+## `R-empty-content-gen-notice`
+
+**Claim:** When a domain with the consumer gen profile has no graph.json yet, `hotam gen-spec` shall succeed and write no file under docs/gen/ and no project framework/ file.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `cmd/hotam/gen_spec_test.go:TestGenSpec_MissingGraphWritesNothing`
+
+**A domain with no content yet gets no generated documents and no error**
+
+- Given a domain folder that has no graph at all
+- Given a newly created domain whose graph is empty
+- When documents are generated for the domain without a graph
+- Then generation succeeds — **held**
+- Then no shared project documents appear — **held**
+- Then no document appears for the domain — **held**
+- Value (files reported as written=0)
+- When documents are generated for the domain with the empty graph
+- Then generation succeeds as well — **held**
+- Then its documents folder stays empty — **held**
+- Value (files reported as written=0)
 
 ## Without a scenario (no verified_by — honest gap)
 

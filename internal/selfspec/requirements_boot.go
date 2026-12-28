@@ -24,7 +24,7 @@ var _ = Requirements.MustRegister("R-boot-cite-in-first-sentence", ontology.Requ
 	Claim:          "The operator shall cite at least one of the three substrate facts in the first sentence of any substantive reply.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
-	Why:            "Atom of R-boot-from-substrate (WHEN to cite). Citing anchors the reply in the live substrate, proving the operator actually loaded it and is not parroting from memory.",
+	Why:            "Citing anchors the reply in the live substrate, proving the operator actually loaded it and is not parroting from memory.",
 	Assumptions:    []string{"A-compaction-loses-working", "A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-boot-from-substrate"}},
 	Enforcement:    "PROSE",

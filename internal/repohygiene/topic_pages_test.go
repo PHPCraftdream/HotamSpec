@@ -7,7 +7,7 @@ import (
 )
 
 // A topic page is read whole by a person or a model with a small context.
-const topicPageLimit = 40_000
+const topicPageLimit = 25_000
 
 func TestTopicPagesStayReadable(t *testing.T) {
 	t.Parallel()

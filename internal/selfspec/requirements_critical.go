@@ -44,7 +44,7 @@ var _ = Requirements.MustRegister("R-critical-core-per-domain", ontology.Require
 	Claim:          "Business-domain critical core (money, access, SLA) shall be a separate per-domain calibration, not framework-imposed.",
 	Owner:          "domain-user",
 	Status:         "SETTLED",
-	Why:            "Atom of R-critical-core-scope (per-domain scope). Each domain has its own cost-of-unnoticed-conflict profile; the framework must not impose the methodology's own critical core onto business domains.",
+	Why:            "Each domain has its own cost-of-unnoticed-conflict profile; the framework must not impose the methodology's own critical core onto business domains.",
 	Assumptions:    []string{"A-text-grounded-in-models"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-critical-core-scope"}},
 	Enforcement:    "PROSE",
