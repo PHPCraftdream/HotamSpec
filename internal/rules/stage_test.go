@@ -20,19 +20,23 @@ func TestPostponementNamesRealConflict(t *testing.T) {
 	unnamed := Postponement{State: "DEFERRED", Reason: "waits for the load test"}
 	passed := Postponement{State: "SIGNED", Reason: "blocked by C-00000001"}
 	ghost := Postponement{State: "DEFERRED", Reason: "blocked by C-00000001", Conflicts: []string{"C-0e8eb1bb"}}
+	half := Postponement{State: "DEFERRED", Reason: "blocked by C-0e8eb1bb and C-00000001", Conflicts: []string{"C-0e8eb1bb"}}
 	canon.Holds(t, real.NamesRealConflict, yes("postponed-by-conflict", real)...)
 	canon.Holds(t, unnamed.NamesRealConflict, yes("postponed-naming-no-conflict", unnamed)...)
 	canon.Holds(t, passed.NamesRealConflict, yes("passed-stage-ignores-the-conflict", passed)...)
 	canon.Holds(t, ghost.NamesRealConflict, no("postponed-by-missing-conflict", ghost)...)
+	canon.Holds(t, half.NamesRealConflict, no("postponed-by-one-missing-of-two", half)...)
 }
 
 func TestPassageNamesSigner(t *testing.T) {
 	signed := Passage{State: "SIGNED", DecidedBy: "carol"}
 	postponed := Passage{State: "DEFERRED"}
 	nobody := Passage{State: "SIGNED", Words: "Approved."}
+	blank := Passage{State: "SIGNED", DecidedBy: " "}
 	canon.Holds(t, signed.NamesSigner, yes("passage-signed", signed)...)
 	canon.Holds(t, postponed.NamesSigner, yes("passage-postponed-needs-no-signer", postponed)...)
 	canon.Holds(t, nobody.NamesSigner, no("passage-by-nobody", nobody)...)
+	canon.Holds(t, blank.NamesSigner, no("passage-by-a-blank-name", blank)...)
 }
 
 func TestPassageKeepsWords(t *testing.T) {
@@ -84,6 +88,6 @@ func TestGatePlaceTreatment(t *testing.T) {
 	typo := GatePlace{Stage: "reveiw", Order: order}
 	canon.Fact(t, declared.Treatment, "ordered", yes("gate-place-declared", declared)...)
 	canon.Fact(t, accepted.Treatment, "ordered", yes("gate-place-acceptance-declared", accepted)...)
-	canon.Fact(t, aside.Treatment, "signal", yes("gate-place-acceptance-outside", aside)...)
+	canon.Fact(t, aside.Treatment, "outside", yes("gate-place-acceptance-outside", aside)...)
 	canon.Fact(t, typo.Treatment, "undeclared", yes("gate-place-typo", typo)...)
 }

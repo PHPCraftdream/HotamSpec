@@ -38,6 +38,7 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
@@ -89,7 +90,7 @@ func checkGateSignoffMonotonic(g *ontology.Graph) []Violation {
 			var passed []string
 			for _, gs := range byRun[run] {
 				switch (rules.GatePlace{Stage: gs.Stage, Order: order}).Treatment() {
-				case rules.StageSignal:
+				case rules.StageOutside:
 					// Decided under DG-5, T-8.
 					continue
 				case rules.StageUndeclared:
@@ -313,8 +314,8 @@ func checkGateSignoffDeferredConflictResolves(g *ontology.Graph) []Violation {
 					ID:    r.ID,
 					Message: fmt.Sprintf(
 						"requirement %s has a DEFERRED gate_signoff for stage %q whose deferred_reason references "+
-							"conflict id %q, which does not resolve to any Conflict in the graph",
-						r.ID, gs.Stage, postponed.Conflict()),
+							"conflict id %s, which does not resolve to any Conflict in the graph",
+						r.ID, gs.Stage, strings.Join(postponed.MissingConflicts(), ", ")),
 				})
 			}
 		}

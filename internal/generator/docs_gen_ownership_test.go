@@ -2,7 +2,9 @@ package generator
 
 import (
 	"io/fs"
+	"maps"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -94,8 +96,12 @@ func ownedGenRelPaths(t *testing.T, g *ontology.Graph) map[string]struct{} {
 				key := strings.TrimPrefix(filepath.ToSlash(indexPath), "docs/gen/")
 				owned[key] = struct{}{}
 			}
-			for pkg := range packages {
-				if shardPath, err := layout.SpecShardPath(language, pkg+".md"); err == nil {
+			pages := slices.Collect(maps.Keys(packages))
+			for _, topic := range ontology.TopicIDs(g) {
+				pages = append(pages, "topic/"+topic)
+			}
+			for _, page := range pages {
+				if shardPath, err := layout.SpecShardPath(language, page+".md"); err == nil {
 					key := strings.TrimPrefix(filepath.ToSlash(shardPath), "docs/gen/")
 					owned[key] = struct{}{}
 				}

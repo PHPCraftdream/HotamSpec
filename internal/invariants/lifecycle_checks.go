@@ -104,13 +104,13 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 					Check: "check_requirement_history_wellformed",
 					ID:    r.ID,
 					Message: fmt.Sprintf(
-						"history entry [%d] stamp `at` %q is earlier than the preceding entry stamp %q -- "+
+						"history entry [%d] stamp `at` %q is earlier than the stamp %q of an entry before it -- "+
 							"the append-only history trail MUST be monotonically non-decreasing (sub-rule 3).",
 						idx, entry.At, prevAt),
 				})
 			}
-			if entry.At != "" {
-				prevAt = entry.At
+			if revision.IsDated() {
+				prevAt = max(prevAt, entry.At)
 			}
 		}
 	}

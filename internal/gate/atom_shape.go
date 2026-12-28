@@ -204,12 +204,7 @@ func (p *PackageFuncs) bodyIssues(pf *PackageFunc, module string) []ShapeIssue {
 	}
 	walk(fn.Body, 0)
 	// A closure's body is part of the atom: its loops and branches count.
-	ast.Inspect(fn.Body, func(n ast.Node) bool {
-		if lit, ok := n.(*ast.FuncLit); ok {
-			walk(lit.Body, 0)
-		}
-		return true
-	})
+	eachClosure(fn.Body, func(lit *ast.FuncLit, depth int) { walk(lit.Body, depth) })
 	if !(rules.Body{Statements: statements}).FitsStatements() {
 		add(fn, "has %d statements; the strict shape allows %d (nested ones included)", statements, StrictAtomMaxStatements)
 	}
@@ -253,6 +248,40 @@ func (p *PackageFuncs) bodyIssues(pf *PackageFunc, module string) []ShapeIssue {
 		return true
 	})
 	return issues
+}
+
+// eachClosure visits every closure of body with the number of branches around it.
+func eachClosure(body *ast.BlockStmt, visit func(lit *ast.FuncLit, depth int)) {
+	var around []ast.Node
+	ast.Inspect(body, func(n ast.Node) bool {
+		if n == nil {
+			around = around[:len(around)-1]
+			return true
+		}
+		if lit, ok := n.(*ast.FuncLit); ok {
+			visit(lit, branchesAround(around))
+		}
+		around = append(around, n)
+		return true
+	})
+}
+
+// branchesAround counts branch bodies on a path; an else-if chain is one level.
+func branchesAround(path []ast.Node) int {
+	depth := 0
+	for i, n := range path {
+		switch n.(type) {
+		case *ast.CaseClause:
+			depth++
+		case *ast.BlockStmt:
+			if i > 0 {
+				if _, branch := path[i-1].(*ast.IfStmt); branch {
+					depth++
+				}
+			}
+		}
+	}
+	return depth
 }
 
 // InvariantDirective marks an atom that states a law: it holds for every

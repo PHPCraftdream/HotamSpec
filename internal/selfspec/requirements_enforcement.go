@@ -304,7 +304,7 @@ var _ = Requirements.MustRegister("R-machine-check-syntactic", ontology.Requirem
 	Topic:          "assumption",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Machine_check is the seam for a later layer that evaluates assumptions; a set-but-blank value would claim a formula exists where none does. The check rejects only that: the engine does not parse or run the formula.",
+	Why:            "The field machine_check is the seam for a later layer that evaluates assumptions; a set-but-blank value would claim a formula exists where none does. The check rejects only that: the engine does not parse or run the formula.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-stale-substrate"}},
 	Enforcement:    "ENFORCED",

@@ -9,6 +9,6 @@ type Shelf struct {
 	Listed []string
 }
 
-// A requirement is read under a topic that the domain's table of contents lists
+// In a domain with a table of contents, a requirement that is not rejected is read under a topic the contents list
 // not: A requirement without a topic, or with one the contents do not list, is refused
 func (s Shelf) IsInContents() bool { return slices.Contains(s.Listed, s.Topic) }

@@ -85,10 +85,10 @@ type Outcome struct {
 	Derived   []string
 }
 
-// A decided conflict records why, or names the requirement it led to
+// A decided conflict records why in parentheses, or names the requirement it led to
 // not: A decision with neither a reason nor a derived requirement is refused
 func (o Outcome) IsJustified() bool {
-	return !o.isDecided() || o.reason() != "" || len(o.Derived) > 0
+	return !o.isDecided() || o.reason() != "" || namesAny(o.Derived)
 }
 
 func (o Outcome) isDecided() bool {
@@ -106,12 +106,12 @@ type Decider struct {
 
 // A conflict that is decided, parked or held open names the person who did it
 // not: A conflict closed or held open by nobody is refused
-func (d Decider) IsNamed() bool { return !d.isNeeded() || d.DecidedBy != "" }
+func (d Decider) IsNamed() bool { return !d.isNeeded() || !isBlank(d.DecidedBy) }
 
-// The person who decided, parked or holds a conflict is a stakeholder of the graph
+// A person named as having decided, parked or held open a conflict is a stakeholder of the graph
 // not: A decision by someone the graph does not know is refused
 func (d Decider) IsKnown() bool {
-	return !d.isNeeded() || d.DecidedBy == "" || slices.Contains(d.Stakeholders, d.DecidedBy)
+	return !d.isNeeded() || isBlank(d.DecidedBy) || slices.Contains(d.Stakeholders, d.DecidedBy)
 }
 
 func (d Decider) isNeeded() bool {

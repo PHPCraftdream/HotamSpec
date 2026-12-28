@@ -39,11 +39,11 @@ type Testimony struct {
 
 // A signoff in a node's history names who decided
 // not: A signoff in history without a name is refused
-func (t Testimony) NamesDecider() bool { return t.DecidedBy != "" }
+func (t Testimony) NamesDecider() bool { return !isBlank(t.DecidedBy) }
 
 // A signoff in a node's history keeps what the person said
 // not: A signoff in history without the words is refused
-func (t Testimony) KeepsWords() bool { return t.Words != "" }
+func (t Testimony) KeepsWords() bool { return !isBlank(t.Words) }
 
 // Missing names the parts the signoff lacks.
 func (t Testimony) Missing() []string {
@@ -60,7 +60,7 @@ func (t Testimony) Missing() []string {
 // The person a signoff in a node's history names is a stakeholder of the graph
 // not: A signoff in history by someone the graph does not know is refused
 func (t Testimony) IsByStakeholder() bool {
-	return t.DecidedBy == "" || slices.Contains(t.Stakeholders, t.DecidedBy)
+	return isBlank(t.DecidedBy) || slices.Contains(t.Stakeholders, t.DecidedBy)
 }
 
 // Standoff is a conflict's state, its requirements and the settled requirements
@@ -71,8 +71,8 @@ type Standoff struct {
 	Settled   []string
 }
 
-// No unresolved conflict stands between two settled requirements of the framework
-// not: Two settled requirements left in an unresolved conflict are refused
+// No conflict still waiting for a decision stands between two settled requirements of the framework
+// not: Two settled requirements in a conflict that waits for a decision are refused
 func (s Standoff) IsConverged() bool { return !s.isUnresolved() || len(s.SettledMembers()) < 2 }
 
 // SettledMembers are the settled requirements of the conflict, sorted, each once.

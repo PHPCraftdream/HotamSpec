@@ -23,6 +23,9 @@ No version is released yet; everything below is on the default branch. In short,
 ### Changed
 - The framework's atoms are one decision each: ten that joined several are split, and a test fails when production code does
   not call an atom's method.
+- Checks refuse more empty answers: a name, words, date or summary of only spaces counts as missing, an ENFORCED
+  requirement of any status needs a check that can fail, every conflict named in a postponed gate must exist, and a
+  strict atom may not hide a nested branch inside a closure.
 - A requirement's `why` holds only today's reason; its history stays in git.
 - `COVERAGE.md` shows how each accepted requirement is proven (atom, recorded scenario, plain test, check, or why nothing
   proves it) and no longer calls a plain test a debt.

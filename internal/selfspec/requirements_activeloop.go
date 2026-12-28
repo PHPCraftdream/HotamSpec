@@ -44,7 +44,7 @@ var _ = Requirements.MustRegister("R-active-loop-playbook-doc", ontology.Require
 	Claim:          "At least one band-specific playbook shall exist under docs/playbooks/ describing the agent's role for that band.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
-	Why:            "Docs/playbooks/P4-OPEN-ITEM.md is the first band playbook. ENFORCED 2026-07-13: TestActiveLoopPlaybook_AtLeastOneBandPlaybook in internal/selfcheck/playbooks_test.go mechanically verifies this claim.",
+	Why:            "A written playbook lets any operator work a priority band the same way instead of inventing the steps each time. The first one is docs/playbooks/P4-OPEN-ITEM.md.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-active-loop-playbooks"}},
 	Enforcement:    "ENFORCED",

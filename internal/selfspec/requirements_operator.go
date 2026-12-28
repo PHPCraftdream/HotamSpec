@@ -277,7 +277,7 @@ var _ = Requirements.MustRegister("R-operator-references-stakeholder", ontology.
 	Topic:          "operator",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Check_no_dangling_ids validates the reference.",
+	Why:            "An operator acts for a person. Without a real stakeholder behind it, no one answers for what it does.",
 	Assumptions:    []string{"A-finite-context-operators"},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-operator-acting-facet"}},
 	Enforcement:    "ENFORCED",

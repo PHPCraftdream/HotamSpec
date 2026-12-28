@@ -64,7 +64,7 @@ func (q Qualification) NamesProfile() bool {
 // A requirement called unsupported or unreachable names at least one source
 // not: Such a qualification without a source link is refused
 func (q Qualification) NamesSource() bool {
-	return q.Status == ontology.CoverageUnverified || q.Sources > 0
+	return !slices.Contains([]string{ontology.CoverageUnsupported, ontology.CoverageUnreachable}, q.Status) || q.Sources > 0
 }
 
 // Lacks names the first part the qualification still needs.
@@ -133,7 +133,7 @@ type Acceptance struct {
 	Now   string
 }
 
-// A signed acceptance holds while it names the current pair and reads as changed otherwise; without a signed one the rule is not accepted
+// The latest acceptance, when signed, holds while it names the current pair and reads as changed otherwise; when it is not signed, or there is none, the rule is not accepted
 func (a Acceptance) Standing() string {
 	if a.State != ontology.GateSignoffStateSigned {
 		return AcceptanceMissing

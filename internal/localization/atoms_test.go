@@ -15,13 +15,19 @@ func no(id string, object any) []canon.Evidence { return append(yes(id, object),
 
 func TestAtomCatalogSupported(t *testing.T) {
 	ru, de := Catalog{Language: "ru", Template: "## Status"}, MissingSubject("de")
+	unnamed, en, upper := Catalog{Template: "## Status"}, Catalog{Language: "en", Template: "## Status"}, MissingSubject("RU")
+	canon.Holds(t, unnamed.Supported, yes("catalog-language-unnamed", unnamed)...)
+	canon.Holds(t, en.Supported, yes("catalog-language-en", en)...)
 	canon.Holds(t, ru.Supported, yes("catalog-language-ru", ru)...)
 	canon.Holds(t, de.Supported, no("catalog-language-de", de)...)
+	canon.Holds(t, upper.Supported, no("catalog-language-upper-case", upper)...)
 }
 
 func TestAtomCatalogTranslated(t *testing.T) {
 	known := Catalog{Language: "ru", Template: "## Status"}
 	unknown := Catalog{Language: "ru", Template: "## No such section"}
+	source := Catalog{Language: "en", Template: "## No such section"}
+	canon.Holds(t, source.Translated, yes("catalog-template-in-english", source)...)
 	canon.Holds(t, known.Translated, yes("catalog-template-known", known)...)
 	canon.Holds(t, unknown.Translated, no("catalog-template-unknown", unknown)...)
 }

@@ -79,11 +79,13 @@ func TestOutcomeIsJustified(t *testing.T) {
 	undecided := Outcome{Lifecycle: "DETECTED"}
 	silent := Outcome{Lifecycle: "DECIDED"}
 	empty := Outcome{Lifecycle: "DECIDED( )"}
+	bare := Outcome{Lifecycle: "DECIDED: ship weekly"}
 	canon.Holds(t, reasoned.IsJustified, yes("outcome-with-reason", reasoned)...)
 	canon.Holds(t, derived.IsJustified, yes("outcome-with-derived", derived)...)
 	canon.Holds(t, undecided.IsJustified, yes("outcome-not-decided-yet", undecided)...)
 	canon.Holds(t, silent.IsJustified, no("outcome-silent", silent)...)
 	canon.Holds(t, empty.IsJustified, no("outcome-empty-reason", empty)...)
+	canon.Holds(t, bare.IsJustified, no("outcome-reason-without-parentheses", bare)...)
 }
 
 func TestDeciderIsNamed(t *testing.T) {
@@ -92,9 +94,11 @@ func TestDeciderIsNamed(t *testing.T) {
 	nobodyDecided := Decider{Lifecycle: "DECIDED(ship weekly)"}
 	nobodyParked := Decider{Lifecycle: "REVISIT_WHEN(a defect ships)"}
 	nobodyHolds := Decider{Lifecycle: "HELD(both sides stand)"}
+	blankName := Decider{Lifecycle: "DECIDED(ship weekly)", DecidedBy: " "}
 	canon.Holds(t, decided.IsNamed, yes("decider-named", decided)...)
 	canon.Holds(t, undecided.IsNamed, yes("decider-not-needed-yet", undecided)...)
 	canon.Holds(t, nobodyDecided.IsNamed, no("decider-missing-decided", nobodyDecided)...)
+	canon.Holds(t, blankName.IsNamed, no("decider-blank-name", blankName)...)
 	canon.Holds(t, nobodyParked.IsNamed, no("decider-missing-parked", nobodyParked)...)
 	canon.Holds(t, nobodyHolds.IsNamed, no("decider-missing-held", nobodyHolds)...)
 }
@@ -102,17 +106,27 @@ func TestDeciderIsNamed(t *testing.T) {
 func TestDeciderIsKnown(t *testing.T) {
 	known := Decider{Lifecycle: "DECIDED(ship weekly)", DecidedBy: "carol", Stakeholders: []string{"alice", "carol"}}
 	stranger := Decider{Lifecycle: "DECIDED(ship weekly)", DecidedBy: "mallory", Stakeholders: []string{"alice", "carol"}}
+	unnamed := Decider{Lifecycle: "DECIDED(ship weekly)", Stakeholders: []string{"alice", "carol"}}
+	undecided := Decider{Lifecycle: "DETECTED", DecidedBy: "mallory", Stakeholders: []string{"alice", "carol"}}
+	strangerHolds := Decider{Lifecycle: "HELD(both sides stand)", DecidedBy: "mallory", Stakeholders: []string{"alice", "carol"}}
 	canon.Holds(t, known.IsKnown, yes("decider-stakeholder", known)...)
+	canon.Holds(t, unnamed.IsKnown, yes("decider-names-nobody", unnamed)...)
+	canon.Holds(t, undecided.IsKnown, yes("decider-stranger-before-a-decision", undecided)...)
 	canon.Holds(t, stranger.IsKnown, no("decider-stranger", stranger)...)
+	canon.Holds(t, strangerHolds.IsKnown, no("decider-stranger-holds", strangerHolds)...)
 }
 
 func TestChoiceIsOpen(t *testing.T) {
 	two := Choice{Lifecycle: "HELD(both sides stand)", Variants: []string{"V-weekly", "V-daily"}}
 	notHeld := Choice{Lifecycle: "DETECTED"}
 	one := Choice{Lifecycle: "HELD(both sides stand)", Variants: []string{"V-weekly"}}
+	same := Choice{Lifecycle: "HELD(both sides stand)", Variants: []string{"V-weekly", "V-weekly"}}
+	none := Choice{Lifecycle: "HELD(both sides stand)"}
 	canon.Holds(t, two.IsOpen, yes("choice-two-ways", two)...)
 	canon.Holds(t, notHeld.IsOpen, yes("choice-not-held", notHeld)...)
 	canon.Holds(t, one.IsOpen, no("choice-one-way", one)...)
+	canon.Holds(t, same.IsOpen, no("choice-same-way-twice", same)...)
+	canon.Holds(t, none.IsOpen, no("choice-no-way", none)...)
 }
 
 func TestStageIsConflictStage(t *testing.T) {

@@ -74,8 +74,10 @@ func TestQualificationNamesSource(t *testing.T) {
 	other := Qualification{Status: "unverified"}
 	unsupported := Qualification{Status: "unsupported_recommendation"}
 	unreachable := Qualification{Status: "unreachable"}
+	verified := Qualification{Status: "verified"}
 	canon.Holds(t, sourced.NamesSource, yes("qualified-with-source", sourced)...)
 	canon.Holds(t, other.NamesSource, yes("qualified-needs-no-source", other)...)
+	canon.Holds(t, verified.NamesSource, yes("qualified-verified-needs-no-source", verified)...)
 	canon.Holds(t, unsupported.NamesSource, no("qualified-without-source", unsupported)...)
 	canon.Holds(t, unreachable.NamesSource, no("qualified-unreachable-without-source", unreachable)...)
 }
