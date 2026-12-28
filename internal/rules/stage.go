@@ -26,13 +26,21 @@ func (p Postponement) NamesRealConflict() bool {
 
 // MissingConflicts are the conflict ids named in the reason that do not exist.
 func (p Postponement) MissingConflicts() []string {
-	return slices.DeleteFunc(conflictID.FindAllString(p.Reason, -1), func(id string) bool { return slices.Contains(p.Conflicts, id) })
+	return slices.DeleteFunc(p.namedConflicts(), func(id string) bool { return slices.Contains(p.Conflicts, id) })
+}
+
+func (p Postponement) namedConflicts() []string {
+	var ids []string
+	for _, match := range conflictID.FindAllStringSubmatch(p.Reason, -1) {
+		ids = append(ids, match[1])
+	}
+	return ids
 }
 
 func (p Postponement) isPostponed() bool { return p.State == ontology.GateSignoffStateDeferred }
 
-// conflictID takes any C- token with a digit for an id, so a typo does not pass.
-var conflictID = regexp.MustCompile(`\bC-(?:[0-9a-f]{8}|[0-9A-Za-z]*[0-9][0-9A-Za-z]*)\b`)
+// conflictID takes any word that starts with C- and has a digit for an id, so a typo does not pass.
+var conflictID = regexp.MustCompile(`(?:^|[^\w-])(C-(?:[0-9a-f]{8}|[0-9A-Za-z]*[0-9][0-9A-Za-z]*))\b`)
 
 // Passage is a stage a person let a requirement through.
 type Passage struct {

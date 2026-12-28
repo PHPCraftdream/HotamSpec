@@ -12,7 +12,7 @@ type Abridged struct {
 	Summary string
 }
 
-// The short form of a text is its summary, else its first sentence if a capital letter or a new line follows, else the whole text; a period after a known abbreviation or a word of one or two letters ends nothing
+// The short form of a text is its summary, else its first sentence when it is plain where that sentence ends, else the whole text
 func (a Abridged) Short() string {
 	if summary := strings.TrimSpace(a.Summary); summary != "" {
 		return summary
@@ -32,6 +32,9 @@ func firstWholeSentence(text string) string {
 			end := i + 1
 			for end < len(runes) && strings.ContainsRune(sentenceClosers, runes[end]) {
 				end++
+			}
+			if end > i+1 && end < len(runes) { // a quote inside a sentence that goes on
+				continue
 			}
 			return string(runes[:end])
 		case '.', '!', '?':

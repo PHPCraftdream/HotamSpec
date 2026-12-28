@@ -313,7 +313,7 @@ var _ = Requirements.MustRegister("R-deferred-gate-names-a-real-conflict", ontol
 	Topic:          "stage",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "A reference to a missing conflict looks resolved and leads nowhere.",
+	Why:            "A reference to a missing conflict looks resolved and leads nowhere. Any word that starts with C- and has a digit counts as a reference, so a mistyped id is caught too.",
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-gate-signoff-single-carrier"}},
 	Enforcement:    "ENFORCED",
 	Enforceability: "ENFORCEABLE",

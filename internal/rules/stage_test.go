@@ -23,6 +23,8 @@ func TestPostponementNamesRealConflict(t *testing.T) {
 	half := Postponement{State: "DEFERRED", Reason: "blocked by C-0e8eb1bb and C-00000001", Conflicts: []string{"C-0e8eb1bb"}}
 	document := Postponement{State: "DEFERRED", Reason: "waits for RFC-20251231"}
 	typo := Postponement{State: "DEFERRED", Reason: "blocked by C-0e8eb1b", Conflicts: []string{"C-0e8eb1bb"}}
+	part := Postponement{State: "DEFERRED", Reason: "waits for USB-C-2 certification"}
+	canon.Holds(t, part.NamesRealConflict, yes("postponed-by-a-part-number", part)...)
 	canon.Holds(t, document.NamesRealConflict, yes("postponed-by-a-document", document)...)
 	letter := Postponement{State: "DEFERRED", Reason: "blocked by C-0e8eb1bg", Conflicts: []string{"C-0e8eb1bb"}}
 	canon.Holds(t, letter.NamesRealConflict, no("postponed-by-a-conflict-with-a-wrong-letter", letter)...)

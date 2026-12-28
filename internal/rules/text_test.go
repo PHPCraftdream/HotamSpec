@@ -14,6 +14,7 @@ func TestAbridgedShort(t *testing.T) {
 	volume := Abridged{Text: "See Vol. Two covers it."}
 	person := Abridged{Text: "Ask Mrs. Smith first."}
 	digit := Abridged{Text: "Ship weekly. 2 reviewers sign each release."}
+	chinese, quoted := Abridged{Text: "先发布。再验证。"}, Abridged{Text: "他说“好。”然后走了。"}
 	shortWord := Abridged{Text: "We say no. Then we stop."}
 	canon.Fact(t, summarized.Short, "The short version", yes("short-summary", summarized)...)
 	canon.Fact(t, twoSentences.Short, "Ship weekly.", yes("short-first-sentence", twoSentences)...)
@@ -22,5 +23,7 @@ func TestAbridgedShort(t *testing.T) {
 	canon.Fact(t, volume.Short, "See Vol. Two covers it.", yes("short-listed-abbreviation", volume)...)
 	canon.Fact(t, person.Short, "Ask Mrs. Smith first.", yes("short-person-title", person)...)
 	canon.Fact(t, digit.Short, "Ship weekly. 2 reviewers sign each release.", yes("short-no-capital-follows", digit)...)
+	canon.Fact(t, chinese.Short, "先发布。", yes("short-chinese-sentence", chinese)...)
+	canon.Fact(t, quoted.Short, "他说“好。”然后走了。", yes("short-quote-inside-a-sentence", quoted)...)
 	canon.Fact(t, shortWord.Short, "We say no. Then we stop.", yes("short-two-letter-word", shortWord)...)
 }
