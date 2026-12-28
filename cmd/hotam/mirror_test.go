@@ -7,11 +7,13 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/mirror"
+	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
 var mirrorHashLine = regexp.MustCompile(`pair hash: ([0-9a-f]{64})`)
@@ -160,6 +162,7 @@ func restoreSelfRequirement(t *testing.T, domainDir, id string) {
 	if err != nil {
 		t.Fatalf("load %s: %v", gp, err)
 	}
+	g.Requirements = slices.DeleteFunc(g.Requirements, func(r ontology.Requirement) bool { return r.ID == id })
 	found := false
 	for _, r := range real.Requirements {
 		if r.ID == id {
