@@ -54,6 +54,8 @@ var _ = Requirements.MustRegister("R-empty-content-gen-notice", ontology.Require
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"cmd/hotam/gen_spec.go", "internal/loader/loader.go", "internal/generator/common.go", "cmd/hotam/init_cmd.go"},
 	DeclOrder:      109,
+	ImplementedBy:  []string{"cmd/hotam/gen_spec.go:genSpecStaged"},
+	VerifiedBy:     []string{"cmd/hotam/gen_spec_test.go:TestGenSpec_MissingGraphRendersCalmNotice"},
 })
 
 var _ = Requirements.MustRegister("R-empty-content-is-legitimate", ontology.Requirement{

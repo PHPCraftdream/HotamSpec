@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
+
+	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 )
 
 // Every file gen-spec writes is judged by a freshness check, and the document
@@ -68,4 +71,66 @@ func TestFreshnessChecksSeeTheFilesGenSpecWrites(t *testing.T) {
 			t.Errorf("%s reported %d edited file(s), want %d", check, len(got), want)
 		}
 	}
+}
+
+// TestGenDocsCurrent_HandEditAndStaleDocumentAreReported enforces R-drift-structurally-impossible.
+func TestGenDocsCurrent_HandEditAndStaleDocumentAreReported(t *testing.T) {
+	t.Parallel()
+	s := hotamspec.NewScenario(t, "R-drift-structurally-impossible",
+		"A hand-edited or outdated document is reported until it is generated again")
+	_, domainDir := initDomainUnderRoot(t, "shop", "2026-07-12")
+	seedMinimalRequirement(t, domainDir, "shop", "2026-07-12")
+	reqPath := filepath.Join(domainDir, "docs", "gen", "REQUIREMENTS.md")
+	regenerate := func() {
+		if _, _, err := genSpec(domainDir, "", "2026-07-12", "", false); err != nil {
+			t.Fatalf("genSpec: %v", err)
+		}
+	}
+	// reported counts the stale documents and says whether the list is among them.
+	reported := func() (int, bool) {
+		g, err := loadDomainGraph(domainDir)
+		if err != nil {
+			t.Fatalf("load graph: %v", err)
+		}
+		violations := checkGenDocsCurrent(g)
+		list := false
+		for _, v := range violations {
+			list = list || filepath.Base(v.ID) == "REQUIREMENTS.md"
+		}
+		return len(violations), list
+	}
+	regenerate()
+	original, err := os.ReadFile(reqPath)
+	if err != nil {
+		t.Fatalf("read requirements list: %v", err)
+	}
+	s.Given("a small domain with one accepted requirement and freshly generated documents")
+
+	count, _ := reported()
+	s.When("the documents are compared with the graph")
+	s.Then("nothing is reported", count == 0)
+
+	if err := os.WriteFile(reqPath, append(append([]byte{}, original...), "typed by hand\n"...), 0o644); err != nil {
+		t.Fatalf("edit requirements list: %v", err)
+	}
+	s.When("a person adds a line to the requirements list by hand")
+	_, list := reported()
+	s.Then("the requirements list is reported as not current", list)
+
+	regenerate()
+	s.When("the documents are generated again")
+	count, _ = reported()
+	s.Then("nothing is reported", count == 0)
+	restored, err := os.ReadFile(reqPath)
+	s.Then("the hand-written line is gone", err == nil && bytes.Equal(restored, original))
+
+	seedPlaceholderRequirement(t, domainDir, "2026-07-12", "R-second")
+	s.When("a second requirement enters the graph and the documents are not generated")
+	_, list = reported()
+	s.Then("the outdated requirements list is reported", list)
+
+	regenerate()
+	s.When("the documents are generated again")
+	count, _ = reported()
+	s.Then("nothing is reported", count == 0)
 }

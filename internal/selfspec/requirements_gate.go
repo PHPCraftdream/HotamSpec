@@ -171,6 +171,8 @@ var _ = Requirements.MustRegister("R-land-is-transactional", ontology.Requiremen
 	SettledAt:      "2026-07-13",
 	SourceRefs:     nil,
 	DeclOrder:      0,
+	ImplementedBy:  []string{"cmd/hotam/land.go:landProposalValue", "cmd/hotam/write_tx.go:writeSnapshot.restore"},
+	VerifiedBy:     []string{"cmd/hotam/land_test.go:TestCmdLand_GenSpecFailure_RollsBackGraphJSON"},
 })
 
 var _ = Requirements.MustRegister("R-land-tier-trace", ontology.Requirement{

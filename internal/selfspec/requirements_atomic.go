@@ -20,6 +20,7 @@ var _ = Requirements.MustRegister("R-language-bundle-complete", ontology.Require
 	SourceRefs:     []string{"docs/PLAN-atomic-multilingual-spec.md", "docs/AUTHORED-SPEC-CONTRACT.md"},
 	DeclOrder:      0,
 	ImplementedBy:  []string{"internal/invariants/language_bundle.go:checkLanguageBundleComplete"},
+	VerifiedBy:     []string{"internal/invariants/language_bundle_test.go:TestCheckLanguageBundleComplete_SecondLanguage"},
 })
 
 var _ = Requirements.MustRegister("R-language-outputs-current", ontology.Requirement{
