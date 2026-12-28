@@ -31,8 +31,8 @@ func (p Postponement) MissingConflicts() []string {
 
 func (p Postponement) isPostponed() bool { return p.State == ontology.GateSignoffStateDeferred }
 
-// conflictID also finds an id a digit or two short or long, so a typo does not pass.
-var conflictID = regexp.MustCompile(`\bC-[0-9a-f]{6,}\b`)
+// conflictID takes any C- token with a digit for an id, so a typo does not pass.
+var conflictID = regexp.MustCompile(`\bC-(?:[0-9a-f]{8}|[0-9A-Za-z]*[0-9][0-9A-Za-z]*)\b`)
 
 // Passage is a stage a person let a requirement through.
 type Passage struct {

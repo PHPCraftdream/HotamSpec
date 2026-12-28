@@ -12,8 +12,9 @@ type Revision struct {
 // An entry of a requirement's history carries its date
 // not: A history entry without a date, or with text that is no date, is refused
 func (r Revision) IsDated() bool {
-	_, err := time.Parse(time.DateOnly, r.At[:min(len(time.DateOnly), len(r.At))])
-	return err == nil
+	_, notDay := time.Parse(time.DateOnly, r.At)
+	_, notMoment := time.Parse(time.RFC3339, r.At)
+	return notDay == nil || notMoment == nil
 }
 
 // An entry of a requirement's history says what changed
@@ -22,4 +23,7 @@ func (r Revision) SaysWhatChanged() bool { return !isBlank(r.Summary) }
 
 // A dated entry of a requirement's history is not older than the dates before it
 // not: A history entry dated before an earlier entry is refused
-func (r Revision) IsInOrder() bool { return !r.IsDated() || r.At >= r.Previous }
+func (r Revision) IsInOrder() bool { return !r.IsDated() || day(r.At) >= day(r.Previous) }
+
+// day drops the time of day.
+func day(stamp string) string { return stamp[:min(len(time.DateOnly), len(stamp))] }

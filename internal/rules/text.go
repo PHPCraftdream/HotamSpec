@@ -12,7 +12,7 @@ type Abridged struct {
 	Summary string
 }
 
-// The short form of a text is its summary, else its first sentence; a period after a known abbreviation or a word of one or two letters does not end that sentence
+// The short form of a text is its summary, else its first sentence if a capital letter or a new line follows, else the whole text; a period after a known abbreviation or a word of one or two letters ends nothing
 func (a Abridged) Short() string {
 	if summary := strings.TrimSpace(a.Summary); summary != "" {
 		return summary
