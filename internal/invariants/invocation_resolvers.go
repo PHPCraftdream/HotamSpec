@@ -16,11 +16,11 @@ func graphExecutionSession(g *ontology.Graph) *gate.ExecutionSession {
 
 // A real invocation shares its content-exact source AST. Standalone structural
 // checks remain genuinely fresh and never populate a process-global resolver cache.
-func resolveSpecTestForGraph(g *ontology.Graph, specRoot, file, test string, recorderPaths ...string) (gate.SpecTestResult, error) {
+func resolveSpecTestForGraph(g *ontology.Graph, specRoot, file, test string) (gate.SpecTestResult, error) {
 	if session := graphExecutionSession(g); session != nil {
-		return session.ResolveSpecTest(specRoot, file, test, recorderPaths...)
+		return session.ResolveSpecTest(specRoot, file, test, g.AtomRecorderImportPath)
 	}
-	return gate.ResolveSpecTest(specRoot, file, test, recorderPaths...)
+	return gate.ResolveSpecTestForGraph(g, specRoot, file, test)
 }
 
 func resolveSpecSymbolForGraph(g *ontology.Graph, specRoot, file, symbol string) (gate.SpecSymbolResult, error) {
