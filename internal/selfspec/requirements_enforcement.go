@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-atomicity-ratchet-no-growth", ontology.Requirement{
 	ID:             "R-atomicity-ratchet-no-growth",
+	Topic:          "requirement",
 	Claim:          "The set of requirement claims and check_* invariants flagged COMPOUND by the atomicity-audit classification shall never grow beyond the frozen baseline.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
@@ -40,6 +41,7 @@ var _ = Requirements.MustRegister("R-atomicity-ratchet-no-growth", ontology.Requ
 
 var _ = Requirements.MustRegister("R-audit-atomicity-tool", ontology.Requirement{
 	ID:             "R-audit-atomicity-tool",
+	Topic:          "requirement",
 	Claim:          "An audit of substrate atomicity (compound requirements + compound check_* invariants + R↔enforcer bijection + orphan analysis) shall be performed by a deterministic tool, not by a one-off hand invocation.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -60,6 +62,7 @@ var _ = Requirements.MustRegister("R-audit-atomicity-tool", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-bijection-r-to-enforcer", ontology.Requirement{
 	ID:             "R-bijection-r-to-enforcer",
+	Topic:          "proof",
 	Claim:          "The check_* names of SETTLED ENFORCED requirements and the invariant registry shall match both ways: each name is registered, and each registered check that is neither a stub nor a delegator is named.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -117,6 +120,7 @@ var _ = Requirements.MustRegister("R-binary-enforcement-gradient", ontology.Requ
 
 var _ = Requirements.MustRegister("R-check-method-is-atomic", ontology.Requirement{
 	ID:             "R-check-method-is-atomic",
+	Topic:          "proof",
 	Claim:          "Each `check_*` invariant shall enforce exactly one rule, with multi-rule enforcers split into separate `check_*` functions.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
@@ -136,6 +140,7 @@ var _ = Requirements.MustRegister("R-check-method-is-atomic", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-enforced-by-resolvable", ontology.Requirement{
 	ID:             "R-enforced-by-resolvable",
+	Topic:          "proof",
 	Claim:          "Every enforced_by entry of a SETTLED ENFORCED requirement shall resolve to a registered check_* invariant or to a top-level Test* function under internal/ or cmd/.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -155,6 +160,7 @@ var _ = Requirements.MustRegister("R-enforced-by-resolvable", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-enforced-names-enforcer", ontology.Requirement{
 	ID:             "R-enforced-names-enforcer",
+	Topic:          "proof",
 	Claim:          "An ENFORCED requirement shall name what enforces it: a check or a test in enforced_by, or the code in implemented_by with its test in verified_by.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -174,6 +180,7 @@ var _ = Requirements.MustRegister("R-enforced-names-enforcer", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-enforced-requires-enforcer-or-authored-link", ontology.Requirement{
 	ID:             "R-enforced-requires-enforcer-or-authored-link",
+	Topic:          "proof",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "ENFORCED must rest on something real, by either of two paths: an engine enforcer (enforced_by) or authored code and tests (implemented_by and verified_by). Accepting both spares each side from inventing a fake reference of the other kind. One of implemented_by or verified_by alone does not count: embodied is not proven. SETTLED without code remains allowed as honest roadmap debt.",
@@ -193,6 +200,7 @@ var _ = Requirements.MustRegister("R-enforced-requires-enforcer-or-authored-link
 
 var _ = Requirements.MustRegister("R-enforcement-first-class", ontology.Requirement{
 	ID:             "R-enforcement-first-class",
+	Topic:          "proof",
 	Claim:          "The enforcement level (PROSE / STRUCTURAL / ENFORCED) shall be a first-class Requirement field with enforced_by anchors naming the check_* invariant or Test* function that guarantees the claim.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -231,6 +239,7 @@ var _ = Requirements.MustRegister("R-enforcement-gradient", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-enforcement-levels-declared", ontology.Requirement{
 	ID:             "R-enforcement-levels-declared",
+	Topic:          "proof",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-enforcement-gradient (levels-declared concern). The three levels make 'how deeply crystallized' measurable and auditable.",
@@ -250,6 +259,7 @@ var _ = Requirements.MustRegister("R-enforcement-levels-declared", ontology.Requ
 
 var _ = Requirements.MustRegister("R-enforcement-perimeter-baselines-guarded", ontology.Requirement{
 	ID:             "R-enforcement-perimeter-baselines-guarded",
+	Topic:          "proof",
 	Claim:          "A host-hook guard shall deny direct Edit/Write to enforcement-perimeter baseline files (ratchet-test baselines, the active-domain pin), with sanctioned updates routed through a dedicated baseline-update tool.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -270,6 +280,7 @@ var _ = Requirements.MustRegister("R-enforcement-perimeter-baselines-guarded", o
 
 var _ = Requirements.MustRegister("R-enforcement-perimeter-visible", ontology.Requirement{
 	ID:             "R-enforcement-perimeter-visible",
+	Topic:          "proof",
 	Claim:          "A content-hash pin shall cover the enforcement-perimeter code files, failing RED on any content change until the baseline is consciously updated via a dedicated baseline-update tool.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -290,6 +301,7 @@ var _ = Requirements.MustRegister("R-enforcement-perimeter-visible", ontology.Re
 
 var _ = Requirements.MustRegister("R-machine-check-syntactic", ontology.Requirement{
 	ID:             "R-machine-check-syntactic",
+	Topic:          "assumption",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "machine_check is the seam for a later layer that evaluates assumptions; a set-but-blank value would claim a formula exists where none does. The check rejects only that: the engine does not parse or run the formula.",
@@ -328,6 +340,7 @@ var _ = Requirements.MustRegister("R-method-matches-docstring", ontology.Require
 
 var _ = Requirements.MustRegister("R-requirement-claim-is-atomic", ontology.Requirement{
 	ID:             "R-requirement-claim-is-atomic",
+	Topic:          "requirement",
 	Claim:          "Each Requirement.claim shall assert exactly one concern, with conjunctions of distinct concerns decomposed into separate requirements.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -347,6 +360,7 @@ var _ = Requirements.MustRegister("R-requirement-claim-is-atomic", ontology.Requ
 
 var _ = Requirements.MustRegister("R-requirement-enforced", ontology.Requirement{
 	ID:             "R-requirement-enforced",
+	Topic:          "proof",
 	Claim:          "A SETTLED requirement that names no enforcer and is neither inherently prose nor blocked shall be reported as unenforced debt.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
@@ -366,6 +380,7 @@ var _ = Requirements.MustRegister("R-requirement-enforced", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-requirement-freshness-fields", ontology.Requirement{
 	ID:             "R-requirement-freshness-fields",
+	Topic:          "requirement",
 	Claim:          "A Requirement carries optional freshness fields (last_reviewed_at, review_after, evidence, source_refs) and a DERIVED, append-only per-node change history (history: slice of HistoryEntry), where each HistoryEntry is written by the proposal system from the field diff on every UPDATE of an already-existing node (never at first creation, never hand-authored), and the history trail is STRUCTURALLY well-formed: every entry has a non-empty at-stamp and summary, and stamps are monotonically non-decreasing.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -387,6 +402,7 @@ var _ = Requirements.MustRegister("R-requirement-freshness-fields", ontology.Req
 
 var _ = Requirements.MustRegister("R-requirement-update-signoff-typed", ontology.Requirement{
 	ID:             "R-requirement-update-signoff-typed",
+	Topic:          "decision",
 	Claim:          "A Requirement UPDATE or Assumption rewrite that records a real human decision MUST carry a typed signoff (ontology.Signoff -- decided_by/date/verbatim/instrument) on the resulting HistoryEntry, whose decided_by resolves to a declared Stakeholder; free-text --decision-ref remains only for mechanical acknowledgments (e.g. a traceability-completion fix binding an existing test to an existing requirement), never a substitute for a typed signoff on a real judgment-call decision.",
 	Owner:          "framework-author",
 	Status:         "DRAFT",
@@ -408,6 +424,7 @@ var _ = Requirements.MustRegister("R-requirement-update-signoff-typed", ontology
 
 var _ = Requirements.MustRegister("R-rules-as-data", ontology.Requirement{
 	ID:             "R-rules-as-data",
+	Topic:          "principles",
 	Claim:          "Regular invariant families (homogeneous per-entity structural checks such as dangling-refs, typed-anchors, and lifecycle-membership) shall be CLASSIFIED as table-driven data distinct from irreducibly bespoke invariants (identity derivation, cross-entity bijections, docstring/body coherence, budget arithmetic) -- with derivation of check_* function bodies from any such table explicitly deferred.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -428,6 +445,7 @@ var _ = Requirements.MustRegister("R-rules-as-data", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-review-calendar-skips-guarded", ontology.Requirement{
 	ID:             "R-review-calendar-skips-guarded",
+	Topic:          "attention",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "When hundreds of review dates fall due at once, re-reading them all turns into ritual, and a date rolled forward unread is a false attestation. A proven requirement is reopened by its failing enforcer and a feature-blocked one by the arrival of its blocker, so the calendar is needed only for judgment no check can watch. It is opt-in because a consumer may put a real external deadline into review_after of a proven requirement and must not lose it; without the declaration every review date counts.",
@@ -457,6 +475,7 @@ var _ = Requirements.MustRegister("R-revision-is-well-formed", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-revision-is-dated", ontology.Requirement{
 	ID:             "R-revision-is-dated",
+	Topic:          "history",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "An undated entry has no place in the history.",
@@ -471,6 +490,7 @@ var _ = Requirements.MustRegister("R-revision-is-dated", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-revision-says-what-changed", ontology.Requirement{
 	ID:             "R-revision-says-what-changed",
+	Topic:          "history",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "An entry that says nothing does not explain the change.",
@@ -485,6 +505,7 @@ var _ = Requirements.MustRegister("R-revision-says-what-changed", ontology.Requi
 
 var _ = Requirements.MustRegister("R-revision-is-not-backdated", ontology.Requirement{
 	ID:             "R-revision-is-not-backdated",
+	Topic:          "history",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The history is append-only, so its dates never go back.",

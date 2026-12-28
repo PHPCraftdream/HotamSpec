@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-backend-scope", ontology.Requirement{
 	ID:             "R-backend-scope",
+	Topic:          "operator",
 	Claim:          "The framework names no target backends: the core (graph/JSON proposals/CLI/Go test suite) stays backend-neutral by construction, and adapting the skin is the adopting agent's own concern.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -39,6 +40,7 @@ var _ = Requirements.MustRegister("R-backend-scope", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-overlap-single-presenter", ontology.Requirement{
 	ID:             "R-overlap-single-presenter",
+	Topic:          "operator",
 	Claim:          "Every node contested by two or more operators' overlapping scope projections shall resolve to exactly one deterministic presenter.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -78,6 +80,7 @@ var _ = Requirements.MustRegister("R-partition-vs-border", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-scope-is-projection", ontology.Requirement{
 	ID:             "R-scope-is-projection",
+	Topic:          "operator",
 	Claim:          "An operator's sub-domain shall be a computed PROJECTION (an id-set view derived by prefix match over the shared graph), never a copy of any node.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -97,6 +100,7 @@ var _ = Requirements.MustRegister("R-scope-is-projection", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-scope-overlap-generated", ontology.Requirement{
 	ID:             "R-scope-overlap-generated",
+	Topic:          "operator",
 	Claim:          "When two operators' scope projections share a node, the overlap shall be computed (never hidden or silently merged); the rendering of that overlap into a per-operator crystal is deferred until a real second operator exists.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-authored-prose-no-live-tallies", ontology.Requirement{
 	ID:             "R-authored-prose-no-live-tallies",
+	Topic:          "document",
 	Claim:          "The why of a Process or a Step and the goals and charter of a manifest MUST NOT carry a dated status or a live count of gate stages: such facts belong to generated documents.",
 	Owner:          "framework-author",
 	Status:         "DRAFT",
@@ -41,6 +42,7 @@ var _ = Requirements.MustRegister("R-authored-prose-no-live-tallies", ontology.R
 
 var _ = Requirements.MustRegister("R-authored-spec-layer-progression", ontology.Requirement{
 	ID:             "R-authored-spec-layer-progression",
+	Topic:          "proof",
 	Claim:          "Authored spec/ coverage of a domain SHALL proceed in layer order, general before specific, the same skeleton-first discipline R-domain-founded-in-wave-order already applies to graph founding: (1) MODELS -- first author the full skeleton of the domain's object model, every aggregate/entity/value-object that exists, before any one of them is fleshed out; (2) FIELDS -- then author each model's fields/attributes; (3) METHODS -- then author operations/methods, ALL the interactions between models (behavior, invariants, error paths), not just one model's; (4) TESTS -- then author the executable tests that prove requirements against that code. An agent building authored spec/ shall NOT take one requirement all the way from model to test before starting the next; it shall complete each layer across the WHOLE domain before advancing to the next layer.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -60,6 +62,7 @@ var _ = Requirements.MustRegister("R-authored-spec-layer-progression", ontology.
 
 var _ = Requirements.MustRegister("R-authored-spec-links-mechanically-checked", ontology.Requirement{
 	ID:             "R-authored-spec-links-mechanically-checked",
+	Topic:          "proof",
 	Claim:          "Every requirement's implemented_by/verified_by entries (path-qualified file:symbol / file:test references into a domain's authored spec/ tree) shall be mechanically checked: the named symbol/test shall exist; a verified_by test shall be non-vacuous (a real assertion or exercising branch, not t.Log-only or empty) and free of an unconditional top-level t.Skip; the same verified_by entry shall not be formally cited by two or more requirements that are not all mutually related via Relations; and a resolvable, non-vacuous, non-skipped verified_by test shall actually PASS when compiled and executed via `go test`, not merely be shaped like a proof.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -81,6 +84,7 @@ var _ = Requirements.MustRegister("R-authored-spec-links-mechanically-checked", 
 
 var _ = Requirements.MustRegister("R-authored-spec-projections-are-derived", ontology.Requirement{
 	ID:             "R-authored-spec-projections-are-derived",
+	Topic:          "document",
 	Claim:          "TRACEABILITY.md, MODELS.md and COVERAGE.md shall be assembled by the engine from the graph and the code.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -121,6 +125,7 @@ var _ = Requirements.MustRegister("R-generations-inherit-doc-test-code", ontolog
 
 var _ = Requirements.MustRegister("R-requirement-generation-mechanized-by-registry", ontology.Requirement{
 	ID:             "R-requirement-generation-mechanized-by-registry",
+	Topic:          "proof",
 	Claim:          "Every SETTLED Requirement in a self-hosting domain shall be authored as a named Go declaration in internal/selfspec (not merely a JSON graph node), mechanically verified byte-identical to the projected graph via `hotam sync-self`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -140,6 +145,7 @@ var _ = Requirements.MustRegister("R-requirement-generation-mechanized-by-regist
 
 var _ = Requirements.MustRegister("R-entity-type-realized-by-go-symbol-never-generated", ontology.Requirement{
 	ID:             "R-entity-type-realized-by-go-symbol-never-generated",
+	Topic:          "atom",
 	Claim:          "An EntityType MAY declare model_symbol naming the Go type in the domain's authored spec/model/ that realizes it; the Go type is the PRIMARY source, EntityType is a graph-level reference/projection of it. The methodology shall NEVER generate a Go struct, lifecycle methods, or transition tests FROM an EntityType -- the direction is Go-code-to-graph, never graph-to-Go-code (docs/AUTHORED-SPEC-CONTRACT.md, \"History: leaving gen-code\").",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -159,6 +165,7 @@ var _ = Requirements.MustRegister("R-entity-type-realized-by-go-symbol-never-gen
 
 var _ = Requirements.MustRegister("R-scenario-spec-obligations-mechanically-enforced", ontology.Requirement{
 	ID:             "R-scenario-spec-obligations-mechanically-enforced",
+	Topic:          "opt-in",
 	Claim:          "In a domain that declares discipline \"full\", every SETTLED requirement shall be backed by a real check, a real test or a narrated scenario, except one that is INHERENTLY_PROSE or names in blocked_on what it waits for.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -178,6 +185,7 @@ var _ = Requirements.MustRegister("R-scenario-spec-obligations-mechanically-enfo
 
 var _ = Requirements.MustRegister("R-implementation-is-executed-by-its-test", ontology.Requirement{
 	ID:             "R-implementation-is-executed-by-its-test",
+	Topic:          "proof",
 	Claim:          "Every function or method a requirement names in implemented_by shall be executed by at least one of its verified_by tests.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -197,6 +205,7 @@ var _ = Requirements.MustRegister("R-implementation-is-executed-by-its-test", on
 
 var _ = Requirements.MustRegister("R-spec-md-current", ontology.Requirement{
 	ID:             "R-spec-md-current",
+	Topic:          "document",
 	Claim:          "A committed docs/gen/SPEC.md shall be byte-identical to a fresh `hotam gen-spec --spec`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -216,6 +225,7 @@ var _ = Requirements.MustRegister("R-spec-md-current", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-cited-model-is-complete", ontology.Requirement{
 	ID:             "R-cited-model-is-complete",
+	Topic:          "opt-in",
 	Claim:          "In a domain that declares discipline \"full\", every exported model method that a SETTLED requirement names in implemented_by shall have a narrated test.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -235,6 +245,7 @@ var _ = Requirements.MustRegister("R-cited-model-is-complete", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-claim-matches-its-scenario", ontology.Requirement{
 	ID:             "R-claim-matches-its-scenario",
+	Topic:          "atom",
 	Claim:          "In a domain that takes its claims from proofs -- self_executing_atoms, or discipline \"full\" with claim_authority \"scenario\" -- the claim of a requirement with verified_by shall equal the text its passing tests record.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -254,6 +265,7 @@ var _ = Requirements.MustRegister("R-claim-matches-its-scenario", ontology.Requi
 
 var _ = Requirements.MustRegister("R-shared-projections-mode-independent", ontology.Requirement{
 	ID:             "R-shared-projections-mode-independent",
+	Topic:          "document",
 	Claim:          "TRACEABILITY.md, COVERAGE.md and REPO-MAP.md shall render byte-identically whether or not `hotam gen-spec` ran with `--spec`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -273,6 +285,7 @@ var _ = Requirements.MustRegister("R-shared-projections-mode-independent", ontol
 
 var _ = Requirements.MustRegister("R-shared-tools-in-spec-tools", ontology.Requirement{
 	ID:             "R-shared-tools-in-spec-tools",
+	Topic:          "code",
 	Claim:          "Every Implemented tool of the methodology.Tools registry shall be a subcommand in the command table of cmd/hotam/main.go, under a unique name.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -292,6 +305,7 @@ var _ = Requirements.MustRegister("R-shared-tools-in-spec-tools", ontology.Requi
 
 var _ = Requirements.MustRegister("R-spec-link-embodied-vs-proven", ontology.Requirement{
 	ID:             "R-spec-link-embodied-vs-proven",
+	Topic:          "proof",
 	Claim:          "An authored-spec requirement's link to code shall carry two ORTHOGONAL fields, never collapsed into one: implemented_by names WHERE the requirement is EMBODIED (a path-qualified file:symbol reference into the domain's authored spec/ tree, the model/method that realizes the claim), and verified_by names WHERE the requirement is PROVEN (a path-qualified file:test reference, the executable test that demonstrates the claim holds). A symbol that embodies a requirement without a test that proves it, or a test cited without the symbol it exercises, is an incomplete SpecLink -- ENFORCED status requires both halves together (see R-enforced-requires-enforcer-or-authored-link), but the two fields answer two DIFFERENT questions and shall never be merged into a single field or treated as aliases of one another.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -313,6 +327,7 @@ var _ = Requirements.MustRegister("R-spec-link-embodied-vs-proven", ontology.Req
 
 var _ = Requirements.MustRegister("R-structural-floor-vs-mirror-audit", ontology.Requirement{
 	ID:             "R-structural-floor-vs-mirror-audit",
+	Topic:          "proof",
 	Claim:          "The engine shall certify only that a cited symbol and test exist, run and are not empty; that the test proves what the claim says is certified by a reader, and shall NEVER be replaced by a keyword heuristic.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -334,6 +349,7 @@ var _ = Requirements.MustRegister("R-structural-floor-vs-mirror-audit", ontology
 
 var _ = Requirements.MustRegister("R-vendored-recorder-matches-engine-canon", ontology.Requirement{
 	ID:             "R-vendored-recorder-matches-engine-canon",
+	Topic:          "atom",
 	Claim:          "A domain's vendored scenario-recorder, when present at <domainDir>/spec/hotamspec/hotamspec.go, MUST be byte-identical (post-banner) to the engine's own canonical recorder source (internal/recorder/canon), so that every domain running the scenario API runs the SAME contract the engine itself defines and generates -- never a stale, locally-patched, or divergent copy. check_recorder_current (internal/invariants/recorder_check.go) mechanically enforces this via a sha256 comparison between the vendored file and the engine canon, and is an honest no-op for a domain that has not yet vendored a recorder (no file at that path).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -353,6 +369,7 @@ var _ = Requirements.MustRegister("R-vendored-recorder-matches-engine-canon", on
 
 var _ = Requirements.MustRegister("R-vendored-ontology-matches-engine-canon", ontology.Requirement{
 	ID:             "R-vendored-ontology-matches-engine-canon",
+	Topic:          "atom",
 	Claim:          "A domain's vendored minimal ontology mirror, when present at <domainDir>/spec/hotamontology/requirement.go and/or <domainDir>/spec/hotamontology/registry.go, shall be byte-identical (post-banner) to the engine's own canonical internal/ontology/canon package, so that every domain authoring Requirement identity in Go code relies on the identical structural shape the engine itself defines and generates, rather than a stale, locally-patched, or otherwise diverging copy. check_ontology_vendor_current (internal/invariants/ontology_vendor_check.go) mechanically enforces this via a sha256 comparison between each vendored file and the engine's canon (checked independently per file), and stays a quiet no-op for a domain that has not yet vendored the mirror (no file at either path).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -372,6 +389,7 @@ var _ = Requirements.MustRegister("R-vendored-ontology-matches-engine-canon", on
 
 var _ = Requirements.MustRegister("R-opt-in-trigger-owns-its-own-obligations", ontology.Requirement{
 	ID:             "R-opt-in-trigger-owns-its-own-obligations",
+	Topic:          "opt-in",
 	Claim:          "An already-spent opt-in trigger (a manifest.json flag whose flip was accepted by a domain to activate a SPECIFIC, named set of obligations at the time the domain flipped it) is CLOSED to new mechanical obligations: a later check that imposes a NEW class of duty MUST NOT activate merely because that same already-spent trigger is set, and MUST instead require its OWN, separately-declared opt-in trigger -- a new manifest.json flag (or an equally explicit signal) that the domain affirmatively sets to consent to the new obligation. A domain's consent, once given to a NAMED set of obligations, is never silently reinterpreted to cover obligations invented after that consent was given.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -391,6 +409,7 @@ var _ = Requirements.MustRegister("R-opt-in-trigger-owns-its-own-obligations", o
 
 var _ = Requirements.MustRegister("R-public-surface-authority-owns-its-own-obligations", ontology.Requirement{
 	ID:             "R-public-surface-authority-owns-its-own-obligations",
+	Topic:          "opt-in",
 	Claim:          "check_public_surface_linked_or_marked's obligation (every EXPORTED authored symbol -- receiver method, interface method, or top-level function/constructor -- is EITHER cited by a SETTLED requirement's implemented_by AND scenario-complete, OR its doc comment carries an explicit INFRASTRUCTURE:/IGNORED: marker with a stated reason) is gated behind its own opt-in trigger, public_surface_authority:\"linked\" (loader.PublicSurfaceAuthorityLinked), entirely INDEPENDENT of discipline:\"full\" -- it does NOT activate merely because a domain has already flipped discipline:\"full\" for the four pre-existing scenario-generated-spec obligations, and it does NOT require discipline:\"full\" as a co-requirement either.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -410,6 +429,7 @@ var _ = Requirements.MustRegister("R-public-surface-authority-owns-its-own-oblig
 
 var _ = Requirements.MustRegister("R-scenario-authority-owns-its-own-obligations", ontology.Requirement{
 	ID:             "R-scenario-authority-owns-its-own-obligations",
+	Topic:          "opt-in",
 	Claim:          "check_scenario_quality's obligation (for a SETTLED requirement carrying a scenario, at least one verified_by entry's pass-verdict recorded artifact must have a non-empty title, an exact match between its own req_id and the citing requirement's ID, at least one Then step, and -- for a behavioral scenario carrying a When step -- a strict Given-before-When-before-Then order) is gated behind its own opt-in trigger, scenario_authority:\"quality\" (loader.ScenarioAuthorityQuality), entirely INDEPENDENT of discipline:\"full\"/claim_authority:\"scenario\"/public_surface_authority:\"linked\" -- it does NOT activate merely because a domain has already flipped ANY of those three pre-existing triggers, and it does NOT require any of them as a co-requirement either.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -429,6 +449,7 @@ var _ = Requirements.MustRegister("R-scenario-authority-owns-its-own-obligations
 
 var _ = Requirements.MustRegister("R-self-executing-atoms-own-structural-obligations", ontology.Requirement{
 	ID:             "R-self-executing-atoms-own-structural-obligations",
+	Topic:          "atom",
 	Claim:          "A domain explicitly declaring self_executing_atoms:true opts into three structural obligations: every executed method subject has a non-empty first doc phrase with no conflicting explicit title; every subject is a zero-argument single-result method, legacy value facts return exactly one expression, Holds predicates return bool and may branch, and explicit typed rule methods may branch; each Fact carries exactly one bound method subject, never a closure or a multi-subject carrier. check_fact_method_has_phrase, check_fact_method_atomic, and check_one_subject_per_fact enforce these obligations only under this independent opt-in, not under already-spent discipline, claim-authority, public-surface-authority, or scenario-authority triggers. These checks establish structural correspondence, not semantic proof of the authored claim.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -448,6 +469,7 @@ var _ = Requirements.MustRegister("R-self-executing-atoms-own-structural-obligat
 
 var _ = Requirements.MustRegister("R-atom-shape-strict-own-obligations", ontology.Requirement{
 	ID:             "R-atom-shape-strict-own-obligations",
+	Topic:          "atom",
 	Claim:          "A domain whose manifest declares atom_shape:\"strict\" opts into one more structural obligation for every proven atom and every helper it reaches: at most 5 statements counting nested ones and at most one branching level, no loop, goroutine, defer or select, no write through a pointer receiver, and calls only to atoms, to helpers of the same shape or to the standard library. An atom or helper marked with the Go directive //hotam:composite <reason> is exempt, the directive never enters its phrase, and what-now lists it as shape debt. check_atom_shape_strict enforces this ONLY under its own opt-in, and check_atom_shape_ratchet keeps the opt-in one-way. The obligation is structural; whether the code does what the phrase says stays the mirror reading's job.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -467,6 +489,7 @@ var _ = Requirements.MustRegister("R-atom-shape-strict-own-obligations", ontolog
 
 var _ = Requirements.MustRegister("R-normative-document-valid", ontology.Requirement{
 	ID:             "R-normative-document-valid",
+	Topic:          "source",
 	Claim:          "A domain that declares conformance.document_sections shall have every section, block, text reference, clause and selected example resolve uniquely, with complete translations, before its document is published -- mechanically checked by check_normative_document_valid.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -505,6 +528,7 @@ var _ = Requirements.MustRegister("R-mirror-mark-shape", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-gaps-hints-what-examples-leave-out", ontology.Requirement{
 	ID:             "R-gaps-hints-what-examples-leave-out",
+	Topic:          "atom",
 	Claim:          "hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -525,6 +549,7 @@ var _ = Requirements.MustRegister("R-gaps-hints-what-examples-leave-out", ontolo
 
 var _ = Requirements.MustRegister("R-mirror-mark-goes-stale", ontology.Requirement{
 	ID:             "R-mirror-mark-goes-stale",
+	Topic:          "reading",
 	Claim:          "A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source, the source of a helper that an atom among its implemented_by calls, or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -545,6 +570,7 @@ var _ = Requirements.MustRegister("R-mirror-mark-goes-stale", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-recorder-renders-struct-by-field", ontology.Requirement{
 	ID:             "R-recorder-renders-struct-by-field",
+	Topic:          "atom",
 	Claim:          "The hotamspec recorder shall render a struct whose fields are all exported and which defines no String, Error or Format method field by field in declaration order, as {Name:value Other:value}, and record its typed value as an object keyed by field name, so an input like WithInput(Transfer{From: 1, To: 2}) shows what went in; a struct with an unexported field or its own text keeps fmt's rendering, and an error's typed value is its message.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -566,6 +592,7 @@ var _ = Requirements.MustRegister("R-recorder-renders-struct-by-field", ontology
 
 var _ = Requirements.MustRegister("R-recorder-fact-tolerance-and-wrapped-errors", ontology.Requirement{
 	ID:             "R-recorder-fact-tolerance-and-wrapped-errors",
+	Topic:          "atom",
 	Claim:          "hotamspec.Fact shall accept a float result within a declared WithTolerance of want, recording the expected value as \"want ± tolerance\", and refuse the option with WithCase, with Holds, with a non-float result or with a negative or non-finite tolerance; and a want that is a non-nil error shall match any got error that wraps it (errors.Is), while errors otherwise compare by type and message.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -587,6 +614,7 @@ var _ = Requirements.MustRegister("R-recorder-fact-tolerance-and-wrapped-errors"
 
 var _ = Requirements.MustRegister("R-atom-rule-page-reads-for-analyst", ontology.Requirement{
 	ID:             "R-atom-rule-page-reads-for-analyst",
+	Topic:          "atom",
 	Claim:          "The generated rule page of a consumer domain with self-executing atoms shall group rules by the object their method belongs to, objects in the order of their first declared rule, each with its doc comment and exported fields, and show each rule as its phrase, its domain operation, a table of its executed examples in call order (case, supporting facts, input by field, the required result in the reader's language, and what the code returned when a case failed), its scenarios without per-step outcomes, the count of executed checks and a link to the technical evidence; requirement ids, statuses and test paths stay in the evidence. A specification whose claims carry section keys keeps its flat layout in section order, with its value blocks, and the engine's self-hosted domain keeps its technical layout.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -608,6 +636,7 @@ var _ = Requirements.MustRegister("R-atom-rule-page-reads-for-analyst", ontology
 
 var _ = Requirements.MustRegister("R-mirror-owed-readings-listed", ontology.Requirement{
 	ID:             "R-mirror-owed-readings-listed",
+	Topic:          "reading",
 	Claim:          "hotam mirror todo, and a band under hotam what-now, shall list for a domain the requirements whose implemented_by names an atom and that carry no reading, the requirements whose pair changed after their latest reading, and the current readings whose verdict is not matches (partial, mismatch or cannot_judge) as questions for the analyst; the list is computed live from the authored source and the mark store, outside the diagnosis and the generated documents, and the engine records no verdict.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -629,6 +658,7 @@ var _ = Requirements.MustRegister("R-mirror-owed-readings-listed", ontology.Requ
 
 var _ = Requirements.MustRegister("R-acceptance-recorded-against-the-pair", ontology.Requirement{
 	ID:             "R-acceptance-recorded-against-the-pair",
+	Topic:          "reading",
 	Claim:          "hotam mirror accept shall record a person's acceptance of a rule as a SIGNED gate_signoffs entry at the acceptance stage that carries their stakeholder id, their words verbatim and the rule's current mirror pair hash as evidence, landed through the transactional land path; it shall refuse a person who is not a stakeholder of the domain, empty words, a REJECTED or unknown requirement, a missing shown pair hash, and one that is no longer the current pair.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -650,6 +680,7 @@ var _ = Requirements.MustRegister("R-acceptance-recorded-against-the-pair", onto
 
 var _ = Requirements.MustRegister("R-acceptance-changed-since-is-shown", ontology.Requirement{
 	ID:             "R-acceptance-changed-since-is-shown",
+	Topic:          "reading",
 	Claim:          "Once a domain holds any acceptance, hotam mirror todo and the hotam what-now band shall list the atoms whose latest acceptance is missing or not SIGNED and the acceptances given for a pair hash that is no longer the current pair (changed since accepted); a domain that holds no acceptance shall be shown no acceptance line in the band.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -671,6 +702,7 @@ var _ = Requirements.MustRegister("R-acceptance-changed-since-is-shown", ontolog
 
 var _ = Requirements.MustRegister("R-acceptance-stage-outside-gate-order", ontology.Requirement{
 	ID:             "R-acceptance-stage-outside-gate-order",
+	Topic:          "stage",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "T-21: decision T-8 lets a domain make acceptance a gate by declaring it in its gate_stage_order and keeps it a signal otherwise. Without this exception a domain with its own stages (P-G0..P-G4) could not record that its analyst accepted a rule, because an undeclared stage reads as a typo. Decided under delegation DG-5. check_gate_signoff_monotonic applies it to SIGNED gate_signoffs against gate_stage_order: an undeclared stage is reported, the acceptance signal is not.",
@@ -690,6 +722,7 @@ var _ = Requirements.MustRegister("R-acceptance-stage-outside-gate-order", ontol
 
 var _ = Requirements.MustRegister("R-reading-by-person-or-model", ontology.Requirement{
 	ID:             "R-reading-by-person-or-model",
+	Topic:          "reading",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Whether text means what code does cannot be formalized, so the engine never issues the verdict.",
@@ -704,6 +737,7 @@ var _ = Requirements.MustRegister("R-reading-by-person-or-model", ontology.Requi
 
 var _ = Requirements.MustRegister("R-reading-names-its-reader", ontology.Requirement{
 	ID:             "R-reading-names-its-reader",
+	Topic:          "reading",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A verdict nobody can be asked about cannot be relied on.",
@@ -718,6 +752,7 @@ var _ = Requirements.MustRegister("R-reading-names-its-reader", ontology.Require
 
 var _ = Requirements.MustRegister("R-reading-gives-known-verdict", ontology.Requirement{
 	ID:             "R-reading-gives-known-verdict",
+	Topic:          "reading",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A fixed set keeps readings comparable and lets a reader say that no judgment is possible.",
@@ -732,6 +767,7 @@ var _ = Requirements.MustRegister("R-reading-gives-known-verdict", ontology.Requ
 
 var _ = Requirements.MustRegister("R-reading-gives-its-reason", ontology.Requirement{
 	ID:             "R-reading-gives-its-reason",
+	Topic:          "reading",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Without the reason a verdict cannot be checked by the next reader.",
@@ -746,6 +782,7 @@ var _ = Requirements.MustRegister("R-reading-gives-its-reason", ontology.Require
 
 var _ = Requirements.MustRegister("R-mirror-mark-records-what-was-read", ontology.Requirement{
 	ID:             "R-mirror-mark-records-what-was-read",
+	Topic:          "reading",
 	Claim:          "A recorded mirror mark carries a 64-digit hex pair hash, a YYYY-MM-DD date and the id of an existing requirement.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -771,6 +808,7 @@ var _ = Requirements.MustRegister("R-body-fits-strict-size", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-body-fits-statement-limit", ontology.Requirement{
 	ID:             "R-body-fits-statement-limit",
+	Topic:          "atom",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A short body can be read whole against its claim.",
@@ -785,6 +823,7 @@ var _ = Requirements.MustRegister("R-body-fits-statement-limit", ontology.Requir
 
 var _ = Requirements.MustRegister("R-body-fits-branch-depth", ontology.Requirement{
 	ID:             "R-body-fits-branch-depth",
+	Topic:          "atom",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Nested branches hide cases that the claim does not name.",
@@ -799,6 +838,7 @@ var _ = Requirements.MustRegister("R-body-fits-branch-depth", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-claim-authority-is-one-way", ontology.Requirement{
 	ID:             "R-claim-authority-is-one-way",
+	Topic:          "opt-in",
 	Claim:          "A domain once observed with claim_authority \"scenario\" shall be reported when its manifest no longer declares it.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

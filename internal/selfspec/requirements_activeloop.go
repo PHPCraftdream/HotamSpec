@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-active-loop-apply-tool", ontology.Requirement{
 	ID:             "R-active-loop-apply-tool",
+	Topic:          "change",
 	Claim:          "`hotam apply-proposal` shall apply an approved Proposed* JSON proposal to the domain's graph.json through internal/proposal.Apply.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -39,6 +40,7 @@ var _ = Requirements.MustRegister("R-active-loop-apply-tool", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-active-loop-playbook-doc", ontology.Requirement{
 	ID:             "R-active-loop-playbook-doc",
+	Topic:          "change",
 	Claim:          "At least one band-specific playbook shall exist under docs/playbooks/ describing the agent's role for that band.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -77,6 +79,7 @@ var _ = Requirements.MustRegister("R-active-loop-playbooks", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-active-loop-protocol", ontology.Requirement{
 	ID:             "R-active-loop-protocol",
+	Topic:          "change",
 	Claim:          "A set of Proposed* struct kinds (ProposedRequirement, ProposedConflictTransition, ProposedRejection, ProposedConflict, ProposedAssumptionTransition, et al.) shall exist in `internal/proposal` as the typed protocol for resolver-approved operator changes, decoded strictly (snake_case json tags, unknown fields rejected).",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -96,6 +99,7 @@ var _ = Requirements.MustRegister("R-active-loop-protocol", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-crystallize-before-split", ontology.Requirement{
 	ID:             "R-crystallize-before-split",
+	Topic:          "operator",
 	Claim:          "On overload, an operator shall crystallize first, re-measure, and delegate (split) only if still over budget.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -115,6 +119,7 @@ var _ = Requirements.MustRegister("R-crystallize-before-split", ontology.Require
 
 var _ = Requirements.MustRegister("R-crystallize-knowledge-to-code", ontology.Requirement{
 	ID:             "R-crystallize-knowledge-to-code",
+	Topic:          "principles",
 	Claim:          "An operator shall continuously crystallize working knowledge into requirement-code (the substrate) as the offload instrument, since crystallized knowledge does not count against context.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -153,7 +158,8 @@ var _ = Requirements.MustRegister("R-post-compact-regen-from-substrate", ontolog
 
 var _ = Requirements.MustRegister("R-verify-closure-per-action", ontology.Requirement{
 	ID:             "R-verify-closure-per-action",
-	Claim:          "Once a DECIDED transition is applied to a stalled conflict, a fresh diagnosis shall no longer report that conflict as stalled.",
+	Topic:          "change",
+	Claim:          "Once an applied proposal resolves a diagnosed condition, a fresh diagnosis of the same graph shall no longer report it.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Without per-action closure an apply can land green while the same diagnosis comes back, and the loop spins without advancing. No command compares the diagnosis before and after a write: the operator re-runs `hotam what-now`, and the test proves only that this re-run is meaningful.",

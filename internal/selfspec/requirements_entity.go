@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-entity-checks-by-iteration", ontology.Requirement{
 	ID:             "R-entity-checks-by-iteration",
+	Topic:          "entity",
 	Claim:          "The check_entity_* invariant family shall cover every declared EntityType by iterating g.EntityTypes, requiring no new check_* code per additional type.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -39,6 +40,7 @@ var _ = Requirements.MustRegister("R-entity-checks-by-iteration", ontology.Requi
 
 var _ = Requirements.MustRegister("R-entity-derived-requirement", ontology.Requirement{
 	ID:             "R-entity-derived-requirement",
+	Topic:          "entity",
 	Claim:          "Each EntityType in the domain's graph shall be projected as R-entity-<slug> in the domain's FRAMEWORK-INVARIANTS.md, with enforced_by listing the check_entity_* family covering it.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -59,6 +61,7 @@ var _ = Requirements.MustRegister("R-entity-derived-requirement", ontology.Requi
 
 var _ = Requirements.MustRegister("R-entity-field-kind-known", ontology.Requirement{
 	ID:             "R-entity-field-kind-known",
+	Topic:          "entity",
 	Claim:          "Every EntityField.kind shall be in ENTITY_FIELD_KINDS (string | number | enum | reference | state).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -78,6 +81,7 @@ var _ = Requirements.MustRegister("R-entity-field-kind-known", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-entity-instance-id-prefix", ontology.Requirement{
 	ID:             "R-entity-instance-id-prefix",
+	Topic:          "entity",
 	Claim:          "Every EntityInstance.id shall start with 'ENT-<entity_type>-' (typed-anchor discipline).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -97,6 +101,7 @@ var _ = Requirements.MustRegister("R-entity-instance-id-prefix", ontology.Requir
 
 var _ = Requirements.MustRegister("R-entity-instance-refs-resolve", ontology.Requirement{
 	ID:             "R-entity-instance-refs-resolve",
+	Topic:          "entity",
 	Claim:          "Every EntityInstance reference field shall resolve in the graph according to its ref_target.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -116,6 +121,7 @@ var _ = Requirements.MustRegister("R-entity-instance-refs-resolve", ontology.Req
 
 var _ = Requirements.MustRegister("R-entity-instance-required-fields", ontology.Requirement{
 	ID:             "R-entity-instance-required-fields",
+	Topic:          "entity",
 	Claim:          "Every EntityInstance shall provide values for all EntityFields with required=True.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -135,6 +141,7 @@ var _ = Requirements.MustRegister("R-entity-instance-required-fields", ontology.
 
 var _ = Requirements.MustRegister("R-entity-instance-state-in-lifecycle", ontology.Requirement{
 	ID:             "R-entity-instance-state-in-lifecycle",
+	Topic:          "entity",
 	Claim:          "Every EntityInstance.state shall be a valid state in the corresponding EntityType.lifecycle.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -154,6 +161,7 @@ var _ = Requirements.MustRegister("R-entity-instance-state-in-lifecycle", ontolo
 
 var _ = Requirements.MustRegister("R-entity-is-declarative", ontology.Requirement{
 	ID:             "R-entity-is-declarative",
+	Topic:          "entity",
 	Claim:          "The framework shall supply no built-in EntityType values: every entity type is declared by a domain in its graph.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -173,6 +181,7 @@ var _ = Requirements.MustRegister("R-entity-is-declarative", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-entity-reuses-lifecycle", ontology.Requirement{
 	ID:             "R-entity-reuses-lifecycle",
+	Topic:          "entity",
 	Claim:          "Each EntityType.Lifecycle shall be a Lifecycle value (the §Lifecycle keystone) with no parallel state machinery introduced.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -192,6 +201,7 @@ var _ = Requirements.MustRegister("R-entity-reuses-lifecycle", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-entity-state-conflict-surfaced", ontology.Requirement{
 	ID:             "R-entity-state-conflict-surfaced",
+	Topic:          "entity",
 	Claim:          "Two processes driving one EntityType to disjoint terminal or quiescent states shall surface as a P5 LATENT_CONNECTOR action via entity_state_conflict_suspects().",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -211,6 +221,7 @@ var _ = Requirements.MustRegister("R-entity-state-conflict-surfaced", ontology.R
 
 var _ = Requirements.MustRegister("R-entity-type-lifecycle-wellformed", ontology.Requirement{
 	ID:             "R-entity-type-lifecycle-wellformed",
+	Topic:          "entity",
 	Claim:          "Every EntityType.lifecycle shall be a well-formed Lifecycle validated by check_entity_type_lifecycle_wellformed.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -230,6 +241,7 @@ var _ = Requirements.MustRegister("R-entity-type-lifecycle-wellformed", ontology
 
 var _ = Requirements.MustRegister("R-entity-typed-anchors", ontology.Requirement{
 	ID:             "R-entity-typed-anchors",
+	Topic:          "entity",
 	Claim:          "check_typed_anchors shall validate the ENT- prefix for EntityInstance nodes.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

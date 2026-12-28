@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-commit-boundary-checkable", ontology.Requirement{
 	ID:             "R-commit-boundary-checkable",
+	Topic:          "change",
 	Claim:          "A gate-status command shall answer, from a runtime land-log, whether a full T2 verification has landed at-or-after the most recent T1-gated land, exiting 0 (boundary satisfied) or 1 (boundary not satisfied, printing the unverified T1-gated targets) -- this is the mechanically checkable SLICE of R-tiered-gate-not-a-commit-gate's claim; it does not itself verify that a resolver runs it, nor detect an imminent commit, nor replace R-tiered-gate-not-a-commit-gate's human-invoked procedural discipline.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -40,6 +41,7 @@ var _ = Requirements.MustRegister("R-commit-boundary-checkable", ontology.Requir
 
 var _ = Requirements.MustRegister("R-gate-cohort-explicit-denominator", ontology.Requirement{
 	ID:             "R-gate-cohort-explicit-denominator",
+	Topic:          "stage",
 	Claim:          "When a domain declares gate_cohort, a gate_signoff_count assert MUST count a cohort requirement that was never assessed at the stage as not passed, and MUST refuse to add up signoffs of different pipeline runs unless it names the run.",
 	Owner:          "framework-author",
 	Status:         "DRAFT",
@@ -61,6 +63,7 @@ var _ = Requirements.MustRegister("R-gate-cohort-explicit-denominator", ontology
 
 var _ = Requirements.MustRegister("R-gate-signoff-single-carrier", ontology.Requirement{
 	ID:             "R-gate-signoff-single-carrier",
+	Topic:          "stage",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "When gate passage is recorded as prose in History entries, manifest goals and Process why-texts, the copies drift apart. So each passage is recorded only as a gate_signoffs entry on the requirement, and this rule keeps the entries of one run in order. The order is checked only for a domain that declares gate_stage_order; hotam-spec-self declares none and carries no gate_signoffs.",
@@ -80,6 +83,7 @@ var _ = Requirements.MustRegister("R-gate-signoff-single-carrier", ontology.Requ
 
 var _ = Requirements.MustRegister("R-deferred-gate-names-its-reason", ontology.Requirement{
 	ID:             "R-deferred-gate-names-its-reason",
+	Topic:          "stage",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A deferral without a reason cannot be reopened when the reason goes away.",
@@ -99,6 +103,7 @@ var _ = Requirements.MustRegister("R-deferred-gate-names-its-reason", ontology.R
 
 var _ = Requirements.MustRegister("R-signed-gate-names-its-signer", ontology.Requirement{
 	ID:             "R-signed-gate-names-its-signer",
+	Topic:          "stage",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A signature nobody can be asked about is not a decision.",
@@ -118,6 +123,7 @@ var _ = Requirements.MustRegister("R-signed-gate-names-its-signer", ontology.Req
 
 var _ = Requirements.MustRegister("R-land-gate-tier-selector", ontology.Requirement{
 	ID:             "R-land-gate-tier-selector",
+	Topic:          "change",
 	Claim:          "hotam gate (internal/gate.SelectTier1), when invoked for a target anchor, shall resolve the T1 targeted-enforcer subset from the target's enforced_by tuple (union of resolved check_*/Test* names) instead of requiring the full test suite for that lookup.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -137,6 +143,7 @@ var _ = Requirements.MustRegister("R-land-gate-tier-selector", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-land-gate-tier-selector-fails-closed", ontology.Requirement{
 	ID:             "R-land-gate-tier-selector-fails-closed",
+	Topic:          "change",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A selector that guesses would silently skip verification, so any uncertainty must fall back to the full suite. This covers only what the selector itself decides: it has no special treatment for rejections or new nodes, so a rejection of an existing target resolves through that target's enforced_by.",
@@ -156,6 +163,7 @@ var _ = Requirements.MustRegister("R-land-gate-tier-selector-fails-closed", onto
 
 var _ = Requirements.MustRegister("R-land-is-transactional", ontology.Requirement{
 	ID:             "R-land-is-transactional",
+	Topic:          "change",
 	Claim:          "hotam land shall leave a domain's graph.json and generated docs mutually consistent even when a later stage (doc regeneration or the post-regen violations check) fails after the proposal apply stage already wrote a new graph.json — a failure rolls back to the pre-land state rather than leaving the graph and docs divergent.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -177,6 +185,7 @@ var _ = Requirements.MustRegister("R-land-is-transactional", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-land-tier-trace", ontology.Requirement{
 	ID:             "R-land-tier-trace",
+	Topic:          "change",
 	Claim:          "Every applied proposal that reaches the LAND verify step shall append its verification tier (T1 targeted or T2 full-suite), selected test node-ids (or the literal 'full'), and verify/closure outcome to a runtime land-log, written AFTER the verify step so the record states what actually ran.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -197,6 +206,7 @@ var _ = Requirements.MustRegister("R-land-tier-trace", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-land-tier-trace-best-effort", ontology.Requirement{
 	ID:             "R-land-tier-trace-best-effort",
+	Topic:          "change",
 	Claim:          "A broken or unwritable runtime land-log location shall never fail an otherwise-green apply; the write is best-effort and only warns.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -217,6 +227,7 @@ var _ = Requirements.MustRegister("R-land-tier-trace-best-effort", ontology.Requ
 
 var _ = Requirements.MustRegister("R-land-tier-trace-skips-dry-run", ontology.Requirement{
 	ID:             "R-land-tier-trace-skips-dry-run",
+	Topic:          "change",
 	Claim:          "A dry-run proposal shall never write a runtime land-log record.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -237,6 +248,7 @@ var _ = Requirements.MustRegister("R-land-tier-trace-skips-dry-run", ontology.Re
 
 var _ = Requirements.MustRegister("R-t1-selector-as-land-default", ontology.Requirement{
 	ID:             "R-t1-selector-as-land-default",
+	Topic:          "change",
 	Claim:          "hotam land shall, by default, invoke internal/gate.SelectTier1 for its target anchor and run only the resolved T1 enforcer subset (falling back to the full suite on any selector uncertainty, per R-land-gate-tier-selector-fails-closed's contract) instead of relying solely on all-violations, so each proposal apply pays only the verification cost its own enforced_by tuple demands.",
 	Owner:          "framework-author",
 	Status:         "DRAFT",
@@ -256,6 +268,7 @@ var _ = Requirements.MustRegister("R-t1-selector-as-land-default", ontology.Requ
 
 var _ = Requirements.MustRegister("R-tiered-gate-not-a-commit-gate", ontology.Requirement{
 	ID:             "R-tiered-gate-not-a-commit-gate",
+	Topic:          "change",
 	Claim:          "The full go test ./... suite shall remain the mandatory verification gate before a change is merged, and CI runs it on the pull request; a full local run is not required -- the T1 targeted-enforcer tier (hotam gate / internal/gate.SelectTier1) is a standalone advisory selection tool, never a substitute for the full-suite run CI performs.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -275,6 +288,7 @@ var _ = Requirements.MustRegister("R-tiered-gate-not-a-commit-gate", ontology.Re
 
 var _ = Requirements.MustRegister("R-write-carries-debt-it-did-not-introduce", ontology.Requirement{
 	ID:             "R-write-carries-debt-it-did-not-introduce",
+	Topic:          "change",
 	Claim:          "hotam land, hotam sync-domain and hotam sync-self shall roll back a write only when the regenerated domain shows an invariant violation that the graph did not show before the write; a violation the domain already had is carried over and listed in the write's output, so a write never has to clear unrelated debt first and never adds to it.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -296,6 +310,7 @@ var _ = Requirements.MustRegister("R-write-carries-debt-it-did-not-introduce", o
 
 var _ = Requirements.MustRegister("R-deferred-gate-names-a-real-conflict", ontology.Requirement{
 	ID:             "R-deferred-gate-names-a-real-conflict",
+	Topic:          "stage",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A reference to a missing conflict looks resolved and leads nowhere.",
@@ -310,6 +325,7 @@ var _ = Requirements.MustRegister("R-deferred-gate-names-a-real-conflict", ontol
 
 var _ = Requirements.MustRegister("R-signed-gate-keeps-the-words", ontology.Requirement{
 	ID:             "R-signed-gate-keeps-the-words",
+	Topic:          "stage",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The words show what was actually approved.",
@@ -324,6 +340,7 @@ var _ = Requirements.MustRegister("R-signed-gate-keeps-the-words", ontology.Requ
 
 var _ = Requirements.MustRegister("R-signed-gate-carries-evidence", ontology.Requirement{
 	ID:             "R-signed-gate-carries-evidence",
+	Topic:          "stage",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Evidence lets a later reader check why the stage was passed.",
@@ -338,6 +355,7 @@ var _ = Requirements.MustRegister("R-signed-gate-carries-evidence", ontology.Req
 
 var _ = Requirements.MustRegister("R-signed-gate-signer-is-known", ontology.Requirement{
 	ID:             "R-signed-gate-signer-is-known",
+	Topic:          "stage",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A name the graph does not know cannot be traced to an accountable person.",

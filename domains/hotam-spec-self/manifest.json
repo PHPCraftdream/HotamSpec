@@ -21,6 +21,108 @@
   "conformance": {
     "rule_cases": true
   },
+  "topics": [
+    {
+      "id": "principles",
+      "title": "What HotamSpec is"
+    },
+    {
+      "id": "requirement",
+      "title": "Requirements"
+    },
+    {
+      "id": "assumption",
+      "title": "Assumptions"
+    },
+    {
+      "id": "conflict",
+      "title": "Conflicts"
+    },
+    {
+      "id": "decision",
+      "title": "Decisions and signoffs"
+    },
+    {
+      "id": "operator",
+      "title": "Operators and their limits"
+    },
+    {
+      "id": "lifecycle",
+      "title": "State machines"
+    },
+    {
+      "id": "proof",
+      "title": "How a requirement is proven"
+    },
+    {
+      "id": "atom",
+      "title": "Atoms and recorded scenarios"
+    },
+    {
+      "id": "reading",
+      "title": "Reading a rule against its code"
+    },
+    {
+      "id": "opt-in",
+      "title": "Stricter rules a domain can take on"
+    },
+    {
+      "id": "source",
+      "title": "Sources and coverage"
+    },
+    {
+      "id": "stage",
+      "title": "Staged reviews"
+    },
+    {
+      "id": "change",
+      "title": "Changing the specification"
+    },
+    {
+      "id": "attention",
+      "title": "What needs attention"
+    },
+    {
+      "id": "history",
+      "title": "History and rejected ideas"
+    },
+    {
+      "id": "document",
+      "title": "Generated documents"
+    },
+    {
+      "id": "crystal",
+      "title": "CLAUDE.md, what the agent reads first"
+    },
+    {
+      "id": "language",
+      "title": "Languages"
+    },
+    {
+      "id": "domain",
+      "title": "Domains and projects"
+    },
+    {
+      "id": "conduct",
+      "title": "How the agent works"
+    },
+    {
+      "id": "delegation",
+      "title": "Agents and delegation"
+    },
+    {
+      "id": "ticket",
+      "title": "Tickets and tasks"
+    },
+    {
+      "id": "code",
+      "title": "The engine's own code"
+    },
+    {
+      "id": "entity",
+      "title": "Entities, processes and goals (frozen)"
+    }
+  ],
   "parent": null,
   "orientation_faq": [
     {

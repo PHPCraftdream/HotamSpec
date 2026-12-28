@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-confront-includes-aspirations", ontology.Requirement{
 	ID:             "R-confront-includes-aspirations",
+	Topic:          "assumption",
 	Claim:          "At the CONFRONT step the operator shall check every change not only against SETTLED rules but also against the graph's goals, IMPLEMENTS aspirations and values, surfacing any contradiction before writing.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -39,6 +40,7 @@ var _ = Requirements.MustRegister("R-confront-includes-aspirations", ontology.Re
 
 var _ = Requirements.MustRegister("R-reflection-predicates-first-class", ontology.Requirement{
 	ID:             "R-reflection-predicates-first-class",
+	Topic:          "attention",
 	Claim:          "The operator's self-diagnosis conditions shall be named, graph-only predicate functions composed by diagnose.AllFindings in one fixed order.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

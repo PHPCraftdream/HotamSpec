@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-open-tickets-visible", ontology.Requirement{
 	ID:             "R-open-tickets-visible",
+	Topic:          "ticket",
 	Claim:          "The what-now harness shall surface a CLI-only band summarising open (non-done) on-disk tickets broken down by status, read from the filesystem and never fed into DiagnoseSignals.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -40,6 +41,7 @@ var _ = Requirements.MustRegister("R-open-tickets-visible", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-spawn-log-carries-isolation", ontology.Requirement{
 	ID:             "R-spawn-log-carries-isolation",
+	Topic:          "delegation",
 	Claim:          "Every spawn-log entry shall carry isolation (worktree|shared) and mutating (bool) fields, defaulting to shared/false when the caller omits them.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -60,6 +62,7 @@ var _ = Requirements.MustRegister("R-spawn-log-carries-isolation", ontology.Requ
 
 var _ = Requirements.MustRegister("R-task-spawn-is-a-hand", ontology.Requirement{
 	ID:             "R-task-spawn-is-a-hand",
+	Topic:          "delegation",
 	Claim:          "A task-agent invocation (a sh/Agent-tool call) is a hand -- a one-shot delegated act, not a standing sub-operator.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -98,6 +101,7 @@ var _ = Requirements.MustRegister("R-task-spawn-is-ephemeral", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-task-spawn-log-runtime", ontology.Requirement{
 	ID:             "R-task-spawn-log-runtime",
+	Topic:          "delegation",
 	Claim:          "The spawn_agent tool shall append a spawn-log entry to .runtime/spawn-log.jsonl -- with parent, child kind, task subject, and stamp -- on every invocation.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -118,6 +122,7 @@ var _ = Requirements.MustRegister("R-task-spawn-log-runtime", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-task-vs-action-distinct-altitudes", ontology.Requirement{
 	ID:             "R-task-vs-action-distinct-altitudes",
+	Topic:          "ticket",
 	Claim:          "The methodology's Task node type (a modeled work item) and the harness's Action (a fix-the-graph instruction) shall remain distinct types at distinct altitudes — never merged.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -137,6 +142,7 @@ var _ = Requirements.MustRegister("R-task-vs-action-distinct-altitudes", ontolog
 
 var _ = Requirements.MustRegister("R-ticket-carries-history", ontology.Requirement{
 	ID:             "R-ticket-carries-history",
+	Topic:          "ticket",
 	Claim:          "Every ticket shall carry an append-only ## History section in which each mutation (create, status move, comment, text change) records one machine-recognisable entry, with a text change snapshotting the prior text.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -157,6 +163,7 @@ var _ = Requirements.MustRegister("R-ticket-carries-history", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-ticket-engine-on-disk", ontology.Requirement{
 	ID:             "R-ticket-engine-on-disk",
+	Topic:          "ticket",
 	Claim:          "Work items shall be tracked as durable on-disk tickets under tickets/<status>/T-<n>.md, each a JSON-frontmatter header plus a Markdown body, created and moved between status folders by the ticket_* tools.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -177,6 +184,7 @@ var _ = Requirements.MustRegister("R-ticket-engine-on-disk", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-ticket-mutation-via-tools-only", ontology.Requirement{
 	ID:             "R-ticket-mutation-via-tools-only",
+	Topic:          "ticket",
 	Claim:          "A ticket's frontmatter header and History shall be changed only through the ticket_* tools, never by hand-editing the file.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -196,6 +204,7 @@ var _ = Requirements.MustRegister("R-ticket-mutation-via-tools-only", ontology.R
 
 var _ = Requirements.MustRegister("R-user-request-decomposed-to-tickets", ontology.Requirement{
 	ID:             "R-user-request-decomposed-to-tickets",
+	Topic:          "ticket",
 	Claim:          "The operator shall, immediately on receiving a user request, decompose it into tickets in the dialogue and ask the addressee -- session tasks or the ticket engine -- before beginning any work.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",

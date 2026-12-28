@@ -39,6 +39,7 @@ var _ = Requirements.MustRegister("R-history-from-rejected-markers", ontology.Re
 
 var _ = Requirements.MustRegister("R-history-generated-from-decided", ontology.Requirement{
 	ID:             "R-history-generated-from-decided",
+	Topic:          "history",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Atom of R-history-from-rejected-markers (DECIDED/REVISIT source stream). Conflict decisions are the historian's primary source for resolved tensions.",
@@ -58,6 +59,7 @@ var _ = Requirements.MustRegister("R-history-generated-from-decided", ontology.R
 
 var _ = Requirements.MustRegister("R-history-generated-from-rejected", ontology.Requirement{
 	ID:             "R-history-generated-from-rejected",
+	Topic:          "history",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Atom of R-history-from-rejected-markers (REJECTED source stream). REJECTED requirements are the historian's primary source for design dead-ends.",
@@ -77,6 +79,7 @@ var _ = Requirements.MustRegister("R-history-generated-from-rejected", ontology.
 
 var _ = Requirements.MustRegister("R-recently-rejected-surfaced", ontology.Requirement{
 	ID:             "R-recently-rejected-surfaced",
+	Topic:          "history",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Before proposing an architectural change the operator sees what was already rejected, so dead ideas are not re-derived without citing their replacement.",
@@ -96,6 +99,7 @@ var _ = Requirements.MustRegister("R-recently-rejected-surfaced", ontology.Requi
 
 var _ = Requirements.MustRegister("R-rejected-preserved-not-deleted", ontology.Requirement{
 	ID:             "R-rejected-preserved-not-deleted",
+	Topic:          "history",
 	Claim:          "Requirements that are rejected shall be marked REJECTED and kept in the graph for history, never deleted.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -117,6 +121,7 @@ var _ = Requirements.MustRegister("R-rejected-preserved-not-deleted", ontology.R
 
 var _ = Requirements.MustRegister("R-review-mark-carries-evidence", ontology.Requirement{
 	ID:             "R-review-mark-carries-evidence",
+	Topic:          "attention",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Without evidence a review mark is indistinguishable from an administrative date backfill. The gate proves only that a non-blank evidence string exists, not that the review was truthful; substance is judged by the resolver (R-review-mark-requires-substantive-review). It constrains proposals only: existing nodes with empty evidence remain valid.",
@@ -136,6 +141,7 @@ var _ = Requirements.MustRegister("R-review-mark-carries-evidence", ontology.Req
 
 var _ = Requirements.MustRegister("R-review-mark-requires-substantive-review", ontology.Requirement{
 	ID:             "R-review-mark-requires-substantive-review",
+	Topic:          "attention",
 	Claim:          "A SETTLED requirement's last_reviewed_at shall be updated only after its claim/why/evidence/source_refs have actually been read and checked against current code/graph reality; a blanket date backfill with no substantive check is not a review and must not set last_reviewed_at.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -155,6 +161,7 @@ var _ = Requirements.MustRegister("R-review-mark-requires-substantive-review", o
 
 var _ = Requirements.MustRegister("R-revisit-markers-evaluated", ontology.Requirement{
 	ID:             "R-revisit-markers-evaluated",
+	Topic:          "conflict",
 	Claim:          "The what-now harness shall surface a CLI-only action for each DECIDED conflict whose revisit_marker has never been evaluated or was last evaluated more than the staleness delta of SETTLED atoms ago.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -175,6 +182,7 @@ var _ = Requirements.MustRegister("R-revisit-markers-evaluated", ontology.Requir
 
 var _ = Requirements.MustRegister("R-tension-audit-presents-only", ontology.Requirement{
 	ID:             "R-tension-audit-presents-only",
+	Topic:          "conflict",
 	Claim:          "Building the tension shortlist shall not modify the graph it reads; every surfaced pair is a suspect for review, never a decided conflict.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -194,6 +202,7 @@ var _ = Requirements.MustRegister("R-tension-audit-presents-only", ontology.Requ
 
 var _ = Requirements.MustRegister("R-tension-audit-shortlist-tool", ontology.Requirement{
 	ID:             "R-tension-audit-shortlist-tool",
+	Topic:          "conflict",
 	Claim:          "A tool shall emit a deterministic, LLM-free shortlist of SETTLED requirement pairs that might hide an unmediated tension.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -213,6 +222,7 @@ var _ = Requirements.MustRegister("R-tension-audit-shortlist-tool", ontology.Req
 
 var _ = Requirements.MustRegister("R-tension-audit-staleness-visible", ontology.Requirement{
 	ID:             "R-tension-audit-staleness-visible",
+	Topic:          "conflict",
 	Claim:          "The what-now harness shall surface a CLI-only action on the 'generative-audit' meter when the tension audit has never run or the live SETTLED graph has grown by more than GENERATIVE_AUDIT_STALE_DELTA atoms since the last recorded sweep.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

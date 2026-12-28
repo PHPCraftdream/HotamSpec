@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-ai-presents-not-decides", ontology.Requirement{
 	ID:             "R-ai-presents-not-decides",
+	Topic:          "decision",
 	Claim:          "The AI agent shall NEVER close a Conflict silently -- it presents with justification and defers every resolution to the human resolver.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -39,6 +40,7 @@ var _ = Requirements.MustRegister("R-ai-presents-not-decides", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-signoff-preserved-in-substrate", ontology.Requirement{
 	ID:             "R-signoff-preserved-in-substrate",
+	Topic:          "decision",
 	Claim:          "A human-signed ConflictTransition or AssumptionTransition shall preserve in the graph node a Signoff that names the decider.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -58,6 +60,7 @@ var _ = Requirements.MustRegister("R-signoff-preserved-in-substrate", ontology.R
 
 var _ = Requirements.MustRegister("R-trust-anchor-delegation-explicit-only", ontology.Requirement{
 	ID:             "R-trust-anchor-delegation-explicit-only",
+	Topic:          "decision",
 	Claim:          "Delegation of the resolver's personal-signature duty to an agent shall be valid ONLY when granted EXPLICITLY -- per-case or for a declared campaign in advance -- never implied or standing by default.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -77,6 +80,7 @@ var _ = Requirements.MustRegister("R-trust-anchor-delegation-explicit-only", ont
 
 var _ = Requirements.MustRegister("R-trust-anchor-mechanism", ontology.Requirement{
 	ID:             "R-trust-anchor-mechanism",
+	Topic:          "decision",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The resolver ruled that decided_by plus commit authorship, given per decision, is anchor enough and no cryptographic layer is required today (resolver verdict 2026-07-02). The checks prove only that the name is present and is a known Stakeholder, not that the person signed; commit authorship is read by people, not by the engine.",
@@ -96,6 +100,7 @@ var _ = Requirements.MustRegister("R-trust-anchor-mechanism", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-testimony-is-attributed", ontology.Requirement{
 	ID:             "R-testimony-is-attributed",
+	Topic:          "decision",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A signoff with no name is an unattributed silent pass.",
@@ -109,6 +114,7 @@ var _ = Requirements.MustRegister("R-testimony-is-attributed", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-testimony-keeps-the-words", ontology.Requirement{
 	ID:             "R-testimony-keeps-the-words",
+	Topic:          "decision",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Without the words nobody can tell what was approved.",

@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-boot-cite-in-first-sentence", ontology.Requirement{
 	ID:             "R-boot-cite-in-first-sentence",
+	Topic:          "conduct",
 	Claim:          "The operator shall cite at least one of the three substrate facts in the first sentence of any substantive reply.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -77,6 +78,7 @@ var _ = Requirements.MustRegister("R-boot-from-substrate", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-boot-reload-three-facts", ontology.Requirement{
 	ID:             "R-boot-reload-three-facts",
+	Topic:          "conduct",
 	Claim:          "The operator shall begin every new turn by re-loading three facts from the substrate: current context %, the top what-now action, and the SETTLED-DRAFT-UNENFORCED ratio.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -96,6 +98,7 @@ var _ = Requirements.MustRegister("R-boot-reload-three-facts", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-orientation-faq-answerable", ontology.Requirement{
 	ID:             "R-orientation-faq-answerable",
+	Topic:          "crystal",
 	Claim:          "For every onboarding question a domain declares in orientation_faq, the answer shall be in its generated crystal or one link away from it, and an answer that declares an assert shall be true of the current graph; a domain that declares no questions promises nothing.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -115,6 +118,7 @@ var _ = Requirements.MustRegister("R-orientation-faq-answerable", ontology.Requi
 
 var _ = Requirements.MustRegister("R-speak-by-reference", ontology.Requirement{
 	ID:             "R-speak-by-reference",
+	Topic:          "conduct",
 	Claim:          "An operator shall communicate by reference, ensuring every assertion cites at least one concrete anchor in the info-space.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -134,6 +138,7 @@ var _ = Requirements.MustRegister("R-speak-by-reference", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-speak-domain-register-by-default", ontology.Requirement{
 	ID:             "R-speak-domain-register-by-default",
+	Topic:          "conduct",
 	Claim:          "An operator ALWAYS speaks in the terms of the layer it works in (the domain, then the methodology, then the engine) and moves to a higher layer ONLY when the human asks to or already speaks in its terms.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -153,6 +158,7 @@ var _ = Requirements.MustRegister("R-speak-domain-register-by-default", ontology
 
 var _ = Requirements.MustRegister("R-status-single-command-summary", ontology.Requirement{
 	ID:             "R-status-single-command-summary",
+	Topic:          "attention",
 	Claim:          "`hotam status` shall report in one summary the same top action, debt, freshness, violation and node counts that what-now, due and all-violations compute, with a --json form of flat, explicitly named fields.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

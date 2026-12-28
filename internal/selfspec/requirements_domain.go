@@ -20,7 +20,8 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-director-agent-required-per-domain", ontology.Requirement{
 	ID:             "R-director-agent-required-per-domain",
-	Claim:          "Every domain must contain a `director` agent at `domains/<name>/agents/director/` as the entry point operator.",
+	Topic:          "domain",
+	Claim:          "Once a domain has more than one agent, it shall have a `director` agent at `domains/<name>/agents/director/` as the entry point operator.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The director is the domain's acting facet (R-operator-acting-facet): it holds the crystal (CLAUDE.md), runs the boot sequence and is the single entry point for an orchestrator. Without it the domain has no defined operator. No check verifies this today.",
@@ -28,7 +29,7 @@ var _ = Requirements.MustRegister("R-director-agent-required-per-domain", ontolo
 	Relations:      []ontology.Relation{},
 	Enforcement:    "PROSE",
 	EnforcedBy:     []string{},
-	BlockedOn:      "blocked on a check that the director agent directory exists; neither the check nor the directory exists yet",
+	BlockedOn:      "blocked on agent scaffolding (create_agent, Planned): no domain has a second agent yet",
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -40,7 +41,8 @@ var _ = Requirements.MustRegister("R-director-agent-required-per-domain", ontolo
 
 var _ = Requirements.MustRegister("R-domain-declares-director", ontology.Requirement{
 	ID:             "R-domain-declares-director",
-	Claim:          "Every domain's manifest shall declare a DIRECTOR agent that resolves to a real agent directory at `domains/<name>/agents/<DIRECTOR>/`.",
+	Topic:          "domain",
+	Claim:          "Once a domain has more than one agent, the DIRECTOR its manifest names shall resolve to an agent directory at `domains/<name>/agents/<DIRECTOR>/`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A domain without a reachable director has no operator that can be loaded (R-agent-never-lost). No check verifies this today.",
@@ -48,7 +50,7 @@ var _ = Requirements.MustRegister("R-domain-declares-director", ontology.Require
 	Relations:      []ontology.Relation{},
 	Enforcement:    "PROSE",
 	EnforcedBy:     []string{},
-	BlockedOn:      "blocked on a check that the declared director resolves to an agent directory; neither the check nor the directory exists yet",
+	BlockedOn:      "blocked on agent scaffolding (create_agent, Planned): no domain has a second agent yet",
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -98,6 +100,7 @@ var _ = Requirements.MustRegister("R-domain-delegation-persists", ontology.Requi
 
 var _ = Requirements.MustRegister("R-domain-founded-in-wave-order", ontology.Requirement{
 	ID:             "R-domain-founded-in-wave-order",
+	Topic:          "domain",
 	Claim:          "A new domain MUST be founded general before specific, in this order: purpose and terms, processes, object model, operations and policies, tests, requirements, assumptions and conflicts, generated documents; each step closes with `hotam gen-spec` before the next one opens.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -118,6 +121,7 @@ var _ = Requirements.MustRegister("R-domain-founded-in-wave-order", ontology.Req
 
 var _ = Requirements.MustRegister("R-domain-has-docs-dir", ontology.Requirement{
 	ID:             "R-domain-has-docs-dir",
+	Topic:          "domain",
 	Claim:          "Every committed domain of this repository shall contain a docs/ directory.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -137,6 +141,7 @@ var _ = Requirements.MustRegister("R-domain-has-docs-dir", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-domain-has-manifest", ontology.Requirement{
 	ID:             "R-domain-has-manifest",
+	Topic:          "domain",
 	Owner:          "framework-author",
 	Claim:          "Every domain directory of the framework repository that holds a graph.json has a manifest.json that loads.",
 	Status:         "SETTLED",
@@ -156,6 +161,7 @@ var _ = Requirements.MustRegister("R-domain-has-manifest", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-domain-is-a-directory", ontology.Requirement{
 	ID:             "R-domain-is-a-directory",
+	Topic:          "domain",
 	Claim:          "A business domain is represented as a directory at `domains/<name>/`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -176,6 +182,7 @@ var _ = Requirements.MustRegister("R-domain-is-a-directory", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-domain-map-generated", ontology.Requirement{
 	ID:             "R-domain-map-generated",
+	Topic:          "crystal",
 	Claim:          "The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/<name>/` with id, description, goals, director, path, atoms-count.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -195,6 +202,7 @@ var _ = Requirements.MustRegister("R-domain-map-generated", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-domain-map-shows-pulse", ontology.Requirement{
 	ID:             "R-domain-map-shows-pulse",
+	Topic:          "crystal",
 	Claim:          "The root CLAUDE.md DOMAIN-MAP block shall carry, for every domain, an 'open actions' line stating that domain's open-action count and top action.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -214,6 +222,7 @@ var _ = Requirements.MustRegister("R-domain-map-shows-pulse", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-domain-overview-projection", ontology.Requirement{
 	ID:             "R-domain-overview-projection",
+	Topic:          "document",
 	Claim:          "Every stage and concept of a domain's source prose shall be visible in that domain's generated overview, PIPELINE.md.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -253,6 +262,7 @@ var _ = Requirements.MustRegister("R-domain-owns-claude-md", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-domain-owns-docs-gen", ontology.Requirement{
 	ID:             "R-domain-owns-docs-gen",
+	Topic:          "domain",
 	Claim:          "Each `domains/<name>/docs/gen/` shall hold no file that the generator does not write for that domain's graph.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -272,6 +282,7 @@ var _ = Requirements.MustRegister("R-domain-owns-docs-gen", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-domain-owns-graph-py", ontology.Requirement{
 	ID:             "R-domain-owns-graph-py",
+	Topic:          "domain",
 	Claim:          "Each `domains/<name>/` owns its own graph store (`graph.json`) defining its requirement/conflict/assumption graph, loaded and written via the shared loader.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -292,6 +303,7 @@ var _ = Requirements.MustRegister("R-domain-owns-graph-py", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-domain-owns-tools-and-agents", ontology.Requirement{
 	ID:             "R-domain-owns-tools-and-agents",
+	Topic:          "domain",
 	Claim:          "Each `domains/<name>/` shall materialize a `tools/` directory (private tools) and an `agents/` directory (sub-operators) only when a real sub-tool or sub-agent is actually created — not eagerly scaffolded; a domain with no sub-tools/sub-agents yet correctly carries neither directory.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -311,6 +323,7 @@ var _ = Requirements.MustRegister("R-domain-owns-tools-and-agents", ontology.Req
 
 var _ = Requirements.MustRegister("R-domain-self-hosting-flag", ontology.Requirement{
 	ID:             "R-domain-self-hosting-flag",
+	Topic:          "domain",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Some checks cover the framework's own domain, agent and tool plumbing and make sense only for a domain that models the framework itself. Without the self_hosting flag in manifest.json (default false) they would fire as false violations against business domains.",
@@ -330,6 +343,7 @@ var _ = Requirements.MustRegister("R-domain-self-hosting-flag", ontology.Require
 
 var _ = Requirements.MustRegister("R-domain-manifest-states-purpose", ontology.Requirement{
 	ID:             "R-domain-manifest-states-purpose",
+	Topic:          "domain",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Without a purpose a reader sees only a directory name.",
@@ -344,6 +358,7 @@ var _ = Requirements.MustRegister("R-domain-manifest-states-purpose", ontology.R
 
 var _ = Requirements.MustRegister("R-domain-manifest-states-a-goal", ontology.Requirement{
 	ID:             "R-domain-manifest-states-a-goal",
+	Topic:          "domain",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A domain without declared goals has no visible intent.",
@@ -358,6 +373,7 @@ var _ = Requirements.MustRegister("R-domain-manifest-states-a-goal", ontology.Re
 
 var _ = Requirements.MustRegister("R-domain-manifest-names-its-director", ontology.Requirement{
 	ID:             "R-domain-manifest-names-its-director",
+	Topic:          "domain",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Without a director nobody answers for the domain.",
@@ -372,6 +388,7 @@ var _ = Requirements.MustRegister("R-domain-manifest-names-its-director", ontolo
 
 var _ = Requirements.MustRegister("R-pipeline-stage-names-verbatim", ontology.Requirement{
 	ID:             "R-pipeline-stage-names-verbatim",
+	Topic:          "document",
 	Claim:          "`hotam gen-spec` shall show each Process step in PIPELINE.md under the name its author gave it, with a code identifier only as an annotation beside it.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

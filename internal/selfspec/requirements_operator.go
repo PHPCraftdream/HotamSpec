@@ -77,6 +77,7 @@ var _ = Requirements.MustRegister("R-operator-crystal-embeds-thinking", ontology
 
 var _ = Requirements.MustRegister("R-operator-crystal-embeds-thinking-distilled", ontology.Requirement{
 	ID:             "R-operator-crystal-embeds-thinking-distilled",
+	Topic:          "crystal",
 	Claim:          "Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the thinking block), the operator's CLAUDE.md shall embed one RULE sentence per thinking topic (sourced from Section.Canon, guarded via shortForm) plus a path link to domains/<domain>/docs/gen/thinking/<slug>.md, not a multi-line RULE+WHY distillate.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -115,6 +116,7 @@ var _ = Requirements.MustRegister("R-operator-crystal-embeds-tools", ontology.Re
 
 var _ = Requirements.MustRegister("R-operator-crystal-embeds-tools-distilled", ontology.Requirement{
 	ID:             "R-operator-crystal-embeds-tools-distilled",
+	Topic:          "crystal",
 	Claim:          "Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the tools block and writes no framework/tools/), the operator's CLAUDE.md shall embed an EMBEDDED-TOOLS block that reports the Implemented and Planned tool counts from the methodology.Tool registry and directs the operator to `hotam -h`, `hotam status --json`, `hotam req`, `hotam brief`, and framework/tools/INDEX.md for on-demand detail — a compact pointer reference, not a per-tool distillation.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -153,6 +155,7 @@ var _ = Requirements.MustRegister("R-operator-crystal-is-claude-md", ontology.Re
 
 var _ = Requirements.MustRegister("R-operator-has-context-budget", ontology.Requirement{
 	ID:             "R-operator-has-context-budget",
+	Topic:          "operator",
 	Claim:          "An Operator shall carry a ContextBudget: a limit, where 0 means unbounded, and a measure; an operator over a positive limit is a violation.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -172,6 +175,7 @@ var _ = Requirements.MustRegister("R-operator-has-context-budget", ontology.Requ
 
 var _ = Requirements.MustRegister("R-operator-is-frozen-dataclass", ontology.Requirement{
 	ID:             "R-operator-is-frozen-dataclass",
+	Topic:          "operator",
 	Claim:          "Every Operator id shall carry the typed anchor 'OP-'.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -191,6 +195,7 @@ var _ = Requirements.MustRegister("R-operator-is-frozen-dataclass", ontology.Req
 
 var _ = Requirements.MustRegister("R-operator-may-have-parent", ontology.Requirement{
 	ID:             "R-operator-may-have-parent",
+	Topic:          "operator",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-operator-acting-facet (hierarchy concern). Structural via the Operator.parent field type.",
@@ -210,6 +215,7 @@ var _ = Requirements.MustRegister("R-operator-may-have-parent", ontology.Require
 
 var _ = Requirements.MustRegister("R-operator-not-self-approve", ontology.Requirement{
 	ID:             "R-operator-not-self-approve",
+	Topic:          "decision",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "M36 — the reflexive twin of check_resolver_not_a_member_owner. An Operator is the acting facet of a Stakeholder; the resolver-distinct boundary applies through that facet so an Operator cannot self-ratify decisions on its own party's side. Structurally enforced.",
@@ -229,6 +235,7 @@ var _ = Requirements.MustRegister("R-operator-not-self-approve", ontology.Requir
 
 var _ = Requirements.MustRegister("R-operator-prompt-from-substrate", ontology.Requirement{
 	ID:             "R-operator-prompt-from-substrate",
+	Topic:          "crystal",
 	Claim:          "The operator-prompt CLAUDE.md shall include a generated CONSTITUTION block that indexes the SETTLED requirements without repeating their claims.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -267,6 +274,7 @@ var _ = Requirements.MustRegister("R-operator-prompt-loaded-at-session-start", o
 
 var _ = Requirements.MustRegister("R-operator-references-stakeholder", ontology.Requirement{
 	ID:             "R-operator-references-stakeholder",
+	Topic:          "operator",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-operator-acting-facet (stakeholder reference concern). check_no_dangling_ids validates the reference.",
@@ -286,6 +294,7 @@ var _ = Requirements.MustRegister("R-operator-references-stakeholder", ontology.
 
 var _ = Requirements.MustRegister("R-operator-type-vs-facet", ontology.Requirement{
 	ID:             "R-operator-type-vs-facet",
+	Topic:          "operator",
 	Claim:          "An Operator shall be its own graph node, not a Stakeholder facet, with an 'OP-' id, a context budget and an optional parent operator.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

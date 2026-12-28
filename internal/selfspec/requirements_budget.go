@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-budget-measure", ontology.Requirement{
 	ID:             "R-budget-measure",
+	Topic:          "operator",
 	Claim:          "A context budget with measure CRYSTAL_CHARS shall be compared with the size in characters of the domain's generated crystal.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -39,6 +40,7 @@ var _ = Requirements.MustRegister("R-budget-measure", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-context-budget-rule", ontology.Requirement{
 	ID:             "R-context-budget-rule",
+	Topic:          "operator",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "An operator must be told when what it holds in context outgrows its limit. The metered thing is the resident crystal, not the graph node count, which would penalize the very act of crystallizing or keeping rejected history.",
@@ -96,6 +98,7 @@ var _ = Requirements.MustRegister("R-measure-context-size", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-three-cipher-pulse-structurally-injected", ontology.Requirement{
 	ID:             "R-three-cipher-pulse-structurally-injected",
+	Topic:          "crystal",
 	Claim:          "The three-cipher pulse (top action / debt / context) shall be present in the generated LIVE-STATE block.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -115,6 +118,7 @@ var _ = Requirements.MustRegister("R-three-cipher-pulse-structurally-injected", 
 
 var _ = Requirements.MustRegister("R-unmeasured-cipher-names-host-boundary", ontology.Requirement{
 	ID:             "R-unmeasured-cipher-names-host-boundary",
+	Topic:          "crystal",
 	Claim:          "While the context cipher is UNMEASURED, the generated LIVE-STATE shall honestly explain that measuring working-context requires host cooperation the framework will not touch, naming no command-to-call.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -153,6 +157,7 @@ var _ = Requirements.MustRegister("R-unmeasured-cipher-names-user-action", ontol
 
 var _ = Requirements.MustRegister("R-working-vs-substrate-budget", ontology.Requirement{
 	ID:             "R-working-vs-substrate-budget",
+	Topic:          "operator",
 	Claim:          "The context budget shall bound only the WORKING store of active uncrystallized knowledge, leaving the crystallized substrate free and unbounded.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

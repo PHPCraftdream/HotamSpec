@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-attention-agent-agnostic-core", ontology.Requirement{
 	ID:             "R-attention-agent-agnostic-core",
+	Topic:          "attention",
 	Claim:          "The attention core shall name no agent-platform token (Claude/Anthropic/hook/model name) so a platform adapter is one consumer, never the owner.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -59,6 +60,7 @@ var _ = Requirements.MustRegister("R-attention-claude-adapter", ontology.Require
 
 var _ = Requirements.MustRegister("R-attention-registry", ontology.Requirement{
 	ID:             "R-attention-registry",
+	Topic:          "attention",
 	Claim:          "An agent-agnostic attention-source registry shall exist whose collect() runs every registered source and returns typed AttentionSignal records, with the graph-source diagnosis deterministic across runs.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -79,6 +81,7 @@ var _ = Requirements.MustRegister("R-attention-registry", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-attention-superset-of-diagnose", ontology.Requirement{
 	ID:             "R-attention-superset-of-diagnose",
+	Topic:          "attention",
 	Claim:          "The live attention list collect(g) shall be a superset of the deterministic graph subset diagnose(g), equal to it exactly when no runtime-fs sources are injected.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

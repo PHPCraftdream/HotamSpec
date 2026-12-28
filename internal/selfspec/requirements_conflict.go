@@ -39,6 +39,7 @@ var _ = Requirements.MustRegister("R-axes-as-module-constant", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-axis-controlled-vocab", ontology.Requirement{
 	ID:             "R-axis-controlled-vocab",
+	Topic:          "conflict",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Conflicts CLUSTER by axis — many C-nodes on one axis = one architectural choice. Free-text axes would fragment the cluster and hide the clustering signal.",
@@ -58,6 +59,7 @@ var _ = Requirements.MustRegister("R-axis-controlled-vocab", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-axis-gatekeeper-policy", ontology.Requirement{
 	ID:             "R-axis-gatekeeper-policy",
+	Topic:          "conflict",
 	Claim:          "Axis-duplicate gatekeeping shall be a mandatory part of the axis-creation path (confront-style similarity check at creation time), refusing near-duplicate axes unless overridden by an explicit --force-new justification.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -78,6 +80,7 @@ var _ = Requirements.MustRegister("R-axis-gatekeeper-policy", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-conflict-addressing-resolves-variables", ontology.Requirement{
 	ID:             "R-conflict-addressing-resolves-variables",
+	Topic:          "conflict",
 	Claim:          "`hotam apply-proposal` shall locate the Conflict a proposal addresses by its exact string ID and shall refuse an unknown ID, leaving the graph unchanged.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -97,6 +100,7 @@ var _ = Requirements.MustRegister("R-conflict-addressing-resolves-variables", on
 
 var _ = Requirements.MustRegister("R-conflict-held-state", ontology.Requirement{
 	ID:             "R-conflict-held-state",
+	Topic:          "conflict",
 	Claim:          "Conflict.lifecycle shall admit a HELD(reason) state, and a ConflictTransition into it without decided_by shall be refused.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
@@ -116,6 +120,7 @@ var _ = Requirements.MustRegister("R-conflict-held-state", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-conflict-is-connector-node", ontology.Requirement{
 	ID:             "R-conflict-is-connector-node",
+	Topic:          "conflict",
 	Claim:          "A contradiction shall be modeled as a first-class Conflict node with an axis, a context and a resolver, never as a conflict relation between requirements.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -137,6 +142,7 @@ var _ = Requirements.MustRegister("R-conflict-is-connector-node", ontology.Requi
 
 var _ = Requirements.MustRegister("R-conflict-min-two-members", ontology.Requirement{
 	ID:             "R-conflict-min-two-members",
+	Topic:          "conflict",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A connector node connects at least two parties. Single-member 'conflicts' are degenerate. Was previously an orphan check (no R claimed it); now anchored.",
@@ -156,6 +162,7 @@ var _ = Requirements.MustRegister("R-conflict-min-two-members", ontology.Require
 
 var _ = Requirements.MustRegister("R-conflict-resolved-in-members-or-mediator", ontology.Requirement{
 	ID:             "R-conflict-resolved-in-members-or-mediator",
+	Topic:          "conflict",
 	Claim:          "A Conflict shall be resolved only through in-graph changes -- amending its conflicting member objects and/or introducing an additional mediating entity that dissolves the tension -- never by a decision taken outside the graph.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -194,6 +201,7 @@ var _ = Requirements.MustRegister("R-conflict-structurally-visible", ontology.Re
 
 var _ = Requirements.MustRegister("R-decided-by-verifiable-signature", ontology.Requirement{
 	ID:             "R-decided-by-verifiable-signature",
+	Topic:          "decision",
 	Claim:          "The decided_by resolver signature shall stay a free string trusted via review; binding it to a verifiable signal (git commit authorship, a cryptographic signature) is the job of an external identity system, which the Signoff instrument field leaves room for.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -213,6 +221,7 @@ var _ = Requirements.MustRegister("R-decided-by-verifiable-signature", ontology.
 
 var _ = Requirements.MustRegister("R-decided-conflict-justifies-itself", ontology.Requirement{
 	ID:             "R-decided-conflict-justifies-itself",
+	Topic:          "decision",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Anti-relitigation — a DECIDED conflict without recorded reasoning gets re-litigated. Was orphan check; now claimed. Distinct from R-decided-needs-human-signoff (about decided_by attribution) — this is about the resolution's justification.",
@@ -232,6 +241,7 @@ var _ = Requirements.MustRegister("R-decided-conflict-justifies-itself", ontolog
 
 var _ = Requirements.MustRegister("R-decided-needs-human-signoff", ontology.Requirement{
 	ID:             "R-decided-needs-human-signoff",
+	Topic:          "decision",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "This makes the hard boundary structural at the decision moment: the AI cannot silently write DECIDED without naming a human who is outside the conflict's members. REVISIT_WHEN also stops a conflict from blocking, so it carries the same lock.",
@@ -251,6 +261,7 @@ var _ = Requirements.MustRegister("R-decided-needs-human-signoff", ontology.Requ
 
 var _ = Requirements.MustRegister("R-held-carries-variants", ontology.Requirement{
 	ID:             "R-held-carries-variants",
+	Topic:          "decision",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "A variant is payload on the Conflict, not a graph node, for the same reason axis and context are fields. At least two distinct variants are needed for a real choice, and each has a typed V- id so it can be cited.",
@@ -270,6 +281,7 @@ var _ = Requirements.MustRegister("R-held-carries-variants", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-latent-connectors-cluster-by-assumption", ontology.Requirement{
 	ID:             "R-latent-connectors-cluster-by-assumption",
+	Topic:          "conflict",
 	Claim:          "Latent-connector suspects shall be grouped into one cluster per shared-assumption signature, not listed only as separate requirement pairs.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -289,6 +301,7 @@ var _ = Requirements.MustRegister("R-latent-connectors-cluster-by-assumption", o
 
 var _ = Requirements.MustRegister("R-presented-pending-decision-type", ontology.Requirement{
 	ID:             "R-presented-pending-decision-type",
+	Topic:          "change",
 	Claim:          "Every proposal file in the repository shall live under proposals/ or domains/<name>/proposals/.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
@@ -308,6 +321,7 @@ var _ = Requirements.MustRegister("R-presented-pending-decision-type", ontology.
 
 var _ = Requirements.MustRegister("R-proposed-conflict-kind-exists", ontology.Requirement{
 	ID:             "R-proposed-conflict-kind-exists",
+	Topic:          "change",
 	Claim:          "The proposal protocol shall include a ProposedConflict kind (kind='Conflict') that materializes a new Conflict node in the active domain's graph via `hotam apply-proposal`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -327,6 +341,7 @@ var _ = Requirements.MustRegister("R-proposed-conflict-kind-exists", ontology.Re
 
 var _ = Requirements.MustRegister("R-proposed-stakeholder-kind-exists", ontology.Requirement{
 	ID:             "R-proposed-stakeholder-kind-exists",
+	Topic:          "change",
 	Claim:          "The proposal protocol shall include a ProposedStakeholder kind (Kind=\"Stakeholder\") that materializes a new Stakeholder node in the active domain's graph by appending to g.Stakeholders, refusing a duplicate id.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -346,6 +361,7 @@ var _ = Requirements.MustRegister("R-proposed-stakeholder-kind-exists", ontology
 
 var _ = Requirements.MustRegister("R-resolver-distinct-from-owners", ontology.Requirement{
 	ID:             "R-resolver-distinct-from-owners",
+	Topic:          "decision",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A tension lives BETWEEN stakeholders; if the resolver owned a side, the tension would be judged by an interested party and quietly resolved in their favor. The structural twin of R-ai-presents-not-decides. That the resolver is a stakeholder of the graph at all is checked apart, by check_no_dangling_conflict_refs.",
@@ -365,6 +381,7 @@ var _ = Requirements.MustRegister("R-resolver-distinct-from-owners", ontology.Re
 
 var _ = Requirements.MustRegister("R-stable-conflict-identity", ontology.Requirement{
 	ID:             "R-stable-conflict-identity",
+	Topic:          "conflict",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Identity from the tension itself lets the node survive renaming or splitting of its member requirements — only its edges update.",
@@ -384,6 +401,7 @@ var _ = Requirements.MustRegister("R-stable-conflict-identity", ontology.Require
 
 var _ = Requirements.MustRegister("R-unresolvable-classified-by-human", ontology.Requirement{
 	ID:             "R-unresolvable-classified-by-human",
+	Topic:          "conflict",
 	Claim:          "Classifying a Conflict as unresolvable-by-amending-its-members shall be a human judgment, never an automated AI inference.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
@@ -422,6 +440,7 @@ var _ = Requirements.MustRegister("R-unresolvable-conflict-carries-variants", on
 
 var _ = Requirements.MustRegister("R-variant-choice-is-decision", ontology.Requirement{
 	ID:             "R-variant-choice-is-decision",
+	Topic:          "decision",
 	Claim:          "A derived Requirement shall be spawned from a HELD Conflict only after the resolver's ConflictTransition names the chosen Variant, moving the conflict from HELD to DECIDED.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
@@ -441,6 +460,7 @@ var _ = Requirements.MustRegister("R-variant-choice-is-decision", ontology.Requi
 
 var _ = Requirements.MustRegister("R-conflict-names-its-axis", ontology.Requirement{
 	ID:             "R-conflict-names-its-axis",
+	Topic:          "conflict",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The axis is what makes conflicts cluster into architectural choices.",
@@ -456,6 +476,7 @@ var _ = Requirements.MustRegister("R-conflict-names-its-axis", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-conflict-names-its-context", ontology.Requirement{
 	ID:             "R-conflict-names-its-context",
+	Topic:          "conflict",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Without a context the conflict cannot be explained to the person who settles it.",
@@ -471,6 +492,7 @@ var _ = Requirements.MustRegister("R-conflict-names-its-context", ontology.Requi
 
 var _ = Requirements.MustRegister("R-conflict-names-its-resolver", ontology.Requirement{
 	ID:             "R-conflict-names-its-resolver",
+	Topic:          "conflict",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A tension nobody holds is never settled.",

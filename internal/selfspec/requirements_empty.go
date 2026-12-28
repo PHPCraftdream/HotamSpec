@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-empty-content-calm-banner", ontology.Requirement{
 	ID:             "R-empty-content-calm-banner",
+	Topic:          "attention",
 	Claim:          "When the active domain has no content yet (empty graph), `hotam what-now` shall render a calm 'no content yet'-style signal, not an error.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -39,6 +40,7 @@ var _ = Requirements.MustRegister("R-empty-content-calm-banner", ontology.Requir
 
 var _ = Requirements.MustRegister("R-empty-content-gen-notice", ontology.Requirement{
 	ID:             "R-empty-content-gen-notice",
+	Topic:          "document",
 	Claim:          "When a domain with the consumer gen profile has no graph.json yet, `hotam gen-spec` shall succeed and write no file under docs/gen/ and no project framework/ file.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -55,7 +57,7 @@ var _ = Requirements.MustRegister("R-empty-content-gen-notice", ontology.Require
 	SourceRefs:     []string{"cmd/hotam/gen_spec.go", "internal/loader/loader.go", "internal/generator/common.go", "cmd/hotam/init_cmd.go"},
 	DeclOrder:      109,
 	ImplementedBy:  []string{"cmd/hotam/gen_spec.go:genSpecStaged"},
-	VerifiedBy:     []string{"cmd/hotam/gen_spec_test.go:TestGenSpec_MissingGraphRendersCalmNotice"},
+	VerifiedBy:     []string{"cmd/hotam/gen_spec_test.go:TestGenSpec_MissingGraphWritesNothing"},
 })
 
 var _ = Requirements.MustRegister("R-empty-content-is-legitimate", ontology.Requirement{
@@ -79,6 +81,7 @@ var _ = Requirements.MustRegister("R-empty-content-is-legitimate", ontology.Requ
 
 var _ = Requirements.MustRegister("R-empty-content-wellformed", ontology.Requirement{
 	ID:             "R-empty-content-wellformed",
+	Topic:          "domain",
 	Claim:          "A freshly-cloned framework with an empty graph shall pass all structural invariants: an empty graph is well-formed.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -98,6 +101,7 @@ var _ = Requirements.MustRegister("R-empty-content-wellformed", ontology.Require
 
 var _ = Requirements.MustRegister("R-open-states-question", ontology.Requirement{
 	ID:             "R-open-states-question",
+	Topic:          "requirement",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "An OPEN with no question is a hole no one can act on. The harness surfaces OPEN items by their question; emptiness defeats the point of marking the requirement open at all.",
@@ -117,6 +121,7 @@ var _ = Requirements.MustRegister("R-open-states-question", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-uncrystallizable-automated", ontology.Requirement{
 	ID:             "R-uncrystallizable-automated",
+	Topic:          "principles",
 	Claim:          "Detection of 'uncrystallizable knowledge = missing type' is human judgment: the operator records the candidate in the graph as an OPEN requirement (or a DRAFT), and the resolver decides whether to add the ontology type.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
@@ -136,6 +141,7 @@ var _ = Requirements.MustRegister("R-uncrystallizable-automated", ontology.Requi
 
 var _ = Requirements.MustRegister("R-uncrystallizable-is-missing-type", ontology.Requirement{
 	ID:             "R-uncrystallizable-is-missing-type",
+	Topic:          "principles",
 	Claim:          "Knowledge an operator cannot crystallize as any existing node shall be RECORDED as a candidate missing ontology type for resolver review (not auto-acted).",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",

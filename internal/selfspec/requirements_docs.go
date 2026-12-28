@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-doc-names-reader", ontology.Requirement{
 	ID:             "R-doc-names-reader",
+	Topic:          "document",
 	Claim:          "Every generated doc shall name its reader as an existing Stakeholder id in its header.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -40,6 +41,7 @@ var _ = Requirements.MustRegister("R-doc-names-reader", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-docs-generated-from-requirements", ontology.Requirement{
 	ID:             "R-docs-generated-from-requirements",
+	Topic:          "document",
 	Claim:          "Per-topic narrative files (atoms-operator.md, atoms-substrate.md, atoms-discipline.md, atoms-check.md) shall be generated from SETTLED requirements grouped by topic, written into the active domain's docs/gen/ by the generator.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -59,6 +61,7 @@ var _ = Requirements.MustRegister("R-docs-generated-from-requirements", ontology
 
 var _ = Requirements.MustRegister("R-entities-md-generated", ontology.Requirement{
 	ID:             "R-entities-md-generated",
+	Topic:          "document",
 	Claim:          "domains/<name>/docs/gen/ENTITIES.md shall be generated from the domain's graph by gen-spec, listing every EntityType with its lifecycle Mermaid diagram, fields, covering check_entity_* invariants, and instances.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -79,6 +82,7 @@ var _ = Requirements.MustRegister("R-entities-md-generated", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-glossary-drift-stable", ontology.Requirement{
 	ID:             "R-glossary-drift-stable",
+	Topic:          "document",
 	Claim:          "The committed framework/GLOSSARY.md shall equal the regeneration of the current vocabulary byte-for-byte.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -98,6 +102,7 @@ var _ = Requirements.MustRegister("R-glossary-drift-stable", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-glossary-generated", ontology.Requirement{
 	ID:             "R-glossary-generated",
+	Topic:          "document",
 	Claim:          "A controlled vocabulary of methodology terms shall be generated as the project-shared framework/GLOSSARY.md.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -117,6 +122,7 @@ var _ = Requirements.MustRegister("R-glossary-generated", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-glossary-sync-fails-dead", ontology.Requirement{
 	ID:             "R-glossary-sync-fails-dead",
+	Topic:          "document",
 	Claim:          "The glossary sync test shall fail when a defined vocabulary term is not used anywhere in the framework.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -136,6 +142,7 @@ var _ = Requirements.MustRegister("R-glossary-sync-fails-dead", ontology.Require
 
 var _ = Requirements.MustRegister("R-glossary-sync-fails-unused", ontology.Requirement{
 	ID:             "R-glossary-sync-fails-unused",
+	Topic:          "document",
 	Claim:          "The glossary sync test shall fail when a section-anchor token used in the framework is absent from the glossary.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -193,6 +200,7 @@ var _ = Requirements.MustRegister("R-repo-map-generated", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-shared-thinking-doc-from-canon-sections", ontology.Requirement{
 	ID:             "R-shared-thinking-doc-from-canon-sections",
+	Topic:          "document",
 	Claim:          "Each docs/gen/thinking/<topic-slug>.md shall be rendered from its methodology.Sections entry (Canon, Narrative, Why), never hand-written.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -212,6 +220,7 @@ var _ = Requirements.MustRegister("R-shared-thinking-doc-from-canon-sections", o
 
 var _ = Requirements.MustRegister("R-shared-tool-doc-from-docstring-and-help", ontology.Requirement{
 	ID:             "R-shared-tool-doc-from-docstring-and-help",
+	Topic:          "document",
 	Claim:          "Each framework/tools/<command>.md shall be a pure function of that tool's methodology.Tool registry entry (Command/Canon/Purpose/Status), generated wholesale with no hand-written content.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -231,6 +240,7 @@ var _ = Requirements.MustRegister("R-shared-tool-doc-from-docstring-and-help", o
 
 var _ = Requirements.MustRegister("R-tools-registry-generated", ontology.Requirement{
 	ID:             "R-tools-registry-generated",
+	Topic:          "document",
 	Claim:          "The list of available tools shall be generated from a single methodology.Tools registry (internal/methodology), never hand-maintained in prose -- each tool carries its Canon section, purpose, and Implemented/Planned status, and the EMBEDDED-TOOLS block of CLAUDE.md is rendered from it.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

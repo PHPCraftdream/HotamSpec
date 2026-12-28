@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-committed-code-no-home-writes", ontology.Requirement{
 	ID:             "R-committed-code-no-home-writes",
+	Topic:          "code",
 	Claim:          "Committed framework Go source (internal/*, cmd/hotam/*) shall never reference the host home directory together with a filesystem-write call.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -58,7 +59,8 @@ var _ = Requirements.MustRegister("R-content-free-framework", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-content-free-no-business-data", ontology.Requirement{
 	ID:             "R-content-free-no-business-data",
-	Claim:          "Framework Go source (internal/*, cmd/hotam/*), outside the content-intake code, shall carry no axis slug or stakeholder id of the self-hosting domain in its string literals.",
+	Topic:          "principles",
+	Claim:          "The framework shall ship no business data: outside the content-intake code, no string of its Go source (internal/*, cmd/hotam/*) names an axis or a stakeholder of a domain.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Business data in framework packages would couple them to one domain and break content-free neutrality; requirements, axes and stakeholders belong in per-domain graphs.",
@@ -77,6 +79,7 @@ var _ = Requirements.MustRegister("R-content-free-no-business-data", ontology.Re
 
 var _ = Requirements.MustRegister("R-content-free-no-examples", ontology.Requirement{
 	ID:             "R-content-free-no-examples",
+	Topic:          "principles",
 	Claim:          "The framework shall not include illustrative example graph content in its source modules, keeping worked examples in domain graph.json files that are the user's own content.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -96,6 +99,7 @@ var _ = Requirements.MustRegister("R-content-free-no-examples", ontology.Require
 
 var _ = Requirements.MustRegister("R-content-free-no-seed-graph", ontology.Requirement{
 	ID:             "R-content-free-no-seed-graph",
+	Topic:          "principles",
 	Claim:          "The framework shall not embed a seed graph: LoadGraph (internal/loader) discovers the user's graph by convention from domains/<name>/graph.json.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -115,6 +119,7 @@ var _ = Requirements.MustRegister("R-content-free-no-seed-graph", ontology.Requi
 
 var _ = Requirements.MustRegister("R-content-layout-evolution", ontology.Requirement{
 	ID:             "R-content-layout-evolution",
+	Topic:          "principles",
 	Claim:          "Domain content shall live in per-domain directories under domains/<name>/graph.json, with multi-domain federation implemented via the domains/ layout.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -135,6 +140,7 @@ var _ = Requirements.MustRegister("R-content-layout-evolution", ontology.Require
 
 var _ = Requirements.MustRegister("R-core-imports-stdlib-or-hotam-spec-only", ontology.Requirement{
 	ID:             "R-core-imports-stdlib-or-hotam-spec-only",
+	Topic:          "code",
 	Claim:          "Every import in the core Go packages (internal/*, cmd/hotam/*) shall resolve to the Go standard library or the hotam module itself -- no third-party backend/runtime dependency.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -154,6 +160,7 @@ var _ = Requirements.MustRegister("R-core-imports-stdlib-or-hotam-spec-only", on
 
 var _ = Requirements.MustRegister("R-core-periphery-import-ratchet", ontology.Requirement{
 	ID:             "R-core-periphery-import-ratchet",
+	Topic:          "code",
 	Claim:          "A core module (ontology / graph / proposal / invariant layer) shall never import a periphery module (attention, reflection, generator-internal) -- the core/periphery dependency arrow points one way only.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -192,6 +199,7 @@ var _ = Requirements.MustRegister("R-framework-claude-md-is-domain-free", ontolo
 
 var _ = Requirements.MustRegister("R-framework-owned-by-no-agent", ontology.Requirement{
 	ID:             "R-framework-owned-by-no-agent",
+	Topic:          "principles",
 	Claim:          "The framework body (`internal/` package tree) shall be owned by no single agent -- it is shared infrastructure any agent's code may import.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -211,6 +219,7 @@ var _ = Requirements.MustRegister("R-framework-owned-by-no-agent", ontology.Requ
 
 var _ = Requirements.MustRegister("R-framework-shared-docs-generated", ontology.Requirement{
 	ID:             "R-framework-shared-docs-generated",
+	Topic:          "document",
 	Claim:          "The framework shall generate thinking/*.md and tools/*.md from the methodology section registry and tool registry.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -230,6 +239,7 @@ var _ = Requirements.MustRegister("R-framework-shared-docs-generated", ontology.
 
 var _ = Requirements.MustRegister("R-framework-suite-domain-independent", ontology.Requirement{
 	ID:             "R-framework-suite-domain-independent",
+	Topic:          "code",
 	Claim:          "The framework test subset shall pass green under ANY active domain, or none, independent of which business domain is pinned.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -250,6 +260,7 @@ var _ = Requirements.MustRegister("R-framework-suite-domain-independent", ontolo
 
 var _ = Requirements.MustRegister("R-framework-suite-tiered", ontology.Requirement{
 	ID:             "R-framework-suite-tiered",
+	Topic:          "code",
 	Claim:          "The test suite shall partition every collected test into exactly one of two responsibility tiers -- 'framework' (exercising internal/ mechanics) or 'domain' (asserting concrete self-domain content) -- so the framework tier is a separately selectable, self-contained subset.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -270,6 +281,7 @@ var _ = Requirements.MustRegister("R-framework-suite-tiered", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-initiator-supplies-domain-content", ontology.Requirement{
 	ID:             "R-initiator-supplies-domain-content",
+	Topic:          "principles",
 	Claim:          "An agent shall receive its domain content from its initiator at boot and crystallize it into the domain code-spec (graph.json).",
 	Owner:          "domain-user",
 	Status:         "SETTLED",

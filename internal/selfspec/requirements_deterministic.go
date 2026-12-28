@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-constituting-requirements-converge", ontology.Requirement{
 	ID:             "R-constituting-requirements-converge",
+	Topic:          "principles",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "The constitution presents settled requirements as truth, so an unresolved conflict between two of them would make it incoherent. This binds only the self-hosting graph: in a business domain such a conflict is a normal held tension awaiting its resolver.",
@@ -39,6 +40,7 @@ var _ = Requirements.MustRegister("R-constituting-requirements-converge", ontolo
 
 var _ = Requirements.MustRegister("R-constitution-is-index", ontology.Requirement{
 	ID:             "R-constitution-is-index",
+	Topic:          "crystal",
 	Claim:          "The constitution shall be an index, not a catalog: it does not repeat requirement claims, docs/gen/AGENT-CONTEXT.md lists each indexed SETTLED requirement by id, and full claims stay in docs/gen/REQUIREMENTS.md.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -58,6 +60,7 @@ var _ = Requirements.MustRegister("R-constitution-is-index", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-constitution-separates-plumbing", ontology.Requirement{
 	ID:             "R-constitution-separates-plumbing",
+	Topic:          "crystal",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Most settled requirements of hotam-spec-self guarantee the framework's own machinery rather than business claims the operator mediates, so they move to FRAMEWORK-INVARIANTS.md. This is presentation only: no status changes and nothing is dropped from REQUIREMENTS.md.",
@@ -77,6 +80,7 @@ var _ = Requirements.MustRegister("R-constitution-separates-plumbing", ontology.
 
 var _ = Requirements.MustRegister("R-deterministic-generation", ontology.Requirement{
 	ID:             "R-deterministic-generation",
+	Topic:          "document",
 	Claim:          "The Go generator (internal/generator, surfaced as `hotam gen-spec`) shall produce byte-stable LF utf-8 output with no timestamps or randomness — two runs over an unchanged graph yield identical bytes.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -98,6 +102,7 @@ var _ = Requirements.MustRegister("R-deterministic-generation", ontology.Require
 
 var _ = Requirements.MustRegister("R-drift-structurally-impossible", ontology.Requirement{
 	ID:             "R-drift-structurally-impossible",
+	Topic:          "document",
 	Claim:          "The generated docs/gen/*.md shall equal the regeneration of the current graph, byte-for-byte.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -138,6 +143,7 @@ var _ = Requirements.MustRegister("R-engine-docs-fingerprint-current", ontology.
 
 var _ = Requirements.MustRegister("R-enforceability-kind-declared", ontology.Requirement{
 	ID:             "R-enforceability-kind-declared",
+	Topic:          "proof",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The enforcement-gradient P0 REFLECTION conflated two categories: requirements that could have a check_* but don't yet (real debt) and requirements that are fundamentally judgment calls no check_* could ever verify (permanent discipline). Without this distinction the debt metric never converges -- inherent-prose rules were counted as debt forever. Splitting the two makes the P0 REFLECTION an honest, closeable signal.",
@@ -157,6 +163,7 @@ var _ = Requirements.MustRegister("R-enforceability-kind-declared", ontology.Req
 
 var _ = Requirements.MustRegister("R-m-tag-format-valid", ontology.Requirement{
 	ID:             "R-m-tag-format-valid",
+	Topic:          "requirement",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The M-decision registry (DECISIONS.md) is read by tag, so a tag has one form.",
@@ -176,7 +183,8 @@ var _ = Requirements.MustRegister("R-m-tag-format-valid", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-no-hand-edit-graph", ontology.Requirement{
 	ID:             "R-no-hand-edit-graph",
-	Claim:          "A graph.json changed outside the engine's write commands shall be reported when its graph.lock or its Go requirement registry no longer matches it.",
+	Topic:          "change",
+	Claim:          "A domain's graph.json shall be changed only by the engine's write commands; a change made past them shall be reported as soon as graph.lock or the Go requirement registry no longer matches it.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Graphs change only through `hotam apply-proposal`, `land` and the sync commands; direct edits are forbidden outside bootstrap. The checks cannot see an edit that also rewrites the lock, so the rule itself rests on discipline there.",
@@ -197,6 +205,7 @@ var _ = Requirements.MustRegister("R-no-hand-edit-graph", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-no-observation-type", ontology.Requirement{
 	ID:             "R-no-observation-type",
+	Topic:          "principles",
 	Claim:          "The ontology (internal/ontology) shall define no Observation or Evidence struct type anywhere -- Assumption remains the ontology's sole belief-carrying node type.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
@@ -216,6 +225,7 @@ var _ = Requirements.MustRegister("R-no-observation-type", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-observation-evidence-scope", ontology.Requirement{
 	ID:             "R-observation-evidence-scope",
+	Topic:          "principles",
 	Claim:          "Operator epistemics (observations, beliefs, reasoning) shall live in the working dialogue, crystallized into the substrate only on request.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
@@ -235,6 +245,7 @@ var _ = Requirements.MustRegister("R-observation-evidence-scope", ontology.Requi
 
 var _ = Requirements.MustRegister("R-parallel-mutating-agents-use-worktree", ontology.Requirement{
 	ID:             "R-parallel-mutating-agents-use-worktree",
+	Topic:          "delegation",
 	Claim:          "Parallel agent invocations that mutate tracked repository files shall use git worktree isolation unless their target files are provably disjoint and no history-rewriting git operation is planned during their execution window.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -273,6 +284,7 @@ var _ = Requirements.MustRegister("R-per-node-json-store", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-prefer-tool-over-hand", ontology.Requirement{
 	ID:             "R-prefer-tool-over-hand",
+	Topic:          "conduct",
 	Claim:          "The operator shall prefer a reusable tool over performing the same action by hand, with one-off acts permitted only for genuine bootstrap or single-occurrence events.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -292,6 +304,7 @@ var _ = Requirements.MustRegister("R-prefer-tool-over-hand", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-project-name-hotam-spec", ontology.Requirement{
 	ID:             "R-project-name-hotam-spec",
+	Topic:          "principles",
 	Claim:          "The project shall be named Hotam-Spec: the Go module path is deliberately github.com/PHPCraftdream/HotamSpec, the self domain directory is domains/hotam-spec-self and the CLI is cmd/hotam.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -311,6 +324,7 @@ var _ = Requirements.MustRegister("R-project-name-hotam-spec", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-project-root-not-hardcoded", ontology.Requirement{
 	ID:             "R-project-root-not-hardcoded",
+	Topic:          "domain",
 	Claim:          "paths.ProjectRoot() shall resolve the consumer's project root by a fixed priority: HOTAM_SPEC_PROJECT_ROOT, then the parent of HOTAM_SPEC_DOMAINS_ROOT, then markers found upward from the working directory; a directory without markers outside the framework checkout shall resolve to nothing.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -349,6 +363,7 @@ var _ = Requirements.MustRegister("R-rdf-store", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-run-speed-guarded", ontology.Requirement{
 	ID:             "R-run-speed-guarded",
+	Topic:          "code",
 	Claim:          "Test-run duration shall not silently degrade: a self-calibrating guard (baseline = mean of the first 5 local runs * 1.2, stored per-machine off-git) fails the suite when a run exceeds the baseline.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -407,6 +422,7 @@ var _ = Requirements.MustRegister("R-setup-claude-generates-settings", ontology.
 
 var _ = Requirements.MustRegister("R-smoke-test", ontology.Requirement{
 	ID:             "R-smoke-test",
+	Topic:          "document",
 	Claim:          "The test suite shall provide a fast end-to-end signal that the framework is healthy on the real domain graph -- load the graph, run every generator template, and regenerate docs without panicking or empty output.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -426,6 +442,7 @@ var _ = Requirements.MustRegister("R-smoke-test", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-speculative-aspects-frozen", ontology.Requirement{
 	ID:             "R-speculative-aspects-frozen",
+	Topic:          "principles",
 	Claim:          "The Entity aspect, multi-domain federation, and sub-agent recursion machinery shall receive no inward development while frozen, unfreezing only when a real business domain demonstrates concrete need.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -445,6 +462,7 @@ var _ = Requirements.MustRegister("R-speculative-aspects-frozen", ontology.Requi
 
 var _ = Requirements.MustRegister("R-stale-substrate", ontology.Requirement{
 	ID:             "R-stale-substrate",
+	Topic:          "assumption",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A bad habit: an enforced rule keeps running after its premise has died. Surfacing it lets the resolver notice that the check may now guard a wrong rule.",
@@ -464,6 +482,7 @@ var _ = Requirements.MustRegister("R-stale-substrate", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-tool-is-its-own-requirement", ontology.Requirement{
 	ID:             "R-tool-is-its-own-requirement",
+	Topic:          "document",
 	Claim:          "Every tool in the methodology.Tools registry shall be projected into a tool-derived requirement R-tool-<command> that carries the tool's own claim text.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -483,6 +502,7 @@ var _ = Requirements.MustRegister("R-tool-is-its-own-requirement", ontology.Requ
 
 var _ = Requirements.MustRegister("R-two-altitude-ontology", ontology.Requirement{
 	ID:             "R-two-altitude-ontology",
+	Topic:          "principles",
 	Claim:          "The methodology shall use ONE ontology at two altitudes: operator is to the methodology as actor is to the business (the methodology plane is the business plane applied reflexively).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -521,6 +541,7 @@ var _ = Requirements.MustRegister("R-wheel-build-atomic-verified", ontology.Requ
 
 var _ = Requirements.MustRegister("R-work-within-launch-dir", ontology.Requirement{
 	ID:             "R-work-within-launch-dir",
+	Topic:          "domain",
 	Claim:          "A live operator, executing at runtime through shell commands or tool calls, shall confine all file mutations to its launch working directory -- never touching the host harness or global configuration unless the user explicitly requests otherwise; this live-conduct discipline is not statically checkable (no committed-code test can observe a runtime shell-out) and is enforced as honest PROSE.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -540,6 +561,7 @@ var _ = Requirements.MustRegister("R-work-within-launch-dir", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-m-tag-unique", ontology.Requirement{
 	ID:             "R-m-tag-unique",
+	Topic:          "requirement",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "One M-decision maps to exactly one requirement.",
@@ -555,6 +577,7 @@ var _ = Requirements.MustRegister("R-m-tag-unique", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-m-tag-only-on-open", ontology.Requirement{
 	ID:             "R-m-tag-only-on-open",
+	Topic:          "requirement",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The M-registry lists only decisions that are still open.",

@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-agent-code-imports-framework", ontology.Requirement{
 	ID:             "R-agent-code-imports-framework",
+	Topic:          "code",
 	Claim:          "The framework body (the Go `internal/*` and `cmd/hotam` packages) shall never import from an agent's or a domain's private agents/ or tools/ directory; agent code may import the framework as shared infrastructure.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -39,6 +40,7 @@ var _ = Requirements.MustRegister("R-agent-code-imports-framework", ontology.Req
 
 var _ = Requirements.MustRegister("R-agent-conduct-is-rules-not-tests", ontology.Requirement{
 	ID:             "R-agent-conduct-is-rules-not-tests",
+	Topic:          "conduct",
 	Claim:          "Agent conduct -- the highest abstraction -- shall not be faked as code-checked: what code can verify is ENFORCED with a real test, what only conscience can verify is an honest PROSE rule, and the two are kept explicitly separate.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -58,6 +60,7 @@ var _ = Requirements.MustRegister("R-agent-conduct-is-rules-not-tests", ontology
 
 var _ = Requirements.MustRegister("R-agent-declares-purpose", ontology.Requirement{
 	ID:             "R-agent-declares-purpose",
+	Topic:          "delegation",
 	Claim:          "Every agent at domains/<name>/agents/<name>/ shall declare a non-empty PURPOSE describing what the agent resolvers in one line (machine-readable, alongside its SCOPE).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -78,6 +81,7 @@ var _ = Requirements.MustRegister("R-agent-declares-purpose", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-agent-has-docs-dir", ontology.Requirement{
 	ID:             "R-agent-has-docs-dir",
+	Topic:          "delegation",
 	Claim:          "Every agent at domains/<name>/agents/<a>/ (including recursively-nested sub-agents) shall contain a docs/ subdirectory for the agent's private notes, separate from any generated content.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -117,6 +121,7 @@ var _ = Requirements.MustRegister("R-agent-has-own-crystal", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-agent-has-own-tools-dir", ontology.Requirement{
 	ID:             "R-agent-has-own-tools-dir",
+	Topic:          "delegation",
 	Claim:          "Each domain-agent shall carry a `tools/` subdirectory holding its private tools.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
@@ -156,6 +161,7 @@ var _ = Requirements.MustRegister("R-agent-imports-framework", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-agent-is-a-directory", ontology.Requirement{
 	ID:             "R-agent-is-a-directory",
+	Topic:          "delegation",
 	Claim:          "A domain-agent shall be represented as a directory at `domains/<name>/agents/<agent>/`.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -176,6 +182,7 @@ var _ = Requirements.MustRegister("R-agent-is-a-directory", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-agent-is-recursive-director", ontology.Requirement{
 	ID:             "R-agent-is-recursive-director",
+	Topic:          "delegation",
 	Claim:          "Every agent at `domains/<name>/agents/<a>/` shall be a director of its SCOPE containing its own `agents/` subdirectory, with the recursion terminating at an empty leaf `agents/` folder.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -196,6 +203,7 @@ var _ = Requirements.MustRegister("R-agent-is-recursive-director", ontology.Requ
 
 var _ = Requirements.MustRegister("R-agent-map-generated", ontology.Requirement{
 	ID:             "R-agent-map-generated",
+	Topic:          "crystal",
 	Claim:          "Once agent scaffolding exists, the AGENT-MAP block of CLAUDE.md shall list every agent (domains/<name>/agents/<agent>/) with its PURPOSE, SCOPE prefixes, count of SETTLED atoms in scope, count of private and shared tools, and crystal path.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -216,7 +224,8 @@ var _ = Requirements.MustRegister("R-agent-map-generated", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-agent-never-lost", ontology.Requirement{
 	ID:             "R-agent-never-lost",
-	Claim:          "The diagnosis behind `hotam what-now` shall yield a top action line for a populated graph and a calm 'graph clean' line for an empty one.",
+	Topic:          "attention",
+	Claim:          "`hotam what-now` shall always answer with the next action, or with a calm 'graph clean' when nothing asks for one.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "The centerpiece: being lost should be as impossible as drift. `hotam what-now` derives the next action from the graph, so an agent does not have to guess; the tests show it on the self domain and on an empty graph, not on every possible state.",
@@ -235,6 +244,7 @@ var _ = Requirements.MustRegister("R-agent-never-lost", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-agent-references-shared-docs", ontology.Requirement{
 	ID:             "R-agent-references-shared-docs",
+	Topic:          "delegation",
 	Claim:          "Each agent CLAUDE.md shall contain a SHARED-DOCS block listing relative paths to the shared thinking docs (all) and tool docs (filtered by SCOPE), without duplicating their content.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -255,6 +265,7 @@ var _ = Requirements.MustRegister("R-agent-references-shared-docs", ontology.Req
 
 var _ = Requirements.MustRegister("R-agent-scoped-constitution", ontology.Requirement{
 	ID:             "R-agent-scoped-constitution",
+	Topic:          "delegation",
 	Claim:          "For each domains/<name>/agents/<name>/ directory, `hotam gen-spec` shall regenerate that agent's CLAUDE.md CONSTITUTION block filtered by the agent's SCOPE tuple of R-id prefixes.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -275,6 +286,7 @@ var _ = Requirements.MustRegister("R-agent-scoped-constitution", ontology.Requir
 
 var _ = Requirements.MustRegister("R-context-bounded-delegation", ontology.Requirement{
 	ID:             "R-context-bounded-delegation",
+	Topic:          "operator",
 	Claim:          "An over-budget operator shall be told to crystallize first and, if still over, to delegate a bounded sub-domain to a sub-operator (the horizontal lever).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -294,6 +306,7 @@ var _ = Requirements.MustRegister("R-context-bounded-delegation", ontology.Requi
 
 var _ = Requirements.MustRegister("R-delegation-conclusions-only", ontology.Requirement{
 	ID:             "R-delegation-conclusions-only",
+	Topic:          "delegation",
 	Claim:          "When an operator delegates a sub-domain, the sub-operator shall return only CONCLUSIONS with shared objects declared as an explicit border, never raw detail.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -313,6 +326,7 @@ var _ = Requirements.MustRegister("R-delegation-conclusions-only", ontology.Requ
 
 var _ = Requirements.MustRegister("R-delegation-is-a-file", ontology.Requirement{
 	ID:             "R-delegation-is-a-file",
+	Topic:          "delegation",
 	Claim:          "Every task delegation to an agent shall be recorded as a versioned file under delegations/ (DG-<n>.md), so git carries the history of every hand-off.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -332,6 +346,7 @@ var _ = Requirements.MustRegister("R-delegation-is-a-file", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-private-tools-in-agent-folder", ontology.Requirement{
 	ID:             "R-private-tools-in-agent-folder",
+	Topic:          "delegation",
 	Claim:          "Tools available only to one agent shall live under that agent's tools/ subdirectory (domains/<domain>/agents/<name>/tools/).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -352,6 +367,7 @@ var _ = Requirements.MustRegister("R-private-tools-in-agent-folder", ontology.Re
 
 var _ = Requirements.MustRegister("R-sub-agent-crystal-triad", ontology.Requirement{
 	ID:             "R-sub-agent-crystal-triad",
+	Topic:          "delegation",
 	Claim:          "Every sub-agent's CLAUDE.md shall contain three parts: scope-filtered embedded methodology thinking, a reference to its parent/senior agent, and its own scope-filtered domain business (CONSTITUTION).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -372,6 +388,7 @@ var _ = Requirements.MustRegister("R-sub-agent-crystal-triad", ontology.Requirem
 
 var _ = Requirements.MustRegister("R-subagent-gets-its-claude-md", ontology.Requirement{
 	ID:             "R-subagent-gets-its-claude-md",
+	Topic:          "delegation",
 	Claim:          "A delegated sub-operator shall receive its OWN crystal, a CLAUDE.md generated from its sub-domain.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",

@@ -39,6 +39,7 @@ var _ = Requirements.MustRegister("R-lifecycle-abstraction", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-lifecycle-type-exists", ontology.Requirement{
 	ID:             "R-lifecycle-type-exists",
+	Topic:          "lifecycle",
 	Claim:          "A generic lifecycle module shall define State, Transition, and Lifecycle types.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -60,6 +61,7 @@ var _ = Requirements.MustRegister("R-lifecycle-type-exists", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-conflict", ontology.Requirement{
 	ID:             "R-lifecycle-validates-conflict",
+	Topic:          "conflict",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-lifecycle-abstraction (conflict validation concern). check_status_in_lifecycle validates Conflict lifecycles on every invariant run.",
@@ -79,6 +81,7 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-conflict", ontology.Req
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-goal", ontology.Requirement{
 	ID:             "R-lifecycle-validates-goal",
+	Topic:          "lifecycle",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-lifecycle-abstraction (goal validation concern). check_goal_lifecycle_in_lifecycle validates Goal lifecycles on every invariant run.",
@@ -98,6 +101,7 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-goal", ontology.Require
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-operator", ontology.Requirement{
 	ID:             "R-lifecycle-validates-operator",
+	Topic:          "operator",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-lifecycle-abstraction (operator validation concern). check_operator_lifecycle_in_lifecycle validates Operator lifecycles on every invariant run.",
@@ -117,6 +121,7 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-operator", ontology.Req
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-requirement", ontology.Requirement{
 	ID:             "R-lifecycle-validates-requirement",
+	Topic:          "requirement",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-lifecycle-abstraction (requirement validation concern). check_status_in_lifecycle validates Requirement statuses on every invariant run.",
@@ -136,6 +141,7 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-requirement", ontology.
 
 var _ = Requirements.MustRegister("R-statemachine-deterministic", ontology.Requirement{
 	ID:             "R-statemachine-deterministic",
+	Topic:          "lifecycle",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A lifecycle with two transitions for the same state and event has no defined next state. The check covers every lifecycle the framework ships; a lifecycle a domain declares for its own entity type is not checked.",
@@ -155,6 +161,7 @@ var _ = Requirements.MustRegister("R-statemachine-deterministic", ontology.Requi
 
 var _ = Requirements.MustRegister("R-statemachine-guard-on-assumption", ontology.Requirement{
 	ID:             "R-statemachine-guard-on-assumption",
+	Topic:          "lifecycle",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A guard may name the assumption it rests on (Transition.guard_assumption, optional), and a name that does not resolve is a dangling reference. The check proves only that it resolves: nothing reports a guard whose assumption has died.",
@@ -174,6 +181,7 @@ var _ = Requirements.MustRegister("R-statemachine-guard-on-assumption", ontology
 
 var _ = Requirements.MustRegister("R-statemachine-reachable", ontology.Requirement{
 	ID:             "R-statemachine-reachable",
+	Topic:          "lifecycle",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "An unreachable state is a dead part of the machine. The check covers every lifecycle the framework ships; a lifecycle a domain declares for its own entity type is not checked.",
@@ -193,6 +201,7 @@ var _ = Requirements.MustRegister("R-statemachine-reachable", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-statemachine-terminal-or-cyclic", ontology.Requirement{
 	ID:             "R-statemachine-terminal-or-cyclic",
+	Topic:          "lifecycle",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-statemachine-wellformedness (termination concern). check_lifecycle_wellformed validates terminal reachability.",

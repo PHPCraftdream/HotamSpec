@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-critical-core-methodology", ontology.Requirement{
 	ID:             "R-critical-core-methodology",
+	Topic:          "principles",
 	Claim:          "The methodology's own critical core shall be the six invariants named in criticalCoreNames (internal/generator/constitution.go).",
 	Owner:          "domain-user",
 	Status:         "SETTLED",
@@ -39,6 +40,7 @@ var _ = Requirements.MustRegister("R-critical-core-methodology", ontology.Requir
 
 var _ = Requirements.MustRegister("R-critical-core-per-domain", ontology.Requirement{
 	ID:             "R-critical-core-per-domain",
+	Topic:          "principles",
 	Claim:          "Business-domain critical core (money, access, SLA) shall be a separate per-domain calibration, not framework-imposed.",
 	Owner:          "domain-user",
 	Status:         "SETTLED",

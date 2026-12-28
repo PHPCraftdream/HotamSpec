@@ -39,6 +39,7 @@ var _ = Requirements.MustRegister("R-goal-as-target-state", ontology.Requirement
 
 var _ = Requirements.MustRegister("R-goal-is-first-class-type", ontology.Requirement{
 	ID:             "R-goal-is-first-class-type",
+	Topic:          "entity",
 	Claim:          "Goal shall be its own first-class struct type (not a Requirement facet) with typed anchor 'GOAL-'.",
 	Owner:          "domain-user",
 	Status:         "SETTLED",
@@ -58,6 +59,7 @@ var _ = Requirements.MustRegister("R-goal-is-first-class-type", ontology.Require
 
 var _ = Requirements.MustRegister("R-goal-owner-is-operator", ontology.Requirement{
 	ID:             "R-goal-owner-is-operator",
+	Topic:          "entity",
 	Claim:          "Goal.owner shall reference an existing Operator.id.",
 	Owner:          "domain-user",
 	Status:         "SETTLED",
@@ -77,6 +79,7 @@ var _ = Requirements.MustRegister("R-goal-owner-is-operator", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-goal-target-kind-known", ontology.Requirement{
 	ID:             "R-goal-target-kind-known",
+	Topic:          "entity",
 	Claim:          "Goal.target_state.kind shall be one of the declared TARGET_KINDS.",
 	Owner:          "domain-user",
 	Status:         "SETTLED",
@@ -96,6 +99,7 @@ var _ = Requirements.MustRegister("R-goal-target-kind-known", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-goal-type-vs-facet", ontology.Requirement{
 	ID:             "R-goal-type-vs-facet",
+	Topic:          "entity",
 	Claim:          "Goal shall be its own first-class struct type (not a Requirement facet), with typed anchor 'GOAL-' and its own GoalLifecycle.",
 	Owner:          "domain-user",
 	Status:         "SETTLED",

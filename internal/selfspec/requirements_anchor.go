@@ -20,6 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-anchor-everything", ontology.Requirement{
 	ID:             "R-anchor-everything",
+	Topic:          "requirement",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "SETTLED: structurally enforced via independent checks in internal/invariants. check_typed_anchors_* (typed_anchors.go) fire when any R-/A-/C-/OP-/GOAL-/PR-/entity id lacks its typed prefix; check_section_anchors_known (self_reference.go) fires when any §-token in framework docstrings is absent from the glossary. An id stays short and stable for life: a rename keeps it through the registry. Together these make the anchor discipline machine-checkable at every invariant run.",
@@ -39,6 +40,7 @@ var _ = Requirements.MustRegister("R-anchor-everything", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-anchor-taxonomy", ontology.Requirement{
 	ID:             "R-anchor-taxonomy",
+	Topic:          "requirement",
 	Claim:          "The typed-anchor prefix set (R-/C-/A-/OP-/GOAL-/PR-/§) is frozen, with Axis.slug staying bare because axes are identified by slug within the graph's axes tuple rather than globally.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -58,6 +60,7 @@ var _ = Requirements.MustRegister("R-anchor-taxonomy", ontology.Requirement{
 
 var _ = Requirements.MustRegister("R-assumption-implements-state", ontology.Requirement{
 	ID:             "R-assumption-implements-state",
+	Topic:          "assumption",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Resolver verdict 2026-07-03: a status is needed for what we are trying and want to make true. HOLDS, UNCERTAIN and DEAD answer \"is this true?\"; IMPLEMENTS answers \"do we want it true and work toward it?\". So it is not unresolved doubt or a broken premise, and every change into or out of it needs a human signature, except a move to UNCERTAIN.",
@@ -77,6 +80,7 @@ var _ = Requirements.MustRegister("R-assumption-implements-state", ontology.Requ
 
 var _ = Requirements.MustRegister("R-assumption-transition-kind-exists", ontology.Requirement{
 	ID:             "R-assumption-transition-kind-exists",
+	Topic:          "assumption",
 	Claim:          "The proposal protocol shall include a ProposedAssumptionTransition kind (kind='AssumptionTransition') that changes an existing Assumption's status (HOLDS/UNCERTAIN/DEAD/IMPLEMENTS) in place via `hotam apply-proposal`, appending the reason to its statement and never deleting the node.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -96,6 +100,7 @@ var _ = Requirements.MustRegister("R-assumption-transition-kind-exists", ontolog
 
 var _ = Requirements.MustRegister("R-uncertain-assumptions-surface", ontology.Requirement{
 	ID:             "R-uncertain-assumptions-surface",
+	Topic:          "assumption",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A dead assumption raises drift fallout and a holding one is calm, but an uncertain one aged unnoticed even with dozens of requirements resting on it. The threshold of 5 dependents keeps low-impact doubt quiet and points the resolver to kill or re-affirm the assumption.",
