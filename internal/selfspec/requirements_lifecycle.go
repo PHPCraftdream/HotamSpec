@@ -60,7 +60,6 @@ var _ = Requirements.MustRegister("R-lifecycle-type-exists", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-conflict", ontology.Requirement{
 	ID:             "R-lifecycle-validates-conflict",
-	Claim:          "Conflict.lifecycle shall validate against the framework-supplied CONFLICT_LIFECYCLE.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-lifecycle-abstraction (conflict validation concern). check_status_in_lifecycle validates Conflict lifecycles on every invariant run.",
@@ -75,6 +74,7 @@ var _ = Requirements.MustRegister("R-lifecycle-validates-conflict", ontology.Req
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      120,
+	ImplementedBy:  []string{"internal/rules/conflict.go:Stage.IsConflictStage"},
 })
 
 var _ = Requirements.MustRegister("R-lifecycle-validates-goal", ontology.Requirement{

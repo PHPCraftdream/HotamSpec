@@ -258,7 +258,7 @@ func copyFile(t *testing.T, src, dst string) {
 //
 // The same boundary now covers the §14 self-executing-atom opt-in keys
 // (self_executing_atoms, self_executing_atom_packages,
-// atom_recorder_import_path, atom_defaults): they point at ROOT-module
+// atom_recorder_import_path, atom_defaults, conformance): they point at ROOT-module
 // packages (e.g. internal/localization) and a recorder import path that exist
 // only in the real repo, which a temp fixture never carries. Carrying the
 // opt-in into a copy would make check_spec_md_current demand a generated
@@ -280,6 +280,7 @@ func copySelfDomainManifestSansLocalOptIns(t *testing.T, dst string) {
 	delete(m, "self_executing_atom_packages")
 	delete(m, "atom_recorder_import_path")
 	delete(m, "atom_defaults")
+	delete(m, "conformance")
 	out, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		t.Fatalf("marshal stripped manifest: %v", err)

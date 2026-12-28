@@ -8,6 +8,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 func lifecycleWellformedIssues(lc ontology.Lifecycle) []string {
@@ -171,7 +172,7 @@ var _ = All.MustRegister("check_requirement_history_wellformed", Invariant{
 func checkConflictLifecycleInLifecycle(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, c := range g.Conflicts {
-		if _, ok := ontology.ConflictLifecycle.Matches(c.Lifecycle); !ok {
+		if !(rules.Stage{Conflict: c.Lifecycle}).IsConflictStage() {
 			out = append(out, Violation{
 				Check: "check_conflict_lifecycle_in_lifecycle",
 				ID:    c.ID,
@@ -328,7 +329,7 @@ func checkOperatorResolverNotSelf(g *ontology.Graph) []Violation {
 		}
 		for sid := range memberOwners {
 			for _, opID := range opByStakeholder[sid] {
-				if c.Resolver == opID {
+				if !(rules.ActingJudge{Resolver: c.Resolver, MemberOperators: []string{opID}}).IsOutside() {
 					out = append(out, Violation{
 						Check: "check_operator_resolver_not_self",
 						ID:    c.ID,

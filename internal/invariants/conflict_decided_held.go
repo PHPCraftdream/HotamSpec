@@ -2,24 +2,19 @@ package invariants
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 func checkDecidedHasRationaleOrDerived(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, c := range g.Conflicts {
-		if !c.IsDecided() {
-			continue
-		}
-		inside := strings.TrimSpace(strings.TrimPrefix(c.Lifecycle, ontology.ConflictDECIDEDPrefix))
-		var rationale string
-		if strings.HasPrefix(inside, "(") && strings.HasSuffix(inside, ")") && len(inside) >= 2 {
-			rationale = strings.TrimSpace(inside[1 : len(inside)-1])
-		}
-		if rationale == "" && len(c.Derived) == 0 {
+		if !(rules.Outcome{Lifecycle: c.Lifecycle, Derived: c.Derived}).IsJustified() {
 			out = append(out, Violation{
 				Check:   "check_decided_has_rationale_or_derived",
 				ID:      c.ID,
@@ -43,6 +38,10 @@ var _ = All.MustRegister("check_decided_has_rationale_or_derived", Invariant{
 	Check: checkDecidedHasRationaleOrDerived,
 })
 
+func deciderOf(c ontology.Conflict, stakeholders []string) rules.Decider {
+	return rules.Decider{Lifecycle: c.Lifecycle, DecidedBy: c.DecidedBy, Stakeholders: stakeholders}
+}
+
 // isClosedByHuman: DECIDED and REVISIT_WHEN both stop a conflict from blocking.
 func isClosedByHuman(c ontology.Conflict) bool {
 	return c.IsDecided() || strings.HasPrefix(c.Lifecycle, ontology.ConflictREVISITPrefix)
@@ -54,7 +53,7 @@ func checkDecidedHasNonemptyDecidedBy(g *ontology.Graph) []Violation {
 		if !isClosedByHuman(c) {
 			continue
 		}
-		if c.DecidedBy == "" {
+		if !deciderOf(c, nil).IsNamed() {
 			out = append(out, Violation{
 				Check:   "check_decided_has_nonempty_decided_by",
 				ID:      c.ID,
@@ -79,16 +78,13 @@ var _ = All.MustRegister("check_decided_has_nonempty_decided_by", Invariant{
 })
 
 func checkDecidedByIsKnownStakeholder(g *ontology.Graph) []Violation {
-	sids := ontology.StakeholderIDs(g)
+	stakeholders := slices.Collect(maps.Keys(ontology.StakeholderIDs(g)))
 	var out []Violation
 	for _, c := range g.Conflicts {
 		if !isClosedByHuman(c) {
 			continue
 		}
-		if c.DecidedBy == "" {
-			continue
-		}
-		if _, ok := sids[c.DecidedBy]; !ok {
+		if !deciderOf(c, stakeholders).IsKnown() {
 			out = append(out, Violation{
 				Check:   "check_decided_by_is_known_stakeholder",
 				ID:      c.ID,
@@ -113,25 +109,17 @@ var _ = All.MustRegister("check_decided_by_is_known_stakeholder", Invariant{
 
 func checkDecidedByNotMemberOwner(g *ontology.Graph) []Violation {
 	ownerOf := requirementOwnerMap(g)
-	sids := ontology.StakeholderIDs(g)
+	stakeholders := slices.Collect(maps.Keys(ontology.StakeholderIDs(g)))
 	var out []Violation
 	for _, c := range g.Conflicts {
 		if !isClosedByHuman(c) {
 			continue
 		}
-		if c.DecidedBy == "" {
+		// An unnamed or unknown decider is reported by the checks above.
+		if d := deciderOf(c, stakeholders); c.DecidedBy == "" || !d.IsKnown() {
 			continue
 		}
-		if _, ok := sids[c.DecidedBy]; !ok {
-			continue
-		}
-		memberOwners := map[string]struct{}{}
-		for _, m := range c.Members {
-			if owner, ok := ownerOf[m]; ok {
-				memberOwners[owner] = struct{}{}
-			}
-		}
-		if _, ok := memberOwners[c.DecidedBy]; ok {
+		if !(rules.Judge{Person: c.DecidedBy, MemberOwners: memberOwners(c, ownerOf)}).IsOutside() {
 			out = append(out, Violation{
 				Check:   "check_decided_by_not_member_owner",
 				ID:      c.ID,
@@ -158,14 +146,11 @@ var _ = All.MustRegister("check_decided_by_not_member_owner", Invariant{
 func checkHeldHasMinTwoVariants(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, c := range g.Conflicts {
-		if !c.IsHeld() {
-			continue
+		variants := make([]string, len(c.Variants))
+		for i, v := range c.Variants {
+			variants[i] = v.ID
 		}
-		seen := map[string]struct{}{}
-		for _, v := range c.Variants {
-			seen[v.ID] = struct{}{}
-		}
-		if len(seen) < 2 {
+		if !(rules.Choice{Lifecycle: c.Lifecycle, Variants: variants}).IsOpen() {
 			out = append(out, Violation{
 				Check:   "check_held_has_min_two_variants",
 				ID:      c.ID,
@@ -195,7 +180,7 @@ func checkHeldHasNonemptyDecidedBy(g *ontology.Graph) []Violation {
 		if !c.IsHeld() {
 			continue
 		}
-		if c.DecidedBy == "" {
+		if !deciderOf(c, nil).IsNamed() {
 			out = append(out, Violation{
 				Check:   "check_held_has_nonempty_decided_by",
 				ID:      c.ID,
@@ -220,16 +205,13 @@ var _ = All.MustRegister("check_held_has_nonempty_decided_by", Invariant{
 })
 
 func checkHeldByIsKnownStakeholder(g *ontology.Graph) []Violation {
-	sids := ontology.StakeholderIDs(g)
+	stakeholders := slices.Collect(maps.Keys(ontology.StakeholderIDs(g)))
 	var out []Violation
 	for _, c := range g.Conflicts {
 		if !c.IsHeld() {
 			continue
 		}
-		if c.DecidedBy == "" {
-			continue
-		}
-		if _, ok := sids[c.DecidedBy]; !ok {
+		if !deciderOf(c, stakeholders).IsKnown() {
 			out = append(out, Violation{
 				Check:   "check_held_by_is_known_stakeholder",
 				ID:      c.ID,
@@ -252,25 +234,17 @@ var _ = All.MustRegister("check_held_by_is_known_stakeholder", Invariant{
 
 func checkHeldByNotMemberOwner(g *ontology.Graph) []Violation {
 	ownerOf := requirementOwnerMap(g)
-	sids := ontology.StakeholderIDs(g)
+	stakeholders := slices.Collect(maps.Keys(ontology.StakeholderIDs(g)))
 	var out []Violation
 	for _, c := range g.Conflicts {
 		if !c.IsHeld() {
 			continue
 		}
-		if c.DecidedBy == "" {
+		// An unnamed or unknown decider is reported by the checks above.
+		if d := deciderOf(c, stakeholders); c.DecidedBy == "" || !d.IsKnown() {
 			continue
 		}
-		if _, ok := sids[c.DecidedBy]; !ok {
-			continue
-		}
-		memberOwners := map[string]struct{}{}
-		for _, m := range c.Members {
-			if owner, ok := ownerOf[m]; ok {
-				memberOwners[owner] = struct{}{}
-			}
-		}
-		if _, ok := memberOwners[c.DecidedBy]; ok {
+		if !(rules.Judge{Person: c.DecidedBy, MemberOwners: memberOwners(c, ownerOf)}).IsOutside() {
 			out = append(out, Violation{
 				Check:   "check_held_by_not_member_owner",
 				ID:      c.ID,

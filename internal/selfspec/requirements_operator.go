@@ -210,7 +210,6 @@ var _ = Requirements.MustRegister("R-operator-may-have-parent", ontology.Require
 
 var _ = Requirements.MustRegister("R-operator-not-self-approve", ontology.Requirement{
 	ID:             "R-operator-not-self-approve",
-	Claim:          "An Operator shall not resolver a Conflict in which its underlying Stakeholder owns one of the members.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "M36 — the reflexive twin of check_resolver_not_a_member_owner. An Operator is the acting facet of a Stakeholder; the resolver-distinct boundary applies through that facet so an Operator cannot self-ratify decisions on its own party's side. Structurally enforced.",
@@ -225,6 +224,7 @@ var _ = Requirements.MustRegister("R-operator-not-self-approve", ontology.Requir
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      35,
+	ImplementedBy:  []string{"internal/rules/conflict.go:ActingJudge.IsOutside"},
 })
 
 var _ = Requirements.MustRegister("R-operator-prompt-from-substrate", ontology.Requirement{

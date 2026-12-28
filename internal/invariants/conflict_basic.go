@@ -2,19 +2,26 @@ package invariants
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 const constitutingConvergenceAtom = "R-constituting-requirements-converge"
 
+func tensionOf(c ontology.Conflict) rules.Tension {
+	return rules.Tension{Axis: c.Axis, Context: c.Context, Resolver: c.Resolver}
+}
+
 func checkConflictHasAxis(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, c := range g.Conflicts {
-		if strings.TrimSpace(c.Axis) == "" {
+		if !tensionOf(c).HasAxis() {
 			out = append(out, Violation{
 				Check:   "check_conflict_has_axis",
 				ID:      c.ID,
@@ -38,7 +45,7 @@ var _ = All.MustRegister("check_conflict_has_axis", Invariant{
 func checkConflictHasContext(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, c := range g.Conflicts {
-		if strings.TrimSpace(c.Context) == "" {
+		if !tensionOf(c).HasContext() {
 			out = append(out, Violation{
 				Check:   "check_conflict_has_context",
 				ID:      c.ID,
@@ -62,7 +69,7 @@ var _ = All.MustRegister("check_conflict_has_context", Invariant{
 func checkConflictHasResolver(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, c := range g.Conflicts {
-		if strings.TrimSpace(c.Resolver) == "" {
+		if !tensionOf(c).HasResolver() {
 			out = append(out, Violation{
 				Check:   "check_conflict_has_resolver",
 				ID:      c.ID,
@@ -106,11 +113,7 @@ var _ = All.MustRegister("check_conflict_has_axis_context_resolver", Invariant{
 func checkConflictMinTwoMembers(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, c := range g.Conflicts {
-		seen := map[string]struct{}{}
-		for _, m := range c.Members {
-			seen[m] = struct{}{}
-		}
-		if len(seen) < 2 {
+		if !(rules.Sides{Members: c.Members}).AreAtLeastTwo() {
 			out = append(out, Violation{
 				Check:   "check_conflict_min_two_members",
 				ID:      c.ID,
@@ -189,13 +192,13 @@ var _ = All.MustRegister("check_constituting_not_in_unresolved_conflict", Invari
 })
 
 func checkAxisInRegistry(g *ontology.Graph) []Violation {
-	slugs := ontology.AxisSlugs(g)
+	declared := slices.Collect(maps.Keys(ontology.AxisSlugs(g)))
 	var out []Violation
 	for _, c := range g.Conflicts {
 		if c.Axis == "" {
 			continue
 		}
-		if _, ok := slugs[c.Axis]; !ok {
+		if !(rules.AxisChoice{Axis: c.Axis, Declared: declared}).IsDeclared() {
 			out = append(out, Violation{
 				Check:   "check_axis_in_registry",
 				ID:      c.ID,
@@ -223,12 +226,12 @@ func checkConflictIDMatchesIdentity(g *ontology.Graph) []Violation {
 		if c.Axis == "" || c.Context == "" {
 			continue
 		}
-		expected := ontology.ConflictIdentity(c.Axis, c.Context)
-		if c.ID != expected {
+		identity := rules.Identity{ID: c.ID, Axis: c.Axis, Context: c.Context}
+		if !identity.IsDerived() {
 			out = append(out, Violation{
 				Check:   "check_conflict_id_matches_identity",
 				ID:      c.ID,
-				Message: fmt.Sprintf("conflict id should be %q (= conflict_identity(axis, context))", expected),
+				Message: fmt.Sprintf("conflict id should be %q (= conflict_identity(axis, context))", identity.Expected()),
 			})
 		}
 	}
@@ -253,17 +256,22 @@ func requirementOwnerMap(g *ontology.Graph) map[string]string {
 	return out
 }
 
+// memberOwners lists the owners of the conflict's requirements.
+func memberOwners(c ontology.Conflict, ownerOf map[string]string) []string {
+	var owners []string
+	for _, m := range c.Members {
+		if owner, ok := ownerOf[m]; ok {
+			owners = append(owners, owner)
+		}
+	}
+	return owners
+}
+
 func checkResolverNotAMemberOwner(g *ontology.Graph) []Violation {
 	ownerOf := requirementOwnerMap(g)
 	var out []Violation
 	for _, c := range g.Conflicts {
-		memberOwners := map[string]struct{}{}
-		for _, m := range c.Members {
-			if owner, ok := ownerOf[m]; ok {
-				memberOwners[owner] = struct{}{}
-			}
-		}
-		if _, ok := memberOwners[c.Resolver]; ok {
+		if !(rules.Judge{Person: c.Resolver, MemberOwners: memberOwners(c, ownerOf)}).IsOutside() {
 			out = append(out, Violation{
 				Check:   "check_resolver_not_a_member_owner",
 				ID:      c.ID,
