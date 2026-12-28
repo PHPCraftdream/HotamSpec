@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 func extractDecidedRationale(lifecycle string) string {
@@ -71,7 +72,7 @@ func BuildHistory(g *ontology.Graph) string {
 
 	var rejected []ontology.Requirement
 	for _, r := range reqs {
-		if r.Status == ontology.StatusREJECTED {
+		if (rules.Discard{Status: r.Status}).IsHistory() {
 			rejected = append(rejected, r)
 		}
 	}
@@ -91,10 +92,15 @@ func BuildHistory(g *ontology.Graph) string {
 		}
 	}
 
-	var decided []ontology.Conflict
+	var decided, parked []ontology.Conflict
 	for _, c := range conflicts {
-		if c.IsDecided() {
+		ruling := rules.Ruling{Lifecycle: c.Lifecycle}
+		switch {
+		case !ruling.IsHistory():
+		case ruling.IsDecided():
 			decided = append(decided, c)
+		default:
+			parked = append(parked, c)
 		}
 	}
 
@@ -123,13 +129,6 @@ func BuildHistory(g *ontology.Graph) string {
 				lines = append(lines, "- "+serviceText(g, "**revisit when:**")+" "+c.RevisitMarker)
 			}
 			lines = append(lines, "")
-		}
-	}
-
-	var parked []ontology.Conflict
-	for _, c := range conflicts {
-		if strings.HasPrefix(c.Lifecycle, ontology.ConflictREVISITPrefix) {
-			parked = append(parked, c)
 		}
 	}
 

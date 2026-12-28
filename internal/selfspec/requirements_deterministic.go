@@ -58,7 +58,6 @@ var _ = Requirements.MustRegister("R-constitution-is-index", ontology.Requiremen
 
 var _ = Requirements.MustRegister("R-constitution-separates-plumbing", ontology.Requirement{
 	ID:             "R-constitution-separates-plumbing",
-	Claim:          "The CONSTITUTION index in root CLAUDE.md shall render only business and discipline atoms, relocating framework-plumbing atoms to a generated docs/gen/FRAMEWORK-INVARIANTS.md named by an in-block pointer, with the partition total equal to all SETTLED atoms.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "hotam-spec-self is the framework modeling itself, so a majority of its SETTLED requirements are internal guarantees of the framework's own machinery (Entity/Agent/Domain/Process/Operator-internals/Lifecycle-keystone/Generator/bijection/anchor mechanics/CLAUDE.md machinery) rather than business claims the operator mediates as reality. Phase 3 (task #9) relocates those atoms out of the resident CONSTITUTION index into a generated FRAMEWORK-INVARIANTS.md, reachable by pointer, so the operator's resident index reflects what it actually mediates. This is presentational only: no atom's status changes and no atom is dropped from the full REQUIREMENTS.md roster (kept, not deleted, mirroring R-rejected-preserved-not-deleted's anti-loss discipline).",
@@ -66,6 +65,7 @@ var _ = Requirements.MustRegister("R-constitution-separates-plumbing", ontology.
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestFrameworkPartitionPreservesSettledObligationsAndExcludesDrafts"},
+	ImplementedBy:  []string{"internal/rules/crystal.go:Placement.IsIndexed"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",

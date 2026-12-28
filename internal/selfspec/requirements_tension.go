@@ -39,7 +39,6 @@ var _ = Requirements.MustRegister("R-history-from-rejected-markers", ontology.Re
 
 var _ = Requirements.MustRegister("R-history-generated-from-decided", ontology.Requirement{
 	ID:             "R-history-generated-from-decided",
-	Claim:          "docs/gen/HISTORY.md shall include entries generated from DECIDED and REVISIT_WHEN lifecycle states on Conflicts.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Atom of R-history-from-rejected-markers (DECIDED/REVISIT source stream). Conflict decisions are the historian's primary source for resolved tensions.",
@@ -47,6 +46,7 @@ var _ = Requirements.MustRegister("R-history-generated-from-decided", ontology.R
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-history-from-rejected-markers"}},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestBuildHistory_ByteIdenticalToFixture"},
+	ImplementedBy:  []string{"internal/rules/crystal.go:Ruling.IsHistory"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -58,7 +58,6 @@ var _ = Requirements.MustRegister("R-history-generated-from-decided", ontology.R
 
 var _ = Requirements.MustRegister("R-history-generated-from-rejected", ontology.Requirement{
 	ID:             "R-history-generated-from-rejected",
-	Claim:          "docs/gen/HISTORY.md shall include entries generated from REJECTED markers in requirement WHY blocks.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Atom of R-history-from-rejected-markers (REJECTED source stream). REJECTED requirements are the historian's primary source for design dead-ends.",
@@ -66,6 +65,7 @@ var _ = Requirements.MustRegister("R-history-generated-from-rejected", ontology.
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-history-from-rejected-markers"}},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestBuildHistory_ByteIdenticalToFixture"},
+	ImplementedBy:  []string{"internal/rules/crystal.go:Discard.IsHistory"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -77,7 +77,6 @@ var _ = Requirements.MustRegister("R-history-generated-from-rejected", ontology.
 
 var _ = Requirements.MustRegister("R-recently-rejected-surfaced", ontology.Requirement{
 	ID:             "R-recently-rejected-surfaced",
-	Claim:          "Root CLAUDE.md shall contain a RECENTLY-REJECTED sentinel block listing every REJECTED requirement whose why contains 'REJECTED — REPLACES' to surface anti-relitigation evidence before re-derivation.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Anti-relitigation discipline made structural: when the operator considers proposing an architectural change, the substrate puts previously-rejected proposals in front of it. Eliminates re-deriving rejected claims without citation of the replacement. ENFORCED 2026-07-13: TestRenderRecentlyRejectedBlock_SurfacesEveryMarkerCarrier in internal/generator/claudemd_coverage_test.go mechanically verifies this claim against the generated crystal on the fixture graph.",
@@ -85,6 +84,7 @@ var _ = Requirements.MustRegister("R-recently-rejected-surfaced", ontology.Requi
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestRenderRecentlyRejectedBlock_SurfacesEveryMarkerCarrier"},
+	ImplementedBy:  []string{"internal/rules/crystal.go:Rejection.IsSurfaced"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",

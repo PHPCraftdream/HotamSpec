@@ -171,7 +171,7 @@ func categorizeRequirementByEnforcement(r ontology.Requirement) string {
 func buildConstitutionIndexModel(g *ontology.Graph, consumer bool) []constitutionCategory {
 	var settled []ontology.Requirement
 	for _, r := range g.Requirements {
-		if r.Status == ontology.StatusSETTLED && !isFrameworkPlumbing(r.ID) {
+		if placement(r).IsIndexed() {
 			settled = append(settled, r)
 		}
 	}
@@ -237,15 +237,9 @@ func BuildConstitutionBlock(g *ontology.Graph, domainName string, consumer bool)
 		domainName = "hotam-spec-self"
 	}
 
-	var allSettled []ontology.Requirement
-	for _, r := range g.Requirements {
-		if r.Status == ontology.StatusSETTLED {
-			allSettled = append(allSettled, r)
-		}
-	}
 	nPlumbing := 0
-	for _, r := range allSettled {
-		if isFrameworkPlumbing(r.ID) {
+	for _, r := range g.Requirements {
+		if placement(r).IsFrameworkInvariant() {
 			nPlumbing++
 		}
 	}
