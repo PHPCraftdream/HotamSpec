@@ -93,12 +93,14 @@ hotam sync-self --domain domains/hotam-spec-self --today <YYYY-MM-DD> --confirm-
 
 Before writing a claim by hand, ask what kind of rule it is:
 
-- A rule one object can answer about itself ("a review is overdue from the day after its date") is an **atom**: a
-  method whose doc comment is the claim, and a one-line test. Its package is listed in `self_executing_atom_packages`
-  of the domain's manifest; the text, the links and the id come from the code. See `internal/freshness/review.go`.
-  An entry in the registry is needed only for its `Why`, or to keep an older id.
-- A rule about the whole graph or about files on disk is an **invariant**: a `check_*` in `internal/invariants`, with
-  a hand-written claim that promises no more than the check proves.
+- A rule one object can answer about itself ("a conflict stands between at least two different requirements") is an
+  **atom**: a method whose doc comment is the claim, and a test that shows it on examples, the "no" case included. Rules
+  of a well-formed graph live in `internal/rules`; give the object only the fields the rule needs. The text, the links
+  and the id come from the code. An entry in the registry is needed only for its `Why`, or to keep an older id.
+- When such a rule must hold for every node of a graph, a `check_*` in `internal/invariants` walks the nodes and calls
+  the method. It never repeats the condition.
+- A rule about the whole graph at once or about files on disk is an **invariant** alone: a `check_*` with a hand-written
+  claim that promises no more than the check proves.
 - A rule of human or agent conduct is **prose**: `INHERENTLY_PROSE`, never ENFORCED.
 
 Everything else (conflicts, assumptions, review marks, entity types) stays a `Proposed*` JSON landed

@@ -204,6 +204,7 @@ internal/
   loader/             graph.json and manifest.json
   proposal/           validation and application of Proposed* structures
   invariants/         check_* graph invariants
+  rules/              the rules those checks apply, as atoms with examples
   gate/               reading and running a domain's code and tests; Tier-1 test selection
   recorder/           the hotamspec recorder vendored into domains
   selfspec/           the framework's own requirements; discovery of atoms

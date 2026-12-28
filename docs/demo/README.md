@@ -23,5 +23,7 @@ the `manifest` keys of its `corpus.json` into `try/domains/library/manifest.json
 [quickstart](../QUICKSTART-CONSUMER.md) inside `try/`, with `domains/library` for `domains/main`. `clinic` also has proposals to apply before and after `sync-domain`; the
 [corpus page](../../cmd/hotam/testdata/corpus/README.md) gives the order.
 
-Generated documents of a real domain: [`domains/hotam-spec-self/docs/gen/`](../../domains/hotam-spec-self/docs/gen/),
-the framework's own.
+The framework uses the same means on itself: the rules of a well-formed graph are methods in
+[`internal/rules`](../../internal/rules/conflict.go) with [their examples](../../internal/rules/conflict_test.go), and
+[this page](../../domains/hotam-spec-self/docs/gen/spec/internal/rules.md) is generated from them. The rest of its
+generated documents are in [`domains/hotam-spec-self/docs/gen/`](../../domains/hotam-spec-self/docs/gen/).

@@ -997,18 +997,18 @@ semantic review decisions, not claims of structural conformance.
      matched by `implemented_by[0]`, as in `sync-domain`. To replace a handwritten requirement with an atom, move the old
      one to REJECTED and give the atom `replaces` (the graph is append-only).
 
-3. **The atoms today** are in `internal/freshness` (the review calendar: `Review.IsOverdue` and its neighbours) and
-   `internal/localization`: `Catalog.Supported`, `Catalog.Translated` and
-   `MissingTranslation.Message`, tested through `hotamspec.Fact`/`Holds`. Both packages have pure methods with observable
-   values.
+3. **The atoms today:** `internal/rules` holds the rules of a well-formed graph as methods of small objects (a conflict's
+   sides, a decision and its decider, a state machine), each with "yes" and "no" examples (`WithCase`);
+   `internal/freshness` holds the review calendar and `internal/localization` the catalogue. The checks in
+   `internal/invariants` call the rules for every node, so the condition is written once. A page whose every requirement
+   is an atom is rendered like a consumer's rule page: grouped by object, with a table of examples
+   (`domains/hotam-spec-self/docs/gen/spec/internal/rules.md`).
 
 4. **Which form a framework requirement takes:**
-   - **Atoms (Fact/Holds)** — requirements about pure methods with an observable value: invariants of domain types,
-     catalogues, localization, names and formatting. A requirement is a method plus one line of test; the text comes from
-     the execution.
-   - **`check_*` invariants** — requirements about THE GRAPH ITSELF and its projections: well-formed nodes, resolvable
-     links, deterministic generation, a byte-identical SPEC.md. Their subject is a structural property of the store, not
-     the value a method returns; they stay handwritten in `internal/diagnose`/`internal/invariants` with `enforced_by` in
-     the self-hosting graph.
+   - **Atoms (Fact/Holds)** — a rule one small object can answer about itself, whether the object is a value, a node of
+     the graph or a node with what it refers to. The text comes from the method's phrase and the executed examples.
+   - **`check_*` invariants** — a rule about the graph as a whole or about files: resolvable links to code and tests,
+     deterministic generation, a byte-identical SPEC.md. The claim stays handwritten, with `enforced_by`. A check that
+     only asks every node the same question calls an atom and is named in that atom's `enforced_by`.
    - **PROSE process requirements** (mediation, roles, wave order) become neither atoms nor `check_*`: their "execution"
      is the behavior of an agent, provable only by a scenario or a mirror audit.

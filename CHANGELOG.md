@@ -16,6 +16,14 @@ Its section below is the full development log since the first entries, not a lis
 
 ## [Unreleased]
 
+### Changed
+- The framework states the rules of a well-formed graph as self-executing atoms (`internal/rules`): conflicts, requirements,
+  assumptions, operators, state machines, staged reviews. The checks call them, ids and messages stay.
+
+### Fixed
+- The framework's own lifecycles are checked for an event that leads two ways and for a state nothing leads to; two
+  requirements promised this and no check did.
+
 ## [0.1.0] - 2026-12-28
 
 ### Removed
