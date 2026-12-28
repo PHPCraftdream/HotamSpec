@@ -59,7 +59,7 @@ An already-spent opt-in trigger (a manifest.json flag whose flip was accepted by
 
 check_public_surface_linked_or_marked's obligation (every EXPORTED authored symbol -- receiver method, interface method, or top-level function/constructor -- is EITHER cited by a SETTLED requirement's implemented_by AND scenario-complete, OR its doc comment carries an explicit INFRASTRUCTURE:/IGNORED: marker with a stated reason) is gated behind its own opt-in trigger, public_surface_authority:"linked" (loader.PublicSurfaceAuthorityLinked), entirely INDEPENDENT of discipline:"full" -- it does NOT activate merely because a domain has already flipped discipline:"full" for the four pre-existing scenario-generated-spec obligations, and it does NOT require discipline:"full" as a co-requirement either.
 
-**Why:** check_model_complete sees only methods already cited, so an uncited public method, interface method or constructor went unnoticed. This inverse obligation is a new class of duty: adding it to discipline "full" would have broken domains that opted in before it existed, so it has its own one-way trigger.
+**Why:** The check check_model_complete sees only methods already cited, so an uncited public method, interface method or constructor went unnoticed. This inverse obligation is a new class of duty: adding it to discipline "full" would have broken domains that opted in before it existed, so it has its own one-way trigger.
 
 **Proven by:** `check_public_surface_linked_or_marked`, `check_public_surface_authority_ratchet` · **Builds on:** [`R-opt-in-trigger-owns-its-own-obligations`](#rule-R-opt-in-trigger-owns-its-own-obligations)
 

@@ -33,22 +33,27 @@ Postponement is a stage a requirement did not pass yet and the conflicts of its 
 
 <a id="rule-R-deferred-gate-names-a-real-conflict"></a>
 
-### A conflict named as the reason for a postponed stage exists
+### Every conflict named in the reason for a postponed stage exists
 
 **Domain operation:** `Postponement.NamesRealConflict`
 
 | Case | State | Reason | Conflicts | Result |
 |---|---|---|---|---|
+| postponed-by-a-part-number | DEFERRED | waits for USB-C-2 certification | [] | yes |
+| postponed-by-a-document | DEFERRED | waits for RFC-20251231 | [] | yes |
+| postponed-by-a-conflict-with-a-wrong-letter | DEFERRED | blocked by C-0e8eb1bg | [C-0e8eb1bb] | no |
+| postponed-by-a-mistyped-conflict | DEFERRED | blocked by C-0e8eb1b | [C-0e8eb1bb] | no |
 | postponed-by-conflict | DEFERRED | blocked by C-0e8eb1bb | [C-0e8eb1bb] | yes |
 | postponed-naming-no-conflict | DEFERRED | waits for the load test | [] | yes |
 | passed-stage-ignores-the-conflict | SIGNED | blocked by C-00000001 | [] | yes |
 | postponed-by-missing-conflict | DEFERRED | blocked by C-00000001 | [C-0e8eb1bb] | no |
+| postponed-by-one-missing-of-two | DEFERRED | blocked by C-0e8eb1bb and C-00000001 | [C-0e8eb1bb] | no |
 
-**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 9 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-deferred-gate-names-a-real-conflict`
 
-**Why:** A reference to a missing conflict looks resolved and leads nowhere.
+**Why:** A reference to a missing conflict looks resolved and leads nowhere. Any word that starts with C- and has a digit counts as a reference, so a mistyped id is caught too.
 
 **Code:** [`Postponement.NamesRealConflict`](../../../../../../internal/rules/stage.go) · **Proven by:** [`TestPostponementNamesRealConflict`](../../../../../../internal/rules/stage_test.go), `check_gate_signoff_deferred_conflict_resolves` · **Builds on:** [`R-gate-signoff-single-carrier`](#rule-R-gate-signoff-single-carrier)
 
@@ -69,8 +74,9 @@ Passage is a stage a person let a requirement through.
 | passage-signed | SIGNED | carol | "" | [] | [] | yes |
 | passage-postponed-needs-no-signer | DEFERRED | "" | "" | [] | [] | yes |
 | passage-by-nobody | SIGNED | "" | Approved. | [] | [] | no |
+| passage-by-a-blank-name | SIGNED |   | "" | [] | [] | no |
 
-**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-signed-gate-names-its-signer`
 
@@ -148,7 +154,7 @@ Step is one stage passed in a run, the order of the stages and those already pas
 
 <a id="rule-R-gate-signoff-single-carrier"></a>
 
-### Within one run a stage is passed only after every earlier stage
+### A stage signed in a run has every earlier stage signed in the same run
 
 **Domain operation:** `Step.IsInOrder`
 
@@ -162,7 +168,7 @@ Step is one stage passed in a run, the order of the stages and those already pas
 
 `R-gate-signoff-single-carrier`
 
-**Why:** When gate passage is recorded as prose in History entries, manifest goals and Process why-texts, the copies drift apart. So each passage is recorded only as a gate_signoffs entry on the requirement, and this rule keeps the entries of one run in order. The order is checked only for a domain that declares gate_stage_order; hotam-spec-self declares none and carries no gate_signoffs.
+**Why:** When gate passage is recorded as prose in History entries, manifest goals and Process why-texts, the copies drift apart. So each passage is recorded only as a gate_signoffs entry on the requirement, and this rule keeps the entries of one run in order. A stage once signed in the run counts as passed, even if a later entry puts it off. The order is checked only for a domain that declares gate_stage_order; hotam-spec-self declares none and carries no gate_signoffs.
 
 **Code:** [`Step.IsInOrder`](../../../../../../internal/rules/stage.go) · **Proven by:** [`TestStepIsInOrder`](../../../../../../internal/rules/stage_test.go), `check_gate_signoff_monotonic`
 
@@ -174,7 +180,7 @@ GatePlace is a signed stage and the stage order its domain declares.
 
 <a id="rule-R-acceptance-stage-outside-gate-order"></a>
 
-### A signed stage of the declared order is checked in its turn; acceptance left out of the order is a signal, any other stage left out is undeclared
+### A signed stage of the declared order is checked in its turn; acceptance may stay outside the order, any other stage left out is undeclared
 
 **Domain operation:** `GatePlace.Treatment`
 
@@ -182,7 +188,7 @@ GatePlace is a signed stage and the stage order its domain declares.
 |---|---|---|---|
 | gate-place-declared | review | [draft, review] | ordered |
 | gate-place-acceptance-declared | acceptance | [draft, acceptance] | ordered |
-| gate-place-acceptance-outside | acceptance | [draft, review] | signal |
+| gate-place-acceptance-outside | acceptance | [draft, review] | outside |
 | gate-place-typo | reveiw | [draft, review] | undeclared |
 
 **Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.

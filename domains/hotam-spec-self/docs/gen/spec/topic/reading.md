@@ -125,7 +125,7 @@ Acceptance is the latest acceptance entry of a requirement, the pair it names an
 
 <a id="rule-R-acceptance-standing"></a>
 
-### A signed acceptance holds while it names the current pair and reads as changed otherwise; without a signed one the rule is not accepted
+### The latest acceptance, when signed, holds while it names the current pair and reads as changed otherwise; when it is not signed, or there is none, the rule is not accepted
 
 **Domain operation:** `Acceptance.Standing`
 

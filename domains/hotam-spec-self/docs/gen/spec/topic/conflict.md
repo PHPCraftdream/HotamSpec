@@ -91,7 +91,7 @@ Sides are the requirements a conflict stands between.
 
 `R-conflict-min-two-members`
 
-**Why:** A connector node connects at least two parties. Single-member 'conflicts' are degenerate. Was previously an orphan check (no R claimed it); now anchored.
+**Why:** A connector node connects at least two parties. Single-member 'conflicts' are degenerate.
 
 **Code:** [`Sides.AreAtLeastTwo`](../../../../../../internal/rules/conflict.go) · **Proven by:** [`TestSidesAreAtLeastTwo`](../../../../../../internal/rules/conflict_test.go), `check_conflict_min_two_members`
 
@@ -170,7 +170,7 @@ Stage is the lifecycle text of a conflict.
 
 `R-lifecycle-validates-conflict`
 
-**Why:** Atom of R-lifecycle-abstraction (conflict validation concern). check_status_in_lifecycle validates Conflict lifecycles on every invariant run.
+**Why:** The next step and every list of conflicts depend on the state. A conflict in an unknown state would fall out of all of them unnoticed.
 
 **Code:** [`Stage.IsConflictStage`](../../../../../../internal/rules/conflict.go) · **Proven by:** [`TestStageIsConflictStage`](../../../../../../internal/rules/conflict_test.go), `check_conflict_lifecycle_in_lifecycle`
 

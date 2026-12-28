@@ -278,9 +278,9 @@ Review is what the calendar says about one requirement today. Its methods are th
 **Methods:**
 
 - `func (r Review) DueSoonWindow() int`
-  Days ahead within which a review counts as due soon
+  A review is due soon when fewer days than this are left to its date
 - `func (r Review) IsDueSoon() bool`
-  A review is due soon on its date and in the window before it not: A review is not due soon once overdue, beyond the window, or without a date
+  A review is due soon on its date and while fewer days are left to it than the window has not: A review is not due soon once overdue, beyond the window, or without a date
 - `func (r Review) IsGuarded() bool`
   A domain that skips guarded reviews asks no date of a requirement that is proven or waits for a missing feature not: Without the opt-in, or with nothing that would reopen it, a requirement stays on the review calendar
 - `func (r Review) IsNeverReviewed() bool`
@@ -954,9 +954,9 @@ Catalog is an atomic facade over the authored service catalogs for one exact (la
 **Methods:**
 
 - `func (c Catalog) Supported() bool`
-  The catalog covers the language not: The catalog does not cover the language
+  Service text exists in English, also when no language is named, and in every language with a catalog not: A language without a catalog has no service text
 - `func (c Catalog) Translated() bool`
-  The template has an authored translation not: The template has no authored translation
+  A service text can be written in English, its source, and in a language that has an authored translation of it not: A text without an authored translation is refused, never replaced by English
 
 **Functions:**
 
@@ -2190,7 +2190,7 @@ Choice is a conflict held open and the ways out recorded for it.
 **Methods:**
 
 - `func (c Choice) IsOpen() bool`
-  A conflict held open carries at least two different ways out to choose from not: A conflict held open with fewer than two ways out leaves nothing to choose
+  A conflict held open carries at least two ways out with different ids to choose from not: A conflict held open with fewer than two ways out leaves nothing to choose
 
 ### `Decider` (struct)
 
@@ -2207,7 +2207,7 @@ Decider is the person named for a conflict a human decided, parked or holds open
 **Methods:**
 
 - `func (d Decider) IsKnown() bool`
-  The person who decided, parked or holds a conflict is a stakeholder of the graph not: A decision by someone the graph does not know is refused
+  A person named as having decided, parked or held open a conflict is a stakeholder of the graph not: A decision by someone the graph does not know is refused
 - `func (d Decider) IsNamed() bool`
   A conflict that is decided, parked or held open names the person who did it not: A conflict closed or held open by nobody is refused
 - `func (d Decider) isNeeded() bool`
@@ -2260,7 +2260,7 @@ Outcome is where a conflict ended and what came of it.
 **Methods:**
 
 - `func (o Outcome) IsJustified() bool`
-  A decided conflict records why, or names the requirement it led to not: A decision with neither a reason nor a derived requirement is refused
+  A decided conflict records why in parentheses, or names the requirement it led to not: A decision with neither a reason nor a derived requirement is refused
 - `func (o Outcome) isDecided() bool`
 - `func (o Outcome) reason() string`
 
@@ -2390,7 +2390,7 @@ Rejection is a requirement's status, its recorded why and the requirements repla
 - `func (r Rejection) HasReplacesMarker() bool`
   HasReplacesMarker finds "REJECTED - REPLACES" written with any dash.
 - `func (r Rejection) IsSurfaced() bool`
-  A rejected requirement with a known replacement is surfaced as recently rejected not: A requirement not rejected, or with no recorded replacement, is not surfaced as recently rejected
+  A rejected requirement with a recorded replacement qualifies for the short list of recently rejected ones not: A requirement not rejected, or with no recorded replacement, does not qualify
 
 ### `Ruling` (struct)
 
@@ -2406,7 +2406,7 @@ Ruling is the lifecycle text of a conflict.
 
 - `func (r Ruling) IsDecided() bool`
 - `func (r Ruling) IsHistory() bool`
-  The history keeps every conflict that was decided or parked not: A conflict neither decided nor parked is not part of the history
+  The history lists every conflict that now stands decided or parked not: A conflict neither decided nor parked is not part of the history
 - `func (r Ruling) IsParked() bool`
 
 ## `internal/rules/crystal_test.go`
@@ -2561,7 +2561,7 @@ Revision is one entry of a requirement's history and the latest date before it.
 **Methods:**
 
 - `func (r Revision) IsDated() bool`
-  An entry of a requirement's history carries its date not: A history entry without a date is refused
+  An entry of a requirement's history carries its date not: A history entry without a date, or with text that is no date, is refused
 - `func (r Revision) IsInOrder() bool`
   A dated entry of a requirement's history is not older than the dates before it not: A history entry dated before an earlier entry is refused
 - `func (r Revision) SaysWhatChanged() bool`
@@ -2616,7 +2616,7 @@ Machine is a lifecycle: where it starts, its states, those it may rest in and th
 - `func (m Machine) Ambiguous() []Move`
   Ambiguous are the moves that share the state and event of an earlier one and may fire together with it: the guards are equal, or one of them is missing.
 - `func (m Machine) CanRest() bool`
-  A machine goes round, or can come to rest in a final state not: A machine that neither goes round nor can come to rest is refused
+  A machine is declared cyclic, or can reach a state it may rest in not: A machine neither declared cyclic nor able to come to rest is refused
 - `func (m Machine) IsDeterministic() bool`
   In one state an event leads to one place: two moves with the same event have different guards, and both have one not: A machine where one event leads two ways at once is refused
 - `func (m Machine) IsReachable() bool`
@@ -2789,7 +2789,7 @@ Load is what an operator holds in context beside its limit.
 **Methods:**
 
 - `func (l Load) IsWithinLimit() bool`
-  What an operator holds in context stays within its limit; a limit of 0 means no limit not: An operator holding more than its limit is overloaded
+  What an operator holds in context stays within its limit; a limit of 0 or less means no limit not: An operator holding more than its limit is overloaded
 
 ### `OperatorStage` (struct)
 
@@ -2837,7 +2837,7 @@ Acceptance is the latest acceptance entry of a requirement, the pair it names an
 **Methods:**
 
 - `func (a Acceptance) Standing() string`
-  A signed acceptance holds while it names the current pair and reads as changed otherwise; without a signed one the rule is not accepted
+  The latest acceptance, when signed, holds while it names the current pair and reads as changed otherwise; when it is not signed, or there is none, the rule is not accepted
 
 ### `Introduction` (struct)
 
@@ -3026,7 +3026,7 @@ Enforcement is how firmly a requirement says it is held.
 **Methods:**
 
 - `func (e Enforcement) IsKnown() bool`
-  A requirement is enforced by a check, visible in the structure, or prose not: A requirement with any other level of enforcement is refused
+  A requirement says how it is held: by a check, by the structure, or only as prose not: A requirement with any other level of enforcement is refused
 
 ### `Proof` (struct)
 
@@ -3076,7 +3076,7 @@ RequirementStage is the status text of a requirement.
 **Methods:**
 
 - `func (s RequirementStage) IsKnown() bool`
-  A requirement is a draft, settled, open with a question, or rejected not: A requirement in any other status is refused
+  A requirement is a draft, settled, open or rejected not: A requirement in any other status is refused
 
 ## `internal/rules/requirement_test.go`
 
@@ -3176,7 +3176,7 @@ DraftBacklog is the drafts of a graph beside its settled requirements.
 **Methods:**
 
 - `func (b DraftBacklog) IsOverhung() bool`
-  Drafts that reach half the number of settled requirements are an overhang to burn down not: Fewer drafts, or a graph with nothing settled yet, raise no alarm
+  Once something is settled, drafts that reach half the number of settled requirements are an overhang to burn down not: Fewer drafts, or a graph with nothing settled yet, raise no alarm
 
 **Constants:**
 
@@ -3249,7 +3249,7 @@ Standoff is a conflict's state, its requirements and the settled requirements of
 **Methods:**
 
 - `func (s Standoff) IsConverged() bool`
-  No unresolved conflict stands between two settled requirements of the framework not: Two settled requirements left in an unresolved conflict are refused
+  No conflict that is only detected or acknowledged stands between two settled requirements of the framework not: Two settled requirements in a conflict neither decided, parked nor held open are refused
 - `func (s Standoff) SettledMembers() []string`
   SettledMembers are the settled requirements of the conflict, sorted, each once.
 - `func (s Standoff) isUnresolved() bool`
@@ -3308,7 +3308,7 @@ GatePlace is a signed stage and the stage order its domain declares.
 **Methods:**
 
 - `func (p GatePlace) Treatment() string`
-  A signed stage of the declared order is checked in its turn; acceptance left out of the order is a signal, any other stage left out is undeclared
+  A signed stage of the declared order is checked in its turn; acceptance may stay outside the order, any other stage left out is undeclared
 
 ### `Passage` (struct)
 
@@ -3352,13 +3352,14 @@ Postponement is a stage a requirement did not pass yet and the conflicts of its 
 
 **Methods:**
 
-- `func (p Postponement) Conflict() string`
-  Conflict is the first conflict id named in the reason, if any.
 - `func (p Postponement) HasReason() bool`
   A postponed stage gives its reason not: A postponed stage with a blank reason is refused
+- `func (p Postponement) MissingConflicts() []string`
+  MissingConflicts are the conflict ids named in the reason that do not exist.
 - `func (p Postponement) NamesRealConflict() bool`
-  A conflict named as the reason for a postponed stage exists not: A postponed stage blamed on a conflict that does not exist is refused
+  Every conflict named in the reason for a postponed stage exists not: A postponed stage blamed on a conflict that does not exist is refused
 - `func (p Postponement) isPostponed() bool`
+- `func (p Postponement) namedConflicts() []string`
 
 ### `Step` (struct)
 
@@ -3375,7 +3376,7 @@ Step is one stage passed in a run, the order of the stages and those already pas
 **Methods:**
 
 - `func (s Step) IsInOrder() bool`
-  Within one run a stage is passed only after every earlier stage not: A stage passed before an earlier one is refused
+  A stage signed in a run has every earlier stage signed in the same run not: A signed stage with an earlier one left unsigned is refused
 - `func (s Step) Skipped() []string`
   Skipped are the earlier stages not passed yet.
 
@@ -3384,7 +3385,7 @@ Step is one stage passed in a run, the order of the stages and those already pas
 | name | type | value | doc |
 |---|---|---|---|
 | `StageOrdered` |  | `"ordered"` | What GatePlace.Treatment answers. |
-| `StageSignal` |  | `"signal"` | What GatePlace.Treatment answers. |
+| `StageOutside` |  | `"outside"` | What GatePlace.Treatment answers. |
 | `StageUndeclared` |  | `"undeclared"` | What GatePlace.Treatment answers. |
 
 ## `internal/rules/stage_test.go`
@@ -3420,7 +3421,7 @@ Abridged is a text and the summary its author gave it, if any.
 **Methods:**
 
 - `func (a Abridged) Short() string`
-  The short form of a text is its summary, else its first whole sentence, never a cut through a word
+  The short form of a text is its summary, else its first sentence when it is plain where that sentence ends, else the whole text
 
 ## `internal/rules/text_test.go`
 
@@ -3448,7 +3449,7 @@ Shelf is the topic of a requirement and the topics its domain's table of content
 **Methods:**
 
 - `func (s Shelf) IsInContents() bool`
-  A requirement is read under a topic that the domain's table of contents lists not: A requirement without a topic, or with one the contents do not list, is refused
+  In a domain with a table of contents, a requirement that is not rejected is read under a topic the contents list not: A requirement without a topic, or with one the contents do not list, is refused
 
 ## `internal/rules/topic_test.go`
 

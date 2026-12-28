@@ -23,7 +23,7 @@ Goal shall be its own first-class struct type (not a Requirement facet) with typ
 
 Goal.target_state.kind shall be one of the declared TARGET_KINDS.
 
-**Why:** Atom of R-goal-as-target-state (target-kind concern). check_goal_target_kind_known validates.
+**Why:** How far a goal is from its target is measured differently for each kind of target, so an unknown kind gives no gap to work on.
 
 **Proven by:** `check_goal_target_kind_known`
 
@@ -33,7 +33,7 @@ Goal.target_state.kind shall be one of the declared TARGET_KINDS.
 
 Goal.owner shall reference an existing Operator.id.
 
-**Why:** Atom of R-goal-as-target-state (ownership concern). check_goal_owner_is_operator and check_no_dangling_ids validate.
+**Why:** A goal nobody is named to pursue is a wish: the gap between the target and today has no one to close it.
 
 **Proven by:** `check_goal_owner_is_operator`, `check_no_dangling_operator_refs`
 
@@ -73,7 +73,7 @@ The Process aspect shall be opt-in: a graph that declares no Process has none.
 
 Every Process node shall have a well-formed lifecycle validated by check_process_lifecycle_wellformed.
 
-**Why:** Atom of R-process-aspect-first (lifecycle wellformedness concern). A Process with an invalid lifecycle is structurally broken.
+**Why:** A Process with an invalid lifecycle is structurally broken.
 
 **Proven by:** `check_process_lifecycle_wellformed`
 
@@ -83,7 +83,7 @@ Every Process node shall have a well-formed lifecycle validated by check_process
 
 Every role referenced in a Process step shall be declared in the Process roles_required tuple.
 
-**Why:** Atom of R-process-aspect-first (roles-declared concern). Undeclared roles are dangling references in the behavioral model.
+**Why:** Undeclared roles are dangling references in the behavioral model.
 
 **Proven by:** `check_process_roles_declared`
 
@@ -93,7 +93,7 @@ Every role referenced in a Process step shall be declared in the Process roles_r
 
 Every Goal.owner shall reference an existing Operator.id, validated by check_goal_owner_is_operator.
 
-**Why:** Atom of R-process-aspect-first (goal-owner concern). A Goal without a valid operator owner is unresolverable.
+**Why:** A Goal without a valid operator owner is unresolverable.
 
 **Proven by:** `check_goal_owner_is_operator`
 
@@ -103,7 +103,7 @@ Every Goal.owner shall reference an existing Operator.id, validated by check_goa
 
 check_typed_anchors shall validate PR- and GOAL- prefixes for Process and Goal nodes.
 
-**Why:** Atom of R-process-aspect-first (typed-anchors concern). Without prefix validation, Process and Goal nodes escape the anchoring discipline.
+**Why:** Without prefix validation, Process and Goal nodes escape the anchoring discipline.
 
 **Proven by:** `check_typed_anchors_process`, `check_typed_anchors_goal`
 

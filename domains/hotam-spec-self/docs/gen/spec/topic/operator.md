@@ -29,7 +29,7 @@ OperatorStage is the lifecycle text of an operator.
 
 `R-lifecycle-validates-operator`
 
-**Why:** Atom of R-lifecycle-abstraction (operator validation concern). check_operator_lifecycle_in_lifecycle validates Operator lifecycles on every invariant run.
+**Why:** The state says whether an operator can take work. An unknown one leaves that undecided.
 
 **Code:** [`OperatorStage.IsKnown`](../../../../../../internal/rules/operator.go) · **Proven by:** [`TestOperatorStageIsKnown`](../../../../../../internal/rules/operator_test.go), `check_operator_lifecycle_in_lifecycle`
 
@@ -54,7 +54,7 @@ Actor is an operator beside the people of its graph.
 
 `R-operator-references-stakeholder`
 
-**Why:** Atom of R-operator-acting-facet (stakeholder reference concern). check_no_dangling_ids validates the reference.
+**Why:** An operator acts for a person. Without a real stakeholder behind it, no one answers for what it does.
 
 **Code:** [`Actor.ActsForStakeholder`](../../../../../../internal/rules/operator.go) · **Proven by:** [`TestActorActsForStakeholder`](../../../../../../internal/rules/operator_test.go), `check_no_dangling_operator_refs`
 
@@ -81,7 +81,7 @@ Delegate is an operator beside the one it answers to.
 
 `R-operator-may-have-parent`
 
-**Why:** Atom of R-operator-acting-facet (hierarchy concern). Structural via the Operator.parent field type.
+**Why:** Structural via the Operator.parent field type.
 
 **Code:** [`Delegate.HasPlace`](../../../../../../internal/rules/operator.go) · **Proven by:** [`TestDelegateHasPlace`](../../../../../../internal/rules/operator_test.go), `check_no_dangling_operator_refs`
 
@@ -93,7 +93,7 @@ Load is what an operator holds in context beside its limit.
 
 <a id="rule-R-context-budget-rule"></a>
 
-### What an operator holds in context stays within its limit; a limit of 0 means no limit
+### What an operator holds in context stays within its limit; a limit of 0 or less means no limit
 
 **Domain operation:** `Load.IsWithinLimit`
 
@@ -102,13 +102,14 @@ Load is what an operator holds in context beside its limit.
 | load-below | 100 | 99 | yes |
 | load-at-limit | 100 | 100 | yes |
 | load-unlimited | 0 | 5000 | yes |
+| load-negative-limit | -1 | 5000 | yes |
 | load-over | 100 | 101 | no |
 
-**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-context-budget-rule`
 
-**Why:** An operator must be told when what it holds in context outgrows its limit. The metered thing is the resident crystal, not the graph node count, which would penalize the very act of crystallizing or keeping rejected history.
+**Why:** An operator must be told when what it holds in context outgrows its limit. The metered thing is the resident crystal, not the graph node count, which would penalize the very act of crystallizing or keeping rejected history. Only a limit in crystal characters or in nodes is measured; one in tokens or complexity is recorded, and nothing compares it.
 
 **Code:** [`Load.IsWithinLimit`](../../../../../../internal/rules/operator.go) · **Proven by:** [`TestLoadIsWithinLimit`](../../../../../../internal/rules/operator_test.go), `check_operator_within_budget`
 

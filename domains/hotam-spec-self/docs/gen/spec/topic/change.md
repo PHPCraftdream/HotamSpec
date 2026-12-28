@@ -86,7 +86,7 @@ hotam land, hotam sync-domain and hotam sync-self shall roll back a write only w
 
 A set of Proposed* struct kinds (ProposedRequirement, ProposedConflictTransition, ProposedRejection, ProposedConflict, ProposedAssumptionTransition, et al.) shall exist in `internal/proposal` as the typed protocol for resolver-approved operator changes, decoded strictly (snake_case json tags, unknown fields rejected).
 
-**Why:** Atom of R-active-loop-playbooks (data-model concern). `internal/proposal/types.go` defines the Proposed* structs (12 kinds today: Requirement, ConflictTransition, Rejection, Conflict, OperatorBudget, Axis, Stakeholder, Assumption, AssumptionTransition, ConflictMemberUpdate, EntityType, ReviewMark). Each struct carries its own validate() (validate.go) and mutate() (mutate.go) that apply it to the graph; the original three-kind protocol grew as the graph gained first-class types.
+**Why:** `internal/proposal/types.go` defines the Proposed* structs (12 kinds today: Requirement, ConflictTransition, Rejection, Conflict, OperatorBudget, Axis, Stakeholder, Assumption, AssumptionTransition, ConflictMemberUpdate, EntityType, ReviewMark). Each struct carries its own validate() (validate.go) and mutate() (mutate.go) that apply it to the graph; the original three-kind protocol grew as the graph gained first-class types.
 
 **Proven by:** `TestParseProposal_UnknownFieldRejected`, `TestParseProposal_CamelCaseOldFormatRejected`
 
@@ -106,7 +106,7 @@ A set of Proposed* struct kinds (ProposedRequirement, ProposedConflictTransition
 
 At least one band-specific playbook shall exist under docs/playbooks/ describing the agent's role for that band.
 
-**Why:** Atom of R-active-loop-playbooks (documentation concern). docs/playbooks/P4-OPEN-ITEM.md is the first band playbook. ENFORCED 2026-07-13: TestActiveLoopPlaybook_AtLeastOneBandPlaybook in internal/selfcheck/playbooks_test.go mechanically verifies this claim.
+**Why:** A written playbook lets any operator work a priority band the same way instead of inventing the steps each time. The first one is docs/playbooks/P4-OPEN-ITEM.md.
 
 **Proven by:** `TestActiveLoopPlaybook_AtLeastOneBandPlaybook`
 

@@ -13,7 +13,7 @@ Rejection is a requirement's status, its recorded why and the requirements repla
 
 <a id="rule-R-recently-rejected-surfaced"></a>
 
-### A rejected requirement with a known replacement is surfaced as recently rejected
+### A rejected requirement with a recorded replacement qualifies for the short list of recently rejected ones
 
 **Domain operation:** `Rejection.IsSurfaced`
 
@@ -53,7 +53,7 @@ Discard is the status of a requirement.
 
 `R-history-generated-from-rejected`
 
-**Why:** Atom of R-history-from-rejected-markers (REJECTED source stream). REJECTED requirements are the historian's primary source for design dead-ends.
+**Why:** REJECTED requirements are the historian's primary source for design dead-ends.
 
 **Code:** [`Discard.IsHistory`](../../../../../../internal/rules/crystal.go) · **Proven by:** [`TestDiscardIsHistory`](../../../../../../internal/rules/crystal_test.go), `TestBuildHistory_ByteIdenticalToFixture`
 
@@ -65,7 +65,7 @@ Ruling is the lifecycle text of a conflict.
 
 <a id="rule-R-history-generated-from-decided"></a>
 
-### The history keeps every conflict that was decided or parked
+### The history lists every conflict that now stands decided or parked
 
 **Domain operation:** `Ruling.IsHistory`
 
@@ -74,12 +74,13 @@ Ruling is the lifecycle text of a conflict.
 | history-decided | DECIDED(ship weekly) | yes |
 | history-parked | REVISIT_WHEN(the team doubles) | yes |
 | history-detected | DETECTED | no |
+| history-held-open | HELD(both sides stand) | no |
 
-**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-history-generated-from-decided`
 
-**Why:** Atom of R-history-from-rejected-markers (DECIDED/REVISIT source stream). Conflict decisions are the historian's primary source for resolved tensions.
+**Why:** Conflict decisions are the historian's primary source for resolved tensions.
 
 **Code:** [`Ruling.IsHistory`](../../../../../../internal/rules/crystal.go) · **Proven by:** [`TestRulingIsHistory`](../../../../../../internal/rules/crystal_test.go), `TestBuildHistory_ByteIdenticalToFixture`
 
@@ -99,8 +100,12 @@ Revision is one entry of a requirement's history and the latest date before it.
 |---|---|---|---|---|
 | revision-dated | 2026-07-01 | "" | "" | yes |
 | revision-undated | "" | claim reworded | "" | no |
+| revision-date-is-a-word | TBD | "" | "" | no |
+| revision-date-with-a-tail | 2026-07-01banana | "" | "" | no |
+| revision-with-time-of-day | 2026-07-01T10:00:00Z | "" | "" | yes |
+| revision-blank-date |   | "" | "" | no |
 
-**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-revision-is-dated`
 
@@ -118,8 +123,9 @@ Revision is one entry of a requirement's history and the latest date before it.
 |---|---|---|---|---|
 | revision-told | "" | claim reworded | "" | yes |
 | revision-silent | 2026-07-01 | "" | "" | no |
+| revision-blank-summary | "" |   | "" | no |
 
-**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-revision-says-what-changed`
 
@@ -135,12 +141,13 @@ Revision is one entry of a requirement's history and the latest date before it.
 
 | Case | At | Summary | Previous | Result |
 |---|---|---|---|---|
+| revision-same-day-without-time | 2026-07-01 | "" | 2026-07-01T10:00:00Z | yes |
 | revision-later | 2026-07-02 | "" | 2026-07-01 | yes |
 | revision-same-day | 2026-07-01 | "" | 2026-07-01 | yes |
 | revision-without-a-place | "" | "" | 2026-07-01 | yes |
 | revision-backwards | 2026-06-30 | "" | 2026-07-01 | no |
 
-**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-revision-is-not-backdated`
 

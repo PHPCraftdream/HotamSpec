@@ -81,7 +81,7 @@ Review is what the calendar says about one requirement today. Its methods are th
 
 <a id="rule-R-review-due-soon-window"></a>
 
-### Days ahead within which a review counts as due soon — 30.
+### A review is due soon when fewer days than this are left to its date — 30.
 
 **Domain operation:** `Review.DueSoonWindow`
 
@@ -99,7 +99,7 @@ Review is what the calendar says about one requirement today. Its methods are th
 
 <a id="rule-R-review-is-due-soon"></a>
 
-### A review is due soon on its date and in the window before it
+### A review is due soon on its date and while fewer days are left to it than the window has
 
 **Domain operation:** `Review.IsDueSoon`
 
@@ -153,7 +153,7 @@ DraftBacklog is the drafts of a graph beside its settled requirements.
 
 <a id="rule-R-draft-backlog-is-overhung"></a>
 
-### Drafts that reach half the number of settled requirements are an overhang to burn down
+### Once something is settled, drafts that reach half the number of settled requirements are an overhang to burn down
 
 **Domain operation:** `DraftBacklog.IsOverhung`
 
@@ -161,9 +161,10 @@ DraftBacklog is the drafts of a graph beside its settled requirements.
 |---|---|---|---|
 | backlog-half | 5 | 10 | yes |
 | backlog-under-half | 4 | 10 | no |
+| backlog-under-half-of-odd | 2 | 5 | no |
 | backlog-nothing-settled | 3 | 0 | no |
 
-**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-draft-backlog-is-overhung`
 

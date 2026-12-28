@@ -46,7 +46,7 @@ RequirementStage is the status text of a requirement.
 
 <a id="rule-R-lifecycle-validates-requirement"></a>
 
-### A requirement is a draft, settled, open with a question, or rejected
+### A requirement is a draft, settled, open or rejected
 
 **Domain operation:** `RequirementStage.IsKnown`
 
@@ -55,14 +55,15 @@ RequirementStage is the status text of a requirement.
 | requirement-draft | DRAFT | yes |
 | requirement-settled | SETTLED | yes |
 | requirement-open | OPEN(who pays?) | yes |
+| requirement-open-without-question | OPEN | yes |
 | requirement-rejected | REJECTED | yes |
 | requirement-unknown-status | DONE | no |
 
-**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-lifecycle-validates-requirement`
 
-**Why:** Atom of R-lifecycle-abstraction (requirement validation concern). check_status_in_lifecycle validates Requirement statuses on every invariant run.
+**Why:** The status decides whether a requirement binds anyone. A mistyped one would drop it from the documents and the checks unnoticed.
 
 **Code:** [`RequirementStage.IsKnown`](../../../../../../internal/rules/requirement.go) · **Proven by:** [`TestRequirementStageIsKnown`](../../../../../../internal/rules/requirement_test.go), `check_requirement_status_in_lifecycle`
 
@@ -167,7 +168,7 @@ Shelf is the topic of a requirement and the topics its domain's table of content
 
 <a id="rule-R-shelf-is-in-contents"></a>
 
-### A requirement is read under a topic that the domain's table of contents lists
+### In a domain with a table of contents, a requirement that is not rejected is read under a topic the contents list
 
 **Domain operation:** `Shelf.IsInContents`
 
@@ -263,6 +264,6 @@ The set of requirement claims and check_* invariants flagged COMPOUND by the ato
 
 A Requirement carries optional freshness fields (last_reviewed_at, review_after, evidence, source_refs) and a DERIVED, append-only per-node change history (history: slice of HistoryEntry), where each HistoryEntry is written by the proposal system from the field diff on every UPDATE of an already-existing node (never at first creation, never hand-authored), and the history trail is STRUCTURALLY well-formed: every entry has a non-empty at-stamp and summary, and stamps are monotonically non-decreasing.
 
-**Why:** git blame tracks source lines, not changes of meaning, and runtime files are ephemeral, so each node's change history lives in the committed graph. The check is syntactic only: scoring the substance of a freshness record would be form-metric theatre. Setting last_reviewed_at or review_after through any proposal requires non-empty evidence, so a freshness stamp cannot ride along with an unrelated content edit.
+**Why:** Git blame tracks source lines, not changes of meaning, and runtime files are ephemeral, so each node's change history lives in the committed graph. The check is syntactic only: scoring the substance of a freshness record would be form-metric theatre. Setting last_reviewed_at or review_after through any proposal requires non-empty evidence, so a freshness stamp cannot ride along with an unrelated content edit.
 
 **Code:** [`HistoryEntry`](../../../../../../internal/ontology/requirement.go) · **Proven by:** [`TestApply_Requirement_UpdateAppendsHistory`](../../../../../../internal/proposal/proposal_test.go), `check_requirement_history_wellformed`

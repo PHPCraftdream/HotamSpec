@@ -13,17 +13,18 @@ Standoff is a conflict's state, its requirements and the settled requirements of
 
 <a id="rule-R-constituting-requirements-converge"></a>
 
-### No unresolved conflict stands between two settled requirements of the framework
+### No conflict that is only detected or acknowledged stands between two settled requirements of the framework
 
 **Domain operation:** `Standoff.IsConverged`
 
 | Case | Lifecycle | Members | Settled | Result |
 |---|---|---|---|---|
 | standoff-decided | DECIDED(ship weekly) | [R-ship-fast, R-verify-all] | [R-ship-fast, R-verify-all] | yes |
+| standoff-held-open | HELD(both sides stand) | [R-ship-fast, R-verify-all] | [R-ship-fast, R-verify-all] | yes |
 | standoff-one-settled | DETECTED | [R-ship-fast, R-draft] | [R-ship-fast, R-verify-all] | yes |
 | standoff-two-settled | DETECTED | [R-ship-fast, R-verify-all] | [R-ship-fast, R-verify-all] | no |
 
-**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-constituting-requirements-converge`
 
@@ -149,7 +150,7 @@ The methodology's own critical core shall be the six invariants named in critica
 
 Business-domain critical core (money, access, SLA) shall be a separate per-domain calibration, not framework-imposed.
 
-**Why:** Atom of R-critical-core-scope (per-domain scope). Each domain has its own cost-of-unnoticed-conflict profile; the framework must not impose the methodology's own critical core onto business domains.
+**Why:** Each domain has its own cost-of-unnoticed-conflict profile; the framework must not impose the methodology's own critical core onto business domains.
 
 **Judged by a person**
 

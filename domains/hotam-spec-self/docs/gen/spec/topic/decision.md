@@ -63,7 +63,7 @@ Outcome is where a conflict ended and what came of it.
 
 <a id="rule-R-decided-conflict-justifies-itself"></a>
 
-### A decided conflict records why, or names the requirement it led to
+### A decided conflict records why in parentheses, or names the requirement it led to
 
 **Domain operation:** `Outcome.IsJustified`
 
@@ -74,12 +74,13 @@ Outcome is where a conflict ended and what came of it.
 | outcome-not-decided-yet | DETECTED | [] | yes |
 | outcome-silent | DECIDED | [] | no |
 | outcome-empty-reason | DECIDED( ) | [] | no |
+| outcome-reason-without-parentheses | DECIDED: ship weekly | [] | no |
 
-**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-decided-conflict-justifies-itself`
 
-**Why:** Anti-relitigation — a DECIDED conflict without recorded reasoning gets re-litigated. Was orphan check; now claimed. Distinct from R-decided-needs-human-signoff (about decided_by attribution) — this is about the resolution's justification.
+**Why:** Anti-relitigation — a DECIDED conflict without recorded reasoning gets re-litigated. Distinct from R-decided-needs-human-signoff (about decided_by attribution) — this is about the resolution's justification.
 
 **Code:** [`Outcome.IsJustified`](../../../../../../internal/rules/conflict.go) · **Proven by:** [`TestOutcomeIsJustified`](../../../../../../internal/rules/conflict_test.go), `check_decided_has_rationale_or_derived`
 
@@ -100,10 +101,11 @@ Decider is the person named for a conflict a human decided, parked or holds open
 | decider-named | DECIDED(ship weekly) | carol | [] | yes |
 | decider-not-needed-yet | ACKNOWLEDGED | "" | [] | yes |
 | decider-missing-decided | DECIDED(ship weekly) | "" | [] | no |
+| decider-blank-name | DECIDED(ship weekly) |   | [] | no |
 | decider-missing-parked | REVISIT_WHEN(a defect ships) | "" | [] | no |
 | decider-missing-held | HELD(both sides stand) | "" | [] | no |
 
-**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-decided-needs-human-signoff`
 
@@ -113,16 +115,19 @@ Decider is the person named for a conflict a human decided, parked or holds open
 
 <a id="rule-R-trust-anchor-mechanism"></a>
 
-### The person who decided, parked or holds a conflict is a stakeholder of the graph
+### A person named as having decided, parked or held open a conflict is a stakeholder of the graph
 
 **Domain operation:** `Decider.IsKnown`
 
 | Case | Lifecycle | DecidedBy | Stakeholders | Result |
 |---|---|---|---|---|
 | decider-stakeholder | DECIDED(ship weekly) | carol | [alice, carol] | yes |
+| decider-names-nobody | DECIDED(ship weekly) | "" | [alice, carol] | yes |
+| decider-stranger-before-a-decision | DETECTED | mallory | [alice, carol] | yes |
 | decider-stranger | DECIDED(ship weekly) | mallory | [alice, carol] | no |
+| decider-stranger-holds | HELD(both sides stand) | mallory | [alice, carol] | no |
 
-**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-trust-anchor-mechanism`
 
@@ -138,7 +143,7 @@ Choice is a conflict held open and the ways out recorded for it.
 
 <a id="rule-R-held-carries-variants"></a>
 
-### A conflict held open carries at least two different ways out to choose from
+### A conflict held open carries at least two ways out with different ids to choose from
 
 **Domain operation:** `Choice.IsOpen`
 
@@ -147,8 +152,10 @@ Choice is a conflict held open and the ways out recorded for it.
 | choice-two-ways | HELD(both sides stand) | [V-weekly, V-daily] | yes |
 | choice-not-held | DETECTED | [] | yes |
 | choice-one-way | HELD(both sides stand) | [V-weekly] | no |
+| choice-same-way-twice | HELD(both sides stand) | [V-weekly, V-weekly] | no |
+| choice-no-way | HELD(both sides stand) | [] | no |
 
-**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-held-carries-variants`
 
@@ -224,8 +231,9 @@ Testimony is what a signoff kept in a node's history says, beside the stakeholde
 |---|---|---|---|---|
 | testimony-named | carol | "" | [] | yes |
 | testimony-nameless | "" | land it | [] | no |
+| testimony-blank-name |   | "" | [] | no |
 
-**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-testimony-is-attributed`
 
@@ -243,8 +251,9 @@ Testimony is what a signoff kept in a node's history says, beside the stakeholde
 |---|---|---|---|---|
 | testimony-quoted | "" | land it | [] | yes |
 | testimony-wordless | carol | "" | [] | no |
+| testimony-blank-words | "" |   | [] | no |
 
-**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-testimony-keeps-the-words`
 
@@ -261,9 +270,10 @@ Testimony is what a signoff kept in a node's history says, beside the stakeholde
 | Case | DecidedBy | Words | Stakeholders | Result |
 |---|---|---|---|---|
 | testimony-stakeholder | carol | "" | [alice, carol] | yes |
+| testimony-names-nobody | "" | "" | [alice, carol] | yes |
 | testimony-stranger | mallory | "" | [alice, carol] | no |
 
-**Executed checks:** 2 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-testimony-is-by-stakeholder`
 

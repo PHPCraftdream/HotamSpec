@@ -174,10 +174,10 @@ These ENFORCEABLE requirements stay PROSE because the feature they describe does
 | `R-review-is-never-reviewed` | TestClassify_TableDriven | A requirement with neither a past review nor a next date was never reviewed. |
 | `R-review-is-overdue` | TestClassify_TableDriven, TestOverdueDays | A review is overdue from the day after its date. |
 | `R-deterministic-generation` | TestGenerator_DoubleRegenerateIsIdentical | The Go generator (internal/generator, surfaced as `hotam gen-spec`) shall produce byte-stable LF utf-8 output with no timestamps or randomness — two runs over an unchanged graph yield identical bytes. |
-| `R-review-due-soon-window` | TestClassify_TableDriven | Days ahead within which a review counts as due soon — 30. |
-| `R-review-is-due-soon` | TestClassify_TableDriven | A review is due soon on its date and in the window before it. |
-| `R-catalog-supported` | TestSupportedCatalogLocales | The catalog covers the language. |
-| `R-catalog-translated` | TestLookupAndTextRefuseMissingTranslationsWithoutFallback | The template has an authored translation. |
+| `R-review-due-soon-window` | TestClassify_TableDriven | A review is due soon when fewer days than this are left to its date — 30. |
+| `R-review-is-due-soon` | TestClassify_TableDriven | A review is due soon on its date and while fewer days are left to it than the window has. |
+| `R-catalog-supported` | TestSupportedCatalogLocales | Service text exists in English, also when no language is named, and in every language with a catalog. |
+| `R-catalog-translated` | TestLookupAndTextRefuseMissingTranslationsWithoutFallback | A service text can be written in English, its source, and in a language that has an authored translation of it. |
 | `R-missing-translation-message` | TestLookupAndTextRefuseMissingTranslationsWithoutFallback | The missing-translation error names the locale and template — missing authored translation for locale "de" and template "## Status". |
 | `R-doubt-threshold` | TestDiagnoseSignals_P4UncertainAgingHighFanOut, TestDiagnoseSignals_P4UncertainAgingLowFanOut | Requirements that must rest on an uncertain assumption before the resolver is asked about it — 5. |
 | `R-rejected-preserved-not-deleted` | TestApply_Rejection | Requirements that are rejected shall be marked REJECTED and kept in the graph for history, never deleted. |
@@ -193,18 +193,18 @@ These ENFORCEABLE requirements stay PROSE because the feature they describe does
 | `R-active-loop-protocol` | TestParseProposal_UnknownFieldRejected, TestParseProposal_CamelCaseOldFormatRejected | A set of Proposed* struct kinds (ProposedRequirement, ProposedConflictTransition, ProposedRejection, ProposedConflict, ProposedAssumptionTransition, et al.) shall exist in `internal/proposal` as the typed protocol for resolver-approved operator changes, decoded strictly (snake_case json tags, unknown fields rejected). |
 | `R-operator-not-self-approve` | check_operator_resolver_not_self | An operator does not resolve a conflict in which its stakeholder owns a requirement. |
 | `R-active-loop-apply-tool` | TestApply_Requirement_UpdateAppendsHistory, TestCmdApplyProposal_Batch | `hotam apply-proposal` shall apply an approved Proposed* JSON proposal to the domain's graph.json through internal/proposal.Apply. |
-| `R-decided-conflict-justifies-itself` | check_decided_has_rationale_or_derived | A decided conflict records why, or names the requirement it led to. |
+| `R-decided-conflict-justifies-itself` | check_decided_has_rationale_or_derived | A decided conflict records why in parentheses, or names the requirement it led to. |
 | `R-active-loop-playbook-doc` | TestActiveLoopPlaybook_AtLeastOneBandPlaybook | At least one band-specific playbook shall exist under docs/playbooks/ describing the agent's role for that band. |
 | `R-decided-needs-human-signoff` | check_decided_has_nonempty_decided_by, check_decided_by_is_known_stakeholder, check_decided_by_not_member_owner | A conflict that is decided, parked or held open names the person who did it. |
-| `R-trust-anchor-mechanism` | check_decided_has_nonempty_decided_by, check_decided_by_is_known_stakeholder | The person who decided, parked or holds a conflict is a stakeholder of the graph. |
-| `R-held-carries-variants` | check_held_has_min_two_variants, check_typed_anchors_variant, check_held_has_nonempty_decided_by, check_held_by_is_known_stakeholder, check_held_by_not_member_owner | A conflict held open carries at least two different ways out to choose from. |
+| `R-trust-anchor-mechanism` | check_decided_has_nonempty_decided_by, check_decided_by_is_known_stakeholder | A person named as having decided, parked or held open a conflict is a stakeholder of the graph. |
+| `R-held-carries-variants` | check_held_has_min_two_variants, check_typed_anchors_variant, check_held_has_nonempty_decided_by, check_held_by_is_known_stakeholder, check_held_by_not_member_owner | A conflict held open carries at least two ways out with different ids to choose from. |
 | `R-lifecycle-validates-conflict` | check_conflict_lifecycle_in_lifecycle | A conflict is detected, acknowledged, decided, held open or parked. |
 | `R-constitution-separates-plumbing` | TestFrameworkPartitionPreservesSettledObligationsAndExcludesDrafts | The constitution index holds the settled requirements that are not framework plumbing. |
 | `R-smoke-test` | TestSmoke_EveryBuildTemplateOnRealDomainNoPanicNoEmpty | The test suite shall provide a fast end-to-end signal that the framework is healthy on the real domain graph -- load the graph, run every generator template, and regenerate docs without panicking or empty output. |
 | `R-placement-is-framework-invariant` | TestFrameworkPartitionPreservesSettledObligationsAndExcludesDrafts | A settled requirement of framework plumbing is listed on the framework invariants page. |
-| `R-recently-rejected-surfaced` | TestRenderRecentlyRejectedBlock_SurfacesEveryMarkerCarrier | A rejected requirement with a known replacement is surfaced as recently rejected. |
+| `R-recently-rejected-surfaced` | TestRenderRecentlyRejectedBlock_SurfacesEveryMarkerCarrier | A rejected requirement with a recorded replacement qualifies for the short list of recently rejected ones. |
 | `R-history-generated-from-rejected` | TestBuildHistory_ByteIdenticalToFixture | The history keeps every rejected requirement. |
-| `R-history-generated-from-decided` | TestBuildHistory_ByteIdenticalToFixture | The history keeps every conflict that was decided or parked. |
+| `R-history-generated-from-decided` | TestBuildHistory_ByteIdenticalToFixture | The history lists every conflict that now stands decided or parked. |
 | `R-domain-self-hosting-flag` | TestFrameworkScopedInvariantsRunOnlyWhenSelfHosting | A check of the framework's own machinery runs only on a graph whose domain declares it models the framework itself. |
 | `R-operator-is-frozen-dataclass` | check_typed_anchors_operator | Every Operator id shall carry the typed anchor 'OP-'. |
 | `R-claim-authority-is-binding` | check_claim_matches_scenario | The text of a requirement is held to what its proof produces in a domain of self-executing atoms, or in a full-discipline domain that takes claims from scenarios. |
@@ -222,7 +222,7 @@ These ENFORCEABLE requirements stay PROSE because the feature they describe does
 | `R-goal-owner-is-operator` | check_goal_owner_is_operator, check_no_dangling_operator_refs | Goal.owner shall reference an existing Operator.id. |
 | `R-statemachine-reachable` | check_canonical_lifecycles_wellformed | Every state of a machine can be reached from its start. |
 | `R-context-bounded-delegation` | check_operator_within_budget, TestReflectOverBudgetOperators_NodeCountFires | An over-budget operator shall be told to crystallize first and, if still over, to delegate a bounded sub-domain to a sub-operator (the horizontal lever). |
-| `R-statemachine-terminal-or-cyclic` | check_canonical_lifecycles_wellformed | A machine goes round, or can come to rest in a final state. |
+| `R-statemachine-terminal-or-cyclic` | check_canonical_lifecycles_wellformed | A machine is declared cyclic, or can reach a state it may rest in. |
 | `R-statemachine-guard-on-assumption` | check_transition_guard_assumption_resolves | An assumption a transition names as what its guard rests on is a declared one. |
 | `R-anchor-everything` | check_typed_anchors_requirement, check_typed_anchors_assumption, check_typed_anchors_conflict, check_typed_anchors_operator, check_typed_anchors_process, check_typed_anchors_goal, check_typed_anchors_entity, check_section_anchors_known | The id of a node begins with the prefix of its kind. |
 | `R-assumption-implements-state` | check_assumption_status_valid | An assumption holds, is uncertain, is dead, or is an aim being worked toward. |
@@ -230,7 +230,7 @@ These ENFORCEABLE requirements stay PROSE because the feature they describe does
 | `R-lifecycle-validates-operator` | check_operator_lifecycle_in_lifecycle | An operator is active, saturated, delegated or retired. |
 | `R-operator-references-stakeholder` | check_no_dangling_operator_refs | An operator acts for a stakeholder of the graph. |
 | `R-operator-may-have-parent` | check_no_dangling_operator_refs | An operator is the root, or answers to another operator of the graph. |
-| `R-context-budget-rule` | check_operator_within_budget | What an operator holds in context stays within its limit; a limit of 0 means no limit. |
+| `R-context-budget-rule` | check_operator_within_budget | What an operator holds in context stays within its limit; a limit of 0 or less means no limit. |
 | `R-lifecycle-validates-goal` | check_goal_lifecycle_in_lifecycle | A goal is active, met or abandoned. |
 | `R-verify-closure-per-action` | TestApply_ThenDiagnose_ClosesTriggeringAction | Once an applied proposal resolves a diagnosed condition, a fresh diagnosis of the same graph shall no longer report it. |
 | `R-reading-by-person-or-model` | check_mirror_mark_shape | A reading is made by a person or a language model, never by the engine. |
@@ -249,12 +249,12 @@ These ENFORCEABLE requirements stay PROSE because the feature they describe does
 | `R-goal-type-vs-facet` | check_typed_anchors_goal | Goal shall be its own first-class struct type (not a Requirement facet), with typed anchor 'GOAL-' and its own GoalLifecycle. |
 | `R-marked-pair-state` | TestMarkGoesStaleWhenCodeChanges | A reading is current while the pair it read is unchanged, stale once the pair changed, and absent until one is recorded. |
 | `R-operator-type-vs-facet` | check_typed_anchors_operator, check_operator_within_budget, check_no_dangling_operator_refs | An Operator shall be its own graph node, not a Stakeholder facet, with an 'OP-' id, a context budget and an optional parent operator. |
-| `R-acceptance-standing` | TestTakeShowsAcceptance | A signed acceptance holds while it names the current pair and reads as changed otherwise; without a signed one the rule is not accepted. |
-| `R-lifecycle-validates-requirement` | check_requirement_status_in_lifecycle | A requirement is a draft, settled, open with a question, or rejected. |
+| `R-acceptance-standing` | TestTakeShowsAcceptance | The latest acceptance, when signed, holds while it names the current pair and reads as changed otherwise; when it is not signed, or there is none, the rule is not accepted. |
+| `R-lifecycle-validates-requirement` | check_requirement_status_in_lifecycle | A requirement is a draft, settled, open or rejected. |
 | `R-enforcement-first-class` | check_enforced_names_invariant, check_bijection_r_to_enforcer | The enforcement level (PROSE / STRUCTURAL / ENFORCED) shall be a first-class Requirement field with enforced_by anchors naming the check_* invariant or Test* function that guarantees the claim. |
 | `R-open-states-question` | check_open_has_question | An open requirement states the question it waits for. |
 | `R-anchor-taxonomy` | check_typed_anchors_requirement, check_typed_anchors_assumption, check_typed_anchors_conflict, check_typed_anchors_operator, check_typed_anchors_process, check_typed_anchors_goal, check_typed_anchors_entity, check_section_anchors_known | The typed-anchor prefix set (R-/C-/A-/OP-/GOAL-/PR-/§) is frozen, with Axis.slug staying bare because axes are identified by slug within the graph's axes tuple rather than globally. |
-| `R-enforcement-levels-declared` | check_enforced_names_invariant | A requirement is enforced by a check, visible in the structure, or prose. |
+| `R-enforcement-levels-declared` | check_enforced_names_invariant | A requirement says how it is held: by a check, by the structure, or only as prose. |
 | `R-enforceability-kind-declared` | check_enforceability_kind_known | A requirement says whether a check could prove it or only a person can judge it. |
 | `R-claude-md-live-state-generated` | TestBuildLiveState_RendersOnFixture | The live numeric state in CLAUDE.md (top action, debt counts, graph size, crystal headroom, context) shall be generated by gen-spec into a sentinel-delimited block, never hand-written. |
 | `R-enforced-requires-enforcer-or-authored-link` | check_enforced_requires_enforcer_or_authored_link | An enforced requirement names a working check, or both the code that embodies it and the test that proves it. |
@@ -263,7 +263,7 @@ These ENFORCEABLE requirements stay PROSE because the feature they describe does
 | `R-m-tag-only-on-open` | check_m_tag_open_only | A decision tag stands only on an open requirement. |
 | `R-review-mark-carries-evidence` | TestApply_ReviewMark_WithoutEvidenceFails, TestApply_ReviewMark_WhitespaceEvidenceFails | A review mark carries at least one piece of evidence that is not blank. |
 | `R-land-gate-tier-selector-fails-closed` | TestSelectTier1_FailClosed_TargetNotFound, TestSelectTier1_FailClosed_EmptyEnforcedBy, TestSelectTier1_FailClosed_ConflictTarget, TestSelectTier1_FailClosed_PythonTestPathUnresolved, TestSelectTier1_FailClosed_BareTestFuncUnresolved, TestSelectTier1_FailClosed_PartiallyUnresolved, TestSelectTier1_FailClosed_CheckWithNoTestCoverage | A targeted test selection is trusted only when the target names its enforcers and each resolves to a test. |
-| `R-draft-backlog-is-overhung` | TestReflectDraftOverhang_Fires, TestReflectDraftOverhang_HalfBoundary | Drafts that reach half the number of settled requirements are an overhang to burn down. |
+| `R-draft-backlog-is-overhung` | TestReflectDraftOverhang_Fires, TestReflectDraftOverhang_HalfBoundary | Once something is settled, drafts that reach half the number of settled requirements are an overhang to burn down. |
 | `R-closeable-debt-tolerated` | TestReflectUnenforcedSettled_CloseableNowCounts | Unproven requirements a test could close today that are tolerated before the debt is raised — 5. |
 | `R-closeable-debt-is-piled-up` | TestReflectUnenforcedSettled_CloseableNowCounts | Debt closeable today is put before the reader once it grows past what is tolerated. |
 | `R-shared-tools-in-spec-tools` | TestSharedTools_InSpecTools | Every Implemented tool of the methodology.Tools registry shall be a subcommand in the command table of cmd/hotam/main.go, under a unique name. |
@@ -276,17 +276,17 @@ These ENFORCEABLE requirements stay PROSE because the feature they describe does
 | `R-operator-prompt-from-substrate` | TestRenderClaudeMDFromTemplate_SingleDomainConsolidatesToOneCrystal, TestConstitutionIsAnIndexNotACatalog | The operator-prompt CLAUDE.md shall include a generated CONSTITUTION block that indexes the SETTLED requirements without repeating their claims. |
 | `R-testimony-keeps-the-words` | check_history_signoff_has_provenance | A signoff in a node's history keeps what the person said. |
 | `R-testimony-is-by-stakeholder` | check_history_signoff_decided_by_is_known_stakeholder | The person a signoff in a node's history names is a stakeholder of the graph. |
-| `R-constituting-requirements-converge` | check_constituting_not_in_unresolved_conflict | No unresolved conflict stands between two settled requirements of the framework. |
+| `R-constituting-requirements-converge` | check_constituting_not_in_unresolved_conflict | No conflict that is only detected or acknowledged stands between two settled requirements of the framework. |
 | `R-deferred-gate-names-its-reason` | check_gate_signoff_deferred_reason_present | A postponed stage gives its reason. |
-| `R-deferred-gate-names-a-real-conflict` | check_gate_signoff_deferred_conflict_resolves | A conflict named as the reason for a postponed stage exists. |
+| `R-deferred-gate-names-a-real-conflict` | check_gate_signoff_deferred_conflict_resolves | Every conflict named in the reason for a postponed stage exists. |
 | `R-signed-gate-names-its-signer` | check_gate_signoff_signed_has_provenance | A passed stage names who gave the decision. |
 | `R-signed-gate-keeps-the-words` | check_gate_signoff_signed_has_provenance | A passed stage keeps the words of the decision. |
 | `R-signed-gate-carries-evidence` | check_gate_signoff_signed_has_provenance | A passed stage carries at least one piece of evidence that is not blank. |
 | `R-signed-gate-signer-is-known` | check_gate_signoff_decided_by_is_known_stakeholder | The person who passed a stage is a stakeholder of the graph. |
-| `R-gate-signoff-single-carrier` | check_gate_signoff_monotonic | Within one run a stage is passed only after every earlier stage. |
-| `R-acceptance-stage-outside-gate-order` | check_gate_signoff_monotonic, TestCheckGateSignoffMonotonic_AcceptanceOutsideTheOrderIsASignal | A signed stage of the declared order is checked in its turn; acceptance left out of the order is a signal, any other stage left out is undeclared. |
-| `R-crystal-carries-short-form` | TestShortForm_SummaryPriority, TestFirstWholeSentence_SentenceBoundary, TestShortForm_NoMidWordEllipsis, TestSummaryForTarget, TestDomainPulse_SummaryPreferredWhenTargetResolves, TestDomainPulse_LongMessageUsesFirstSentence | The short form of a text is its summary, else its first whole sentence, never a cut through a word. |
-| `R-shelf-is-in-contents` | check_requirement_topic_listed | A requirement is read under a topic that the domain's table of contents lists. |
+| `R-gate-signoff-single-carrier` | check_gate_signoff_monotonic | A stage signed in a run has every earlier stage signed in the same run. |
+| `R-acceptance-stage-outside-gate-order` | check_gate_signoff_monotonic, TestCheckGateSignoffMonotonic_AcceptanceOutsideTheOrderIsASignal | A signed stage of the declared order is checked in its turn; acceptance may stay outside the order, any other stage left out is undeclared. |
+| `R-crystal-carries-short-form` | TestShortForm_SummaryPriority, TestFirstWholeSentence_SentenceBoundary, TestShortForm_NoMidWordEllipsis, TestSummaryForTarget, TestDomainPulse_SummaryPreferredWhenTargetResolves, TestDomainPulse_LongMessageUsesFirstSentence | The short form of a text is its summary, else its first sentence when it is plain where that sentence ends, else the whole text. |
+| `R-shelf-is-in-contents` | check_requirement_topic_listed | In a domain with a table of contents, a requirement that is not rejected is read under a topic the contents list. |
 | `R-tools-registry-generated` | TestRenderEmbeddedToolsBlock_IsPureRegistryProjection | The list of available tools shall be generated from a single methodology.Tools registry (internal/methodology), never hand-maintained in prose -- each tool carries its Canon section, purpose, and Implemented/Planned status, and the EMBEDDED-TOOLS block of CLAUDE.md is rendered from it. |
 | `R-content-free-no-business-data` | TestContentFree_NoBusinessData | The framework shall ship no business data: outside the content-intake code, no string of its Go source (internal/*, cmd/hotam/*) names an axis or a stakeholder of a domain. |
 | `R-content-free-no-examples` | TestContentFree_NoExamples | The framework shall not include illustrative example graph content in its source modules, keeping worked examples in domain graph.json files that are the user's own content. |

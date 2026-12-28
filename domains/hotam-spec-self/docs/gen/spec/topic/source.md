@@ -81,10 +81,11 @@ Qualification is what an author says about a requirement that is not simply veri
 |---|---|---|---|---|---|
 | qualified-with-source | unsupported_recommendation | "" | "" | 1 | yes |
 | qualified-needs-no-source | unverified | "" | "" | 0 | yes |
+| qualified-verified-needs-no-source | verified | "" | "" | 0 | yes |
 | qualified-without-source | unsupported_recommendation | "" | "" | 0 | no |
 | qualified-unreachable-without-source | unreachable | "" | "" | 0 | no |
 
-**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-coverage-qualification-names-its-source`
 

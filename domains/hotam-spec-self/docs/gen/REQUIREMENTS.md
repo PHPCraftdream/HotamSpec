@@ -75,11 +75,11 @@ Generated from the executable model: the methodology narrative comes from the fr
 | `R-content-free-framework` | REJECTED | `framework-author` | A-content-free-honest | spec/src/hotam_spec/ shall contain ZERO business content — no example requirements, no example axes, no seed graph. |
 | `R-review-is-overdue` | SETTLED | `framework-author` | — | A review is overdue from the day after its date. |
 | `R-deterministic-generation` | SETTLED | `framework-author` | A-python-stack | The Go generator (internal/generator, surfaced as `hotam gen-spec`) shall produce byte-stable LF utf-8 output with no timestamps or randomness — two runs over an unchanged graph yield identical bytes. |
-| `R-review-due-soon-window` | SETTLED | `framework-author` | — | Days ahead within which a review counts as due soon — 30. |
+| `R-review-due-soon-window` | SETTLED | `framework-author` | — | A review is due soon when fewer days than this are left to its date — 30. |
 | `R-ai-presents-not-decides` | SETTLED | `ai-agent` | A-stakeholders-care | The AI agent shall NEVER close a Conflict silently -- it presents with justification and defers every resolution to the human resolver. |
-| `R-review-is-due-soon` | SETTLED | `framework-author` | — | A review is due soon on its date and in the window before it. |
-| `R-catalog-supported` | SETTLED | `framework-author` | — | The catalog covers the language. |
-| `R-catalog-translated` | SETTLED | `framework-author` | — | The template has an authored translation. |
+| `R-review-is-due-soon` | SETTLED | `framework-author` | — | A review is due soon on its date and while fewer days are left to it than the window has. |
+| `R-catalog-supported` | SETTLED | `framework-author` | — | Service text exists in English, also when no language is named, and in every language with a catalog. |
+| `R-catalog-translated` | SETTLED | `framework-author` | — | A service text can be written in English, its source, and in a language that has an authored translation of it. |
 | `R-empty-content-is-legitimate` | REJECTED | `domain-user` | A-content-free-honest | A freshly-cloned framework with no spec/content/graph.py shall be structurally well-formed; what_now renders a calm 'no content yet' banner and gen_spec emits the same notice. |
 | `R-missing-translation-message` | SETTLED | `framework-author` | — | The missing-translation error names the locale and template — missing authored translation for locale "de" and template "## Status". |
 | `R-doubt-threshold` | SETTLED | `framework-author` | — | Requirements that must rest on an uncertain assumption before the resolver is asked about it — 5. |
@@ -102,12 +102,12 @@ Generated from the executable model: the methodology narrative comes from the fr
 | `R-active-loop-protocol` | SETTLED | `ai-agent` | A-stakeholders-care, A-text-grounded-in-models | A set of Proposed* struct kinds (ProposedRequirement, ProposedConflictTransition, ProposedRejection, ProposedConflict, ProposedAssumptionTransition, et al.) shall exist in `internal/proposal` as the typed protocol for resolver-approved operator changes, decoded strictly (snake_case json tags, unknown fields rejected). |
 | `R-operator-not-self-approve` | SETTLED | `framework-author` | A-stakeholders-care | An operator does not resolve a conflict in which its stakeholder owns a requirement. |
 | `R-active-loop-apply-tool` | SETTLED | `ai-agent` | — | `hotam apply-proposal` shall apply an approved Proposed* JSON proposal to the domain's graph.json through internal/proposal.Apply. |
-| `R-decided-conflict-justifies-itself` | SETTLED | `framework-author` | A-stakeholders-care | A decided conflict records why, or names the requirement it led to. |
+| `R-decided-conflict-justifies-itself` | SETTLED | `framework-author` | A-stakeholders-care | A decided conflict records why in parentheses, or names the requirement it led to. |
 | `R-active-loop-playbook-doc` | SETTLED | `ai-agent` | — | At least one band-specific playbook shall exist under docs/playbooks/ describing the agent's role for that band. |
 | `R-decided-needs-human-signoff` | SETTLED | `framework-reviewer` | A-stakeholders-care | A conflict that is decided, parked or held open names the person who did it. |
-| `R-trust-anchor-mechanism` | SETTLED | `framework-author` | A-stakeholders-care, A-bootstrap-self-applies | The person who decided, parked or holds a conflict is a stakeholder of the graph. |
+| `R-trust-anchor-mechanism` | SETTLED | `framework-author` | A-stakeholders-care, A-bootstrap-self-applies | A person named as having decided, parked or held open a conflict is a stakeholder of the graph. |
 | `R-glossary-sync-test` | REJECTED | `framework-author` | A-text-grounded-in-models, A-python-stack | A controlled vocabulary of methodology terms shall be generated under docs/gen/GLOSSARY.md, with a sync test that fails on undefined or unused terms. |
-| `R-held-carries-variants` | SETTLED | `framework-reviewer` | A-bootstrap-self-applies | A conflict held open carries at least two different ways out to choose from. |
+| `R-held-carries-variants` | SETTLED | `framework-reviewer` | A-bootstrap-self-applies | A conflict held open carries at least two ways out with different ids to choose from. |
 | `R-history-from-rejected-markers` | REJECTED | `ai-agent` | A-text-grounded-in-models | docs/gen/HISTORY.md shall be generated from REJECTED markers in requirement WHY blocks and from DECIDED/REVISIT_WHEN lifecycle states on Conflicts. |
 | `R-lifecycle-validates-conflict` | SETTLED | `framework-author` | A-bootstrap-self-applies | A conflict is detected, acknowledged, decided, held open or parked. |
 | `R-constitution-separates-plumbing` | SETTLED | `framework-author` | — | The constitution index holds the settled requirements that are not framework plumbing. |
@@ -115,10 +115,10 @@ Generated from the executable model: the methodology narrative comes from the fr
 | `R-lifecycle-abstraction` | REJECTED | `framework-author` | A-bootstrap-self-applies | A generic hotam_spec.lifecycle (State / Transition / Lifecycle) shall be introduced; Requirement.status and Conflict.lifecycle shall validate against framework-supplied Lifecycle constants. |
 | `R-placement-is-framework-invariant` | SETTLED | `framework-author` | — | A settled requirement of framework plumbing is listed on the framework invariants page. |
 | `R-process-aspect-first` | REJECTED | `framework-author` | A-text-grounded-in-models, A-bootstrap-self-applies | hotam_spec.process shall be the FIRST opt-in behavioral aspect — Lifecycle + Steps + roles_required + drives_entities — added after the keystone Lifecycle abstraction lands. |
-| `R-recently-rejected-surfaced` | SETTLED | `framework-author` | — | A rejected requirement with a known replacement is surfaced as recently rejected. |
+| `R-recently-rejected-surfaced` | SETTLED | `framework-author` | — | A rejected requirement with a recorded replacement qualifies for the short list of recently rejected ones. |
 | `R-history-generated-from-rejected` | SETTLED | `ai-agent` | A-text-grounded-in-models | The history keeps every rejected requirement. |
 | `R-task-vs-action-distinct-altitudes` | SETTLED | `framework-author` | A-bootstrap-self-applies | The methodology's Task node type (a modeled work item) and the harness's Action (a fix-the-graph instruction) shall remain distinct types at distinct altitudes — never merged. |
-| `R-history-generated-from-decided` | SETTLED | `ai-agent` | A-text-grounded-in-models | The history keeps every conflict that was decided or parked. |
+| `R-history-generated-from-decided` | SETTLED | `ai-agent` | A-text-grounded-in-models | The history lists every conflict that now stands decided or parked. |
 | `R-operator-acting-facet` | REJECTED | `framework-author` | A-finite-context-operators | An Operator shall be a Stakeholder's ACTING facet: it owns a bounded DomainScope, carries a ContextBudget and capabilities, and may have a parent Operator. |
 | `R-domain-self-hosting-flag` | SETTLED | `framework-author` | A-bootstrap-self-applies | A check of the framework's own machinery runs only on a graph whose domain declares it models the framework itself. |
 | `R-operator-is-frozen-dataclass` | SETTLED | `framework-author` | A-finite-context-operators | Every Operator id shall carry the typed anchor 'OP-'. |
@@ -139,7 +139,7 @@ Generated from the executable model: the methodology narrative comes from the fr
 | `R-goal-owner-is-operator` | SETTLED | `domain-user` | A-bootstrap-self-applies | Goal.owner shall reference an existing Operator.id. |
 | `R-statemachine-reachable` | SETTLED | `framework-author` | A-bootstrap-self-applies | Every state of a machine can be reached from its start. |
 | `R-context-bounded-delegation` | SETTLED | `framework-author` | A-finite-context-operators | An over-budget operator shall be told to crystallize first and, if still over, to delegate a bounded sub-domain to a sub-operator (the horizontal lever). |
-| `R-statemachine-terminal-or-cyclic` | SETTLED | `framework-author` | A-bootstrap-self-applies | A machine goes round, or can come to rest in a final state. |
+| `R-statemachine-terminal-or-cyclic` | SETTLED | `framework-author` | A-bootstrap-self-applies | A machine is declared cyclic, or can reach a state it may rest in. |
 | `R-dependency-graph-parallelism` | REJECTED | `framework-author` | A-finite-context-operators | The system shall track the dependency network between requirements/operators/entities (building on Requirement.relations depends_on/supports/refines) so that independent sub-graphs may be delegated to PARALLEL sub-operators while dependency chains are processed SEQUENTIALLY. |
 | `R-statemachine-guard-on-assumption` | SETTLED | `framework-author` | A-bootstrap-self-applies | An assumption a transition names as what its guard rests on is a declared one. |
 | `R-anchor-everything` | SETTLED | `framework-author` | A-bootstrap-self-applies | The id of a node begins with the prefix of its kind. |
@@ -150,7 +150,7 @@ Generated from the executable model: the methodology narrative comes from the fr
 | `R-lifecycle-validates-operator` | SETTLED | `framework-author` | A-bootstrap-self-applies | An operator is active, saturated, delegated or retired. |
 | `R-operator-references-stakeholder` | SETTLED | `framework-author` | A-finite-context-operators | An operator acts for a stakeholder of the graph. |
 | `R-operator-may-have-parent` | SETTLED | `framework-author` | A-finite-context-operators | An operator is the root, or answers to another operator of the graph. |
-| `R-context-budget-rule` | SETTLED | `framework-author` | A-finite-context-operators | What an operator holds in context stays within its limit; a limit of 0 means no limit. |
+| `R-context-budget-rule` | SETTLED | `framework-author` | A-finite-context-operators | What an operator holds in context stays within its limit; a limit of 0 or less means no limit. |
 | `R-crystallize-knowledge-to-code` | SETTLED | `ai-agent` | A-compaction-loses-working | An operator shall continuously crystallize working knowledge into requirement-code (the substrate) as the offload instrument, since crystallized knowledge does not count against context. |
 | `R-lifecycle-validates-goal` | SETTLED | `framework-author` | A-bootstrap-self-applies | A goal is active, met or abandoned. |
 | `R-verify-closure-per-action` | SETTLED | `ai-agent` | A-finite-context-operators | Once an applied proposal resolves a diagnosed condition, a fresh diagnosis of the same graph shall no longer report it. |
@@ -176,14 +176,14 @@ Generated from the executable model: the methodology narrative comes from the fr
 | `R-goal-type-vs-facet` | SETTLED | `domain-user` | A-bootstrap-self-applies | Goal shall be its own first-class struct type (not a Requirement facet), with typed anchor 'GOAL-' and its own GoalLifecycle. |
 | `R-marked-pair-state` | SETTLED | `framework-author` | — | A reading is current while the pair it read is unchanged, stale once the pair changed, and absent until one is recorded. |
 | `R-operator-type-vs-facet` | SETTLED | `framework-author` | A-bootstrap-self-applies | An Operator shall be its own graph node, not a Stakeholder facet, with an 'OP-' id, a context budget and an optional parent operator. |
-| `R-acceptance-standing` | SETTLED | `framework-author` | — | A signed acceptance holds while it names the current pair and reads as changed otherwise; without a signed one the rule is not accepted. |
+| `R-acceptance-standing` | SETTLED | `framework-author` | — | The latest acceptance, when signed, holds while it names the current pair and reads as changed otherwise; when it is not signed, or there is none, the rule is not accepted. |
 | `R-observation-evidence-scope` | SETTLED | `framework-reviewer` | A-most-knowledge-crystallizable | Operator epistemics (observations, beliefs, reasoning) shall live in the working dialogue, crystallized into the substrate only on request. |
-| `R-lifecycle-validates-requirement` | SETTLED | `framework-author` | A-bootstrap-self-applies | A requirement is a draft, settled, open with a question, or rejected. |
+| `R-lifecycle-validates-requirement` | SETTLED | `framework-author` | A-bootstrap-self-applies | A requirement is a draft, settled, open or rejected. |
 | `R-rules-as-data` | SETTLED | `framework-author` | A-bootstrap-self-applies | Regular invariant families (homogeneous per-entity structural checks such as dangling-refs, typed-anchors, and lifecycle-membership) shall be CLASSIFIED as table-driven data distinct from irreducibly bespoke invariants (identity derivation, cross-entity bijections, docstring/body coherence, budget arithmetic) -- with derivation of check_* function bodies from any such table explicitly deferred. |
 | `R-enforcement-first-class` | SETTLED | `framework-author` | A-most-knowledge-crystallizable | The enforcement level (PROSE / STRUCTURAL / ENFORCED) shall be a first-class Requirement field with enforced_by anchors naming the check_* invariant or Test* function that guarantees the claim. |
 | `R-open-states-question` | SETTLED | `framework-author` | A-text-grounded-in-models | An open requirement states the question it waits for. |
 | `R-anchor-taxonomy` | SETTLED | `framework-author` | A-bootstrap-self-applies | The typed-anchor prefix set (R-/C-/A-/OP-/GOAL-/PR-/§) is frozen, with Axis.slug staying bare because axes are identified by slug within the graph's axes tuple rather than globally. |
-| `R-enforcement-levels-declared` | SETTLED | `framework-author` | A-most-knowledge-crystallizable | A requirement is enforced by a check, visible in the structure, or prose. |
+| `R-enforcement-levels-declared` | SETTLED | `framework-author` | A-most-knowledge-crystallizable | A requirement says how it is held: by a check, by the structure, or only as prose. |
 | `R-enforceability-kind-declared` | SETTLED | `framework-author` | — | A requirement says whether a check could prove it or only a person can judge it. |
 | `R-uncrystallizable-automated` | SETTLED | `framework-reviewer` | A-most-knowledge-crystallizable | Detection of 'uncrystallizable knowledge = missing type' is human judgment: the operator records the candidate in the graph as an OPEN requirement (or a DRAFT), and the resolver decides whether to add the ontology type. |
 | `R-claude-md-live-state-generated` | SETTLED | `framework-author` | — | The live numeric state in CLAUDE.md (top action, debt counts, graph size, crystal headroom, context) shall be generated by gen-spec into a sentinel-delimited block, never hand-written. |
@@ -199,7 +199,7 @@ Generated from the executable model: the methodology narrative comes from the fr
 | `R-land-gate-tier-selector-fails-closed` | SETTLED | `framework-author` | — | A targeted test selection is trusted only when the target names its enforcers and each resolves to a test. |
 | `R-subagent-gets-its-claude-md` | SETTLED | `framework-author` | A-finite-context-operators | A delegated sub-operator shall receive its OWN crystal, a CLAUDE.md generated from its sub-domain. |
 | `R-backend-scope` | SETTLED | `framework-author` | A-finite-context-operators | The framework names no target backends: the core (graph/JSON proposals/CLI/Go test suite) stays backend-neutral by construction, and adapting the skin is the adopting agent's own concern. |
-| `R-draft-backlog-is-overhung` | SETTLED | `framework-author` | — | Drafts that reach half the number of settled requirements are an overhang to burn down. |
+| `R-draft-backlog-is-overhung` | SETTLED | `framework-author` | — | Once something is settled, drafts that reach half the number of settled requirements are an overhang to burn down. |
 | `R-closeable-debt-tolerated` | SETTLED | `framework-author` | — | Unproven requirements a test could close today that are tolerated before the debt is raised — 5. |
 | `R-prefer-tool-over-hand` | SETTLED | `ai-agent` | A-stakeholders-care | The operator shall prefer a reusable tool over performing the same action by hand, with one-off acts permitted only for genuine bootstrap or single-occurrence events. |
 | `R-closeable-debt-is-piled-up` | SETTLED | `framework-author` | — | Debt closeable today is put before the reader once it grows past what is tolerated. |
@@ -214,12 +214,12 @@ Generated from the executable model: the methodology narrative comes from the fr
 | `R-operator-prompt-from-substrate` | SETTLED | `ai-agent` | A-compaction-loses-working, A-bootstrap-self-applies | The operator-prompt CLAUDE.md shall include a generated CONSTITUTION block that indexes the SETTLED requirements without repeating their claims. |
 | `R-testimony-keeps-the-words` | SETTLED | `framework-author` | — | A signoff in a node's history keeps what the person said. |
 | `R-testimony-is-by-stakeholder` | SETTLED | `framework-author` | — | The person a signoff in a node's history names is a stakeholder of the graph. |
-| `R-constituting-requirements-converge` | SETTLED | `framework-reviewer` | A-bootstrap-self-applies | No unresolved conflict stands between two settled requirements of the framework. |
+| `R-constituting-requirements-converge` | SETTLED | `framework-reviewer` | A-bootstrap-self-applies | No conflict that is only detected or acknowledged stands between two settled requirements of the framework. |
 | `R-requirement-claim-is-atomic` | SETTLED | `framework-author` | A-text-grounded-in-models | Each Requirement.claim shall assert exactly one concern, with conjunctions of distinct concerns decomposed into separate requirements. |
 | `R-check-method-is-atomic` | SETTLED | `framework-reviewer` | A-text-grounded-in-models | Each `check_*` invariant shall enforce exactly one rule, with multi-rule enforcers split into separate `check_*` functions. |
 | `R-deferred-gate-names-its-reason` | SETTLED | `framework-author` | — | A postponed stage gives its reason. |
 | `R-bijection-r-to-enforcer-draft` | REJECTED | `framework-reviewer` | A-text-grounded-in-models | Each ENFORCED Requirement shall name exactly one enforcer in its `enforced_by` after atomization is complete. |
-| `R-deferred-gate-names-a-real-conflict` | SETTLED | `framework-author` | — | A conflict named as the reason for a postponed stage exists. |
+| `R-deferred-gate-names-a-real-conflict` | SETTLED | `framework-author` | — | Every conflict named in the reason for a postponed stage exists. |
 | `R-agent-is-a-directory` | SETTLED | `framework-author` | A-finite-context-operators | A domain-agent shall be represented as a directory at `domains/<name>/agents/<agent>/`. |
 | `R-signed-gate-names-its-signer` | SETTLED | `framework-author` | — | A passed stage names who gave the decision. |
 | `R-agent-has-own-crystal` | REJECTED | `ai-agent` | A-finite-context-operators, A-compaction-loses-working | Each domain-agent shall carry its own `CLAUDE.md` file as its operator-prompt crystal. |
@@ -228,13 +228,13 @@ Generated from the executable model: the methodology narrative comes from the fr
 | `R-signed-gate-carries-evidence` | SETTLED | `framework-author` | — | A passed stage carries at least one piece of evidence that is not blank. |
 | `R-agent-imports-framework` | REJECTED | `framework-author` | A-content-free-honest | An agent's code shall import the framework body (`hotam_spec.*`) as shared infrastructure; the framework body is owned by no single agent. |
 | `R-signed-gate-signer-is-known` | SETTLED | `framework-author` | — | The person who passed a stage is a stakeholder of the graph. |
-| `R-gate-signoff-single-carrier` | SETTLED | `framework-author` | — | Within one run a stage is passed only after every earlier stage. |
+| `R-gate-signoff-single-carrier` | SETTLED | `framework-author` | — | A stage signed in a run has every earlier stage signed in the same run. |
 | `R-task-spawn-is-ephemeral` | REJECTED | `ai-agent` | A-finite-context-operators | A task-agent invocation (a sh/Agent-tool call) is a hand: it returns conclusions and does not persist between invocations. |
-| `R-acceptance-stage-outside-gate-order` | SETTLED | `framework-author` | — | A signed stage of the declared order is checked in its turn; acceptance left out of the order is a signal, any other stage left out is undeclared. |
+| `R-acceptance-stage-outside-gate-order` | SETTLED | `framework-author` | — | A signed stage of the declared order is checked in its turn; acceptance may stay outside the order, any other stage left out is undeclared. |
 | `R-domain-delegation-persists` | REJECTED | `framework-author` | A-finite-context-operators | A domain-delegation shall persist as a directory + a substrate node (`Delegation`). |
-| `R-crystal-carries-short-form` | SETTLED | `framework-author` | — | The short form of a text is its summary, else its first whole sentence, never a cut through a word. |
+| `R-crystal-carries-short-form` | SETTLED | `framework-author` | — | The short form of a text is its summary, else its first sentence when it is plain where that sentence ends, else the whole text. |
 | `R-task-spawn-log-runtime` | SETTLED | `ai-agent` | A-finite-context-operators | The spawn_agent tool shall append a spawn-log entry to .runtime/spawn-log.jsonl -- with parent, child kind, task subject, and stamp -- on every invocation. |
-| `R-shelf-is-in-contents` | SETTLED | `framework-author` | — | A requirement is read under a topic that the domain's table of contents lists. |
+| `R-shelf-is-in-contents` | SETTLED | `framework-author` | — | In a domain with a table of contents, a requirement that is not rejected is read under a topic the contents list. |
 | `R-tools-registry-generated` | SETTLED | `framework-author` | — | The list of available tools shall be generated from a single methodology.Tools registry (internal/methodology), never hand-maintained in prose -- each tool carries its Canon section, purpose, and Implemented/Planned status, and the EMBEDDED-TOOLS block of CLAUDE.md is rendered from it. |
 | `R-private-tools-in-agent-folder` | SETTLED | `framework-author` | — | Tools available only to one agent shall live under that agent's tools/ subdirectory (domains/\<domain>/agents/\<name>/tools/). |
 | `R-tree-of-crystals-cognitive-trigger` | REJECTED | `framework-author` | A-finite-context-operators | Tree-of-crystals delegation shall fire when a sub-domain's detail granularity exceeds the director's altitude, independently of the φ-cap size trigger. |

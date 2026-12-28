@@ -53,7 +53,7 @@ The operator shall begin every new turn by re-loading three facts from the subst
 
 The operator shall cite at least one of the three substrate facts in the first sentence of any substantive reply.
 
-**Why:** Atom of R-boot-from-substrate (WHEN to cite). Citing anchors the reply in the live substrate, proving the operator actually loaded it and is not parroting from memory.
+**Why:** Citing anchors the reply in the live substrate, proving the operator actually loaded it and is not parroting from memory.
 
 **Judged by a person**
 

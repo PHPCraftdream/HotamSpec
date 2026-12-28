@@ -40,7 +40,7 @@ Enforcement is how firmly a requirement says it is held.
 
 <a id="rule-R-enforcement-levels-declared"></a>
 
-### A requirement is enforced by a check, visible in the structure, or prose
+### A requirement says how it is held: by a check, by the structure, or only as prose
 
 **Domain operation:** `Enforcement.IsKnown`
 
@@ -50,12 +50,13 @@ Enforcement is how firmly a requirement says it is held.
 | enforcement-structural | STRUCTURAL | yes |
 | enforcement-prose | PROSE | yes |
 | enforcement-unknown | MAYBE | no |
+| enforcement-unsaid | "" | no |
 
-**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-enforcement-levels-declared`
 
-**Why:** Atom of R-enforcement-gradient (levels-declared concern). The three levels make 'how deeply crystallized' measurable and auditable.
+**Why:** The three levels make 'how deeply crystallized' measurable and auditable.
 
 **Code:** [`Enforcement.IsKnown`](../../../../../../internal/rules/requirement.go) · **Proven by:** [`TestEnforcementIsKnown`](../../../../../../internal/rules/requirement_test.go), `check_enforced_names_invariant`
 
@@ -103,13 +104,15 @@ Proof is what an enforced requirement rests on. Checks leaves out the checks tha
 | proof-code-and-test | ENFORCED | [] | [spec/model/risk.go:Risk.Owner] | [spec/model/risk_test.go:TestRiskOwner] | yes |
 | proof-not-promised | PROSE | [] | [] | [] | yes |
 | proof-code-without-test | ENFORCED | [] | [spec/model/risk.go:Risk.Owner] | [] | no |
+| proof-test-without-code | ENFORCED | [] | [] | [spec/model/risk_test.go:TestRiskOwner] | no |
+| proof-blank-check | ENFORCED | [ ] | [] | [] | no |
 | proof-nothing | ENFORCED | [] | [] | [] | no |
 
-**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 7 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-enforced-requires-enforcer-or-authored-link`
 
-**Why:** ENFORCED must rest on something real, by either of two paths: an engine enforcer (enforced_by) or authored code and tests (implemented_by and verified_by). Accepting both spares each side from inventing a fake reference of the other kind. One of implemented_by or verified_by alone does not count: embodied is not proven. SETTLED without code remains allowed as honest roadmap debt.
+**Why:** ENFORCED must rest on something real, by either of two paths: an engine enforcer (enforced_by) or authored code and tests (implemented_by and verified_by). Accepting both spares each side from inventing a fake reference of the other kind. One of implemented_by or verified_by alone does not count: embodied is not proven. SETTLED without code remains allowed as honest roadmap debt. Whether a named check exists is looked up only for a SETTLED requirement.
 
 **Code:** [`Proof.IsReal`](../../../../../../internal/rules/requirement.go) · **Proven by:** [`TestProofIsReal`](../../../../../../internal/rules/requirement_test.go), `check_enforced_requires_enforcer_or_authored_link` · **Builds on:** [`R-enforced-names-enforcer`](#rule-R-enforced-names-enforcer), [`R-authored-spec-links-mechanically-checked`](#rule-R-authored-spec-links-mechanically-checked)
 

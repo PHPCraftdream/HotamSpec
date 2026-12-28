@@ -125,7 +125,7 @@ Formula is the machine check written beside an assumption, if any.
 
 `R-machine-check-syntactic`
 
-**Why:** machine_check is the seam for a later layer that evaluates assumptions; a set-but-blank value would claim a formula exists where none does. The check rejects only that: the engine does not parse or run the formula.
+**Why:** The field machine_check is the seam for a later layer that evaluates assumptions; a set-but-blank value would claim a formula exists where none does. The check rejects only that: the engine does not parse or run the formula.
 
 **Code:** [`Formula.IsAbsentOrReal`](../../../../../../internal/rules/node.go) · **Proven by:** [`TestFormulaIsAbsentOrReal`](../../../../../../internal/rules/node_test.go), `check_assumption_machine_checks_syntactic` · **Builds on:** [`R-stale-substrate`](#rule-R-stale-substrate)
 

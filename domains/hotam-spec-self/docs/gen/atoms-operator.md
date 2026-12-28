@@ -248,7 +248,7 @@ The atomic requirements that constitute the operator's role, identity, and disci
 
 **Claim.** The operator shall cite at least one of the three substrate facts in the first sentence of any substantive reply.
 
-**Why.** Atom of R-boot-from-substrate (WHEN to cite). Citing anchors the reply in the live substrate, proving the operator actually loaded it and is not parroting from memory.
+**Why.** Citing anchors the reply in the live substrate, proving the operator actually loaded it and is not parroting from memory.
 
 **Last reviewed.** 2026-06-30
 
@@ -258,6 +258,7 @@ The atomic requirements that constitute the operator's role, identity, and disci
 
 - 2026-07-12 — last_reviewed_at: →2026-06-30; review_after: →2026-12-30
 - 2026-12-28 — field Topic:  -> conduct
+- 2026-12-28 — field Why: Atom of R-boot-from-substrate (WHEN to cite). Citing anchors the reply in the live substrate, proving the operator actually loaded it and is not parroting from memory. -> Citing anchors the reply in the live substrate, proving the operator actually loaded it and is not parroting from memory.
 
 ## `R-boot-reload-three-facts` (PROSE)
 
@@ -375,7 +376,7 @@ The atomic requirements that constitute the operator's role, identity, and disci
 
 **Claim.** An operator is the root, or answers to another operator of the graph.
 
-**Why.** Atom of R-operator-acting-facet (hierarchy concern). Structural via the Operator.parent field type.
+**Why.** Structural via the Operator.parent field type.
 
 **Enforced by:** `check_no_dangling_operator_refs`
 
@@ -393,6 +394,7 @@ The atomic requirements that constitute the operator's role, identity, and disci
 - 2026-12-28 — field Claim: An Operator.parent shall reference another Operator.id or be None (root). -> An operator is the root, or answers to another operator of the graph.; field ImplementedBy: null -> ["internal/rules/operator.go:Delegate.HasPlace"]; field VerifiedBy: null -> ["internal/rules/operator_test.go:TestDelegateHasPlace"]; field AtomKind:  -> rule; field AtomDiscovered: false -> true; field Cases: null -> [{"id":"delegate-orphan","test":"internal/rules/operator_test.go:TestDelegateHasPlace","atom_ids":["R-operator-may-have-parent"],"input":{"kind":"object","fields":{"HasParent":{"kind":"bool","bool":true,"scalar_kind":"bool"},"Operators":{"kind":"array","items":[{"kind":"text","text":"OP-director","scalar_kind":"string"}]},"Parent":{"kind":"text","text":"OP-gone","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"delegate-child","test":"internal/rules/operator_test.go:TestDelegateHasPlace","atom_ids":["R-operator-may-have-parent"],"input":{"kind":"object","fields":{"HasParent":{"kind":"bool","bool":true,"scalar_kind":"bool"},"Operators":{"kind":"array","items":[{"kind":"text","text":"OP-director","scalar_kind":"string"},{"kind":"text","text":"OP-billing","scalar_kind":"string"}]},"Parent":{"kind":"text","text":"OP-director","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}},{"id":"delegate-root","test":"internal/rules/operator_test.go:TestDelegateHasPlace","atom_ids":["R-operator-may-have-parent"],"input":{"kind":"object","fields":{"HasParent":{"kind":"bool","bool":false,"scalar_kind":"bool"},"Operators":{"kind":"array","items":[{"kind":"text","text":"OP-director","scalar_kind":"string"}]},"Parent":{"kind":"text","text":"","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}}]
 - 2026-12-28 — field Cases: [{"id":"delegate-orphan","test":"internal/rules/operator_test.go:TestDelegateHasPlace","atom_ids":["R-operator-may-have-parent"],"input":{"kind":"object","fields":{"HasParent":{"kind":"bool","bool":true,"scalar_kind":"bool"},"Operators":{"kind":"array","items":[{"kind":"text","text":"OP-director","scalar_kind":"string"}]},"Parent":{"kind":"text","text":"OP-gone","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"delegate-child","test":"internal/rules/operator_test.go:TestDelegateHasPlace","atom_ids":["R-operator-may-have-parent"],"input":{"kind":"object","fields":{"HasParent":{"kind":"bool","bool":true,"scalar_kind":"bool"},"Operators":{"kind":"array","items":[{"kind":"text","text":"OP-director","scalar_kind":"string"},{"kind":"text","text":"OP-billing","scalar_kind":"string"}]},"Parent":{"kind":"text","text":"OP-director","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}},{"id":"delegate-root","test":"internal/rules/operator_test.go:TestDelegateHasPlace","atom_ids":["R-operator-may-have-parent"],"input":{"kind":"object","fields":{"HasParent":{"kind":"bool","bool":false,"scalar_kind":"bool"},"Operators":{"kind":"array","items":[{"kind":"text","text":"OP-director","scalar_kind":"string"}]},"Parent":{"kind":"text","text":"","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}}] -> [{"id":"delegate-of-itself","test":"internal/rules/operator_test.go:TestDelegateHasPlace","atom_ids":["R-operator-may-have-parent"],"input":{"kind":"object","fields":{"HasParent":{"kind":"bool","bool":true,"scalar_kind":"bool"},"ID":{"kind":"text","text":"OP-billing","scalar_kind":"string"},"Operators":{"kind":"array","items":[{"kind":"text","text":"OP-director","scalar_kind":"string"},{"kind":"text","text":"OP-billing","scalar_kind":"string"}]},"Parent":{"kind":"text","text":"OP-billing","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"delegate-orphan","test":"internal/rules/operator_test.go:TestDelegateHasPlace","atom_ids":["R-operator-may-have-parent"],"input":{"kind":"object","fields":{"HasParent":{"kind":"bool","bool":true,"scalar_kind":"bool"},"ID":{"kind":"text","text":"OP-billing","scalar_kind":"string"},"Operators":{"kind":"array","items":[{"kind":"text","text":"OP-director","scalar_kind":"string"},{"kind":"text","text":"OP-billing","scalar_kind":"string"}]},"Parent":{"kind":"text","text":"OP-gone","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"delegate-child","test":"internal/rules/operator_test.go:TestDelegateHasPlace","atom_ids":["R-operator-may-have-parent"],"input":{"kind":"object","fields":{"HasParent":{"kind":"bool","bool":true,"scalar_kind":"bool"},"ID":{"kind":"text","text":"OP-billing","scalar_kind":"string"},"Operators":{"kind":"array","items":[{"kind":"text","text":"OP-director","scalar_kind":"string"},{"kind":"text","text":"OP-billing","scalar_kind":"string"}]},"Parent":{"kind":"text","text":"OP-director","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}},{"id":"delegate-root","test":"internal/rules/operator_test.go:TestDelegateHasPlace","atom_ids":["R-operator-may-have-parent"],"input":{"kind":"object","fields":{"HasParent":{"kind":"bool","bool":false,"scalar_kind":"bool"},"ID":{"kind":"text","text":"OP-director","scalar_kind":"string"},"Operators":{"kind":"array","items":[{"kind":"text","text":"OP-director","scalar_kind":"string"}]},"Parent":{"kind":"text","text":"","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}}]
 - 2026-12-28 — field Topic:  -> operator
+- 2026-12-28 — field Why: Atom of R-operator-acting-facet (hierarchy concern). Structural via the Operator.parent field type. -> Structural via the Operator.parent field type.
 
 ## `R-operator-not-self-approve` (ENFORCED)
 
@@ -444,7 +446,7 @@ The atomic requirements that constitute the operator's role, identity, and disci
 
 **Claim.** An operator acts for a stakeholder of the graph.
 
-**Why.** Atom of R-operator-acting-facet (stakeholder reference concern). check_no_dangling_ids validates the reference.
+**Why.** An operator acts for a person. Without a real stakeholder behind it, no one answers for what it does.
 
 **Enforced by:** `check_no_dangling_operator_refs`
 
@@ -462,6 +464,7 @@ The atomic requirements that constitute the operator's role, identity, and disci
 - 2026-07-12 — enforced_by: [check_no_dangling_operator_refs, test_operator.py]→[check_no_dangling_operator_refs]; settled_at: 2026-06-30→2026-07-12
 - 2026-12-28 — field Claim: An Operator.stakeholder shall reference an existing Stakeholder.id. -> An operator acts for a stakeholder of the graph.; field ImplementedBy: null -> ["internal/rules/operator.go:Actor.ActsForStakeholder"]; field VerifiedBy: null -> ["internal/rules/operator_test.go:TestActorActsForStakeholder"]; field AtomKind:  -> rule; field AtomDiscovered: false -> true; field Cases: null -> [{"id":"actor-for-stranger","test":"internal/rules/operator_test.go:TestActorActsForStakeholder","atom_ids":["R-operator-references-stakeholder"],"input":{"kind":"object","fields":{"Stakeholder":{"kind":"text","text":"mallory","scalar_kind":"string"},"Stakeholders":{"kind":"array","items":[{"kind":"text","text":"alice","scalar_kind":"string"},{"kind":"text","text":"carol","scalar_kind":"string"}]}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"actor-for-stakeholder","test":"internal/rules/operator_test.go:TestActorActsForStakeholder","atom_ids":["R-operator-references-stakeholder"],"input":{"kind":"object","fields":{"Stakeholder":{"kind":"text","text":"carol","scalar_kind":"string"},"Stakeholders":{"kind":"array","items":[{"kind":"text","text":"alice","scalar_kind":"string"},{"kind":"text","text":"carol","scalar_kind":"string"}]}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}}]
 - 2026-12-28 — field Topic:  -> operator
+- 2026-12-28 — field Why: Atom of R-operator-acting-facet (stakeholder reference concern). check_no_dangling_ids validates the reference. -> An operator acts for a person. Without a real stakeholder behind it, no one answers for what it does.
 
 ## `R-operator-type-vs-facet` (ENFORCED)
 

@@ -130,7 +130,63 @@ false
 false
 ```
 
-**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Input**
+
+```json5
+{
+  Cyclic: false,
+  Moves: [
+    "new -pay-\u003e paid",
+    "paid -ship-\u003e shipped",
+    "new -pay-\u003e paid"
+  ],
+  Rests: [
+    "shipped"
+  ],
+  Start: "new",
+  States: [
+    "new",
+    "paid",
+    "shipped"
+  ]
+}
+```
+
+**Expected result**
+
+```json5
+false
+```
+
+**Input**
+
+```json5
+{
+  Cyclic: false,
+  Moves: [
+    "new -pay-\u003e paid",
+    "paid -ship-\u003e shipped",
+    "new -pay-\u003e shipped if  "
+  ],
+  Rests: [
+    "shipped"
+  ],
+  Start: "new",
+  States: [
+    "new",
+    "paid",
+    "shipped"
+  ]
+}
+```
+
+**Expected result**
+
+```json5
+false
+```
+
+**Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-statemachine-deterministic`
 
@@ -159,22 +215,22 @@ false
 
 <a id="rule-R-statemachine-terminal-or-cyclic"></a>
 
-### A machine goes round, or can come to rest in a final state
+### A machine is declared cyclic, or can reach a state it may rest in
 
 **Domain operation:** `Machine.CanRest`
 
-| Case | Start | States | Rests | Moves | Cyclic | Result |
-|---|---|---|---|---|---|---|
-| machine-ends | new | [new, paid, shipped] | [shipped] | [new -pay-> paid, paid -ship-> shipped] | no | yes |
-| machine-goes-round | new | [new, paid, shipped] | [] | [new -pay-> paid, paid -ship-> shipped] | yes | yes |
-| machine-never-rests | new | [new, paid, shipped] | [] | [new -pay-> paid, paid -ship-> shipped] | no | no |
-| machine-end-out-of-reach | new | [new, paid, shipped] | [shipped] | [new -pay-> paid] | no | no |
+| Case | Input | Result |
+|---|---|---|
+| machine-ends | Cyclic: no, Moves: [new -pay-> paid, paid -ship-> shipped], Rests: [shipped], Start: new, States: [new, paid, shipped] | yes |
+| machine-goes-round | Cyclic: yes, Moves: [new -pay-> paid, paid -ship-> shipped, shipped -reorder-> new], Rests: [], Start: new, States: [new, paid, shipped] | yes |
+| machine-never-rests | Cyclic: no, Moves: [new -pay-> paid, paid -ship-> shipped], Rests: [], Start: new, States: [new, paid, shipped] | no |
+| machine-end-out-of-reach | Cyclic: no, Moves: [new -pay-> paid], Rests: [shipped], Start: new, States: [new, paid, shipped] | no |
 
 **Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-statemachine-terminal-or-cyclic`
 
-**Why:** Atom of R-statemachine-wellformedness (termination concern). check_lifecycle_wellformed validates terminal reachability.
+**Why:** A machine that can neither end nor go round leaves its object stuck halfway. The author declares a machine cyclic; the check takes that word and does not look for the cycle.
 
 **Code:** [`Machine.CanRest`](../../../../../../internal/rules/machine.go) · **Proven by:** [`TestMachineCanRest`](../../../../../../internal/rules/machine_test.go), `check_canonical_lifecycles_wellformed`
 
@@ -200,7 +256,7 @@ GuardPremise is the assumption a transition's guard rests on, if it names one, a
 
 `R-statemachine-guard-on-assumption`
 
-**Why:** A guard may name the assumption it rests on (Transition.guard_assumption, optional), and a name that does not resolve is a dangling reference. The check proves only that it resolves: nothing reports a guard whose assumption has died.
+**Why:** A guard may name the assumption it rests on (Transition.guard_assumption, optional), and a name that does not resolve is a dangling reference. The check proves only that it resolves: nothing reports a guard whose assumption has died. It covers the lifecycles of entity types, not those of processes.
 
 **Code:** [`GuardPremise.IsOnRecord`](../../../../../../internal/rules/machine.go) · **Proven by:** [`TestGuardPremiseIsOnRecord`](../../../../../../internal/rules/machine_test.go), `check_transition_guard_assumption_resolves`
 
@@ -227,7 +283,7 @@ GoalStage is the lifecycle text of a goal.
 
 `R-lifecycle-validates-goal`
 
-**Why:** Atom of R-lifecycle-abstraction (goal validation concern). check_goal_lifecycle_in_lifecycle validates Goal lifecycles on every invariant run.
+**Why:** A goal in an unknown state is neither pursued nor finished, so nobody would be told to work on it.
 
 **Code:** [`GoalStage.IsKnown`](../../../../../../internal/rules/operator.go) · **Proven by:** [`TestGoalStageIsKnown`](../../../../../../internal/rules/operator_test.go), `check_goal_lifecycle_in_lifecycle`
 

@@ -59,22 +59,30 @@ Abridged is a text and the summary its author gave it, if any.
 
 <a id="rule-R-crystal-carries-short-form"></a>
 
-### The short form of a text is its summary, else its first whole sentence, never a cut through a word
+### The short form of a text is its summary, else its first sentence when it is plain where that sentence ends, else the whole text
 
 **Domain operation:** `Abridged.Short`
 
-| Case | Text | Summary | Result |
-|---|---|---|---|
-| short-summary | First sentence. Second sentence. | The short version | The short version |
-| short-first-sentence | Ship weekly. Verify everything. | "" | Ship weekly. |
-| short-decimal | The value is 3.14 exactly | "" | The value is 3.14 exactly |
-| short-abbreviation | Compare e.g. The first release. | "" | Compare e.g. The first release. |
+| Case | Input | Result |
+|---|---|---|
+| short-summary | Summary: The short version, Text: First sentence. Second sentence. | The short version |
+| short-first-sentence | Summary: "", Text: Ship weekly. Verify everything. | Ship weekly. |
+| short-decimal | Summary: "", Text: The value is 3.14 exactly | The value is 3.14 exactly |
+| short-abbreviation | Summary: "", Text: Compare e.g. The first release. | Compare e.g. The first release. |
+| short-listed-abbreviation | Summary: "", Text: See Vol. Two covers it. | See Vol. Two covers it. |
+| short-person-title | Summary: "", Text: Ask Mrs. Smith first. | Ask Mrs. Smith first. |
+| short-no-capital-follows | Summary: "", Text: Ship weekly. 2 reviewers sign each release. | Ship weekly. 2 reviewers sign each release. |
+| short-chinese-sentence | Summary: "", Text: 先发布。再验证。 | 先发布。 |
+| short-quote-inside-a-sentence | Summary: "", Text: 他说“好。”然后走了。 | 他说“好。”然后走了。 |
+| short-list-number | Summary: "", Text: 1. Open the file. Read it. | 1. Open the file. |
+| short-nested-list-number | Summary: "", Text: 1.1. Open the file. Read it. | 1.1. Open the file. |
+| short-two-letter-word | Summary: "", Text: We say no. Then we stop. | We say no. Then we stop. |
 
-**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 12 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 `R-crystal-carries-short-form`
 
-**Why:** Resolver verdict 2026-07-05: what gets truncated must instead have a short version. A mid-word cut looks like knowledge but is an illusion. This governs crystal rendering, not CLI previews.
+**Why:** Resolver verdict 2026-07-05: what gets truncated must instead have a short version. A mid-word cut looks like knowledge but is an illusion. This governs crystal rendering, not CLI previews. The end is plain when a capital letter or a new line follows it, or when the mark is a full-width one; it is not after a known abbreviation, a word of one or two letters or a number that opens the text.
 
 **Code:** [`Abridged.Short`](../../../../../../internal/rules/text.go) · **Proven by:** [`TestAbridgedShort`](../../../../../../internal/rules/text_test.go), `TestShortForm_SummaryPriority`, `TestFirstWholeSentence_SentenceBoundary`, `TestShortForm_NoMidWordEllipsis`, `TestSummaryForTarget`, `TestDomainPulse_SummaryPreferredWhenTargetResolves`, `TestDomainPulse_LongMessageUsesFirstSentence`
 
@@ -168,7 +176,7 @@ Each operator's crystallized substrate shall be its own CLAUDE.md file.
 
 An operator shall reload its crystal (CLAUDE.md) by reference rather than re-carrying it in working context.
 
-**Why:** Atom of R-operator-crystal-is-claude-md (reload-by-reference concern). Re-carrying wastes context budget; reloading by reference is the offload instrument. RECLASSIFIED 2026-07-13: enforceability ENFORCEABLE -> INHERENTLY_PROSE (agent consultation, fm) -- this describes runtime behavior of a live agent's own working-context management, which is unobservable to this repository's test suite by construction: no test process can inspect what a session's context window is carrying versus re-fetching.
+**Why:** Re-carrying wastes context budget; reloading by reference is the offload instrument. RECLASSIFIED 2026-07-13: enforceability ENFORCEABLE -> INHERENTLY_PROSE (agent consultation, fm) -- this describes runtime behavior of a live agent's own working-context management, which is unobservable to this repository's test suite by construction: no test process can inspect what a session's context window is carrying versus re-fetching.
 
 **Judged by a person**
 
@@ -178,7 +186,7 @@ An operator shall reload its crystal (CLAUDE.md) by reference rather than re-car
 
 The delegation hierarchy shall be a tree of CLAUDE.md crystals, one per operator, each bounded by its context budget.
 
-**Why:** Atom of R-operator-crystal-is-claude-md (tree-hierarchy concern). The tree structure mirrors the delegation hierarchy and is natively supported by Claude Code nested CLAUDE.md loading.
+**Why:** The tree structure mirrors the delegation hierarchy and is natively supported by Claude Code nested CLAUDE.md loading.
 
 **Not proven yet, waits for:** blocked on the create_agent/spawn_agent/invoke_agent tools (Planned) — no second operator exists to form a tree
 
