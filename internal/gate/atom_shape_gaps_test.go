@@ -63,17 +63,14 @@ func widen[V ~int](n int) V { return V(n) }`, ""},
 }`, "nests a branch"},
 		{"branch inside a closure after an else-if", `func (o Order) Total() int {
 	if o.Cents > 9 {
-		return 9
 	} else if o.Cents > 5 {
-		return 5
 	}
-	rest := func() int {
+	return func() int {
 		if o.Cents > 1 {
 			return 1
 		}
 		return 0
-	}
-	return rest()
+	}()
 }`, ""},
 		{"generic call outside the standard library", `func (o Order) Total() int { return money.Parse[int](o.Cents) }`, "outside the standard library"},
 	} {
