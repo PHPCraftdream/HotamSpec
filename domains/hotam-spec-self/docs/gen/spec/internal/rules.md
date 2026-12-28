@@ -5,7 +5,7 @@ reader: domain-user
 
 Domain rules are authored by executable model methods and grouped by the object they belong to. Each rule states its required behavior in this language; its examples show the case, what went in and the required result, and a failed check shows what the code returned. Technical evidence holds the execution context and full observations. Passing examples do not prove exhaustive coverage.
 
-**Domain rules:** 57; **with recorded checks:** 57; **without a declared check:** 0.
+**Domain rules:** 65; **with recorded checks:** 65; **without a declared check:** 0.
 
 ---
 
@@ -373,6 +373,88 @@ Ruling is the lifecycle text of a conflict.
 
 **Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
+## Jurisdiction
+
+Jurisdiction is a check of a graph and what the graph's domain declares.
+
+**Fields:** FrameworkOnly (`bool`), SelfHosting (`bool`)
+
+<a id="rule-R-domain-self-hosting-flag"></a>
+
+### A check of the framework's own machinery runs only on a graph whose domain declares it models the framework itself
+
+**Domain operation:** `Jurisdiction.IsInForce`
+
+| Case | FrameworkOnly | SelfHosting | Result |
+|---|---|---|---|
+| jurisdiction-framework | yes | yes | yes |
+| jurisdiction-common-check | no | no | yes |
+| jurisdiction-business-domain | yes | no | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## ClaimAuthority
+
+ClaimAuthority is what a domain declares about where requirement texts come from.
+
+**Fields:** Atoms (`bool`), FullDiscipline (`bool`), ScenarioClaims (`bool`)
+
+<a id="rule-R-claim-authority-is-binding"></a>
+
+### The text of a requirement is held to what its proof produces in a domain of self-executing atoms, or in a full-discipline domain that takes claims from scenarios
+
+**Domain operation:** `ClaimAuthority.IsBinding`
+
+| Case | Atoms | FullDiscipline | ScenarioClaims | Result |
+|---|---|---|---|---|
+| authority-atoms | yes | no | no | yes |
+| authority-scenarios | no | yes | yes | yes |
+| authority-discipline-alone | no | yes | no | no |
+| authority-without-discipline | no | no | yes | no |
+
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## Body
+
+Body is the size of the code of an atom or of its helper.
+
+**Fields:** Statements (`int`), Depth (`int`)
+
+<a id="rule-R-body-fits-strict-size"></a>
+
+### The strict shape holds a body to five statements, nested ones counted, and to one level of branching
+
+**Domain operation:** `Body.FitsStrictSize`
+
+| Case | Statements | Depth | Result |
+|---|---|---|---|
+| body-at-the-limit | 5 | 1 | yes |
+| body-six-statements | 6 | 1 | no |
+| body-nested-branch | 3 | 2 | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## Citation
+
+Citation is what the implemented_by of a requirement cites: code that can run and bare types.
+
+**Fields:** Status (`string`), FullDiscipline (`bool`), Runnable (`int`), Types (`int`)
+
+<a id="rule-R-citation-has-runnable-code"></a>
+
+### A settled requirement of a full-discipline domain does not cite bare types alone as its implementation
+
+**Domain operation:** `Citation.HasRunnableCode`
+
+| Case | Status | FullDiscipline | Runnable | Types | Result |
+|---|---|---|---|---|---|
+| citation-with-method | SETTLED | yes | 1 | 1 | yes |
+| citation-draft | DRAFT | yes | 0 | 1 | yes |
+| citation-soft-discipline | SETTLED | no | 0 | 1 | yes |
+| citation-types-only | SETTLED | yes | 0 | 1 | no |
+
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
 ## Door
 
 Door is a manifest opt-in as graph.lock remembers it and as the manifest says now.
@@ -569,6 +651,26 @@ false
 | machine-end-out-of-reach | new | [new, paid, shipped] | [shipped] | [new -pay-> paid] | no | no |
 
 **Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## GuardPremise
+
+GuardPremise is the assumption a transition's guard rests on, if it names one, and the assumptions of the graph.
+
+**Fields:** Assumption (`string`), Declared (`[]string`)
+
+<a id="rule-R-statemachine-guard-on-assumption"></a>
+
+### An assumption a transition names as what its guard rests on is a declared one
+
+**Domain operation:** `GuardPremise.IsOnRecord`
+
+| Case | Assumption | Declared | Result |
+|---|---|---|---|
+| premise-declared | A-stock-is-counted | [A-stock-is-counted] | yes |
+| premise-unnamed | "" | [A-stock-is-counted] | yes |
+| premise-undeclared | A-never-declared | [A-stock-is-counted] | no |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Anchor
 
@@ -810,6 +912,48 @@ Introduction is what a domain says about itself in its manifest.
 | introduction-no-director | a lending library | [no book is lost] | "" | no |
 
 **Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## MarkedPair
+
+MarkedPair is the pair a requirement's latest reading was made of, if any, and the pair as it is now.
+
+**Fields:** Marked (`bool`), Read (`string`), Now (`string`)
+
+<a id="rule-R-marked-pair-state"></a>
+
+### A reading is current while the pair it read is unchanged, stale once the pair changed, and absent until one is recorded
+
+**Domain operation:** `MarkedPair.State`
+
+| Case | Marked | Read | Now | Result |
+|---|---|---|---|---|
+| reading-state-same-pair | yes | a1 | a1 | CURRENT |
+| reading-state-edited-pair | yes | a1 | b2 | STALE |
+| reading-state-unread | no | "" | a1 | NONE |
+
+**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## Acceptance
+
+Acceptance is the latest acceptance entry of a requirement, the pair it names and the pair as it is now.
+
+**Fields:** State (`string`), Named (`string`), Now (`string`)
+
+<a id="rule-R-acceptance-standing"></a>
+
+### A signed acceptance holds while it names the current pair and reads as changed otherwise; without a signed one the rule is not accepted
+
+**Domain operation:** `Acceptance.Standing`
+
+| Case | State | Named | Now | Result |
+|---|---|---|---|---|
+| acceptance-same-pair | SIGNED | a1 | a1 | accepted |
+| acceptance-edited-pair | SIGNED | a1 | b2 | changed since accepted |
+| acceptance-names-no-pair | SIGNED | "" | a1 | changed since accepted |
+| acceptance-declined | DEFERRED | a1 | a1 | not accepted |
+| acceptance-none | "" | "" | a1 | not accepted |
+
+**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## RequirementStage
 
@@ -1218,6 +1362,27 @@ Step is one stage passed in a run, the order of the stages and those already pas
 | step-skips-review | release | [draft, review, release] | [draft] | no |
 
 **Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+
+## GatePlace
+
+GatePlace is a signed stage and the stage order its domain declares.
+
+**Fields:** Stage (`string`), Order (`[]string`)
+
+<a id="rule-R-acceptance-stage-outside-gate-order"></a>
+
+### A signed stage of the declared order is checked in its turn; acceptance left out of the order is a signal, any other stage left out is undeclared
+
+**Domain operation:** `GatePlace.Treatment`
+
+| Case | Stage | Order | Result |
+|---|---|---|---|
+| gate-place-declared | review | [draft, review] | ordered |
+| gate-place-acceptance-declared | acceptance | [draft, acceptance] | ordered |
+| gate-place-acceptance-outside | acceptance | [draft, review] | signal |
+| gate-place-typo | reveiw | [draft, review] | undeclared |
+
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Abridged
 

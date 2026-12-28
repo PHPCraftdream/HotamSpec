@@ -11,11 +11,11 @@ reader: domain-user
 | [internal/gate](spec/internal/gate.md) | 1 |
 | [internal/generator](spec/internal/generator.md) | 2 |
 | [internal/graphfacts](spec/internal/graphfacts.md) | 1 |
-| [internal/invariants](spec/internal/invariants.md) | 6 |
+| [internal/invariants](spec/internal/invariants.md) | 5 |
 | [internal/localization](spec/internal/localization.md) | 3 |
 | [internal/mirror](spec/internal/mirror.md) | 3 |
 | [internal/ontology](spec/internal/ontology.md) | 3 |
 | [internal/proposal](spec/internal/proposal.md) | 3 |
 | [internal/recorder/canon](spec/internal/recorder/canon.md) | 2 |
-| [internal/rules](spec/internal/rules.md) | 57 |
-| [root](spec/root.md) | 218 |
+| [internal/rules](spec/internal/rules.md) | 65 |
+| [root](spec/root.md) | 216 |
