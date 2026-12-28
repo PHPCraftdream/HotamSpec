@@ -131,9 +131,26 @@ func TestCmdMirrorTodoAndWhatNowBand(t *testing.T) {
 }
 
 // restoreSelfRequirement puts one requirement of the real self domain back
-// into a fixture copy, which strips the atom requirements by default.
+// into a fixture copy, which strips the atom requirements by default, and
+// turns rule cases on: a rule atom loads only with them.
 func restoreSelfRequirement(t *testing.T, domainDir, id string) {
 	t.Helper()
+	mp := filepath.Join(domainDir, "manifest.json")
+	raw, err := os.ReadFile(mp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest map[string]any
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatalf("decode %s: %v", mp, err)
+	}
+	manifest["conformance"] = map[string]any{"rule_cases": true}
+	if raw, err = json.MarshalIndent(manifest, "", "  "); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(mp, raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	real, err := loader.LoadGraph(selfDomainGraph)
 	if err != nil {
 		t.Fatalf("load %s: %v", selfDomainGraph, err)
