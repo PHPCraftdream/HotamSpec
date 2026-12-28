@@ -42,8 +42,8 @@ func MachineOf(lc ontology.Lifecycle) Machine {
 	return m
 }
 
-// in one state an event leads to one place: two moves with the same event differ in their guards
-// not: a machine where one event leads two ways at once is refused
+// In one state an event leads to one place: two moves with the same event differ in their guards
+// not: A machine where one event leads two ways at once is refused
 func (m Machine) IsDeterministic() bool { return len(m.Ambiguous()) == 0 }
 
 // Ambiguous are the moves that repeat the state, event and guard of an earlier one.
@@ -61,8 +61,8 @@ func (v Move) competesWith(other Move) bool {
 	return v.From == other.From && v.Event == other.Event && v.Guard == other.Guard
 }
 
-// every state of a machine can be reached from its start
-// not: a machine with a state nothing leads to is refused
+// Every state of a machine can be reached from its start
+// not: A machine with a state nothing leads to is refused
 func (m Machine) IsReachable() bool { return len(m.Unreachable()) == 0 }
 
 // Unreachable are the states nothing leads to from the start.
@@ -71,8 +71,8 @@ func (m Machine) Unreachable() []string {
 	return slices.DeleteFunc(slices.Clone(m.States), func(state string) bool { return slices.Contains(reached, state) })
 }
 
-// a machine goes round, or can come to rest in a final state
-// not: a machine that neither goes round nor can come to rest is refused
+// A machine goes round, or can come to rest in a final state
+// not: A machine that neither goes round nor can come to rest is refused
 func (m Machine) CanRest() bool {
 	reached := m.reached()
 	return m.Cyclic || slices.ContainsFunc(m.Rests, func(state string) bool { return slices.Contains(reached, state) })

@@ -14,8 +14,8 @@ type Postponement struct {
 	Conflicts []string
 }
 
-// a postponed stage gives its reason, and a conflict named in the reason exists
-// not: a postponed stage without a reason, or blamed on a conflict that does not exist, is refused
+// A postponed stage gives its reason, and a conflict named in the reason exists
+// not: A postponed stage without a reason, or blamed on a conflict that does not exist, is refused
 func (p Postponement) IsExplained() bool { return p.HasReason() && p.NamesRealConflict() }
 
 func (p Postponement) HasReason() bool { return !p.isPostponed() || p.Reason != "" }
@@ -40,8 +40,8 @@ type Passage struct {
 	Stakeholders []string
 }
 
-// a passed stage carries evidence, the words of the decision and the stakeholder who gave it
-// not: a passed stage without evidence, words or a known stakeholder is refused
+// A passed stage carries evidence, the words of the decision and the stakeholder who gave it
+// not: A passed stage without evidence, words or a known stakeholder is refused
 func (p Passage) IsSigned() bool { return len(p.Missing()) == 0 && p.IsByStakeholder() }
 
 // Missing names the parts a passed stage lacks.
@@ -72,8 +72,8 @@ type Step struct {
 	Passed []string
 }
 
-// within one run a stage is passed only after every earlier stage
-// not: a stage passed before an earlier one is refused
+// Within one run a stage is passed only after every earlier stage
+// not: A stage passed before an earlier one is refused
 func (s Step) IsInOrder() bool { return len(s.Skipped()) == 0 }
 
 // Skipped are the earlier stages not passed yet.

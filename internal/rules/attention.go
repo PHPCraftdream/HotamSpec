@@ -8,14 +8,14 @@ type Doubt struct {
 	Dependents int
 }
 
-// requirements that must rest on an uncertain assumption before the resolver is asked about it
+// Requirements that must rest on an uncertain assumption before the resolver is asked about it
 func (d Doubt) Threshold() int { return DoubtThreshold }
 
 // DoubtThreshold keeps small doubts out of the list of next actions.
 const DoubtThreshold = 5
 
-// an uncertain assumption with enough requirements resting on it is put before the resolver
-// not: a certain assumption, or one little rests on, does not interrupt the resolver
+// An uncertain assumption with enough requirements resting on it is put before the resolver
+// not: A certain assumption, or one little rests on, does not interrupt the resolver
 func (d Doubt) NeedsResolver() bool {
 	return d.Status == ontology.AssumptionUNCERTAIN && d.Dependents >= d.Threshold()
 }
@@ -26,8 +26,8 @@ type Footing struct {
 	Rests       []Belief
 }
 
-// an enforced requirement resting on a dead assumption is stale: its check may guard a wrong rule
-// not: a requirement is not stale while its assumptions live, or while nothing enforces it
+// An enforced requirement resting on a dead assumption is stale: its check may guard a wrong rule
+// not: A requirement is not stale while its assumptions live, or while nothing enforces it
 func (f Footing) IsStale() bool { return f.isEnforced() && f.restsOnDead() }
 
 func (f Footing) isEnforced() bool { return f.Enforcement == ontology.EnforcementENFORCED }

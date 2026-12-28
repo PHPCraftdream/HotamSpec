@@ -240,7 +240,7 @@ func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, toda
 		}
 	}
 	inputs := bundleInputs{includeSpec: includeSpec, specDocs: specDocs}
-	if reportPresent || invariants.ConformanceAuditRequired(g) {
+	if reportPresent || g.PublishesEvidence() {
 		inputs.evidence = &evidenceSnapshot
 	}
 	built, err := buildProjections(pr, inputs)
@@ -339,7 +339,7 @@ func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, toda
 		}
 	}
 	// Default publication owns compact report views; the full JSON packet is opt-in.
-	if reportPresent || invariants.ConformanceAuditRequired(g) {
+	if reportPresent || g.PublishesEvidence() {
 		if err := removeGeneratedEvidenceJSON(genDir); err != nil {
 			return written, nil, err
 		}

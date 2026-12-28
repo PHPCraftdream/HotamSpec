@@ -15,8 +15,8 @@ type Reading struct {
 	Rationale    string
 }
 
-// a reading names the person or model that read, one of the known verdicts and why it follows
-// not: a reading by the engine, without a known verdict or without a reason is refused
+// A reading names the person or model that read, one of the known verdicts and why it follows
+// not: A reading by the engine, without a known verdict or without a reason is refused
 func (r Reading) IsComplete() bool {
 	return r.HasReaderKind() && r.HasReader() && r.HasVerdict() && r.HasReason()
 }
@@ -43,8 +43,8 @@ type Qualification struct {
 	Sources   int
 }
 
-// an author may call a requirement unsupported, unreachable or unverified, with a reason; the first two name their source, and unreachable its profile
-// not: a verdict only a run can give, or a qualification without its reason, source or profile, is refused
+// An author may call a requirement unsupported, unreachable or unverified, with a reason; the first two name their source, and unreachable its profile
+// not: A verdict only a run can give, or a qualification without its reason, source or profile, is refused
 func (q Qualification) IsJustified() bool { return q.IsAuthored() && q.Lacks() == "" }
 
 func (q Qualification) IsAuthored() bool {
@@ -71,8 +71,8 @@ type Introduction struct {
 	Director string
 }
 
-// the manifest of a domain states its purpose, at least one goal and who directs it
-// not: a manifest without a purpose, a goal or a director is refused
+// The manifest of a domain states its purpose, at least one goal and who directs it
+// not: A manifest without a purpose, a goal or a director is refused
 func (i Introduction) IsComplete() bool { return i.HasPurpose() && i.HasGoal() && i.HasDirector() }
 
 func (i Introduction) HasPurpose() bool { return !isBlank(i.Purpose) }

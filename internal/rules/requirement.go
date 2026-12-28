@@ -13,8 +13,8 @@ type RequirementStage struct {
 	Status string
 }
 
-// a requirement is a draft, settled, open with a question, or rejected
-// not: a requirement in any other status is refused
+// A requirement is a draft, settled, open with a question, or rejected
+// not: A requirement in any other status is refused
 func (s RequirementStage) IsKnown() bool {
 	_, known := ontology.RequirementStatusLifecycle.Matches(s.Status)
 	return known
@@ -25,8 +25,8 @@ type Question struct {
 	Status string
 }
 
-// an open requirement states the question it waits for
-// not: an open requirement without a question gives nobody anything to decide
+// An open requirement states the question it waits for
+// not: An open requirement without a question gives nobody anything to decide
 func (q Question) IsStated() bool {
 	return !strings.HasPrefix(q.Status, ontology.StatusOPENPrefix) || q.text() != ""
 }
@@ -38,8 +38,8 @@ type Enforcement struct {
 	Level string
 }
 
-// a requirement is enforced by a check, visible in the structure, or prose
-// not: a requirement with any other level of enforcement is refused
+// A requirement is enforced by a check, visible in the structure, or prose
+// not: A requirement with any other level of enforcement is refused
 func (e Enforcement) IsKnown() bool {
 	_, known := ontology.EnforcementLevels[e.Level]
 	return known
@@ -50,8 +50,8 @@ type Enforceability struct {
 	Kind string
 }
 
-// a requirement says whether a check could prove it or only a person can judge it
-// not: a requirement with any other kind of enforceability is refused
+// A requirement says whether a check could prove it or only a person can judge it
+// not: A requirement with any other kind of enforceability is refused
 func (e Enforceability) IsKnown() bool {
 	_, known := ontology.EnforceabilityKinds[e.Kind]
 	return known
@@ -66,8 +66,8 @@ type Proof struct {
 	Tests       []string
 }
 
-// an enforced requirement names a working check, or both the code that embodies it and the test that proves it
-// not: an enforced requirement with neither a working check nor both code and test is refused
+// An enforced requirement names a working check, or both the code that embodies it and the test that proves it
+// not: An enforced requirement with neither a working check nor both code and test is refused
 func (p Proof) IsReal() bool {
 	return p.Enforcement != ontology.EnforcementENFORCED || len(p.Checks) > 0 || p.isAuthored()
 }
@@ -82,8 +82,8 @@ type DecisionTag struct {
 	TakenBy []string
 }
 
-// a decision tag reads M and a number, belongs to one requirement and stands only on an open one
-// not: a decision tag in another form, taken twice or on a requirement that is not open is refused
+// A decision tag reads M and a number, belongs to one requirement and stands only on an open one
+// not: A decision tag in another form, taken twice or on a requirement that is not open is refused
 func (d DecisionTag) IsWellPlaced() bool {
 	return d.Tag == "" || (d.HasForm() && d.IsFree() && d.IsOnOpen())
 }
@@ -101,8 +101,8 @@ type Attestation struct {
 	Evidence []string
 }
 
-// a review mark carries at least one piece of evidence that is not blank
-// not: a review mark without evidence is only a moved date
+// A review mark carries at least one piece of evidence that is not blank
+// not: A review mark without evidence is only a moved date
 func (a Attestation) IsGiven() bool {
 	return slices.ContainsFunc(a.Evidence, func(entry string) bool { return !isBlank(entry) })
 }

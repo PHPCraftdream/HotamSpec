@@ -12,8 +12,8 @@ type Anchor struct {
 	ID   string
 }
 
-// the id of a node begins with the prefix of its kind
-// not: an id without the prefix of its kind is refused
+// The id of a node begins with the prefix of its kind
+// not: An id without the prefix of its kind is refused
 func (a Anchor) NamesItsKind() bool {
 	prefix, known := AnchorPrefixes[a.Kind]
 	return known && strings.HasPrefix(a.ID, prefix)
@@ -35,8 +35,8 @@ type Belief struct {
 	Status string
 }
 
-// an assumption holds, is uncertain, is dead, or is an aim being worked toward
-// not: an assumption in any other status is refused
+// An assumption holds, is uncertain, is dead, or is an aim being worked toward
+// not: An assumption in any other status is refused
 func (b Belief) IsKnown() bool {
 	_, known := ontology.AssumptionStates[b.Status]
 	return known
@@ -48,6 +48,6 @@ type Formula struct {
 	Text    string
 }
 
-// a machine check of an assumption is either absent or not blank; the engine does not run it
-// not: a blank machine check only looks like a check
+// A machine check of an assumption is either absent or not blank; the engine does not run it
+// not: A blank machine check only looks like a check
 func (f Formula) IsAbsentOrReal() bool { return !f.Written || !isBlank(f.Text) }
