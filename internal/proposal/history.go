@@ -33,6 +33,7 @@ type snapshot struct {
 	Evidence       []string
 	SourceRefs     []string
 	BlockedOn      string
+	Topic          string
 	ImplementedBy  []string
 	VerifiedBy     []string
 	SourceLinks    []ontology.SourceLink
@@ -78,6 +79,7 @@ func snapshotFrom(r ontology.Requirement) snapshot {
 		Evidence:       ev,
 		SourceRefs:     sr,
 		BlockedOn:      r.BlockedOn,
+		Topic:          r.Topic,
 		ImplementedBy:  ib,
 		VerifiedBy:     vb,
 		SourceLinks:    sl,
@@ -141,6 +143,7 @@ func summarizeFieldDiff(old snapshot, applied snapshot) string {
 		{"evidence", sliceKey(old.Evidence), sliceKey(applied.Evidence)},
 		{"source_refs", sliceKey(old.SourceRefs), sliceKey(applied.SourceRefs)},
 		{"blocked_on", old.BlockedOn, applied.BlockedOn},
+		{"topic", old.Topic, applied.Topic},
 		{"implemented_by", sliceKey(old.ImplementedBy), sliceKey(applied.ImplementedBy)},
 		{"verified_by", sliceKey(old.VerifiedBy), sliceKey(applied.VerifiedBy)},
 		{"source_links", sourceLinkKey(old.SourceLinks), sourceLinkKey(applied.SourceLinks)},

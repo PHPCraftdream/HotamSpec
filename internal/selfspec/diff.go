@@ -88,6 +88,7 @@ func StructuralFieldDiffs(reg, graph ontology.Requirement) []FieldDiff {
 		{"Strength", reg.Strength, graph.Strength},
 		{"Applicability", reg.Applicability, graph.Applicability},
 		{"Precedence", reg.Precedence, graph.Precedence},
+		{"Topic", reg.Topic, graph.Topic},
 	}
 	var out []FieldDiff
 	for _, f := range fields {

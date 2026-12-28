@@ -975,4 +975,30 @@ var catalogZH = map[string]string{
 	"nothing: only a person can judge it": "无：只有人能判断",
 
 	"**Linked to code: %d. Checked: %d. Text taken from the code: %d.** Who read a rule against its code is shown by `hotam mirror todo`.": "**已关联代码：%d。已检查：%d。文本取自代码：%d。** 谁对照代码阅读过规则，见 `hotam mirror todo`。",
+
+	"# SPEC.md — contents": "# SPEC.md — 目录",
+
+	"Start here: open the topic you need. Each page can be read on its own.": "从这里开始：打开所需主题。每一页均可单独阅读。",
+
+	"| Topic | Rules with examples | Other requirements |": "| 主题 | 带示例的规则 | 其他需求 |",
+
+	"## By package": "## 按包",
+
+	"Contents": "目录",
+
+	"**Why:** %s": "**原因：** %s",
+
+	"**Code:** %s": "**代码：** %s",
+
+	"**Builds on:** %s": "**基于：** %s",
+
+	"**Proven by:** %s": "**证明：** %s",
+
+	"**Judged by a person**": "**由人判断**",
+
+	"**Not proven yet, waits for:** %s": "**尚未证明，等待：** %s",
+
+	"**Not proven yet**": "**尚未证明**",
+
+	"_Not accepted yet: %s._": "_尚未接受：%s。_",
 }

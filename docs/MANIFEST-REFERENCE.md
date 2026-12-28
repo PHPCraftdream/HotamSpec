@@ -44,6 +44,7 @@ Usually you add `purpose`, `goals` and `director` first.
 | `self_executing_atom_packages`, `atom_recorder_import_path` | package list; import path | atoms in the repository's root module instead of `spec/` ([contract §14](AUTHORED-SPEC-CONTRACT.md#14-atoms-in-the-self-hosting-domain)) |
 | `conformance` | object | rule cases (`rule_cases`), the points of a source (`clauses`), `profiles`, `compositions`, `document_sections` ([contract §13](AUTHORED-SPEC-CONTRACT.md#13-atomic-multilingual-and-conformance-specifications)) |
 | `specification_sources` | list of `{id, path, version, sha256}` | the texts the requirements come from, pinned by hash |
+| `topics` | list of `{id, title, titles}` | the table of contents, in reading order: `SPEC.md` then opens with these topics and each has a page `docs/gen/spec/topic/<id>.md`. A requirement belongs to its `topic`, else to the file its method lives in (`parcel.go` is `parcel`); one outside the list is a violation. `titles` holds the title in each language of a multilingual domain. Has no effect together with `document_sections` |
 
 ## Stricter rules you can take on
 

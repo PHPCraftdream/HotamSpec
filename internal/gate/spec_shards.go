@@ -33,6 +33,7 @@ package gate
 import (
 	"fmt"
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
+	"github.com/PHPCraftdream/HotamSpec/internal/localization"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"path/filepath"
 	"sort"
@@ -120,11 +121,13 @@ func renderSpecDocuments(g *ontology.Graph, rows map[string]SpecRow) (map[string
 		return nil, err
 	}
 	hasAtoms := g.SelfExecutingAtoms
-	includePackages := hasAtoms || layout.Multilingual()
+	hasTopics := len(g.Topics) > 0
+	includePackages := hasAtoms || layout.Multilingual() || hasTopics
 	groups := make(map[string][]ontology.Requirement)
 	if includePackages {
 		for _, req := range g.Requirements {
-			if req.Status != ontology.StatusREJECTED {
+			// With topics, requirements without code are read on the topic pages.
+			if req.Status != ontology.StatusREJECTED && !(hasTopics && SpecPackage(req) == "root") {
 				groups[SpecPackage(req)] = append(groups[SpecPackage(req)], req)
 			}
 		}
@@ -181,6 +184,25 @@ func renderSpecDocuments(g *ontology.Graph, rows map[string]SpecRow) (map[string
 			}
 			docs[shardKey] = document
 		}
+		if hasTopics {
+			pages, contents, err := renderTopicPages(&view, rows, layout, language, indexPath)
+			if err != nil {
+				return nil, err
+			}
+			for pagePath, page := range pages {
+				key, err := specDocGenKey(pagePath)
+				if err != nil {
+					return nil, err
+				}
+				docs[key] = page
+			}
+			index, err := buildSpecPackageIndex(&view, language, indexPath, packages, shardPaths, groups, contents)
+			if err != nil {
+				return nil, err
+			}
+			docs[indexKey] = index
+			continue
+		}
 		if g.Conformance != nil && g.Conformance.RuleCases && !g.SelfHosting {
 			// Render every rule at the root; shards remain focused reading views.
 			// The engine's own root stays an index of its many packages.
@@ -192,7 +214,7 @@ func renderSpecDocuments(g *ontology.Graph, rows map[string]SpecRow) (map[string
 			docs[indexKey] = document
 			continue
 		}
-		index, err := buildSpecPackageIndex(&view, language, indexPath, packages, shardPaths, groups)
+		index, err := buildSpecPackageIndex(&view, language, indexPath, packages, shardPaths, groups, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -288,7 +310,8 @@ func specDocGenKey(domainPath string) (string, error) {
 	return strings.TrimPrefix(normalized, prefix), nil
 }
 
-func buildSpecPackageIndex(g *ontology.Graph, language, indexPath string, packages []string, shardPaths map[string]string, groups map[string][]ontology.Requirement) (string, error) {
+// contents is the topic table of a domain that lists topics; it comes first.
+func buildSpecPackageIndex(g *ontology.Graph, language, indexPath string, packages []string, shardPaths map[string]string, groups map[string][]ontology.Requirement, contents []string) (string, error) {
 	banner, err := specText(language, specBanner)
 	if err != nil {
 		return "", err
@@ -297,7 +320,11 @@ func buildSpecPackageIndex(g *ontology.Graph, language, indexPath string, packag
 	if err != nil {
 		return "", err
 	}
-	title, err := specText(language, "# SPEC.md — package index")
+	heading := "# SPEC.md — package index"
+	if contents != nil {
+		heading = "# SPEC.md — contents"
+	}
+	title, err := localization.Lookup(language, heading)
 	if err != nil {
 		return "", err
 	}
@@ -309,7 +336,16 @@ func buildSpecPackageIndex(g *ontology.Graph, language, indexPath string, packag
 	if reader != "" {
 		lines = append(lines, reader)
 	}
-	lines = append(lines, "", title, "", header, "|---|---:|")
+	lines = append(lines, "", title, "")
+	if contents != nil {
+		byPackage, err := specText(language, "## By package")
+		if err != nil {
+			return "", err
+		}
+		lines = append(lines, contents...)
+		lines = append(lines, "", byPackage, "")
+	}
+	lines = append(lines, header, "|---|---:|")
 	for _, pkg := range packages {
 		link, err := filepath.Rel(filepath.Dir(filepath.FromSlash(indexPath)), filepath.FromSlash(shardPaths[pkg]))
 		if err != nil {

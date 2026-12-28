@@ -30,6 +30,9 @@ func validateDomainManifest(m *DomainManifest) error {
 	if err := validateSelfExecutingAtomPackages(m.SelfExecutingAtomPackages, m.AtomRecorderImportPath); err != nil {
 		return err
 	}
+	if err := validateTopics(m.Topics, m.Languages); err != nil {
+		return err
+	}
 	issues := ontology.ValidateConformance(&ontology.Graph{
 		Conformance:          m.Conformance,
 		SpecificationSources: m.SpecificationSources,
@@ -72,6 +75,35 @@ func validateSelfExecutingAtomPackages(packages []string, recorderImportPath str
 			return fmt.Errorf("self_executing_atom_packages contains duplicate entry %q", pkg)
 		}
 		seen[pkg] = struct{}{}
+	}
+	return nil
+}
+
+var topicIDPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
+
+// validateTopics: an id is a file name of its page, so it is unique and plain;
+// a multilingual domain titles its topics in every language.
+func validateTopics(topics []ontology.Topic, languages []string) error {
+	seen := map[string]bool{}
+	for i, topic := range topics {
+		if !topicIDPattern.MatchString(topic.ID) {
+			return fmt.Errorf("topics[%d] id %q must be lower-case words joined by hyphens", i, topic.ID)
+		}
+		if seen[topic.ID] {
+			return fmt.Errorf("topics contains duplicate id %q", topic.ID)
+		}
+		seen[topic.ID] = true
+		if strings.TrimSpace(topic.Title) == "" {
+			return fmt.Errorf("topics[%d] %q has no title", i, topic.ID)
+		}
+		if len(languages) < 2 {
+			continue
+		}
+		for _, language := range languages {
+			if strings.TrimSpace(topic.Titles[language]) == "" {
+				return fmt.Errorf("topics[%d] %q has no title for language %q in titles", i, topic.ID, language)
+			}
+		}
 	}
 	return nil
 }

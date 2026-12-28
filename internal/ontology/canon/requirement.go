@@ -213,6 +213,7 @@ type Requirement struct {
 	Strength       string               `json:"strength,omitempty"`
 	Applicability  *Applicability       `json:"applicability,omitempty"`
 	Precedence     []PrecedenceLink     `json:"precedence,omitempty"`
+	Topic          string               `json:"topic,omitempty"`
 }
 
 func (r *Requirement) UnmarshalJSON(data []byte) error {
