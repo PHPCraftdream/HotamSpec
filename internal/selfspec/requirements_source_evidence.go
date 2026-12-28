@@ -4,7 +4,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-specification-source-bytes-current", ontology.Requirement{
 	ID:    "R-specification-source-bytes-current",
-	Topic:          "source",
+	Topic: "source",
 	Claim: "An explicitly declared specification source carries its identity, path, declared version and SHA-256; its current bytes are checked against that digest. Missing, invalid and drifted sources are reported as structural failures, not as semantic proof or an invented version.",
 	Owner: "framework-author", Status: "SETTLED",
 	Why:         "Source drift must remain visible when executable requirements cite a frozen external specification. The new duty activates through specification_sources, not a pre-existing discipline flag.",
@@ -16,7 +16,7 @@ var _ = Requirements.MustRegister("R-specification-source-bytes-current", ontolo
 
 var _ = Requirements.MustRegister("R-source-clause-links-resolve", ontology.Requirement{
 	ID:    "R-source-clause-links-resolve",
-	Topic:          "source",
+	Topic: "source",
 	Claim: "An explicitly authored source_links entry resolves to a declared source and an existing heading or line range. A valid source-to-method-to-test link establishes traceability, not automatic semantic completeness.",
 	Owner: "framework-author", Status: "SETTLED",
 	Why:         "SourceLinks provide the typed seam from a source clause to its executable carrier and recorded observations. Legacy free-text SourceRefs retain their existing meaning.",
@@ -28,7 +28,7 @@ var _ = Requirements.MustRegister("R-source-clause-links-resolve", ontology.Requ
 
 var _ = Requirements.MustRegister("R-coverage-qualification-is-authored", ontology.Requirement{
 	ID:    "R-coverage-qualification-is-authored",
-	Topic:          "source",
+	Topic: "source",
 	Owner: "framework-author", Status: "SETTLED",
 	Why:         "A declared limitation differs from an observed test verdict and must not hide an actual discrepancy.",
 	Enforcement: "ENFORCED", Enforceability: "ENFORCEABLE",
