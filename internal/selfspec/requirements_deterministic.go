@@ -92,6 +92,8 @@ var _ = Requirements.MustRegister("R-deterministic-generation", ontology.Require
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"internal/generator/determinism_test.go", "internal/loader/sort.go"},
 	DeclOrder:      4,
+	ImplementedBy:  []string{"cmd/hotam/gen_spec.go:genSpecStaged"},
+	VerifiedBy:     []string{"cmd/hotam/gen_spec_test.go:TestGenSpec_SecondRunChangesNothing"},
 })
 
 var _ = Requirements.MustRegister("R-drift-structurally-impossible", ontology.Requirement{
@@ -111,6 +113,8 @@ var _ = Requirements.MustRegister("R-drift-structurally-impossible", ontology.Re
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"internal/generator/determinism_test.go", "internal/loader/sort.go"},
 	DeclOrder:      1,
+	ImplementedBy:  []string{"cmd/hotam/gen_docs_current_wiring.go:checkGenDocsCurrent"},
+	VerifiedBy:     []string{"cmd/hotam/gen_docs_current_test.go:TestGenDocsCurrent_HandEditAndStaleDocumentAreReported"},
 })
 
 var _ = Requirements.MustRegister("R-engine-docs-fingerprint-current", ontology.Requirement{

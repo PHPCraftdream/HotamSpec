@@ -1,10 +1,15 @@
 package main
 
 import (
+	"bytes"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
+
+	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 )
 
 // TestGenSpec_MissingGraphRendersCalmNotice enforces R-empty-content-gen-notice:
@@ -43,6 +48,8 @@ import (
 // is the discrimination rather than a blanket error-swallow.
 func TestGenSpec_MissingGraphRendersCalmNotice(t *testing.T) {
 	t.Parallel()
+	s := hotamspec.NewScenario(t, "R-empty-content-gen-notice",
+		"A domain with no content yet gets no generated documents and no error")
 	// A genuinely empty domain dir: exists, but NO graph.json. Placed under a
 	// domains/ parent so repoRootForDomain's tier-1 resolves the project root to
 	// the temp root (task #357: genSpec writes GLOSSARY.md + tools/*.md to
@@ -54,7 +61,13 @@ func TestGenSpec_MissingGraphRendersCalmNotice(t *testing.T) {
 		t.Fatalf("precondition: graph.json must not exist in the temp domain dir")
 	}
 
+	s.Given("a domain folder that has no graph at all")
+	_, emptyDir := initDomainUnderRoot(t, "blank", "2026-07-12")
+	s.Given("a newly created domain whose graph is empty")
+
 	written, _, err := genSpec(domainDir, "", "2026-07-12", "consumer", false)
+	s.When("documents are generated for the domain without a graph")
+	s.Then("generation succeeds", err == nil)
 	if err != nil {
 		t.Fatalf("R-empty-content-gen-notice: genSpec on missing graph.json must not fail, got: %v", err)
 	}
@@ -63,6 +76,9 @@ func TestGenSpec_MissingGraphRendersCalmNotice(t *testing.T) {
 	if _, statErr := os.Stat(filepath.Join(projectRoot, "framework")); !os.IsNotExist(statErr) {
 		t.Errorf("R-empty-content-gen-notice: consumer profile must not write framework/, stat err=%v", statErr)
 	}
+
+	_, statErr := os.Stat(filepath.Join(projectRoot, "framework"))
+	s.Then("no shared project documents appear", os.IsNotExist(statErr))
 
 	// docs/gen/ must either not exist, or exist with 0 files — no
 	// REQUIREMENTS.md, no docs/gen/graph.json, nothing.
@@ -92,6 +108,16 @@ func TestGenSpec_MissingGraphRendersCalmNotice(t *testing.T) {
 			t.Errorf("R-empty-content-gen-notice: written unexpectedly includes a docs/gen/ file for an empty domain: %s", p)
 		}
 	}
+	left, readErr := os.ReadDir(genDir)
+	s.Then("no document appears for the domain", os.IsNotExist(readErr) || (readErr == nil && len(left) == 0))
+	s.Value("files reported as written", len(written))
+
+	emptyWritten, _, err := genSpec(emptyDir, "", "2026-07-12", "consumer", false)
+	s.When("documents are generated for the domain with the empty graph")
+	s.Then("generation succeeds as well", err == nil)
+	left, readErr = os.ReadDir(filepath.Join(emptyDir, "docs", "gen"))
+	s.Then("its documents folder stays empty", os.IsNotExist(readErr) || (readErr == nil && len(left) == 0))
+	s.Value("files reported as written", len(emptyWritten))
 }
 
 // TestGenSpec_MissingGraph_MalformedStillErrors is the non-vacuity control: the
@@ -250,5 +276,41 @@ func TestCmdGenSpec_RefusesMissingDomain(t *testing.T) {
 	}
 	if _, err := os.Stat(domainDir); !os.IsNotExist(err) {
 		t.Errorf("a ghost domain was created: %v", err)
+	}
+}
+
+// TestGenSpec_SecondRunChangesNothing enforces R-deterministic-generation.
+func TestGenSpec_SecondRunChangesNothing(t *testing.T) {
+	t.Parallel()
+	s := hotamspec.NewScenario(t, "R-deterministic-generation",
+		"Generating the documents twice over an unchanged graph gives the same bytes")
+	_, domainDir := initDomainUnderRoot(t, "shop", "2026-07-12")
+	seedMinimalRequirement(t, domainDir, "shop", "2026-07-12")
+	s.Given("a small domain with one accepted requirement")
+
+	written, _, err := genSpec(domainDir, "", "2026-07-12", "", false)
+	if err != nil {
+		t.Fatalf("first genSpec: %v", err)
+	}
+	s.When("its documents are generated")
+	s.Then("documents appear", len(written) > 0)
+	plain := true
+	for _, path := range written {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read generated document: %v", err)
+		}
+		plain = plain && utf8.Valid(data) && !bytes.ContainsRune(data, '\r')
+	}
+	s.Then("every document is UTF-8 text with Unix line ends", plain)
+	first := treeDigest(t, domainDir)
+
+	if _, _, err := genSpec(domainDir, "", "2026-07-12", "", false); err != nil {
+		t.Fatalf("second genSpec: %v", err)
+	}
+	s.When("they are generated again with nothing changed")
+	second := treeDigest(t, domainDir)
+	if !s.Then("no file of the domain is added, removed or altered", maps.Equal(first, second)) {
+		t.Logf("differing: %v", differingPaths(first, second))
 	}
 }

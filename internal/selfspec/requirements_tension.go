@@ -111,6 +111,8 @@ var _ = Requirements.MustRegister("R-rejected-preserved-not-deleted", ontology.R
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      9,
+	ImplementedBy:  []string{"cmd/hotam/sync_lost.go:refuseLostAtoms", "internal/selfspec/sync.go:SyncGraphFrom"},
+	VerifiedBy:     []string{"cmd/hotam/sync_lost_test.go:TestSync_LostRequirementIsRefusedThenKeptRejected"},
 })
 
 var _ = Requirements.MustRegister("R-review-mark-carries-evidence", ontology.Requirement{
