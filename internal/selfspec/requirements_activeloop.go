@@ -20,14 +20,14 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-active-loop-apply-tool", ontology.Requirement{
 	ID:             "R-active-loop-apply-tool",
-	Claim:          "A CLI command (`hotam apply-proposal`, `cmd/hotam`) shall consume an approved Proposed* JSON proposal and mechanically apply the change to the domain's graph.json (`domains/<name>/graph.json`) via `internal/proposal.Apply`, never by a hand-edit.",
+	Claim:          "`hotam apply-proposal` shall apply an approved Proposed* JSON proposal to the domain's graph.json through internal/proposal.Apply.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "An approved change reaches the graph only if a tool applies it: graph.json is plain data, so applying a proposal is a mechanical JSON write, never a hand-edit.",
 	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-active-loop-playbooks"}},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestApply_Requirement_UpdateAppendsHistory"},
+	EnforcedBy:     []string{"TestApply_Requirement_UpdateAppendsHistory", "TestCmdApplyProposal_Batch"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
@@ -153,7 +153,7 @@ var _ = Requirements.MustRegister("R-post-compact-regen-from-substrate", ontolog
 
 var _ = Requirements.MustRegister("R-verify-closure-per-action", ontology.Requirement{
 	ID:             "R-verify-closure-per-action",
-	Claim:          "Once a proposal that resolves a diagnosed condition is applied, a fresh diagnosis of the same graph shall no longer report that condition.",
+	Claim:          "Once a DECIDED transition is applied to a stalled conflict, a fresh diagnosis shall no longer report that conflict as stalled.",
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Without per-action closure an apply can land green while the same diagnosis comes back, and the loop spins without advancing. No command compares the diagnosis before and after a write: the operator re-runs `hotam what-now`, and the test proves only that this re-run is meaningful.",

@@ -20,7 +20,7 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-committed-code-no-home-writes", ontology.Requirement{
 	ID:             "R-committed-code-no-home-writes",
-	Claim:          "Committed framework Go source (internal/*, cmd/hotam/*) shall never reference the host home directory co-located with a filesystem-write sink -- the framework writes only within its launch directory, never into the host home.",
+	Claim:          "Committed framework Go source (internal/*, cmd/hotam/*) shall never reference the host home directory together with a filesystem-write call.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The framework is a guest on the host: it lives strictly inside the repository it was launched in, and everything outside is untouched unless the user explicitly asks (resolver verdict 2026-07-05). The test is narrow: it flags a non-test function under internal/ or cmd/hotam/ that both refers to the home directory and calls a listed write function. It does not cover os.OpenFile, os/user, or what a live agent does at runtime (R-work-within-launch-dir).",
@@ -58,7 +58,7 @@ var _ = Requirements.MustRegister("R-content-free-framework", ontology.Requireme
 
 var _ = Requirements.MustRegister("R-content-free-no-business-data", ontology.Requirement{
 	ID:             "R-content-free-no-business-data",
-	Claim:          "The framework Go packages (internal/*, cmd/hotam/*) shall ship no business data (no example requirements, no example axes, no business stakeholders).",
+	Claim:          "Framework Go source (internal/*, cmd/hotam/*), outside the content-intake code, shall carry no axis slug or stakeholder id of the self-hosting domain in its string literals.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Business data in framework packages would couple them to one domain and break content-free neutrality; requirements, axes and stakeholders belong in per-domain graphs.",
@@ -81,7 +81,7 @@ var _ = Requirements.MustRegister("R-content-free-no-examples", ontology.Require
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Example data in source drifts from the user's real content and misleads adopters into thinking it is real.",
-	Assumptions:    []string{"A-python-stack"},
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-content-free-framework"}},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestContentFree_NoExamples"},
@@ -100,7 +100,7 @@ var _ = Requirements.MustRegister("R-content-free-no-seed-graph", ontology.Requi
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A baked-in seed graph forces every adopter to delete example data before starting and risks silent merge conflicts.",
-	Assumptions:    []string{"A-python-stack"},
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{{Kind: "replaces", Target: "R-content-free-framework"}},
 	Enforcement:    "ENFORCED",
 	EnforcedBy:     []string{"TestContentFree_NoSeedGraph"},
@@ -211,14 +211,14 @@ var _ = Requirements.MustRegister("R-framework-owned-by-no-agent", ontology.Requ
 
 var _ = Requirements.MustRegister("R-framework-shared-docs-generated", ontology.Requirement{
 	ID:             "R-framework-shared-docs-generated",
-	Claim:          "The framework shall generate thinking/*.md and tools/*.md deterministically from the methodology section registry and tool registry (the single source of truth).",
+	Claim:          "The framework shall generate thinking/*.md and tools/*.md from the methodology section registry and tool registry.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Shared docs are the single reference for framework thinking and tools across agents and domains; generating them from the registries keeps them from drifting from the code (R-drift-structurally-impossible). The enforcing test compares only the number of thinking docs with the section registry.",
-	Assumptions:    []string{"A-python-stack"},
+	Why:            "Shared docs are the single reference for framework thinking and tools; generating them from the registries keeps them from drifting from the code.",
+	Assumptions:    []string{},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestBuildThinkingDocsCountMatchesSections"},
+	EnforcedBy:     []string{"TestBuildThinkingDocsCountMatchesSections", "TestBuildThinkingDocsSemanticCompleteness", "TestBuildToolDocsSemanticCompleteness"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
