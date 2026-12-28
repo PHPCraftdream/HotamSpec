@@ -46,7 +46,7 @@ var _ = Requirements.MustRegister("R-constitution-is-index", ontology.Requiremen
 	Assumptions:    []string{"A-finite-context-operators", "A-compaction-loses-working"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestBuildConstitutionBlock_FullProfileStillUsesIdPrefixCategories", "TestBuildAgentContext_Fixture"},
+	EnforcedBy:     []string{"TestConstitutionIsAnIndexNotACatalog"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",
