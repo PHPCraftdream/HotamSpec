@@ -13,13 +13,13 @@
     "internal/freshness",
     "internal/rules"
   ],
-  "conformance": {
-    "rule_cases": true
-  },
   "atom_recorder_import_path": "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon",
   "atom_defaults": {
     "owner": "framework-author",
     "status": "SETTLED"
+  },
+  "conformance": {
+    "rule_cases": true
   },
   "parent": null,
   "orientation_faq": [

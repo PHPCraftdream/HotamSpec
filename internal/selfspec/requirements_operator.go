@@ -191,7 +191,6 @@ var _ = Requirements.MustRegister("R-operator-is-frozen-dataclass", ontology.Req
 
 var _ = Requirements.MustRegister("R-operator-may-have-parent", ontology.Requirement{
 	ID:             "R-operator-may-have-parent",
-	Claim:          "An Operator.parent shall reference another Operator.id or be None (root).",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-operator-acting-facet (hierarchy concern). Structural via the Operator.parent field type.",
@@ -206,6 +205,7 @@ var _ = Requirements.MustRegister("R-operator-may-have-parent", ontology.Require
 	SettledAt:      "2026-06-30",
 	SourceRefs:     []string{},
 	DeclOrder:      33,
+	ImplementedBy:  []string{"internal/rules/operator.go:Delegate.HasPlace"},
 })
 
 var _ = Requirements.MustRegister("R-operator-not-self-approve", ontology.Requirement{
@@ -267,7 +267,6 @@ var _ = Requirements.MustRegister("R-operator-prompt-loaded-at-session-start", o
 
 var _ = Requirements.MustRegister("R-operator-references-stakeholder", ontology.Requirement{
 	ID:             "R-operator-references-stakeholder",
-	Claim:          "An Operator.stakeholder shall reference an existing Stakeholder.id.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Atom of R-operator-acting-facet (stakeholder reference concern). check_no_dangling_ids validates the reference.",
@@ -282,6 +281,7 @@ var _ = Requirements.MustRegister("R-operator-references-stakeholder", ontology.
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      31,
+	ImplementedBy:  []string{"internal/rules/operator.go:Actor.ActsForStakeholder"},
 })
 
 var _ = Requirements.MustRegister("R-operator-type-vs-facet", ontology.Requirement{

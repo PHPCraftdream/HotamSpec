@@ -133,8 +133,8 @@ func TestCmdLand_OmittedDomainUsesMarkerTier3(t *testing.T) {
 		t.Fatalf("mkdir domain: %v", err)
 	}
 	copyFile(t, selfDomainGraph, filepath.Join(domainDir, "graph.json"))
-	lockFixture(t, filepath.Join(domainDir, "graph.json"))
 	copySelfDomainManifestSansLocalOptIns(t, filepath.Join(domainDir, "manifest.json"))
+	stripSelfAtomRequirements(t, domainDir)
 	makeNonSelfHosting(t, domainDir)
 
 	markerPath := filepath.Join(projectRoot, paths.MarkerFilename)

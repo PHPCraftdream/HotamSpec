@@ -2,6 +2,8 @@ package invariants
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -216,11 +218,11 @@ var _ = All.MustRegister("check_no_dangling_conflict_refs", Invariant{
 })
 
 func checkNoDanglingOperatorRefs(g *ontology.Graph) []Violation {
-	sids := ontology.StakeholderIDs(g)
-	oids := ontology.OperatorIDs(g)
+	stakeholders := slices.Collect(maps.Keys(ontology.StakeholderIDs(g)))
+	operators := slices.Collect(maps.Keys(ontology.OperatorIDs(g)))
 	var out []Violation
 	for _, op := range g.Operators {
-		if _, ok := sids[op.Stakeholder]; !ok {
+		if !(rules.Actor{Stakeholder: op.Stakeholder, Stakeholders: stakeholders}).ActsForStakeholder() {
 			out = append(out, Violation{
 				Check:   "check_no_dangling_operator_refs",
 				ID:      op.ID,
@@ -228,7 +230,7 @@ func checkNoDanglingOperatorRefs(g *ontology.Graph) []Violation {
 			})
 		}
 		if op.Parent != nil {
-			if _, ok := oids[*op.Parent]; !ok {
+			if !(rules.Delegate{HasParent: true, Parent: *op.Parent, Operators: operators}).HasPlace() {
 				out = append(out, Violation{
 					Check:   "check_no_dangling_operator_refs",
 					ID:      op.ID,

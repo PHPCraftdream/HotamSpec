@@ -314,13 +314,21 @@ func stripSelfAtomRequirements(t *testing.T, domainDir string) {
 		pkgs = append(pkgs, strings.TrimSuffix(pkg, "/"))
 	}
 	gp := filepath.Join(domainDir, "graph.json")
-	lockFixture(t, gp)
-	g, err := loader.LoadGraph(gp)
+	// Read as plain JSON: with the opt-in stripped the loader refuses rule atoms.
+	raw, err := os.ReadFile(gp)
 	if err != nil {
-		t.Fatalf("load graph %s: %v", gp, err)
+		t.Fatalf("read graph %s: %v", gp, err)
 	}
-	kept := g.Requirements[:0]
-	for _, r := range g.Requirements {
+	var graph map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &graph); err != nil {
+		t.Fatalf("decode graph %s: %v", gp, err)
+	}
+	var requirements []ontology.Requirement
+	if err := json.Unmarshal(graph["requirements"], &requirements); err != nil {
+		t.Fatalf("decode requirements of %s: %v", gp, err)
+	}
+	kept := requirements[:0]
+	for _, r := range requirements {
 		atom := false
 		for _, entry := range r.VerifiedBy {
 			file, _, ok := gate.ParseFileColonSymbol(entry)
@@ -343,7 +351,20 @@ func stripSelfAtomRequirements(t *testing.T, domainDir string) {
 			kept = append(kept, plain)
 		}
 	}
-	g.Requirements = kept
+	if graph["requirements"], err = json.Marshal(kept); err != nil {
+		t.Fatalf("encode requirements: %v", err)
+	}
+	if raw, err = json.Marshal(graph); err != nil {
+		t.Fatalf("encode graph: %v", err)
+	}
+	if err := os.WriteFile(gp, raw, 0o644); err != nil {
+		t.Fatalf("write graph %s: %v", gp, err)
+	}
+	lockFixture(t, gp)
+	g, err := loader.LoadGraph(gp)
+	if err != nil {
+		t.Fatalf("load graph %s: %v", gp, err)
+	}
 	if err := loader.WriteGraph(gp, g); err != nil {
 		t.Fatalf("write graph %s: %v", gp, err)
 	}

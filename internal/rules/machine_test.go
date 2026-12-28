@@ -1,0 +1,48 @@
+package rules
+
+import (
+	"testing"
+
+	canon "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
+)
+
+// order is a small machine: a new order is paid, then shipped.
+func order(change func(*Machine)) Machine {
+	m := Machine{
+		Start:  "new",
+		States: []string{"new", "paid", "shipped"},
+		Rests:  []string{"shipped"},
+		Moves:  []Move{{From: "new", Event: "pay", To: "paid"}, {From: "paid", Event: "ship", To: "shipped"}},
+	}
+	change(&m)
+	return m
+}
+
+func TestMachineIsDeterministic(t *testing.T) {
+	plain := order(func(*Machine) {})
+	guarded := order(func(m *Machine) {
+		m.Moves = append(m.Moves, Move{From: "new", Event: "pay", To: "new", Guard: "the card is refused"})
+	})
+	forked := order(func(m *Machine) { m.Moves = append(m.Moves, Move{From: "new", Event: "pay", To: "shipped"}) })
+	canon.Holds(t, plain.IsDeterministic, yes("machine-one-way", plain)...)
+	canon.Holds(t, guarded.IsDeterministic, yes("machine-guarded-fork", guarded)...)
+	canon.Holds(t, forked.IsDeterministic, no("machine-fork", forked)...)
+}
+
+func TestMachineIsReachable(t *testing.T) {
+	plain := order(func(*Machine) {})
+	island := order(func(m *Machine) { m.States = append(m.States, "returned") })
+	canon.Holds(t, plain.IsReachable, yes("machine-connected", plain)...)
+	canon.Holds(t, island.IsReachable, no("machine-island", island)...)
+}
+
+func TestMachineCanRest(t *testing.T) {
+	ends := order(func(*Machine) {})
+	round := order(func(m *Machine) { m.Rests, m.Cyclic = nil, true })
+	stuck := order(func(m *Machine) { m.Rests = nil })
+	cut := order(func(m *Machine) { m.Moves = m.Moves[:1] })
+	canon.Holds(t, ends.CanRest, yes("machine-ends", ends)...)
+	canon.Holds(t, round.CanRest, yes("machine-goes-round", round)...)
+	canon.Holds(t, stuck.CanRest, no("machine-never-rests", stuck)...)
+	canon.Holds(t, cut.CanRest, no("machine-end-out-of-reach", cut)...)
+}

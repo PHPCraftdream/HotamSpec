@@ -1,0 +1,62 @@
+package rules
+
+import (
+	"slices"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+)
+
+// OperatorStage is the lifecycle text of an operator.
+type OperatorStage struct {
+	Lifecycle string
+}
+
+// an operator is active, saturated, delegated or retired
+// not: an operator in any other state is refused
+func (s OperatorStage) IsKnown() bool {
+	_, known := ontology.OperatorLifecycle.Matches(s.Lifecycle)
+	return known
+}
+
+// Actor is an operator beside the people of its graph.
+type Actor struct {
+	Stakeholder  string
+	Stakeholders []string
+}
+
+// an operator acts for a stakeholder of the graph
+// not: an operator acting for nobody the graph knows is refused
+func (a Actor) ActsForStakeholder() bool { return slices.Contains(a.Stakeholders, a.Stakeholder) }
+
+// Delegate is an operator beside the one it answers to.
+type Delegate struct {
+	HasParent bool
+	Parent    string
+	Operators []string
+}
+
+// an operator is the root, or answers to another operator of the graph
+// not: an operator answering to one the graph does not know is refused
+func (d Delegate) HasPlace() bool { return !d.HasParent || slices.Contains(d.Operators, d.Parent) }
+
+// Load is what an operator holds in context beside its limit.
+type Load struct {
+	Limit int
+	Size  int
+}
+
+// what an operator holds in context stays within its limit; a limit of 0 means no limit
+// not: an operator holding more than its limit is overloaded
+func (l Load) IsWithinLimit() bool { return l.Limit <= 0 || l.Size <= l.Limit }
+
+// GoalStage is the lifecycle text of a goal.
+type GoalStage struct {
+	Lifecycle string
+}
+
+// a goal is active, met or abandoned
+// not: a goal in any other state is refused
+func (s GoalStage) IsKnown() bool {
+	_, known := ontology.GoalLifecycle.Matches(s.Lifecycle)
+	return known
+}

@@ -39,45 +39,10 @@ func lifecycleWellformedIssues(lc ontology.Lifecycle) []string {
 		}
 	}
 
-	if !lc.Cyclic && len(initials) > 0 {
-		start := initials[0].Name
-		reachable := map[string]struct{}{start: {}}
-		queue := []string{start}
-		adjacency := map[string][]string{}
-		for _, s := range lc.States {
-			adjacency[s.Name] = nil
-		}
-		for _, t := range lc.Transitions {
-			if _, ok := adjacency[t.Src]; ok {
-				adjacency[t.Src] = append(adjacency[t.Src], t.Dst)
-			}
-		}
-		for len(queue) > 0 {
-			cur := queue[0]
-			queue = queue[1:]
-			for _, nxt := range adjacency[cur] {
-				if _, ok := reachable[nxt]; !ok {
-					reachable[nxt] = struct{}{}
-					queue = append(queue, nxt)
-				}
-			}
-		}
-		stateByName := map[string]ontology.State{}
-		for _, s := range lc.States {
-			stateByName[s.Name] = s
-		}
-		terminalReachable := false
-		for n := range reachable {
-			if s, ok := stateByName[n]; ok && s.IsTerminal() {
-				terminalReachable = true
-				break
-			}
-		}
-		if !terminalReachable {
-			issues = append(issues, fmt.Sprintf(
-				"%s: no terminal/quiescent state reachable from INITIAL %q (mark cyclic=True if intentional)",
-				lc.Slug, start))
-		}
+	if len(initials) > 0 && !rules.MachineOf(lc).CanRest() {
+		issues = append(issues, fmt.Sprintf(
+			"%s: no terminal/quiescent state reachable from INITIAL %q (mark cyclic=True if intentional)",
+			lc.Slug, initials[0].Name))
 	}
 
 	return issues
@@ -199,7 +164,7 @@ var _ = All.MustRegister("check_conflict_lifecycle_in_lifecycle", Invariant{
 func checkOperatorLifecycleInLifecycle(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, op := range g.Operators {
-		if _, ok := ontology.OperatorLifecycle.Matches(op.Lifecycle); !ok {
+		if !(rules.OperatorStage{Lifecycle: op.Lifecycle}).IsKnown() {
 			out = append(out, Violation{
 				Check: "check_operator_lifecycle_in_lifecycle",
 				ID:    op.ID,
@@ -226,7 +191,7 @@ var _ = All.MustRegister("check_operator_lifecycle_in_lifecycle", Invariant{
 func checkGoalLifecycleInLifecycle(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, go_ := range g.Goals {
-		if _, ok := ontology.GoalLifecycle.Matches(go_.Lifecycle); !ok {
+		if !(rules.GoalStage{Lifecycle: go_.Lifecycle}).IsKnown() {
 			out = append(out, Violation{
 				Check: "check_goal_lifecycle_in_lifecycle",
 				ID:    go_.ID,
@@ -283,7 +248,15 @@ func checkCanonicalLifecyclesWellformed(g *ontology.Graph) []Violation {
 	}
 	var out []Violation
 	for _, lc := range canonical {
-		for _, issue := range lifecycleWellformedIssues(lc) {
+		issues := lifecycleWellformedIssues(lc)
+		machine := rules.MachineOf(lc)
+		for _, move := range machine.Ambiguous() {
+			issues = append(issues, fmt.Sprintf("%s: event %q leads two ways from %q under the same guard", lc.Slug, move.Event, move.From))
+		}
+		for _, state := range machine.Unreachable() {
+			issues = append(issues, fmt.Sprintf("%s: state %q cannot be reached from the initial state", lc.Slug, state))
+		}
+		for _, issue := range issues {
 			out = append(out, Violation{
 				Check:   "check_canonical_lifecycles_wellformed",
 				ID:      lc.Slug,
@@ -395,7 +368,7 @@ func checkOperatorWithinBudget(g *ontology.Graph) []Violation {
 		switch op.ContextBudget.Measure {
 		case ontology.BudgetMeasureNODE_COUNT:
 			size := len(g.Requirements) + len(g.Conflicts) + len(g.Assumptions)
-			if size > limit {
+			if !(rules.Load{Limit: limit, Size: size}).IsWithinLimit() {
 				out = append(out, Violation{
 					Check: "check_operator_within_budget",
 					ID:    op.ID,
@@ -413,7 +386,7 @@ func checkOperatorWithinBudget(g *ontology.Graph) []Violation {
 					size = utf8.RuneCountInString(string(data))
 				}
 			}
-			if size > limit {
+			if !(rules.Load{Limit: limit, Size: size}).IsWithinLimit() {
 				out = append(out, Violation{
 					Check: "check_operator_within_budget",
 					ID:    op.ID,
