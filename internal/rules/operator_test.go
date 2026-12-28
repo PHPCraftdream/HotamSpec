@@ -24,12 +24,14 @@ func TestActorActsForStakeholder(t *testing.T) {
 }
 
 func TestDelegateHasPlace(t *testing.T) {
-	root := Delegate{Operators: []string{"OP-director"}}
-	child := Delegate{HasParent: true, Parent: "OP-director", Operators: []string{"OP-director", "OP-billing"}}
-	orphan := Delegate{HasParent: true, Parent: "OP-gone", Operators: []string{"OP-director"}}
+	root := Delegate{ID: "OP-director", Operators: []string{"OP-director"}}
+	child := Delegate{ID: "OP-billing", HasParent: true, Parent: "OP-director", Operators: []string{"OP-director", "OP-billing"}}
+	orphan := Delegate{ID: "OP-billing", HasParent: true, Parent: "OP-gone", Operators: []string{"OP-director", "OP-billing"}}
+	itself := Delegate{ID: "OP-billing", HasParent: true, Parent: "OP-billing", Operators: []string{"OP-director", "OP-billing"}}
 	canon.Holds(t, root.HasPlace, yes("delegate-root", root)...)
 	canon.Holds(t, child.HasPlace, yes("delegate-child", child)...)
 	canon.Holds(t, orphan.HasPlace, no("delegate-orphan", orphan)...)
+	canon.Holds(t, itself.HasPlace, no("delegate-of-itself", itself)...)
 }
 
 func TestLoadIsWithinLimit(t *testing.T) {

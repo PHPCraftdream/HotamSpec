@@ -39,14 +39,14 @@ var _ = Requirements.MustRegister("R-constituting-requirements-converge", ontolo
 
 var _ = Requirements.MustRegister("R-constitution-is-index", ontology.Requirement{
 	ID:             "R-constitution-is-index",
-	Claim:          "The CONSTITUTION block in root CLAUDE.md shall render each SETTLED requirement as id + enforcement flag [E/S/P] grouped by category, with a pointer to docs/gen/REQUIREMENTS.md for full claims.",
+	Claim:          "The constitution shall be an index, not a catalog: root CLAUDE.md carries the count of SETTLED requirements per category, docs/gen/AGENT-CONTEXT.md lists each of them as id + enforcement flag [E/S/P], and full claims stay in docs/gen/REQUIREMENTS.md.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The crystal is a seed plus indexes, not a catalog (R-crystal-reload-by-reference): full claims already live in the generated roster (docs/gen/REQUIREMENTS.md) and enforcement detail in docs/gen/UNENFORCED.md, so carrying them verbatim doubled the block (~38k chars of the 85k crystal). The index keeps every SETTLED anchor resident for the CONFRONT scan while cutting ~16k chars, and is orthogonal to Phase 3: relocating framework-plumbing atoms changes WHICH ids are listed, not the line format. R-operator-prompt-from-substrate stays true — all SETTLED requirements, grouped by category, generated deterministically. Phase 2.2b: claim text removed from index lines — the claim was truncated to 96 chars with ellipsis, contradicting R-crystal-carries-short-form; short_form(claim, summary) is the correct mechanism and lives in REQUIREMENTS.md.",
 	Assumptions:    []string{"A-finite-context-operators", "A-compaction-loses-working"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestBuildConstitution_ByteIdenticalToFixture"},
+	EnforcedBy:     []string{"TestBuildConstitutionBlock_FullProfileStillUsesIdPrefixCategories", "TestBuildAgentContext_Fixture"},
 	MTag:           "",
 	Enforceability: "ENFORCEABLE",
 	Summary:        "",

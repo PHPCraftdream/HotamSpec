@@ -18,7 +18,9 @@ Its section below is the full development log since the first entries, not a lis
 
 ### Changed
 - The framework states the rules of a well-formed graph as self-executing atoms (`internal/rules`): conflicts, requirements,
-  assumptions, operators, state machines, staged reviews. The checks call them, ids and messages stay.
+  assumptions, operators, state machines, staged reviews, what the documents show. The checks call them, ids stay.
+- `hotam all-violations` can report more: an operator that is its own parent, and a staged review whose reason, words or
+  evidence are only spaces.
 
 ### Fixed
 - The framework's own lifecycles are checked for an event that leads two ways and for a state nothing leads to; two

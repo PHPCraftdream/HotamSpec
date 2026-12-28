@@ -409,7 +409,7 @@ var _ = All.MustRegister("check_entity_field_kind_known", Invariant{
 func checkTypedAnchorsEntity(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, e := range g.Entities {
-		if !strings.HasPrefix(e.ID, "ENT-") {
+		if !(rules.Anchor{Kind: "Entity", ID: e.ID}).NamesItsKind() {
 			out = append(out, Violation{
 				Check:   "check_typed_anchors_entity",
 				ID:      e.ID,

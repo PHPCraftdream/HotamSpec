@@ -136,7 +136,7 @@ type Stage struct {
 	Conflict string
 }
 
-// A conflict is detected, acknowledged, decided, held open or parked until a named condition
+// A conflict is detected, acknowledged, decided, held open or parked
 // not: A conflict in any other state is refused
 func (s Stage) IsConflictStage() bool {
 	_, known := ontology.ConflictLifecycle.Matches(s.Conflict)

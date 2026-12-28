@@ -30,14 +30,17 @@ func (a Actor) ActsForStakeholder() bool { return slices.Contains(a.Stakeholders
 
 // Delegate is an operator beside the one it answers to.
 type Delegate struct {
+	ID        string
 	HasParent bool
 	Parent    string
 	Operators []string
 }
 
 // An operator is the root, or answers to another operator of the graph
-// not: An operator answering to one the graph does not know is refused
-func (d Delegate) HasPlace() bool { return !d.HasParent || slices.Contains(d.Operators, d.Parent) }
+// not: An operator answering to itself or to one the graph does not know is refused
+func (d Delegate) HasPlace() bool {
+	return !d.HasParent || (d.Parent != d.ID && slices.Contains(d.Operators, d.Parent))
+}
 
 // Load is what an operator holds in context beside its limit.
 type Load struct {

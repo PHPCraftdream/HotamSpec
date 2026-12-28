@@ -348,7 +348,7 @@ var _ = Requirements.MustRegister("R-resolver-distinct-from-owners", ontology.Re
 	ID:             "R-resolver-distinct-from-owners",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "A tension lives BETWEEN stakeholders; if the resolver owned a side, the tension would be judged by an interested party and quietly resolved in their favor. The structural twin of R-ai-presents-not-decides.",
+	Why:            "A tension lives BETWEEN stakeholders; if the resolver owned a side, the tension would be judged by an interested party and quietly resolved in their favor. The structural twin of R-ai-presents-not-decides. That the resolver is a stakeholder of the graph at all is checked apart, by check_no_dangling_conflict_refs.",
 	Assumptions:    []string{"A-stakeholders-care"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",

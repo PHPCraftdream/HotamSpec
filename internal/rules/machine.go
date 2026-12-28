@@ -51,11 +51,12 @@ func MachineOf(lc ontology.Lifecycle) Machine {
 	return m
 }
 
-// In one state an event leads to one place: two moves with the same event differ in their guards
+// In one state an event leads to one place: two moves with the same event have different guards, and both have one
 // not: A machine where one event leads two ways at once is refused
 func (m Machine) IsDeterministic() bool { return len(m.Ambiguous()) == 0 }
 
-// Ambiguous are the moves that repeat the state, event and guard of an earlier one.
+// Ambiguous are the moves that share the state and event of an earlier one and
+// may fire together with it: the guards are equal, or one of them is missing.
 func (m Machine) Ambiguous() []Move {
 	var out []Move
 	for i, move := range m.Moves {
@@ -67,7 +68,8 @@ func (m Machine) Ambiguous() []Move {
 }
 
 func (v Move) competesWith(other Move) bool {
-	return v.From == other.From && v.Event == other.Event && v.Guard == other.Guard
+	return v.From == other.From && v.Event == other.Event &&
+		(v.Guard == other.Guard || v.Guard == "" || other.Guard == "")
 }
 
 // Every state of a machine can be reached from its start

@@ -15,7 +15,7 @@ func (d Doubt) Threshold() int { return DoubtThreshold }
 const DoubtThreshold = 5
 
 // An uncertain assumption with enough requirements resting on it is put before the resolver
-// not: A certain assumption, or one little rests on, does not interrupt the resolver
+// not: An assumption that is not uncertain, or one little rests on, does not interrupt the resolver
 func (d Doubt) NeedsResolver() bool {
 	return d.Status == ontology.AssumptionUNCERTAIN && d.Dependents >= d.Threshold()
 }

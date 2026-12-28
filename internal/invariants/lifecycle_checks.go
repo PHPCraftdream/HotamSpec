@@ -246,7 +246,7 @@ func checkCanonicalLifecyclesWellformed(g *ontology.Graph) []Violation {
 		issues := lifecycleWellformedIssues(lc)
 		machine := rules.MachineOf(lc)
 		for _, move := range machine.Ambiguous() {
-			issues = append(issues, fmt.Sprintf("%s: event %q leads two ways from %q under the same guard", lc.Slug, move.Event, move.From))
+			issues = append(issues, fmt.Sprintf("%s: event %q leads two ways from %q and the guards do not tell them apart", lc.Slug, move.Event, move.From))
 		}
 		for _, state := range machine.Unreachable() {
 			issues = append(issues, fmt.Sprintf("%s: state %q cannot be reached from the initial state", lc.Slug, state))

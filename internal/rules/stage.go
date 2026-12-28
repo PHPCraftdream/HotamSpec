@@ -18,7 +18,7 @@ type Postponement struct {
 // not: A postponed stage without a reason, or blamed on a conflict that does not exist, is refused
 func (p Postponement) IsExplained() bool { return p.HasReason() && p.NamesRealConflict() }
 
-func (p Postponement) HasReason() bool { return !p.isPostponed() || p.Reason != "" }
+func (p Postponement) HasReason() bool { return !p.isPostponed() || !isBlank(p.Reason) }
 
 func (p Postponement) NamesRealConflict() bool {
 	return !p.isPostponed() || p.Conflict() == "" || slices.Contains(p.Conflicts, p.Conflict())
@@ -50,10 +50,10 @@ func (p Passage) Missing() []string {
 	if p.isPassed() && p.DecidedBy == "" {
 		missing = append(missing, "signoff.decided_by")
 	}
-	if p.isPassed() && p.Words == "" {
+	if p.isPassed() && isBlank(p.Words) {
 		missing = append(missing, "signoff.verbatim")
 	}
-	if p.isPassed() && len(p.Evidence) == 0 {
+	if p.isPassed() && !(Attestation{p.Evidence}).IsGiven() {
 		missing = append(missing, "evidence")
 	}
 	return missing

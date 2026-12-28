@@ -21,11 +21,16 @@ func order(change func(*Machine)) Machine {
 func TestMachineIsDeterministic(t *testing.T) {
 	plain := order(func(*Machine) {})
 	guarded := order(func(m *Machine) {
+		m.Moves[0].Guard = "the card is accepted"
+		m.Moves = append(m.Moves, Move{From: "new", Event: "pay", To: "new", Guard: "the card is refused"})
+	})
+	halfGuarded := order(func(m *Machine) {
 		m.Moves = append(m.Moves, Move{From: "new", Event: "pay", To: "new", Guard: "the card is refused"})
 	})
 	forked := order(func(m *Machine) { m.Moves = append(m.Moves, Move{From: "new", Event: "pay", To: "shipped"}) })
 	canon.Holds(t, plain.IsDeterministic, yes("machine-one-way", plain)...)
 	canon.Holds(t, guarded.IsDeterministic, yes("machine-guarded-fork", guarded)...)
+	canon.Holds(t, halfGuarded.IsDeterministic, no("machine-half-guarded-fork", halfGuarded)...)
 	canon.Holds(t, forked.IsDeterministic, no("machine-fork", forked)...)
 }
 

@@ -28,6 +28,7 @@ var AnchorPrefixes = map[string]string{
 	"Operator":    "OP-",
 	"Process":     "PR-",
 	"Goal":        "GOAL-",
+	"Entity":      "ENT-",
 }
 
 // Belief is the status of an assumption.

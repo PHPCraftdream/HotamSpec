@@ -226,7 +226,12 @@ func checkMTagUnique(g *ontology.Graph) []Violation {
 		if r.MTag == "" {
 			continue
 		}
-		if prev, ok := seenTags[r.MTag]; ok {
+		tag := rules.DecisionTag{Tag: r.MTag}
+		prev, taken := seenTags[r.MTag]
+		if taken {
+			tag.TakenBy = []string{prev}
+		}
+		if !tag.IsFree() {
 			out = append(out, Violation{
 				Check: "check_m_tag_unique",
 				ID:    r.ID,

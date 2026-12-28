@@ -55,7 +55,7 @@ type Ruling struct {
 	Lifecycle string
 }
 
-// The history keeps every conflict that was decided or parked until a named condition
+// The history keeps every conflict that was decided or parked
 // not: A conflict neither decided nor parked is not part of the history
 func (r Ruling) IsHistory() bool { return r.IsDecided() || r.IsParked() }
 

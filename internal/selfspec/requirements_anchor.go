@@ -22,7 +22,7 @@ var _ = Requirements.MustRegister("R-anchor-everything", ontology.Requirement{
 	ID:             "R-anchor-everything",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "SETTLED: structurally enforced via independent checks in internal/invariants. check_typed_anchors_* (typed_anchors.go) fire when any R-/A-/C-/OP-/GOAL-/PR-/entity id lacks its typed prefix; check_section_anchors_known (self_reference.go) fires when any §-token in framework docstrings is absent from the glossary. Together these make the anchor discipline machine-checkable at every invariant run.",
+	Why:            "SETTLED: structurally enforced via independent checks in internal/invariants. check_typed_anchors_* (typed_anchors.go) fire when any R-/A-/C-/OP-/GOAL-/PR-/entity id lacks its typed prefix; check_section_anchors_known (self_reference.go) fires when any §-token in framework docstrings is absent from the glossary. An id stays short and stable for life: a rename keeps it through the registry. Together these make the anchor discipline machine-checkable at every invariant run.",
 	Assumptions:    []string{"A-bootstrap-self-applies"},
 	Relations:      []ontology.Relation{},
 	Enforcement:    "ENFORCED",

@@ -228,11 +228,11 @@ func checkNoDanglingOperatorRefs(g *ontology.Graph) []Violation {
 			})
 		}
 		if op.Parent != nil {
-			if !(rules.Delegate{HasParent: true, Parent: *op.Parent, Operators: operators}).HasPlace() {
+			if !(rules.Delegate{ID: op.ID, HasParent: true, Parent: *op.Parent, Operators: operators}).HasPlace() {
 				out = append(out, Violation{
 					Check:   "check_no_dangling_operator_refs",
 					ID:      op.ID,
-					Message: fmt.Sprintf("operator parent %q is not a known Operator", *op.Parent),
+					Message: fmt.Sprintf("operator parent %q is not another known Operator", *op.Parent),
 				})
 			}
 		}

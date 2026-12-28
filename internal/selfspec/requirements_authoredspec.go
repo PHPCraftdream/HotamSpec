@@ -488,7 +488,7 @@ var _ = Requirements.MustRegister("R-mirror-mark-shape", ontology.Requirement{
 	ID:             "R-mirror-mark-shape",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "Whether text means what code does cannot be formalized (R-structural-floor-vs-mirror-audit), so the engine never issues the verdict: reviewer_kind admits only human and llm. It checks that a reading is attributable and complete, and keeps the readings append-only in docs/reviews/mirror-marks.json beside the findings reviews. Sprint 2026-12, first slice of docs/reviews/2026-12-14-mirror-mark-design.md.",
+	Why:            "Whether text means what code does cannot be formalized (R-structural-floor-vs-mirror-audit), so the engine never issues the verdict: reviewer_kind admits only human and llm. It checks that a reading is attributable and complete, that the recorded mark also carries a 64-digit hex pair hash, a YYYY-MM-DD date and the id of an existing requirement, and keeps the readings append-only in docs/reviews/mirror-marks.json beside the findings reviews. Sprint 2026-12, first slice of docs/reviews/2026-12-14-mirror-mark-design.md.",
 	Assumptions:    nil,
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-structural-floor-vs-mirror-audit"}},
 	Enforcement:    "ENFORCED",

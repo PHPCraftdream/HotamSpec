@@ -10,7 +10,7 @@ func TestPostponementIsExplained(t *testing.T) {
 	reason := Postponement{State: "DEFERRED", Reason: "waits for the load test"}
 	conflict := Postponement{State: "DEFERRED", Reason: "blocked by C-0e8eb1bb", Conflicts: []string{"C-0e8eb1bb"}}
 	passed := Postponement{State: "SIGNED"}
-	silent := Postponement{State: "DEFERRED"}
+	silent := Postponement{State: "DEFERRED", Reason: " "}
 	ghost := Postponement{State: "DEFERRED", Reason: "blocked by C-00000001", Conflicts: []string{"C-0e8eb1bb"}}
 	canon.Holds(t, reason.IsExplained, yes("postponed-with-reason", reason)...)
 	canon.Holds(t, conflict.IsExplained, yes("postponed-by-conflict", conflict)...)
@@ -25,7 +25,7 @@ func TestPassageIsSigned(t *testing.T) {
 	postponed := Passage{State: "DEFERRED"}
 	nobody := Passage{"SIGNED", "", "Approved.", []string{"docs/review.md"}, known}
 	wordless := Passage{"SIGNED", "carol", "", []string{"docs/review.md"}, known}
-	unproven := Passage{"SIGNED", "carol", "Approved.", nil, known}
+	unproven := Passage{"SIGNED", "carol", "Approved.", []string{" "}, known}
 	stranger := Passage{"SIGNED", "mallory", "Approved.", []string{"docs/review.md"}, known}
 	canon.Holds(t, signed.IsSigned, yes("passage-signed", signed)...)
 	canon.Holds(t, postponed.IsSigned, yes("passage-postponed", postponed)...)

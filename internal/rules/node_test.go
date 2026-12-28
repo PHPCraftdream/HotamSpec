@@ -18,6 +18,7 @@ func TestAnchorNamesItsKind(t *testing.T) {
 		{"anchor-operator", Anchor{"Operator", "OP-director"}},
 		{"anchor-process", Anchor{"Process", "PR-release"}},
 		{"anchor-goal", Anchor{"Goal", "GOAL-no-debt"}},
+		{"anchor-entity", Anchor{"Entity", "ENT-release-1"}},
 	} {
 		canon.Holds(t, a.anchor.NamesItsKind, yes(a.id, a.anchor)...)
 	}

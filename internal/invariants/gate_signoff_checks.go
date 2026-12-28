@@ -237,6 +237,14 @@ var _ = All.MustRegister("check_gate_signoff_signed_has_provenance", Invariant{
 	Check: checkGateSignoffSignedHasProvenance,
 })
 
+func passageOf(gs ontology.GateSignoff, stakeholders []string) rules.Passage {
+	p := rules.Passage{State: gs.State, Evidence: gs.Evidence, Stakeholders: stakeholders}
+	if gs.Signoff != nil {
+		p.DecidedBy, p.Words = gs.Signoff.DecidedBy, gs.Signoff.Verbatim
+	}
+	return p
+}
+
 // checkGateSignoffDecidedByIsKnownStakeholder requires a SIGNED
 // GateSignoff's signoff.decided_by, when non-empty, to resolve to a real
 // ontology.Stakeholder.id — mirrors checkDecidedByIsKnownStakeholder
@@ -249,14 +257,6 @@ var _ = All.MustRegister("check_gate_signoff_signed_has_provenance", Invariant{
 // from. Left to checkGateSignoffSignedHasProvenance to require decided_by
 // non-empty in the first place; this check only adds the referential-
 // integrity half once it is present.
-func passageOf(gs ontology.GateSignoff, stakeholders []string) rules.Passage {
-	p := rules.Passage{State: gs.State, Evidence: gs.Evidence, Stakeholders: stakeholders}
-	if gs.Signoff != nil {
-		p.DecidedBy, p.Words = gs.Signoff.DecidedBy, gs.Signoff.Verbatim
-	}
-	return p
-}
-
 func checkGateSignoffDecidedByIsKnownStakeholder(g *ontology.Graph) []Violation {
 	stakeholders := slices.Collect(maps.Keys(ontology.StakeholderIDs(g)))
 	var out []Violation
