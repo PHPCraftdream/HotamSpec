@@ -245,7 +245,11 @@ as the most copy-pasteable form.
 To add a SECOND domain, or a base domain outside the default layout, use a
 bare `hotam init domains/my-second-shop --name my-second-shop` instead — it
 scaffolds only the domain (no project marker, no root crystal, and unlike
-`init-project` no `spec/` scaffolding). Passing `--discipline ""` to
+`init-project` no `spec/` scaffolding). For executable requirements there, copy
+from `domains/main` the manifest's `profile` and `atom_defaults`, and
+`spec/go.mod`, `spec/requirements.go` and `spec/stakeholders.go`, renaming
+`main-spec` in them to `<name>-spec`; then run `hotam vendor-recorder`,
+`hotam vendor-ontology` and `hotam scaffold-registrydump` with its `--domain`. Passing `--discipline ""` to
 `init-project` gives a domain without `spec/` whose requirements go through
 the JSON-proposal path (`hotam apply-proposal` / `hotam land`) — see
 [PROPOSAL-REFERENCE.md](PROPOSAL-REFERENCE.md) for every proposal shape with
@@ -274,11 +278,19 @@ through `sync-domain` or proposals; `req` is read-only.
 
 ### Bool relations (Holds)
 
-For a bool relation use `hotamspec.Holds(t, predicate, evidence...)`; each
-evidence argument is a result of `Fact`. `hotamspec.Expect(false)` checks a
-false relation without wrapping or renaming its method, and false bool
-methods carry the negation as a `// not: <phrase>` doc line. See the
-[contract §8](AUTHORED-SPEC-CONTRACT.md#8-the-scenario-layer-hotamspec--generated-specmd-and-its-gates).
+A yes/no rule is a method returning `bool`, checked with `hotamspec.Holds`:
+
+<!-- quickstart:skip an example from cmd/hotam/testdata/corpus/library, which CI runs -->
+```go
+// A book can be borrowed only while at least one copy is on the shelf
+// not: A book with no copy on the shelf cannot be borrowed
+func (b Book) CanBeBorrowed() bool { return b.Available() > 0 }
+```
+
+`hotamspec.Expect(false)` checks the "no" case without another method, and the
+`// not:` line is its phrase. After the method `Holds` also takes the results of
+`Fact` calls the rule rests on, and the options below (`WithCase`, `WithInput`).
+See the [contract §9](AUTHORED-SPEC-CONTRACT.md#9-self-executing-atoms).
 
 ### Multi-step scenarios
 
@@ -393,7 +405,8 @@ flag always wins over the profile's default; an unknown profile name is a
 load error). Under `requirements_authority: "code"` the Go registry is the
 only requirement authority — `apply-proposal`/`land` cannot hand-author
 Requirement proposals for the domain — and `requirements.go` holds only
-REJECTED entries and explicit overrides. IDs default to
+REJECTED entries, explicit overrides and rules no test can run (prose, see
+[DESCRIBING-ANY-SPEC.md](DESCRIBING-ANY-SPEC.md#requirements-that-cannot-be-run)). IDs default to
 `R-<receiver-kebab>-<method-kebab>`. After renaming a method or a type run
 `sync-domain`: it lists every requirement that lost its method and prints the
 registry entries for both ways out — keep the old ID (only the code was

@@ -325,7 +325,8 @@ The graph is never hand-edited.
 - **Self-executing requirements** (manifest ` + "`profile: atoms`" + `, the
   ` + "`hotam init-project`" + ` default): in ` + "`spec/model/`" + ` edit the method, the
   phrase above it and its ` + "`hotamspec.Fact`" + `/` + "`Holds`" + ` test;
-  ` + "`spec/requirements.go`" + ` keeps only REJECTED entries and overrides. A
+  ` + "`spec/requirements.go`" + ` keeps only REJECTED entries, overrides and
+  rules no test can run (prose). A
   domain with ` + "`requirements_authority: code`" + ` alone writes the scenario test
   and the requirement literal in ` + "`spec/requirements.go`" + `.
   Either way run ` + "`hotam sync-domain --domain .`" + `

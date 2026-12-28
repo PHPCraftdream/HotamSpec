@@ -334,7 +334,8 @@ of `Fact`, not repeated executions of the methods. `true` is expected by default
 The default ID is `R-<receiver-kebab>-<method-kebab>`; an explicit override in the registry is matched by the method in
 `implemented_by`. The other links are derived: `implemented_by` is the union of the subjects, `verified_by` the test
 that executed them. The manifest's `atom_defaults` sets owner, status, why, created_at and settled_at; the default owner
-comes from director, the default status is SETTLED. The registry holds only REJECTED entries and exceptions. A rename
+comes from director, the default status is SETTLED. The registry holds only REJECTED entries,
+overrides and requirements no test can run (PROSE). A rename
 that derives a new ID needs one of two entries: an override that keeps the old ID and names the new method in
 `implemented_by` (the rule is the same, its history and acceptances stay), or an explicit REJECTED for the old
 requirement and `replaces` on the new one. `sync-domain` lists all lost requirements at once and prints both. A handwritten

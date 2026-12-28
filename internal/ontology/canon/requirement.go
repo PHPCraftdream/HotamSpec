@@ -1,44 +1,20 @@
-// Package hotamontology is the CANONICAL source of the minimal vendored
-// Requirement mirror + generic Registry a consumer domain's own spec/ Go
-// module imports directly by file (task #365, RAC2 Phase A: "Go-code-only
-// authority" for consumer-domain requirements, mirroring hotam-spec-self's
-// own self-hosting shape -- internal/selfspec/requirements_*.go +
-// `hotam sync-self`).
+// Package hotamontology lets a domain write requirements as Go values in
+// spec/requirements.go:
 //
-// THIS FILE IS THE CANON. It is never imported directly by a consumer
-// domain's spec/ module (that would require a cross-module `replace`,
-// forbidden per NEW-2-bis -- see internal/gate/test_exec.go's
-// hashPackageInputs NEW-2 doc comment, and internal/recorder/canon/
-// hotamspec.go's identical doc comment for the sibling precedent this
-// package copies 1-in-1). Instead this file is VENDORED -- copied
-// byte-for-byte, banner-stamped "do not edit", into each consumer spec/
-// module as its own single-file `hotamontology` package
-// (internal/ontology/vendor's Source does the banner-stamping; cmd/hotam's
-// `vendor-ontology` command writes the vendored copy to
-// <domainDir>/spec/hotamontology/requirement.go).
-// internal/invariants/ontology_vendor_check.go's check_ontology_vendor_current
-// invariant sha256-compares the vendored copy against this canonical file
-// (post banner-strip) and fires a violation on drift.
+//	var Requirements = hotamontology.New[hotamontology.Requirement]()
 //
-// SCOPE: Requirement here is a MINIMAL, JSON-tag-identical mirror of ONLY the
-// STRUCTURAL fields of internal/ontology.Requirement (internal/ontology/
-// requirement.go) -- the fields internal/selfspec/merge.go's own doc comment
-// already names "structural" (replaced wholesale from a registry entry),
-// Why included (task #390, W0.3: Why is authored rationale, the same kind of
-// registry-replaced field as Claim/Owner/Status, NOT an event log entry), in
-// contrast to the "event" fields it passes through untouched from the
-// existing graph node (History, GateSignoffs, LastReviewedAt, ReviewAfter,
-// Evidence -- deliberately NOT mirrored here; a consumer domain authors
-// identity/claim/owner/status/why/links in Go code, it never authors its own
-// review timestamps or history log entries in code). Those event-adjacent
-// fields (LastReviewedAt, ReviewAfter, Evidence, History, GateSignoffs) stay
-// engine-side, populated only by the graph itself over time -- exactly the
-// same split MergeIntoGraph already mechanizes for hotam-spec-self's own
-// self-hosting path.
+// This package is copied into a domain's spec/hotamontology/ by
+// `hotam init-project`, `hotam vendor-ontology` and `hotam upgrade`. Do not edit
+// the copy: check_ontology_vendor_current compares it with the engine's own
+// source (internal/ontology/canon).
 //
-// The mirror provides strict codecs for its typed data. ObservedValue's
-// lossless codec preserves empty bytes/objects/arrays and explicit false values;
-// all codecs remain independent of engine internals.
+// Requirement has the authored fields of the engine's ontology.Requirement with
+// the same JSON names. Fields the graph fills in over time (History,
+// GateSignoffs, LastReviewedAt, ReviewAfter, Evidence) are not here: a domain
+// records them with `hotam land` or `hotam mirror`, never in code.
+//
+// The typed data has strict codecs: unknown fields are errors, and empty bytes,
+// objects, arrays and an explicit false survive a round trip.
 package hotamontology
 
 import (

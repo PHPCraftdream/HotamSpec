@@ -119,7 +119,7 @@ func init() {
 		Usage:    `land <proposal.json> [--batch <dir>] [--domain <path>] --today YYYY-MM-DD [--claude-md <path>] [--ack-conflict <C-id>] [--decision-ref "..."] [--json]`,
 		Purpose:  "Single CLI entry point over apply-proposal -> gen-spec -> all-violations (internal/proposal + internal/generator + internal/invariants).",
 		Status:   Implemented,
-		Claim:    "single CLI entry point over gate/gate_status/closure.",
+		Claim:    "applies a proposal, regenerates the documents and checks the graph again in one step.",
 		Enforcer: "test_tool_land",
 		Run:      nil,
 	})
@@ -209,7 +209,7 @@ func init() {
 		Usage:    `sync-domain [--domain <path>] [--today YYYY-MM-DD] [--confirm-hash <hex>] [--reason "..."] [--ack-conflict <C-id>] [--decision-ref "..."] [--json]`,
 		Purpose:  "Writes the requirements a domain keeps in code onto its graph.json: atoms (documented methods run by their hotamspec tests) and the entries of spec/requirements.go. Dry run by default: prints the difference and a diff-hash; --confirm-hash writes it, regenerates the documents and checks the graph.",
 		Status:   Implemented,
-		Claim:    "mirrors a consumer domain's own Go requirements registry onto its graph.json, generalizing hotam sync-self's mechanism to any domain that has adopted the Go-code-only authority path, gated by the same confirm-hash dry-run/confirm handshake plus confront/violation/append-only gates.",
+		Claim:    "writes the requirements a domain keeps in Go code (atoms and spec/requirements.go) onto its graph.json: a dry run first, then --confirm-hash, behind the same gates as hotam sync-self.",
 		Enforcer: "",
 		Run:      nil,
 	})

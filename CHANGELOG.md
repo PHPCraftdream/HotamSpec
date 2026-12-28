@@ -47,6 +47,11 @@ Its section below is the full development log since the first entries, not a lis
 - `docs/MANIFEST-REFERENCE.md` lists every key of `manifest.json` and the environment variables. The glossary defines
   atom, rule case, mirror pair, acceptance and code authority; the methodology pages describe the Go engine. Run
   `hotam gen-spec`.
+- The comments of the vendored `hotamspec` and `hotamontology` packages describe the API as it is; code is unchanged. Run
+  `hotam upgrade`.
+- `PIPELINE.md` of a domain without declared languages has an English table header, and the crystal's Concept Map points at
+  the right packages. Generated guides agree that `spec/requirements.go` also holds rules no test can run. Run
+  `hotam gen-spec`.
 - The top action and the other `what-now` messages are in the language of the document in Russian and Chinese domains.
   Check messages stay English. Run `hotam gen-spec`.
 - Debt that waits for a missing feature is counted apart from debt that can be closed now and is no longer shown as the
