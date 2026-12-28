@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 var frameworkScopedInvariantNames = map[string]struct{}{
@@ -195,7 +196,8 @@ func runViolations(g *ontology.Graph, candidates []Invariant, today string) []Vi
 		if inv.IsDelegator {
 			continue
 		}
-		if _, scoped := frameworkScopedInvariantNames[inv.Name]; scoped && !g.SelfHosting {
+		_, scoped := frameworkScopedInvariantNames[inv.Name]
+		if !(rules.Jurisdiction{FrameworkOnly: scoped, SelfHosting: g.SelfHosting}).IsInForce() {
 			continue
 		}
 		if inv.PostProcessCheck != nil {

@@ -44,3 +44,15 @@ func TestStepIsInOrder(t *testing.T) {
 	canon.Holds(t, next.IsInOrder, yes("step-next", next)...)
 	canon.Holds(t, jump.IsInOrder, no("step-skips-review", jump)...)
 }
+
+func TestGatePlaceTreatment(t *testing.T) {
+	order := []string{"draft", "review"}
+	declared := GatePlace{Stage: "review", Order: order}
+	accepted := GatePlace{Stage: "acceptance", Order: []string{"draft", "acceptance"}}
+	aside := GatePlace{Stage: "acceptance", Order: order}
+	typo := GatePlace{Stage: "reveiw", Order: order}
+	canon.Fact(t, declared.Treatment, "ordered", yes("gate-place-declared", declared)...)
+	canon.Fact(t, accepted.Treatment, "ordered", yes("gate-place-acceptance-declared", accepted)...)
+	canon.Fact(t, aside.Treatment, "signal", yes("gate-place-acceptance-outside", aside)...)
+	canon.Fact(t, typo.Treatment, "undeclared", yes("gate-place-typo", typo)...)
+}

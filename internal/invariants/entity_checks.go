@@ -2,6 +2,8 @@ package invariants
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -127,7 +129,7 @@ var _ = All.MustRegister("check_entity_type_model_symbol_resolves", Invariant{
 })
 
 func checkTransitionGuardAssumptionResolves(g *ontology.Graph) []Violation {
-	aids := ontology.AssumptionIDs(g)
+	declared := slices.Collect(maps.Keys(ontology.AssumptionIDs(g)))
 	var out []Violation
 	for _, et := range g.EntityTypes {
 		for _, t := range et.Lifecycle.Transitions {
@@ -135,10 +137,7 @@ func checkTransitionGuardAssumptionResolves(g *ontology.Graph) []Violation {
 				continue
 			}
 			ga := *t.GuardAssumption
-			if ga == "" {
-				continue
-			}
-			if _, ok := aids[ga]; !ok {
+			if !(rules.GuardPremise{Assumption: ga, Declared: declared}).IsOnRecord() {
 				out = append(out, Violation{
 					Check:   "check_transition_guard_assumption_resolves",
 					ID:      et.Slug,
@@ -153,7 +152,7 @@ func checkTransitionGuardAssumptionResolves(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_transition_guard_assumption_resolves", Invariant{
 	Name:  "check_transition_guard_assumption_resolves",
 	Canon: methodology.Lifecycle,
-	Claim: "every non-empty Transition.guard_assumption resolves to a known Assumption.",
+	Claim: "every Transition passes rules.GuardPremise.IsOnRecord",
 	Rule: "for every EntityType.lifecycle.transitions[*], when guard_assumption is non-empty it MUST name an " +
 		"Assumption id present in assumption_ids(g). A dangling guard_assumption is the behavioral-drift-seam " +
 		"analogue of a dangling Requirement.assumptions[*] reference. No-ops when g.entity_types is empty.",

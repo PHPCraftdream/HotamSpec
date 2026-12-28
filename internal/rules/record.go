@@ -80,3 +80,55 @@ func (i Introduction) HasPurpose() bool { return !isBlank(i.Purpose) }
 func (i Introduction) HasGoal() bool { return !isBlank(strings.Join(i.Goals, "")) }
 
 func (i Introduction) HasDirector() bool { return !isBlank(i.Director) }
+
+// MarkedPair is the pair a requirement's latest reading was made of, if any,
+// and the pair as it is now.
+type MarkedPair struct {
+	Marked bool
+	Read   string
+	Now    string
+}
+
+// A reading is current while the pair it read is unchanged, stale once the pair changed, and absent until one is recorded
+func (p MarkedPair) State() string {
+	switch {
+	case !p.Marked:
+		return ReadingAbsent
+	case p.Read == p.Now:
+		return ReadingCurrent
+	}
+	return ReadingStale
+}
+
+// What MarkedPair.State answers.
+const (
+	ReadingAbsent  = "NONE"
+	ReadingCurrent = "CURRENT"
+	ReadingStale   = "STALE"
+)
+
+// Acceptance is the latest acceptance entry of a requirement, the pair it names
+// and the pair as it is now.
+type Acceptance struct {
+	State string
+	Named string
+	Now   string
+}
+
+// A signed acceptance holds while it names the current pair and reads as changed otherwise; without a signed one the rule is not accepted
+func (a Acceptance) Standing() string {
+	if a.State != ontology.GateSignoffStateSigned {
+		return AcceptanceMissing
+	}
+	if a.Named == a.Now {
+		return AcceptanceHeld
+	}
+	return AcceptanceOutdated
+}
+
+// What Acceptance.Standing answers.
+const (
+	AcceptanceMissing  = "not accepted"
+	AcceptanceHeld     = "accepted"
+	AcceptanceOutdated = "changed since accepted"
+)

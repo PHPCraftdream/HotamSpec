@@ -408,10 +408,10 @@
     },
     {
       "id": "R-acceptance-stage-outside-gate-order",
-      "claim": "check_gate_signoff_monotonic shall not report a SIGNED gate_signoffs entry at the acceptance stage when the domain's gate_stage_order does not declare that stage, and shall order it like any other stage when it does.",
+      "claim": "A signed stage of the declared order is checked in its turn; acceptance left out of the order is a signal, any other stage left out is undeclared.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "T-21: decision T-8 lets a domain make acceptance a gate by declaring it in its gate_stage_order and keeps it a signal otherwise. Without this exception a domain with its own stages (P-G0..P-G4) could not record that its analyst accepted a rule, because an undeclared stage reads as a typo. Decided under delegation DG-5.",
+      "why": "T-21: decision T-8 lets a domain make acceptance a gate by declaring it in its gate_stage_order and keeps it a signal otherwise. Without this exception a domain with its own stages (P-G0..P-G4) could not record that its analyst accepted a rule, because an undeclared stage reads as a typo. Decided under delegation DG-5. check_gate_signoff_monotonic applies it to SIGNED gate_signoffs against gate_stage_order: an undeclared stage is reported, the acceptance signal is not.",
       "assumptions": null,
       "relations": [
         {
@@ -420,7 +420,10 @@
         }
       ],
       "enforcement": "ENFORCED",
-      "enforced_by": null,
+      "enforced_by": [
+        "check_gate_signoff_monotonic",
+        "TestCheckGateSignoffMonotonic_AcceptanceOutsideTheOrderIsASignal"
+      ],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
       "summary": "",
@@ -438,14 +441,369 @@
           "at": "2026-12-15",
           "summary": "created via sync-self",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-28",
+          "summary": "field Claim: check_gate_signoff_monotonic shall not report a SIGNED gate_signoffs entry at the acceptance stage when the domain's gate_stage_order does not declare that stage, and shall order it like any other stage when it does. -> A signed stage of the declared order is checked in its turn; acceptance left out of the order is a signal, any other stage left out is undeclared.; field Why: T-21: decision T-8 lets a domain make acceptance a gate by declaring it in its gate_stage_order and keeps it a signal otherwise. Without this exception a domain with its own stages (P-G0..P-G4) could not record that its analyst accepted a rule, because an undeclared stage reads as a typo. Decided under delegation DG-5. -> T-21: decision T-8 lets a domain make acceptance a gate by declaring it in its gate_stage_order and keeps it a signal otherwise. Without this exception a domain with its own stages (P-G0..P-G4) could not record that its analyst accepted a rule, because an undeclared stage reads as a typo. Decided under delegation DG-5. check_gate_signoff_monotonic applies it to SIGNED gate_signoffs against gate_stage_order: an undeclared stage is reported, the acceptance signal is not.; field EnforcedBy: null -> [\"check_gate_signoff_monotonic\",\"TestCheckGateSignoffMonotonic_AcceptanceOutsideTheOrderIsASignal\"]; field ImplementedBy: [\"internal/invariants/gate_signoff_checks.go:checkGateSignoffMonotonic\"] -> [\"internal/rules/stage.go:GatePlace.Treatment\"]; field VerifiedBy: [\"internal/invariants/gate_signoff_checks_test.go:TestCheckGateSignoffMonotonic_AcceptanceOutsideTheOrderIsASignal\"] -> [\"internal/rules/stage_test.go:TestGatePlaceTreatment\"]; field AtomKind:  -> rule; field AtomDiscovered: false -> true; field Cases: null -> [{\"id\":\"gate-place-typo\",\"test\":\"internal/rules/stage_test.go:TestGatePlaceTreatment\",\"atom_ids\":[\"R-acceptance-stage-outside-gate-order\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Order\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"draft\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"review\",\"scalar_kind\":\"string\"}]},\"Stage\":{\"kind\":\"text\",\"text\":\"reveiw\",\"scalar_kind\":\"string\"}}},\"expected\":{\"kind\":\"text\",\"text\":\"undeclared\",\"scalar_kind\":\"string\"}},{\"id\":\"gate-place-acceptance-outside\",\"test\":\"internal/rules/stage_test.go:TestGatePlaceTreatment\",\"atom_ids\":[\"R-acceptance-stage-outside-gate-order\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Order\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"draft\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"review\",\"scalar_kind\":\"string\"}]},\"Stage\":{\"kind\":\"text\",\"text\":\"acceptance\",\"scalar_kind\":\"string\"}}},\"expected\":{\"kind\":\"text\",\"text\":\"signal\",\"scalar_kind\":\"string\"}},{\"id\":\"gate-place-acceptance-declared\",\"test\":\"internal/rules/stage_test.go:TestGatePlaceTreatment\",\"atom_ids\":[\"R-acceptance-stage-outside-gate-order\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Order\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"draft\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"acceptance\",\"scalar_kind\":\"string\"}]},\"Stage\":{\"kind\":\"text\",\"text\":\"acceptance\",\"scalar_kind\":\"string\"}}},\"expected\":{\"kind\":\"text\",\"text\":\"ordered\",\"scalar_kind\":\"string\"}},{\"id\":\"gate-place-declared\",\"test\":\"internal/rules/stage_test.go:TestGatePlaceTreatment\",\"atom_ids\":[\"R-acceptance-stage-outside-gate-order\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Order\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"draft\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"review\",\"scalar_kind\":\"string\"}]},\"Stage\":{\"kind\":\"text\",\"text\":\"review\",\"scalar_kind\":\"string\"}}},\"expected\":{\"kind\":\"text\",\"text\":\"ordered\",\"scalar_kind\":\"string\"}}]",
+          "decided_by": ""
         }
       ],
-      "decl_order": 0,
+      "decl_order": 72,
       "implemented_by": [
-        "internal/invariants/gate_signoff_checks.go:checkGateSignoffMonotonic"
+        "internal/rules/stage.go:GatePlace.Treatment"
       ],
       "verified_by": [
-        "internal/invariants/gate_signoff_checks_test.go:TestCheckGateSignoffMonotonic_AcceptanceOutsideTheOrderIsASignal"
+        "internal/rules/stage_test.go:TestGatePlaceTreatment"
+      ],
+      "atom_kind": "rule",
+      "atom_discovered": true,
+      "cases": [
+        {
+          "id": "gate-place-typo",
+          "test": "internal/rules/stage_test.go:TestGatePlaceTreatment",
+          "atom_ids": [
+            "R-acceptance-stage-outside-gate-order"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Order": {
+                "kind": "array",
+                "items": [
+                  {
+                    "kind": "text",
+                    "text": "draft",
+                    "scalar_kind": "string"
+                  },
+                  {
+                    "kind": "text",
+                    "text": "review",
+                    "scalar_kind": "string"
+                  }
+                ]
+              },
+              "Stage": {
+                "kind": "text",
+                "text": "reveiw",
+                "scalar_kind": "string"
+              }
+            }
+          },
+          "expected": {
+            "kind": "text",
+            "text": "undeclared",
+            "scalar_kind": "string"
+          }
+        },
+        {
+          "id": "gate-place-acceptance-outside",
+          "test": "internal/rules/stage_test.go:TestGatePlaceTreatment",
+          "atom_ids": [
+            "R-acceptance-stage-outside-gate-order"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Order": {
+                "kind": "array",
+                "items": [
+                  {
+                    "kind": "text",
+                    "text": "draft",
+                    "scalar_kind": "string"
+                  },
+                  {
+                    "kind": "text",
+                    "text": "review",
+                    "scalar_kind": "string"
+                  }
+                ]
+              },
+              "Stage": {
+                "kind": "text",
+                "text": "acceptance",
+                "scalar_kind": "string"
+              }
+            }
+          },
+          "expected": {
+            "kind": "text",
+            "text": "signal",
+            "scalar_kind": "string"
+          }
+        },
+        {
+          "id": "gate-place-acceptance-declared",
+          "test": "internal/rules/stage_test.go:TestGatePlaceTreatment",
+          "atom_ids": [
+            "R-acceptance-stage-outside-gate-order"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Order": {
+                "kind": "array",
+                "items": [
+                  {
+                    "kind": "text",
+                    "text": "draft",
+                    "scalar_kind": "string"
+                  },
+                  {
+                    "kind": "text",
+                    "text": "acceptance",
+                    "scalar_kind": "string"
+                  }
+                ]
+              },
+              "Stage": {
+                "kind": "text",
+                "text": "acceptance",
+                "scalar_kind": "string"
+              }
+            }
+          },
+          "expected": {
+            "kind": "text",
+            "text": "ordered",
+            "scalar_kind": "string"
+          }
+        },
+        {
+          "id": "gate-place-declared",
+          "test": "internal/rules/stage_test.go:TestGatePlaceTreatment",
+          "atom_ids": [
+            "R-acceptance-stage-outside-gate-order"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Order": {
+                "kind": "array",
+                "items": [
+                  {
+                    "kind": "text",
+                    "text": "draft",
+                    "scalar_kind": "string"
+                  },
+                  {
+                    "kind": "text",
+                    "text": "review",
+                    "scalar_kind": "string"
+                  }
+                ]
+              },
+              "Stage": {
+                "kind": "text",
+                "text": "review",
+                "scalar_kind": "string"
+              }
+            }
+          },
+          "expected": {
+            "kind": "text",
+            "text": "ordered",
+            "scalar_kind": "string"
+          }
+        }
+      ]
+    },
+    {
+      "id": "R-acceptance-standing",
+      "claim": "A signed acceptance holds while it names the current pair and reads as changed otherwise; without a signed one the rule is not accepted.",
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "",
+      "assumptions": null,
+      "relations": null,
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "",
+      "settled_at": "",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": null,
+      "history": [
+        {
+          "at": "2026-12-28",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 50,
+      "implemented_by": [
+        "internal/rules/record.go:Acceptance.Standing"
+      ],
+      "verified_by": [
+        "internal/rules/record_test.go:TestAcceptanceStanding"
+      ],
+      "atom_kind": "rule",
+      "atom_discovered": true,
+      "cases": [
+        {
+          "id": "acceptance-none",
+          "test": "internal/rules/record_test.go:TestAcceptanceStanding",
+          "atom_ids": [
+            "R-acceptance-standing"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Named": {
+                "kind": "text",
+                "text": "",
+                "scalar_kind": "string"
+              },
+              "Now": {
+                "kind": "text",
+                "text": "a1",
+                "scalar_kind": "string"
+              },
+              "State": {
+                "kind": "text",
+                "text": "",
+                "scalar_kind": "string"
+              }
+            }
+          },
+          "expected": {
+            "kind": "text",
+            "text": "not accepted",
+            "scalar_kind": "string"
+          }
+        },
+        {
+          "id": "acceptance-declined",
+          "test": "internal/rules/record_test.go:TestAcceptanceStanding",
+          "atom_ids": [
+            "R-acceptance-standing"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Named": {
+                "kind": "text",
+                "text": "a1",
+                "scalar_kind": "string"
+              },
+              "Now": {
+                "kind": "text",
+                "text": "a1",
+                "scalar_kind": "string"
+              },
+              "State": {
+                "kind": "text",
+                "text": "DEFERRED",
+                "scalar_kind": "string"
+              }
+            }
+          },
+          "expected": {
+            "kind": "text",
+            "text": "not accepted",
+            "scalar_kind": "string"
+          }
+        },
+        {
+          "id": "acceptance-names-no-pair",
+          "test": "internal/rules/record_test.go:TestAcceptanceStanding",
+          "atom_ids": [
+            "R-acceptance-standing"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Named": {
+                "kind": "text",
+                "text": "",
+                "scalar_kind": "string"
+              },
+              "Now": {
+                "kind": "text",
+                "text": "a1",
+                "scalar_kind": "string"
+              },
+              "State": {
+                "kind": "text",
+                "text": "SIGNED",
+                "scalar_kind": "string"
+              }
+            }
+          },
+          "expected": {
+            "kind": "text",
+            "text": "changed since accepted",
+            "scalar_kind": "string"
+          }
+        },
+        {
+          "id": "acceptance-edited-pair",
+          "test": "internal/rules/record_test.go:TestAcceptanceStanding",
+          "atom_ids": [
+            "R-acceptance-standing"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Named": {
+                "kind": "text",
+                "text": "a1",
+                "scalar_kind": "string"
+              },
+              "Now": {
+                "kind": "text",
+                "text": "b2",
+                "scalar_kind": "string"
+              },
+              "State": {
+                "kind": "text",
+                "text": "SIGNED",
+                "scalar_kind": "string"
+              }
+            }
+          },
+          "expected": {
+            "kind": "text",
+            "text": "changed since accepted",
+            "scalar_kind": "string"
+          }
+        },
+        {
+          "id": "acceptance-same-pair",
+          "test": "internal/rules/record_test.go:TestAcceptanceStanding",
+          "atom_ids": [
+            "R-acceptance-standing"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Named": {
+                "kind": "text",
+                "text": "a1",
+                "scalar_kind": "string"
+              },
+              "Now": {
+                "kind": "text",
+                "text": "a1",
+                "scalar_kind": "string"
+              },
+              "State": {
+                "kind": "text",
+                "text": "SIGNED",
+                "scalar_kind": "string"
+              }
+            }
+          },
+          "expected": {
+            "kind": "text",
+            "text": "accepted",
+            "scalar_kind": "string"
+          }
+        }
       ]
     },
     {
@@ -1420,7 +1778,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 33,
+      "decl_order": 38,
       "implemented_by": [
         "internal/rules/node.go:Anchor.NamesItsKind"
       ],
@@ -1775,7 +2133,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 55,
+      "decl_order": 62,
       "implemented_by": [
         "internal/rules/signal.go:Aspiration.DecayDays"
       ],
@@ -1810,7 +2168,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 56,
+      "decl_order": 63,
       "implemented_by": [
         "internal/rules/signal.go:Aspiration.IsDecayed"
       ],
@@ -1918,7 +2276,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 34,
+      "decl_order": 39,
       "implemented_by": [
         "internal/rules/node.go:Belief.IsKnown"
       ],
@@ -3191,6 +3549,125 @@
       "decl_order": 274
     },
     {
+      "id": "R-body-fits-strict-size",
+      "claim": "The strict shape holds a body to five statements, nested ones counted, and to one level of branching.",
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "",
+      "assumptions": null,
+      "relations": null,
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "",
+      "settled_at": "",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": null,
+      "history": [
+        {
+          "at": "2026-12-28",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 30,
+      "implemented_by": [
+        "internal/rules/domain.go:Body.FitsStrictSize"
+      ],
+      "verified_by": [
+        "internal/rules/domain_test.go:TestBodyFitsStrictSize"
+      ],
+      "atom_kind": "rule",
+      "atom_discovered": true,
+      "cases": [
+        {
+          "id": "body-nested-branch",
+          "test": "internal/rules/domain_test.go:TestBodyFitsStrictSize",
+          "atom_ids": [
+            "R-body-fits-strict-size"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Depth": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "2"
+              },
+              "Statements": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "3"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": false,
+            "scalar_kind": "bool"
+          }
+        },
+        {
+          "id": "body-six-statements",
+          "test": "internal/rules/domain_test.go:TestBodyFitsStrictSize",
+          "atom_ids": [
+            "R-body-fits-strict-size"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Depth": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "1"
+              },
+              "Statements": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "6"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": false,
+            "scalar_kind": "bool"
+          }
+        },
+        {
+          "id": "body-at-the-limit",
+          "test": "internal/rules/domain_test.go:TestBodyFitsStrictSize",
+          "atom_ids": [
+            "R-body-fits-strict-size"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Depth": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "1"
+              },
+              "Statements": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "5"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": true,
+            "scalar_kind": "bool"
+          }
+        }
+      ]
+    },
+    {
       "id": "R-boot-cite-in-first-sentence",
       "claim": "The operator shall cite at least one of the three substrate facts in the first sentence of any substantive reply.",
       "owner": "ai-agent",
@@ -3668,7 +4145,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 57,
+      "decl_order": 64,
       "implemented_by": [
         "internal/rules/signoff.go:ChosenWay.IsOnRecord"
       ],
@@ -3792,6 +4269,192 @@
       ]
     },
     {
+      "id": "R-citation-has-runnable-code",
+      "claim": "A settled requirement of a full-discipline domain does not cite bare types alone as its implementation.",
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "",
+      "assumptions": null,
+      "relations": null,
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "",
+      "settled_at": "",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": null,
+      "history": [
+        {
+          "at": "2026-12-28",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 31,
+      "implemented_by": [
+        "internal/rules/domain.go:Citation.HasRunnableCode"
+      ],
+      "verified_by": [
+        "internal/rules/domain_test.go:TestCitationHasRunnableCode"
+      ],
+      "atom_kind": "rule",
+      "atom_discovered": true,
+      "cases": [
+        {
+          "id": "citation-types-only",
+          "test": "internal/rules/domain_test.go:TestCitationHasRunnableCode",
+          "atom_ids": [
+            "R-citation-has-runnable-code"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "FullDiscipline": {
+                "kind": "bool",
+                "bool": true,
+                "scalar_kind": "bool"
+              },
+              "Runnable": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "0"
+              },
+              "Status": {
+                "kind": "text",
+                "text": "SETTLED",
+                "scalar_kind": "string"
+              },
+              "Types": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "1"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": false,
+            "scalar_kind": "bool"
+          }
+        },
+        {
+          "id": "citation-soft-discipline",
+          "test": "internal/rules/domain_test.go:TestCitationHasRunnableCode",
+          "atom_ids": [
+            "R-citation-has-runnable-code"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "FullDiscipline": {
+                "kind": "bool",
+                "bool": false,
+                "scalar_kind": "bool"
+              },
+              "Runnable": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "0"
+              },
+              "Status": {
+                "kind": "text",
+                "text": "SETTLED",
+                "scalar_kind": "string"
+              },
+              "Types": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "1"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": true,
+            "scalar_kind": "bool"
+          }
+        },
+        {
+          "id": "citation-draft",
+          "test": "internal/rules/domain_test.go:TestCitationHasRunnableCode",
+          "atom_ids": [
+            "R-citation-has-runnable-code"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "FullDiscipline": {
+                "kind": "bool",
+                "bool": true,
+                "scalar_kind": "bool"
+              },
+              "Runnable": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "0"
+              },
+              "Status": {
+                "kind": "text",
+                "text": "DRAFT",
+                "scalar_kind": "string"
+              },
+              "Types": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "1"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": true,
+            "scalar_kind": "bool"
+          }
+        },
+        {
+          "id": "citation-with-method",
+          "test": "internal/rules/domain_test.go:TestCitationHasRunnableCode",
+          "atom_ids": [
+            "R-citation-has-runnable-code"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "FullDiscipline": {
+                "kind": "bool",
+                "bool": true,
+                "scalar_kind": "bool"
+              },
+              "Runnable": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "1"
+              },
+              "Status": {
+                "kind": "text",
+                "text": "SETTLED",
+                "scalar_kind": "string"
+              },
+              "Types": {
+                "kind": "integer",
+                "scalar_kind": "integer",
+                "integer": "1"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": true,
+            "scalar_kind": "bool"
+          }
+        }
+      ]
+    },
+    {
       "id": "R-cited-model-is-complete",
       "claim": "In a domain that declares discipline \"full\", every exported method of a model object cited as implemented_by shall have a narrated test of its own.",
       "owner": "framework-author",
@@ -3829,11 +4492,177 @@
       "decl_order": 0
     },
     {
-      "id": "R-claim-matches-its-scenario",
-      "claim": "In a domain that declares discipline \"full\", the claim of a requirement with verified_by shall equal the text its passing scenarios record.",
+      "id": "R-claim-authority-is-binding",
+      "claim": "The text of a requirement is held to what its proof produces in a domain of self-executing atoms, or in a full-discipline domain that takes claims from scenarios.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Split 2026-12-25 from R-scenario-spec-obligations-mechanically-enforced (docs/reviews/2026-12-25-framework-review.md, P2-6): one claim held five promises, and a reader could not match any of them with its check at a glance. The recorded text is the source of the claim; a claim edited by hand, or a scenario edited without a sync, is drift.",
+      "why": "",
+      "assumptions": null,
+      "relations": null,
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "",
+      "settled_at": "",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": null,
+      "history": [
+        {
+          "at": "2026-12-28",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 29,
+      "implemented_by": [
+        "internal/rules/domain.go:ClaimAuthority.IsBinding"
+      ],
+      "verified_by": [
+        "internal/rules/domain_test.go:TestClaimAuthorityIsBinding"
+      ],
+      "atom_kind": "rule",
+      "atom_discovered": true,
+      "cases": [
+        {
+          "id": "authority-without-discipline",
+          "test": "internal/rules/domain_test.go:TestClaimAuthorityIsBinding",
+          "atom_ids": [
+            "R-claim-authority-is-binding"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Atoms": {
+                "kind": "bool",
+                "bool": false,
+                "scalar_kind": "bool"
+              },
+              "FullDiscipline": {
+                "kind": "bool",
+                "bool": false,
+                "scalar_kind": "bool"
+              },
+              "ScenarioClaims": {
+                "kind": "bool",
+                "bool": true,
+                "scalar_kind": "bool"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": false,
+            "scalar_kind": "bool"
+          }
+        },
+        {
+          "id": "authority-discipline-alone",
+          "test": "internal/rules/domain_test.go:TestClaimAuthorityIsBinding",
+          "atom_ids": [
+            "R-claim-authority-is-binding"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Atoms": {
+                "kind": "bool",
+                "bool": false,
+                "scalar_kind": "bool"
+              },
+              "FullDiscipline": {
+                "kind": "bool",
+                "bool": true,
+                "scalar_kind": "bool"
+              },
+              "ScenarioClaims": {
+                "kind": "bool",
+                "bool": false,
+                "scalar_kind": "bool"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": false,
+            "scalar_kind": "bool"
+          }
+        },
+        {
+          "id": "authority-scenarios",
+          "test": "internal/rules/domain_test.go:TestClaimAuthorityIsBinding",
+          "atom_ids": [
+            "R-claim-authority-is-binding"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Atoms": {
+                "kind": "bool",
+                "bool": false,
+                "scalar_kind": "bool"
+              },
+              "FullDiscipline": {
+                "kind": "bool",
+                "bool": true,
+                "scalar_kind": "bool"
+              },
+              "ScenarioClaims": {
+                "kind": "bool",
+                "bool": true,
+                "scalar_kind": "bool"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": true,
+            "scalar_kind": "bool"
+          }
+        },
+        {
+          "id": "authority-atoms",
+          "test": "internal/rules/domain_test.go:TestClaimAuthorityIsBinding",
+          "atom_ids": [
+            "R-claim-authority-is-binding"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Atoms": {
+                "kind": "bool",
+                "bool": true,
+                "scalar_kind": "bool"
+              },
+              "FullDiscipline": {
+                "kind": "bool",
+                "bool": false,
+                "scalar_kind": "bool"
+              },
+              "ScenarioClaims": {
+                "kind": "bool",
+                "bool": false,
+                "scalar_kind": "bool"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": true,
+            "scalar_kind": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "id": "R-claim-matches-its-scenario",
+      "claim": "In a domain that takes its claims from proofs -- self_executing_atoms, or discipline \"full\" with claim_authority \"scenario\" -- the claim of a requirement with verified_by shall equal the text its passing tests record.",
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "Split 2026-12-25 from R-scenario-spec-obligations-mechanically-enforced (docs/reviews/2026-12-25-framework-review.md, P2-6): one claim held five promises, and a reader could not match any of them with its check at a glance. The recorded text is the source of the claim; a claim edited by hand, or a scenario edited without a sync, is drift. Corrected 2026-12-28: the claim named discipline \"full\" alone, which the check never took as consent.",
       "assumptions": null,
       "relations": [
         {
@@ -3860,6 +4689,11 @@
         {
           "at": "2026-12-25",
           "summary": "created via sync-self",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-28",
+          "summary": "field Claim: In a domain that declares discipline \"full\", the claim of a requirement with verified_by shall equal the text its passing scenarios record. -> In a domain that takes its claims from proofs -- self_executing_atoms, or discipline \"full\" with claim_authority \"scenario\" -- the claim of a requirement with verified_by shall equal the text its passing tests record.; field Why: Split 2026-12-25 from R-scenario-spec-obligations-mechanically-enforced (docs/reviews/2026-12-25-framework-review.md, P2-6): one claim held five promises, and a reader could not match any of them with its check at a glance. The recorded text is the source of the claim; a claim edited by hand, or a scenario edited without a sync, is drift. -> Split 2026-12-25 from R-scenario-spec-obligations-mechanically-enforced (docs/reviews/2026-12-25-framework-review.md, P2-6): one claim held five promises, and a reader could not match any of them with its check at a glance. The recorded text is the source of the claim; a claim edited by hand, or a scenario edited without a sync, is drift. Corrected 2026-12-28: the claim named discipline \"full\" alone, which the check never took as consent.",
           "decided_by": ""
         }
       ],
@@ -4150,7 +4984,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 54,
+      "decl_order": 61,
       "implemented_by": [
         "internal/rules/signal.go:CloseableDebt.IsPiledUp"
       ],
@@ -4232,7 +5066,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 53,
+      "decl_order": 60,
       "implemented_by": [
         "internal/rules/signal.go:CloseableDebt.Tolerated"
       ],
@@ -4979,7 +5813,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 61,
+      "decl_order": 68,
       "implemented_by": [
         "internal/rules/signoff.go:Standoff.IsConverged"
       ],
@@ -5710,7 +6544,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 39,
+      "decl_order": 44,
       "implemented_by": [
         "internal/rules/operator.go:Load.IsWithinLimit"
       ],
@@ -6016,7 +6850,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 42,
+      "decl_order": 47,
       "implemented_by": [
         "internal/rules/record.go:Qualification.IsJustified"
       ],
@@ -6677,7 +7511,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 65,
+      "decl_order": 73,
       "implemented_by": [
         "internal/rules/text.go:Abridged.Short"
       ],
@@ -7543,7 +8377,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 62,
+      "decl_order": 69,
       "implemented_by": [
         "internal/rules/stage.go:Postponement.IsExplained"
       ],
@@ -8499,7 +9333,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 43,
+      "decl_order": 48,
       "implemented_by": [
         "internal/rules/record.go:Introduction.IsComplete"
       ],
@@ -9070,10 +9904,10 @@
     },
     {
       "id": "R-domain-self-hosting-flag",
-      "claim": "Framework-jurisdiction invariants (frameworkScopedInvariantNames) shall run only against a graph whose manifest declares self_hosting=true.",
+      "claim": "A check of the framework's own machinery runs only on a graph whose domain declares it models the framework itself.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Wave 7 docrystallization of the gap named by the Wave 6/prior agent's landed bijection work: ontology.Graph.SelfHosting (internal/ontology/graph.go) is populated at load time by loader.LoadGraph (internal/loader/loader.go), which reads the sibling manifest.json's self_hosting field (default false when absent or unreadable); invariants.AllViolations (internal/invariants/all_violations.go) gates the frameworkScopedInvariantNames set on this flag so those invariants fire ONLY when g.SelfHosting is true -- domains/hotam-spec-self/manifest.json sets {\"self_hosting\": true} (it IS the framework modeling itself); any other business domain (e.g. domains/hotam-dev/manifest.json, which does not set self_hosting) defaults to false and is correctly exempt from framework-internal plumbing checks that have no bearing on business content. The frameworkScopedInvariantNames set covers the domain/agent/tool-plumbing structural checks that only make sense against the framework's OWN self-model (check_domain_manifest_*, check_domain_director_exists, check_agent_has_*_subdir, check_bijection_r_to_enforcer, check_method_matches_docstring, check_rules_as_data_classification_coherent, check_constituting_not_in_unresolved_conflict). Without this gate, framework-jurisdiction checks would fire as phantom P1 violations against business domains that never claim to model the framework itself. Evidence: internal/loader/loader.go LoadGraph; internal/ontology/graph.go Graph.SelfHosting field; internal/invariants/all_violations.go frameworkScopedInvariantNames set + the `if scoped && !g.SelfHosting { continue }` gate; domains/hotam-spec-self/manifest.json {\"self_hosting\": true}. ENFORCED 2026-07-13: TestFrameworkScopedInvariantsRunOnlyWhenSelfHosting in internal/invariants/self_hosting_gate_test.go mechanically verifies this claim. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
+      "why": "Wave 7 docrystallization of the gap named by the Wave 6/prior agent's landed bijection work: ontology.Graph.SelfHosting (internal/ontology/graph.go) is populated at load time by loader.LoadGraph (internal/loader/loader.go), which reads the sibling manifest.json's self_hosting field (default false when absent or unreadable); invariants.AllViolations (internal/invariants/all_violations.go) gates the frameworkScopedInvariantNames set on this flag so those invariants fire ONLY when g.SelfHosting is true -- domains/hotam-spec-self/manifest.json sets {\"self_hosting\": true} (it IS the framework modeling itself); any other business domain (e.g. domains/hotam-dev/manifest.json, which does not set self_hosting) defaults to false and is correctly exempt from framework-internal plumbing checks that have no bearing on business content. The frameworkScopedInvariantNames set covers the domain/agent/tool-plumbing structural checks that only make sense against the framework's OWN self-model (check_domain_manifest_*, check_domain_director_exists, check_agent_has_*_subdir, check_bijection_r_to_enforcer, check_method_matches_docstring, check_rules_as_data_classification_coherent, check_constituting_not_in_unresolved_conflict). Without this gate, framework-jurisdiction checks would fire as phantom P1 violations against business domains that never claim to model the framework itself. Evidence: internal/loader/loader.go LoadGraph; internal/ontology/graph.go Graph.SelfHosting field; internal/invariants/all_violations.go frameworkScopedInvariantNames set + the `if scoped && !g.SelfHosting { continue }` gate; domains/hotam-spec-self/manifest.json {\"self_hosting\": true}. ENFORCED 2026-07-13: TestFrameworkScopedInvariantsRunOnlyWhenSelfHosting in internal/invariants/self_hosting_gate_test.go mechanically verifies this claim. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. The framework-jurisdiction set is frameworkScopedInvariantNames; a graph declares itself through self_hosting=true in manifest.json.",
       "assumptions": [
         "A-bootstrap-self-applies"
       ],
@@ -9130,9 +9964,105 @@
           "at": "2026-12-24",
           "summary": "field Why: Wave 7 docrystallization of the gap named by the Wave 6/prior agent's landed bijection work: ontology.Graph.SelfHosting (internal/ontology/graph.go) is populated at load time by loader.resolveSelfHosting (internal/loader/loader.go), which reads the sibling manifest.json's self_hosting field (default false when absent or unreadable); invariants.AllViolations (internal/invariants/all_violations.go) gates the frameworkScopedInvariantNames set on this flag so those invariants fire ONLY when g.SelfHosting is true -- domains/hotam-spec-self/manifest.json sets {\"self_hosting\": true} (it IS the framework modeling itself); any other business domain (e.g. domains/hotam-dev/manifest.json, which does not set self_hosting) defaults to false and is correctly exempt from framework-internal plumbing checks that have no bearing on business content. The frameworkScopedInvariantNames set covers the domain/agent/tool-plumbing structural checks that only make sense against the framework's OWN self-model (check_domain_manifest_*, check_domain_director_exists, check_agent_has_*_subdir, check_bijection_r_to_enforcer, check_method_matches_docstring, check_rules_as_data_classification_coherent, check_constituting_not_in_unresolved_conflict). Without this gate, framework-jurisdiction checks would fire as phantom P1 violations against business domains that never claim to model the framework itself. Evidence: internal/loader/loader.go resolveSelfHosting; internal/ontology/graph.go Graph.SelfHosting field; internal/invariants/all_violations.go frameworkScopedInvariantNames set + the `if scoped && !g.SelfHosting { continue }` gate; domains/hotam-spec-self/manifest.json {\"self_hosting\": true}. ENFORCED 2026-07-13: TestFrameworkScopedInvariantsRunOnlyWhenSelfHosting in internal/invariants/self_hosting_gate_test.go mechanically verifies this claim. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Wave 7 docrystallization of the gap named by the Wave 6/prior agent's landed bijection work: ontology.Graph.SelfHosting (internal/ontology/graph.go) is populated at load time by loader.LoadGraph (internal/loader/loader.go), which reads the sibling manifest.json's self_hosting field (default false when absent or unreadable); invariants.AllViolations (internal/invariants/all_violations.go) gates the frameworkScopedInvariantNames set on this flag so those invariants fire ONLY when g.SelfHosting is true -- domains/hotam-spec-self/manifest.json sets {\"self_hosting\": true} (it IS the framework modeling itself); any other business domain (e.g. domains/hotam-dev/manifest.json, which does not set self_hosting) defaults to false and is correctly exempt from framework-internal plumbing checks that have no bearing on business content. The frameworkScopedInvariantNames set covers the domain/agent/tool-plumbing structural checks that only make sense against the framework's OWN self-model (check_domain_manifest_*, check_domain_director_exists, check_agent_has_*_subdir, check_bijection_r_to_enforcer, check_method_matches_docstring, check_rules_as_data_classification_coherent, check_constituting_not_in_unresolved_conflict). Without this gate, framework-jurisdiction checks would fire as phantom P1 violations against business domains that never claim to model the framework itself. Evidence: internal/loader/loader.go LoadGraph; internal/ontology/graph.go Graph.SelfHosting field; internal/invariants/all_violations.go frameworkScopedInvariantNames set + the `if scoped && !g.SelfHosting { continue }` gate; domains/hotam-spec-self/manifest.json {\"self_hosting\": true}. ENFORCED 2026-07-13: TestFrameworkScopedInvariantsRunOnlyWhenSelfHosting in internal/invariants/self_hosting_gate_test.go mechanically verifies this claim. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84.",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-28",
+          "summary": "field Claim: Framework-jurisdiction invariants (frameworkScopedInvariantNames) shall run only against a graph whose manifest declares self_hosting=true. -> A check of the framework's own machinery runs only on a graph whose domain declares it models the framework itself.; field Why: Wave 7 docrystallization of the gap named by the Wave 6/prior agent's landed bijection work: ontology.Graph.SelfHosting (internal/ontology/graph.go) is populated at load time by loader.LoadGraph (internal/loader/loader.go), which reads the sibling manifest.json's self_hosting field (default false when absent or unreadable); invariants.AllViolations (internal/invariants/all_violations.go) gates the frameworkScopedInvariantNames set on this flag so those invariants fire ONLY when g.SelfHosting is true -- domains/hotam-spec-self/manifest.json sets {\"self_hosting\": true} (it IS the framework modeling itself); any other business domain (e.g. domains/hotam-dev/manifest.json, which does not set self_hosting) defaults to false and is correctly exempt from framework-internal plumbing checks that have no bearing on business content. The frameworkScopedInvariantNames set covers the domain/agent/tool-plumbing structural checks that only make sense against the framework's OWN self-model (check_domain_manifest_*, check_domain_director_exists, check_agent_has_*_subdir, check_bijection_r_to_enforcer, check_method_matches_docstring, check_rules_as_data_classification_coherent, check_constituting_not_in_unresolved_conflict). Without this gate, framework-jurisdiction checks would fire as phantom P1 violations against business domains that never claim to model the framework itself. Evidence: internal/loader/loader.go LoadGraph; internal/ontology/graph.go Graph.SelfHosting field; internal/invariants/all_violations.go frameworkScopedInvariantNames set + the `if scoped && !g.SelfHosting { continue }` gate; domains/hotam-spec-self/manifest.json {\"self_hosting\": true}. ENFORCED 2026-07-13: TestFrameworkScopedInvariantsRunOnlyWhenSelfHosting in internal/invariants/self_hosting_gate_test.go mechanically verifies this claim. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. -> Wave 7 docrystallization of the gap named by the Wave 6/prior agent's landed bijection work: ontology.Graph.SelfHosting (internal/ontology/graph.go) is populated at load time by loader.LoadGraph (internal/loader/loader.go), which reads the sibling manifest.json's self_hosting field (default false when absent or unreadable); invariants.AllViolations (internal/invariants/all_violations.go) gates the frameworkScopedInvariantNames set on this flag so those invariants fire ONLY when g.SelfHosting is true -- domains/hotam-spec-self/manifest.json sets {\"self_hosting\": true} (it IS the framework modeling itself); any other business domain (e.g. domains/hotam-dev/manifest.json, which does not set self_hosting) defaults to false and is correctly exempt from framework-internal plumbing checks that have no bearing on business content. The frameworkScopedInvariantNames set covers the domain/agent/tool-plumbing structural checks that only make sense against the framework's OWN self-model (check_domain_manifest_*, check_domain_director_exists, check_agent_has_*_subdir, check_bijection_r_to_enforcer, check_method_matches_docstring, check_rules_as_data_classification_coherent, check_constituting_not_in_unresolved_conflict). Without this gate, framework-jurisdiction checks would fire as phantom P1 violations against business domains that never claim to model the framework itself. Evidence: internal/loader/loader.go LoadGraph; internal/ontology/graph.go Graph.SelfHosting field; internal/invariants/all_violations.go frameworkScopedInvariantNames set + the `if scoped && !g.SelfHosting { continue }` gate; domains/hotam-spec-self/manifest.json {\"self_hosting\": true}. ENFORCED 2026-07-13: TestFrameworkScopedInvariantsRunOnlyWhenSelfHosting in internal/invariants/self_hosting_gate_test.go mechanically verifies this claim. settled_at RESTORED 2026-07-13 from git HEAD 9af0176 (pre-corruption value) after a mutate.go bug this session silently reset it on content-only updates; see task #84. The framework-jurisdiction set is frameworkScopedInvariantNames; a graph declares itself through self_hosting=true in manifest.json.; field ImplementedBy: null -> [\"internal/rules/domain.go:Jurisdiction.IsInForce\"]; field VerifiedBy: null -> [\"internal/rules/domain_test.go:TestJurisdictionIsInForce\"]; field AtomKind:  -> rule; field AtomDiscovered: false -> true; field Cases: null -> [{\"id\":\"jurisdiction-business-domain\",\"test\":\"internal/rules/domain_test.go:TestJurisdictionIsInForce\",\"atom_ids\":[\"R-domain-self-hosting-flag\"],\"input\":{\"kind\":\"object\",\"fields\":{\"FrameworkOnly\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"},\"SelfHosting\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}}},\"expected\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}},{\"id\":\"jurisdiction-common-check\",\"test\":\"internal/rules/domain_test.go:TestJurisdictionIsInForce\",\"atom_ids\":[\"R-domain-self-hosting-flag\"],\"input\":{\"kind\":\"object\",\"fields\":{\"FrameworkOnly\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"},\"SelfHosting\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}}},\"expected\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"}},{\"id\":\"jurisdiction-framework\",\"test\":\"internal/rules/domain_test.go:TestJurisdictionIsInForce\",\"atom_ids\":[\"R-domain-self-hosting-flag\"],\"input\":{\"kind\":\"object\",\"fields\":{\"FrameworkOnly\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"},\"SelfHosting\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"}}},\"expected\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"}}]",
+          "decided_by": ""
         }
       ],
-      "decl_order": 232
+      "decl_order": 28,
+      "implemented_by": [
+        "internal/rules/domain.go:Jurisdiction.IsInForce"
+      ],
+      "verified_by": [
+        "internal/rules/domain_test.go:TestJurisdictionIsInForce"
+      ],
+      "atom_kind": "rule",
+      "atom_discovered": true,
+      "cases": [
+        {
+          "id": "jurisdiction-business-domain",
+          "test": "internal/rules/domain_test.go:TestJurisdictionIsInForce",
+          "atom_ids": [
+            "R-domain-self-hosting-flag"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "FrameworkOnly": {
+                "kind": "bool",
+                "bool": true,
+                "scalar_kind": "bool"
+              },
+              "SelfHosting": {
+                "kind": "bool",
+                "bool": false,
+                "scalar_kind": "bool"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": false,
+            "scalar_kind": "bool"
+          }
+        },
+        {
+          "id": "jurisdiction-common-check",
+          "test": "internal/rules/domain_test.go:TestJurisdictionIsInForce",
+          "atom_ids": [
+            "R-domain-self-hosting-flag"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "FrameworkOnly": {
+                "kind": "bool",
+                "bool": false,
+                "scalar_kind": "bool"
+              },
+              "SelfHosting": {
+                "kind": "bool",
+                "bool": false,
+                "scalar_kind": "bool"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": true,
+            "scalar_kind": "bool"
+          }
+        },
+        {
+          "id": "jurisdiction-framework",
+          "test": "internal/rules/domain_test.go:TestJurisdictionIsInForce",
+          "atom_ids": [
+            "R-domain-self-hosting-flag"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "FrameworkOnly": {
+                "kind": "bool",
+                "bool": true,
+                "scalar_kind": "bool"
+              },
+              "SelfHosting": {
+                "kind": "bool",
+                "bool": true,
+                "scalar_kind": "bool"
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": true,
+            "scalar_kind": "bool"
+          }
+        }
+      ]
     },
     {
       "id": "R-door-stays-open",
@@ -9160,7 +10090,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 28,
+      "decl_order": 32,
       "implemented_by": [
         "internal/rules/door.go:Door.StaysOpen"
       ],
@@ -9314,7 +10244,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 52,
+      "decl_order": 59,
       "implemented_by": [
         "internal/rules/signal.go:DraftBacklog.IsOverhung"
       ],
@@ -9764,7 +10694,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 47,
+      "decl_order": 54,
       "implemented_by": [
         "internal/rules/requirement.go:Enforceability.IsKnown"
       ],
@@ -9907,10 +10837,10 @@
     },
     {
       "id": "R-enforced-names-enforcer",
-      "claim": "An ENFORCED requirement shall name its enforcing invariant or test in enforced_by.",
+      "claim": "An ENFORCED requirement shall name what enforces it: a check or a test in enforced_by, or the code in implemented_by with its test in verified_by.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Atom of R-enforcement-gradient (names-enforcer concern). Naming the enforcer is what makes the guarantee auditable rather than merely claimed.",
+      "why": "Atom of R-enforcement-gradient (names-enforcer concern). Naming the enforcer is what makes the guarantee auditable rather than merely claimed. Corrected 2026-12-28: the claim named enforced_by alone, while the check has accepted the authored links since 2026-07-16.",
       "assumptions": [
         "A-most-knowledge-crystallizable"
       ],
@@ -9942,6 +10872,11 @@
         {
           "at": "2026-07-12",
           "summary": "enforced_by: [check_enforced_names_invariant, test_docs_gen.py::test_unenforced_md_up_to_date]→[check_enforced_names_invariant]; settled_at: 2026-06-30→2026-07-12",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-28",
+          "summary": "field Claim: An ENFORCED requirement shall name its enforcing invariant or test in enforced_by. -> An ENFORCED requirement shall name what enforces it: a check or a test in enforced_by, or the code in implemented_by with its test in verified_by.; field Why: Atom of R-enforcement-gradient (names-enforcer concern). Naming the enforcer is what makes the guarantee auditable rather than merely claimed. -> Atom of R-enforcement-gradient (names-enforcer concern). Naming the enforcer is what makes the guarantee auditable rather than merely claimed. Corrected 2026-12-28: the claim named enforced_by alone, while the check has accepted the authored links since 2026-07-16.",
           "decided_by": ""
         }
       ],
@@ -9999,7 +10934,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 48,
+      "decl_order": 55,
       "implemented_by": [
         "internal/rules/requirement.go:Proof.IsReal"
       ],
@@ -10319,7 +11254,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 46,
+      "decl_order": 53,
       "implemented_by": [
         "internal/rules/requirement.go:Enforcement.IsKnown"
       ],
@@ -11577,7 +12512,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 64,
+      "decl_order": 71,
       "implemented_by": [
         "internal/rules/stage.go:Step.IsInOrder"
       ],
@@ -12872,7 +13807,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 51,
+      "decl_order": 58,
       "implemented_by": [
         "internal/rules/selection.go:Selection.IsConfident"
       ],
@@ -13648,7 +14583,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 40,
+      "decl_order": 45,
       "implemented_by": [
         "internal/rules/operator.go:GoalStage.IsKnown"
       ],
@@ -13783,7 +14718,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 36,
+      "decl_order": 41,
       "implemented_by": [
         "internal/rules/operator.go:OperatorStage.IsKnown"
       ],
@@ -13945,7 +14880,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 44,
+      "decl_order": 51,
       "implemented_by": [
         "internal/rules/requirement.go:RequirementStage.IsKnown"
       ],
@@ -14140,7 +15075,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 49,
+      "decl_order": 56,
       "implemented_by": [
         "internal/rules/requirement.go:DecisionTag.IsWellPlaced"
       ],
@@ -14361,7 +15296,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 35,
+      "decl_order": 40,
       "implemented_by": [
         "internal/rules/node.go:Formula.IsAbsentOrReal"
       ],
@@ -14450,6 +15385,140 @@
             "kind": "bool",
             "bool": true,
             "scalar_kind": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "id": "R-marked-pair-state",
+      "claim": "A reading is current while the pair it read is unchanged, stale once the pair changed, and absent until one is recorded.",
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "",
+      "assumptions": null,
+      "relations": null,
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "",
+      "settled_at": "",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": null,
+      "history": [
+        {
+          "at": "2026-12-28",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 49,
+      "implemented_by": [
+        "internal/rules/record.go:MarkedPair.State"
+      ],
+      "verified_by": [
+        "internal/rules/record_test.go:TestMarkedPairState"
+      ],
+      "atom_kind": "rule",
+      "atom_discovered": true,
+      "cases": [
+        {
+          "id": "reading-state-unread",
+          "test": "internal/rules/record_test.go:TestMarkedPairState",
+          "atom_ids": [
+            "R-marked-pair-state"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Marked": {
+                "kind": "bool",
+                "bool": false,
+                "scalar_kind": "bool"
+              },
+              "Now": {
+                "kind": "text",
+                "text": "a1",
+                "scalar_kind": "string"
+              },
+              "Read": {
+                "kind": "text",
+                "text": "",
+                "scalar_kind": "string"
+              }
+            }
+          },
+          "expected": {
+            "kind": "text",
+            "text": "NONE",
+            "scalar_kind": "string"
+          }
+        },
+        {
+          "id": "reading-state-edited-pair",
+          "test": "internal/rules/record_test.go:TestMarkedPairState",
+          "atom_ids": [
+            "R-marked-pair-state"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Marked": {
+                "kind": "bool",
+                "bool": true,
+                "scalar_kind": "bool"
+              },
+              "Now": {
+                "kind": "text",
+                "text": "b2",
+                "scalar_kind": "string"
+              },
+              "Read": {
+                "kind": "text",
+                "text": "a1",
+                "scalar_kind": "string"
+              }
+            }
+          },
+          "expected": {
+            "kind": "text",
+            "text": "STALE",
+            "scalar_kind": "string"
+          }
+        },
+        {
+          "id": "reading-state-same-pair",
+          "test": "internal/rules/record_test.go:TestMarkedPairState",
+          "atom_ids": [
+            "R-marked-pair-state"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Marked": {
+                "kind": "bool",
+                "bool": true,
+                "scalar_kind": "bool"
+              },
+              "Now": {
+                "kind": "text",
+                "text": "a1",
+                "scalar_kind": "string"
+              },
+              "Read": {
+                "kind": "text",
+                "text": "a1",
+                "scalar_kind": "string"
+              }
+            }
+          },
+          "expected": {
+            "kind": "text",
+            "text": "CURRENT",
+            "scalar_kind": "string"
           }
         }
       ]
@@ -14639,7 +15708,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 41,
+      "decl_order": 46,
       "implemented_by": [
         "internal/rules/record.go:Reading.IsComplete"
       ],
@@ -15262,7 +16331,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 45,
+      "decl_order": 52,
       "implemented_by": [
         "internal/rules/requirement.go:Question.IsStated"
       ],
@@ -15863,7 +16932,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 38,
+      "decl_order": 43,
       "implemented_by": [
         "internal/rules/operator.go:Delegate.HasPlace"
       ],
@@ -16341,7 +17410,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 37,
+      "decl_order": 42,
       "implemented_by": [
         "internal/rules/operator.go:Actor.ActsForStakeholder"
       ],
@@ -19540,7 +20609,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 50,
+      "decl_order": 57,
       "implemented_by": [
         "internal/rules/requirement.go:Attestation.IsGiven"
       ],
@@ -19691,7 +20760,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 29,
+      "decl_order": 33,
       "implemented_by": [
         "internal/rules/history.go:Revision.IsWellFormed"
       ],
@@ -20725,7 +21794,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 58,
+      "decl_order": 65,
       "implemented_by": [
         "internal/rules/signoff.go:SignedDecision.IsConsistent"
       ],
@@ -20879,7 +21948,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 63,
+      "decl_order": 70,
       "implemented_by": [
         "internal/rules/stage.go:Passage.IsSigned"
       ],
@@ -22077,7 +23146,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 30,
+      "decl_order": 34,
       "implemented_by": [
         "internal/rules/machine.go:Machine.IsDeterministic"
       ],
@@ -22394,10 +23463,10 @@
     },
     {
       "id": "R-statemachine-guard-on-assumption",
-      "claim": "A Transition may name in guard_assumption the Assumption its guard rests on, and that name shall resolve to a declared Assumption.",
+      "claim": "An assumption a transition names as what its guard rests on is a declared one.",
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "Atom of R-statemachine-wellformedness (guard-on-assumption concern). Structural via Transition.guard_assumption field. Wave 1 mechanical-honesty pass (2026-07-02): promoted to ENFORCED by the new check_transition_guard_assumption_resolves invariant, which fires when a non-empty guard_assumption fails to resolve in assumption_ids(g) (dangling-ref family, RULES_AS_DATA_TABLE: TABLE_DRIVEN) -- plus a drift-fallout unit test proving a DEAD assumption referenced only via guard_assumption is still discoverable through graph.dead_assumptions(), never invisibly stale. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): nothing reports a guard whose Assumption has died; the check proves the reference resolves. Surfacing it belongs to the frozen Entity aspect (R-speculative-aspects-frozen).",
+      "why": "Atom of R-statemachine-wellformedness (guard-on-assumption concern). Structural via Transition.guard_assumption field. Wave 1 mechanical-honesty pass (2026-07-02): promoted to ENFORCED by the new check_transition_guard_assumption_resolves invariant, which fires when a non-empty guard_assumption fails to resolve in assumption_ids(g) (dangling-ref family, RULES_AS_DATA_TABLE: TABLE_DRIVEN) -- plus a drift-fallout unit test proving a DEAD assumption referenced only via guard_assumption is still discoverable through graph.dead_assumptions(), never invisibly stale. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): nothing reports a guard whose Assumption has died; the check proves the reference resolves. Surfacing it belongs to the frozen Entity aspect (R-speculative-aspects-frozen). The name lives in Transition.guard_assumption, which is optional.",
       "assumptions": [
         "A-bootstrap-self-applies"
       ],
@@ -22435,9 +23504,120 @@
           "at": "2026-12-25",
           "summary": "field Claim: A Transition.guard may name an Assumption it rests on (drift seam) — when that Assumption dies, the guard is surfaced. -> A Transition may name in guard_assumption the Assumption its guard rests on, and that name shall resolve to a declared Assumption.; field Why: Atom of R-statemachine-wellformedness (guard-on-assumption concern). Structural via Transition.guard_assumption field. Wave 1 mechanical-honesty pass (2026-07-02): promoted to ENFORCED by the new check_transition_guard_assumption_resolves invariant, which fires when a non-empty guard_assumption fails to resolve in assumption_ids(g) (dangling-ref family, RULES_AS_DATA_TABLE: TABLE_DRIVEN) -- plus a drift-fallout unit test proving a DEAD assumption referenced only via guard_assumption is still discoverable through graph.dead_assumptions(), never invisibly stale. -> Atom of R-statemachine-wellformedness (guard-on-assumption concern). Structural via Transition.guard_assumption field. Wave 1 mechanical-honesty pass (2026-07-02): promoted to ENFORCED by the new check_transition_guard_assumption_resolves invariant, which fires when a non-empty guard_assumption fails to resolve in assumption_ids(g) (dangling-ref family, RULES_AS_DATA_TABLE: TABLE_DRIVEN) -- plus a drift-fallout unit test proving a DEAD assumption referenced only via guard_assumption is still discoverable through graph.dead_assumptions(), never invisibly stale. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): nothing reports a guard whose Assumption has died; the check proves the reference resolves. Surfacing it belongs to the frozen Entity aspect (R-speculative-aspects-frozen).",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-28",
+          "summary": "field Claim: A Transition may name in guard_assumption the Assumption its guard rests on, and that name shall resolve to a declared Assumption. -> An assumption a transition names as what its guard rests on is a declared one.; field Why: Atom of R-statemachine-wellformedness (guard-on-assumption concern). Structural via Transition.guard_assumption field. Wave 1 mechanical-honesty pass (2026-07-02): promoted to ENFORCED by the new check_transition_guard_assumption_resolves invariant, which fires when a non-empty guard_assumption fails to resolve in assumption_ids(g) (dangling-ref family, RULES_AS_DATA_TABLE: TABLE_DRIVEN) -- plus a drift-fallout unit test proving a DEAD assumption referenced only via guard_assumption is still discoverable through graph.dead_assumptions(), never invisibly stale. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): nothing reports a guard whose Assumption has died; the check proves the reference resolves. Surfacing it belongs to the frozen Entity aspect (R-speculative-aspects-frozen). -> Atom of R-statemachine-wellformedness (guard-on-assumption concern). Structural via Transition.guard_assumption field. Wave 1 mechanical-honesty pass (2026-07-02): promoted to ENFORCED by the new check_transition_guard_assumption_resolves invariant, which fires when a non-empty guard_assumption fails to resolve in assumption_ids(g) (dangling-ref family, RULES_AS_DATA_TABLE: TABLE_DRIVEN) -- plus a drift-fallout unit test proving a DEAD assumption referenced only via guard_assumption is still discoverable through graph.dead_assumptions(), never invisibly stale. Narrowed 2026-12-25 (docs/reviews/2026-12-25-framework-review.md, P1-1): nothing reports a guard whose Assumption has died; the check proves the reference resolves. Surfacing it belongs to the frozen Entity aspect (R-speculative-aspects-frozen). The name lives in Transition.guard_assumption, which is optional.; field ImplementedBy: null -> [\"internal/rules/machine.go:GuardPremise.IsOnRecord\"]; field VerifiedBy: null -> [\"internal/rules/machine_test.go:TestGuardPremiseIsOnRecord\"]; field AtomKind:  -> rule; field AtomDiscovered: false -> true; field Cases: null -> [{\"id\":\"premise-undeclared\",\"test\":\"internal/rules/machine_test.go:TestGuardPremiseIsOnRecord\",\"atom_ids\":[\"R-statemachine-guard-on-assumption\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Assumption\":{\"kind\":\"text\",\"text\":\"A-never-declared\",\"scalar_kind\":\"string\"},\"Declared\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"A-stock-is-counted\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}},{\"id\":\"premise-unnamed\",\"test\":\"internal/rules/machine_test.go:TestGuardPremiseIsOnRecord\",\"atom_ids\":[\"R-statemachine-guard-on-assumption\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Assumption\":{\"kind\":\"text\",\"text\":\"\",\"scalar_kind\":\"string\"},\"Declared\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"A-stock-is-counted\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"}},{\"id\":\"premise-declared\",\"test\":\"internal/rules/machine_test.go:TestGuardPremiseIsOnRecord\",\"atom_ids\":[\"R-statemachine-guard-on-assumption\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Assumption\":{\"kind\":\"text\",\"text\":\"A-stock-is-counted\",\"scalar_kind\":\"string\"},\"Declared\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"A-stock-is-counted\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"}}]",
+          "decided_by": ""
         }
       ],
-      "decl_order": 48
+      "decl_order": 37,
+      "implemented_by": [
+        "internal/rules/machine.go:GuardPremise.IsOnRecord"
+      ],
+      "verified_by": [
+        "internal/rules/machine_test.go:TestGuardPremiseIsOnRecord"
+      ],
+      "atom_kind": "rule",
+      "atom_discovered": true,
+      "cases": [
+        {
+          "id": "premise-undeclared",
+          "test": "internal/rules/machine_test.go:TestGuardPremiseIsOnRecord",
+          "atom_ids": [
+            "R-statemachine-guard-on-assumption"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Assumption": {
+                "kind": "text",
+                "text": "A-never-declared",
+                "scalar_kind": "string"
+              },
+              "Declared": {
+                "kind": "array",
+                "items": [
+                  {
+                    "kind": "text",
+                    "text": "A-stock-is-counted",
+                    "scalar_kind": "string"
+                  }
+                ]
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": false,
+            "scalar_kind": "bool"
+          }
+        },
+        {
+          "id": "premise-unnamed",
+          "test": "internal/rules/machine_test.go:TestGuardPremiseIsOnRecord",
+          "atom_ids": [
+            "R-statemachine-guard-on-assumption"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Assumption": {
+                "kind": "text",
+                "text": "",
+                "scalar_kind": "string"
+              },
+              "Declared": {
+                "kind": "array",
+                "items": [
+                  {
+                    "kind": "text",
+                    "text": "A-stock-is-counted",
+                    "scalar_kind": "string"
+                  }
+                ]
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": true,
+            "scalar_kind": "bool"
+          }
+        },
+        {
+          "id": "premise-declared",
+          "test": "internal/rules/machine_test.go:TestGuardPremiseIsOnRecord",
+          "atom_ids": [
+            "R-statemachine-guard-on-assumption"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Assumption": {
+                "kind": "text",
+                "text": "A-stock-is-counted",
+                "scalar_kind": "string"
+              },
+              "Declared": {
+                "kind": "array",
+                "items": [
+                  {
+                    "kind": "text",
+                    "text": "A-stock-is-counted",
+                    "scalar_kind": "string"
+                  }
+                ]
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": true,
+            "scalar_kind": "bool"
+          }
+        }
+      ]
     },
     {
       "id": "R-statemachine-reachable",
@@ -22484,7 +23664,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 31,
+      "decl_order": 35,
       "implemented_by": [
         "internal/rules/machine.go:Machine.IsReachable"
       ],
@@ -22690,7 +23870,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 32,
+      "decl_order": 36,
       "implemented_by": [
         "internal/rules/machine.go:Machine.CanRest"
       ],
@@ -23653,7 +24833,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 59,
+      "decl_order": 66,
       "implemented_by": [
         "internal/rules/signoff.go:Testimony.IsAttributed"
       ],
@@ -23784,7 +24964,7 @@
           "decided_by": ""
         }
       ],
-      "decl_order": 60,
+      "decl_order": 67,
       "implemented_by": [
         "internal/rules/signoff.go:Testimony.IsByStakeholder"
       ],
