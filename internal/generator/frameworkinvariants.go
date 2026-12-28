@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
 
 var frameworkPlumbingIDs = set(
@@ -147,6 +148,10 @@ func isFrameworkPlumbing(rid string) bool {
 	return ok
 }
 
+func placement(r ontology.Requirement) rules.Placement {
+	return rules.Placement{Status: r.Status, Plumbing: isFrameworkPlumbing(r.ID)}
+}
+
 func categorizeRequirement(rid string) string {
 	for _, cat := range digestCategories {
 		for _, prefix := range cat.Prefixes {
@@ -187,7 +192,7 @@ func FrameworkInvariantsMDHasContent(g *ontology.Graph) bool {
 func BuildFrameworkInvariants(g *ontology.Graph, domainName string) string {
 	var settled []ontology.Requirement
 	for _, r := range g.Requirements {
-		if r.Status == ontology.StatusSETTLED && isFrameworkPlumbing(r.ID) {
+		if placement(r).IsFrameworkInvariant() {
 			settled = append(settled, r)
 		}
 	}
