@@ -20,7 +20,6 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-constituting-requirements-converge", ontology.Requirement{
 	ID:             "R-constituting-requirements-converge",
-	Claim:          "The set of SETTLED requirements composing the operator-prompt shall be pairwise consistent on declared axes, with structural contradictions between constituting atoms forbidden.",
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "SETTLED (BUILD-TRIGGER fired): R-operator-prompt-from-substrate has landed -- gen_spec generates the CONSTITUTION block from SETTLED requirements, making the constituting set explicit and machine-known. PROMOTED STRUCTURAL->ENFORCED (Wave 10, closeable->0): check_constituting_not_in_unresolved_conflict is the machine-checkable face of pairwise consistency -- no unresolved Conflict (DETECTED/ACKNOWLEDGED) may hold two SETTLED constituting atoms while the CONSTITUTION presents both as settled truth. Scoped to the self-host graph (the one that DEFINES this atom): a business domain's DETECTED conflict with SETTLED members is a NORMAL held tension awaiting its resolver (e.g. hotam-dev C-ec1ec532), NOT incoherence, and those atoms do not compose the operator-prompt -- so the demand binds only to the self-host constitution index (honest scope per this atom's own claim 'composing the operator-prompt').",
@@ -35,6 +34,7 @@ var _ = Requirements.MustRegister("R-constituting-requirements-converge", ontolo
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{},
 	DeclOrder:      83,
+	ImplementedBy:  []string{"internal/rules/signoff.go:Standoff.IsConverged"},
 })
 
 var _ = Requirements.MustRegister("R-constitution-is-index", ontology.Requirement{

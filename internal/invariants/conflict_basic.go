@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
@@ -147,23 +146,11 @@ func checkConstitutingNotInUnresolvedConflict(g *ontology.Graph) []Violation {
 	if _, ok := settledIDs[constitutingConvergenceAtom]; !ok {
 		return nil
 	}
+	settled := slices.Collect(maps.Keys(settledIDs))
 	var out []Violation
 	for _, c := range g.Conflicts {
-		if !c.IsUnresolved() {
-			continue
-		}
-		memberSet := map[string]struct{}{}
-		for _, m := range c.Members {
-			memberSet[m] = struct{}{}
-		}
-		var settledMembers []string
-		for m := range memberSet {
-			if _, ok := settledIDs[m]; ok {
-				settledMembers = append(settledMembers, m)
-			}
-		}
-		sort.Strings(settledMembers)
-		if len(settledMembers) >= 2 {
+		standoff := rules.Standoff{Lifecycle: c.Lifecycle, Members: c.Members, Settled: settled}
+		if !standoff.IsConverged() {
 			out = append(out, Violation{
 				Check: "check_constituting_not_in_unresolved_conflict",
 				ID:    c.ID,
@@ -171,7 +158,7 @@ func checkConstitutingNotInUnresolvedConflict(g *ontology.Graph) []Violation {
 					"conflict %q (%s) holds >= 2 SETTLED constituting atoms (%s) as an UNRESOLVED contradiction while the "+
 						"CONSTITUTION presents them as settled truth — resolver must resolve it (DECIDED / REVISIT_WHEN) "+
 						"or the members must not both be SETTLED (R-constituting-requirements-converge).",
-					c.ID, c.Lifecycle, strings.Join(settledMembers, ", ")),
+					c.ID, c.Lifecycle, strings.Join(standoff.SettledMembers(), ", ")),
 			})
 		}
 	}
@@ -181,10 +168,8 @@ func checkConstitutingNotInUnresolvedConflict(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_constituting_not_in_unresolved_conflict", Invariant{
 	Name:  "check_constituting_not_in_unresolved_conflict",
 	Canon: methodology.Requirement,
-	Claim: "no two SETTLED constituting atoms sit in an unresolved conflict.",
-	Rule: "in the self-host graph, no unresolved Conflict (DETECTED / ACKNOWLEDGED) may hold two SETTLED Requirements as " +
-		"members. This is the machine-checkable face of 'the set of SETTLED requirements composing the operator-prompt " +
-		"shall be pairwise consistent' (R-constituting-requirements-converge).",
+	Claim: "every conflict of the self-host graph passes rules.Standoff.IsConverged.",
+	Rule:  "in the self-host graph, for each Conflict, rules.Standoff.IsConverged over its members and the SETTLED Requirements.",
 	Why: "scoped to the self-host graph (FRAMEWORK_SCOPED, gated on g.self_hosting): a business domain's DETECTED " +
 		"conflict with SETTLED members is NORMAL life — the tension has been found and is awaiting its resolver, which is " +
 		"exactly what the methodology is for.",

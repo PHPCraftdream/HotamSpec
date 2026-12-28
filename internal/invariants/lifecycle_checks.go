@@ -79,9 +79,9 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, r := range g.Requirements {
 		prevAt := ""
-		hasPrev := false
 		for idx, entry := range r.History {
-			if entry.At == "" {
+			revision := rules.Revision{At: entry.At, Summary: entry.Summary, Previous: prevAt}
+			if !revision.IsDated() {
 				out = append(out, Violation{
 					Check: "check_requirement_history_wellformed",
 					ID:    r.ID,
@@ -90,7 +90,7 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 						idx),
 				})
 			}
-			if entry.Summary == "" {
+			if !revision.SaysWhatChanged() {
 				out = append(out, Violation{
 					Check: "check_requirement_history_wellformed",
 					ID:    r.ID,
@@ -99,7 +99,7 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 						idx),
 				})
 			}
-			if hasPrev && entry.At != "" && entry.At < prevAt {
+			if !revision.IsInOrder() {
 				out = append(out, Violation{
 					Check: "check_requirement_history_wellformed",
 					ID:    r.ID,
@@ -111,7 +111,6 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 			}
 			if entry.At != "" {
 				prevAt = entry.At
-				hasPrev = true
 			}
 		}
 	}
@@ -121,12 +120,8 @@ func checkRequirementHistoryWellformed(g *ontology.Graph) []Violation {
 var _ = All.MustRegister("check_requirement_history_wellformed", Invariant{
 	Name:  "check_requirement_history_wellformed",
 	Canon: methodology.Requirement,
-	Claim: "every Requirement history tuple is structurally well-formed.",
-	Rule: "SYNTACTIC ONLY, three sub-rules over each Requirement's history HistoryEntry tuple: 1. every HistoryEntry MUST " +
-		"have a non-empty `at` stamp. 2. every HistoryEntry MUST have a non-empty `summary`. 3. the history entries MUST be " +
-		"monotonically non-decreasing in `at` (each stamp >= the preceding stamp), because the history trail is append-only " +
-		"and never travels backwards in time. Stamps compare as plain strings (ISO-8601 sorts lexicographically == " +
-		"chronologically).",
+	Claim: "every Requirement history entry passes rules.Revision.IsWellFormed.",
+	Rule:  "for each entry of each Requirement's history, the parts of rules.Revision.IsWellFormed, each reported on its own.",
 	Why: "only structure, never content: this history check deliberately does NOT judge whether a summary is 'accurate' or " +
 		"a review is 'current'. The history trail is derived from the field diff; the only thing this check_* can honestly " +
 		"guarantee is that each derived history record is shaped correctly (dated, non-empty, ordered), not that its prose " +
