@@ -44,13 +44,13 @@ RACE_PKGS = ./internal/gate/... ./internal/generator/... ./internal/invariants/.
 CMD_PKGS = ./cmd/hotam/...
 
 test-race-scoped:
-	go test -race -count=1 -timeout 30m $(RACE_PKGS)
+	go test -v -race -count=1 -timeout 30m $(RACE_PKGS)
 
 test-cmd-hotam:
-	go test -count=1 -timeout 30m $(CMD_PKGS)
+	go test -v -count=1 -timeout 30m $(CMD_PKGS)
 
 test-other:
-	go test -count=1 -timeout 30m $(filter-out $(shell go list $(RACE_PKGS) $(CMD_PKGS)),$(shell go list ./...))
+	go test -v -count=1 -timeout 30m $(filter-out $(shell go list $(RACE_PKGS) $(CMD_PKGS)),$(shell go list ./...))
 
 # Quick local iteration loop: skips cmd/hotam's slow e2e/killswitch tests
 # entirely (they self-skip under -short, see testing.Short() checks in
