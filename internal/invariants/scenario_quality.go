@@ -196,7 +196,7 @@ func checkScenarioQuality(g *ontology.Graph) (out []Violation) {
 			if ok, _ := gate.EntryWithinSpecScope(specRoot, e.file, g.SelfHosting); !ok {
 				continue
 			}
-			result, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol, g.AtomRecorderImportPath)
+			result, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol)
 			if err != nil || !result.Found || !result.HasScenario {
 				continue
 			}

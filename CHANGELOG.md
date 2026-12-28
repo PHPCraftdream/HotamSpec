@@ -17,6 +17,8 @@ No version is released yet; everything below is on the default branch. In short,
 ## [Unreleased]
 
 ### Changed
+- `COVERAGE.md` shows how each accepted requirement is proven (atom, recorded scenario, plain test, check, or why nothing
+  proves it) and no longer calls a plain test a debt.
 - Checks of a package with many atoms are faster: a requirement decodes only the artifacts of its own tests, not those of
   the whole package, and test binaries are linked without debug information (your own `-ldflags` in `GOFLAGS` are kept).
 - The framework states the rules of a well-formed graph as self-executing atoms (`internal/rules`): conflicts, requirements,
@@ -26,6 +28,8 @@ No version is released yet; everything below is on the default branch. In short,
   evidence are only spaces.
 
 ### Fixed
+- In a domain of atom packages with its own recorder, `check_scenario_executes_impl` skipped every atom, and `COVERAGE.md`,
+  `TRACEABILITY.md` and `hotam brief` treated the tests of atoms as empty.
 - The framework's own lifecycles are checked for an event that leads two ways and for a state nothing leads to; two
   requirements promised this and no check did.
 - `R-claim-matches-its-scenario` and `R-enforced-names-enforcer` say what their checks do: when a claim is held to its

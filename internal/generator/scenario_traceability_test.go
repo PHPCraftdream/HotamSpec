@@ -157,18 +157,18 @@ func TestBuildCoverage_ScenarioRatchet_ASTOnlyByDefault(t *testing.T) {
 
 	got := BuildCoverage(g)
 
-	if !strings.Contains(got, "**1/2 SETTLED requirement(s) with `verified_by` carry a scenario narrative; 1 remain in the ratchet tail.**") {
+	if !strings.Contains(got, "**1 of 2 requirements with a linked test record a scenario or examples; 1 do not.**") {
 		t.Errorf("BuildCoverage ratchet summary line did not match expected 1/2 narrated, 1 tail:\n%s", got)
 	}
 	if !strings.Contains(got, "R-scenario-plain") {
-		t.Errorf("BuildCoverage ratchet tail table missing R-scenario-plain:\n%s", got)
+		t.Errorf("BuildCoverage table of unrecorded tests missing R-scenario-plain:\n%s", got)
 	}
 	// R-spec-narrated must NOT appear in the ratchet TAIL table (it is
-	// narrated) -- check specifically within the "Scenario ratchet" section,
+	// narrated) -- check specifically within that section,
 	// not the whole document (R-spec-narrated legitimately appears
 	// elsewhere, e.g. roadmap-debt is not it, but a future table could
 	// legitimately mention it).
-	ratchetStart := strings.Index(got, "## Scenario ratchet")
+	ratchetStart := strings.Index(got, "## Scenarios and examples")
 	nextSection := strings.Index(got[ratchetStart+1:], "\n## ")
 	ratchetSection := got[ratchetStart : ratchetStart+1+nextSection]
 	if strings.Contains(ratchetSection, "R-spec-narrated") {
@@ -200,7 +200,7 @@ func TestBuildCoverage_ModeIndependent_VerifiedByGoTestExecutionDoesNotChangeOut
 	if before != after {
 		diffReport(t, "COVERAGE.md (before/after a real --spec-shaped recording pass)", after, before)
 	}
-	if !strings.Contains(after, "**1/2 SETTLED requirement(s) with `verified_by` carry a scenario narrative; 1 remain in the ratchet tail.**") {
+	if !strings.Contains(after, "**1 of 2 requirements with a linked test record a scenario or examples; 1 do not.**") {
 		t.Errorf("BuildCoverage ratchet summary line did not match expected 1/2 narrated, 1 tail:\n%s", after)
 	}
 }
@@ -238,7 +238,7 @@ func TestBuildCoverage_NoVerifiedByAtAll_RatchetIsEmpty(t *testing.T) {
 		},
 	}
 	got := BuildCoverage(g)
-	if !strings.Contains(got, "_No SETTLED requirement in this domain carries `verified_by` yet — the ratchet has nothing to count._") {
+	if !strings.Contains(got, "_No accepted requirement in this domain has a linked test yet._") {
 		t.Errorf("BuildCoverage did not render the calm empty-ratchet notice:\n%s", got)
 	}
 }

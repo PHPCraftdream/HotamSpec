@@ -358,7 +358,7 @@ func buildScenarioEvidence(g *ontology.Graph, r ontology.Requirement, specRoot s
 		if scopeOK, _ := gate.EntryWithinSpecScope(specRoot, file, g.SelfHosting); !scopeOK {
 			continue
 		}
-		result, err := gate.ResolveSpecTest(specRoot, file, testName)
+		result, err := gate.ResolveSpecTestForGraph(g, specRoot, file, testName)
 		if err != nil || !result.Found || !result.HasScenario {
 			continue
 		}
