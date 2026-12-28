@@ -355,11 +355,15 @@ The atomic requirements that constitute the operator's role, identity, and disci
 
 ## `R-operator-may-have-parent` (ENFORCED)
 
-**Claim.** An Operator.parent shall reference another Operator.id or be None (root).
+**Claim.** An operator is the root, or answers to another operator of the graph.
 
 **Why.** Atom of R-operator-acting-facet (hierarchy concern). Structural via the Operator.parent field type.
 
 **Enforced by:** `check_no_dangling_operator_refs`
+
+**Implemented by:** `internal/rules/operator.go:Delegate.HasPlace`
+
+**Verified by:** `internal/rules/operator_test.go:TestDelegateHasPlace`
 
 **Last reviewed.** 2026-06-30
 
@@ -368,14 +372,19 @@ The atomic requirements that constitute the operator's role, identity, and disci
 **Change history.**
 
 - 2026-07-12 — last_reviewed_at: →2026-06-30; review_after: →2026-12-30
+- 2026-12-28 — field Claim: An Operator.parent shall reference another Operator.id or be None (root). -> An operator is the root, or answers to another operator of the graph.; field ImplementedBy: null -> ["internal/rules/operator.go:Delegate.HasPlace"]; field VerifiedBy: null -> ["internal/rules/operator_test.go:TestDelegateHasPlace"]; field AtomKind:  -> rule; field AtomDiscovered: false -> true; field Cases: null -> [{"id":"delegate-orphan","test":"internal/rules/operator_test.go:TestDelegateHasPlace","atom_ids":["R-operator-may-have-parent"],"input":{"kind":"object","fields":{"HasParent":{"kind":"bool","bool":true,"scalar_kind":"bool"},"Operators":{"kind":"array","items":[{"kind":"text","text":"OP-director","scalar_kind":"string"}]},"Parent":{"kind":"text","text":"OP-gone","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"delegate-child","test":"internal/rules/operator_test.go:TestDelegateHasPlace","atom_ids":["R-operator-may-have-parent"],"input":{"kind":"object","fields":{"HasParent":{"kind":"bool","bool":true,"scalar_kind":"bool"},"Operators":{"kind":"array","items":[{"kind":"text","text":"OP-director","scalar_kind":"string"},{"kind":"text","text":"OP-billing","scalar_kind":"string"}]},"Parent":{"kind":"text","text":"OP-director","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}},{"id":"delegate-root","test":"internal/rules/operator_test.go:TestDelegateHasPlace","atom_ids":["R-operator-may-have-parent"],"input":{"kind":"object","fields":{"HasParent":{"kind":"bool","bool":false,"scalar_kind":"bool"},"Operators":{"kind":"array","items":[{"kind":"text","text":"OP-director","scalar_kind":"string"}]},"Parent":{"kind":"text","text":"","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}}]
 
 ## `R-operator-not-self-approve` (ENFORCED)
 
-**Claim.** An Operator shall not resolver a Conflict in which its underlying Stakeholder owns one of the members.
+**Claim.** An operator does not resolve a conflict in which its stakeholder owns a requirement.
 
 **Why.** M36 — the reflexive twin of check_resolver_not_a_member_owner. An Operator is the acting facet of a Stakeholder; the resolver-distinct boundary applies through that facet so an Operator cannot self-ratify decisions on its own party's side. Structurally enforced.
 
 **Enforced by:** `check_operator_resolver_not_self`
+
+**Implemented by:** `internal/rules/conflict.go:ActingJudge.IsOutside`
+
+**Verified by:** `internal/rules/conflict_test.go:TestActingJudgeIsOutside`
 
 **Last reviewed.** 2026-06-30
 
@@ -385,6 +394,7 @@ The atomic requirements that constitute the operator's role, identity, and disci
 
 - 2026-07-12 — last_reviewed_at: →2026-06-30; review_after: →2026-12-30
 - 2026-07-12 — enforced_by: [check_operator_resolver_not_self, test_operator.py::test_check_operator_resolver_not_self_fires]→[check_operator_resolver_not_self]; settled_at: 2026-06-30→2026-07-12
+- 2026-12-28 — field Claim: An Operator shall not resolver a Conflict in which its underlying Stakeholder owns one of the members. -> An operator does not resolve a conflict in which its stakeholder owns a requirement.; field ImplementedBy: null -> ["internal/rules/conflict.go:ActingJudge.IsOutside"]; field VerifiedBy: null -> ["internal/rules/conflict_test.go:TestActingJudgeIsOutside"]; field AtomKind:  -> rule; field AtomDiscovered: false -> true; field Cases: null -> [{"id":"operator-approves-itself","test":"internal/rules/conflict_test.go:TestActingJudgeIsOutside","atom_ids":["R-operator-not-self-approve"],"input":{"kind":"object","fields":{"MemberOperators":{"kind":"array","items":[{"kind":"text","text":"OP-alice","scalar_kind":"string"}]},"Resolver":{"kind":"text","text":"OP-alice","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"operator-outsider","test":"internal/rules/conflict_test.go:TestActingJudgeIsOutside","atom_ids":["R-operator-not-self-approve"],"input":{"kind":"object","fields":{"MemberOperators":{"kind":"array","items":[{"kind":"text","text":"OP-alice","scalar_kind":"string"}]},"Resolver":{"kind":"text","text":"OP-carol","scalar_kind":"string"}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}}]
 
 ## `R-operator-prompt-from-substrate` (ENFORCED)
 
@@ -410,11 +420,15 @@ The atomic requirements that constitute the operator's role, identity, and disci
 
 ## `R-operator-references-stakeholder` (ENFORCED)
 
-**Claim.** An Operator.stakeholder shall reference an existing Stakeholder.id.
+**Claim.** An operator acts for a stakeholder of the graph.
 
 **Why.** Atom of R-operator-acting-facet (stakeholder reference concern). check_no_dangling_ids validates the reference.
 
 **Enforced by:** `check_no_dangling_operator_refs`
+
+**Implemented by:** `internal/rules/operator.go:Actor.ActsForStakeholder`
+
+**Verified by:** `internal/rules/operator_test.go:TestActorActsForStakeholder`
 
 **Last reviewed.** 2026-06-30
 
@@ -424,6 +438,7 @@ The atomic requirements that constitute the operator's role, identity, and disci
 
 - 2026-07-12 — last_reviewed_at: →2026-06-30; review_after: →2026-12-30
 - 2026-07-12 — enforced_by: [check_no_dangling_operator_refs, test_operator.py]→[check_no_dangling_operator_refs]; settled_at: 2026-06-30→2026-07-12
+- 2026-12-28 — field Claim: An Operator.stakeholder shall reference an existing Stakeholder.id. -> An operator acts for a stakeholder of the graph.; field ImplementedBy: null -> ["internal/rules/operator.go:Actor.ActsForStakeholder"]; field VerifiedBy: null -> ["internal/rules/operator_test.go:TestActorActsForStakeholder"]; field AtomKind:  -> rule; field AtomDiscovered: false -> true; field Cases: null -> [{"id":"actor-for-stranger","test":"internal/rules/operator_test.go:TestActorActsForStakeholder","atom_ids":["R-operator-references-stakeholder"],"input":{"kind":"object","fields":{"Stakeholder":{"kind":"text","text":"mallory","scalar_kind":"string"},"Stakeholders":{"kind":"array","items":[{"kind":"text","text":"alice","scalar_kind":"string"},{"kind":"text","text":"carol","scalar_kind":"string"}]}}},"expected":{"kind":"bool","bool":false,"scalar_kind":"bool"}},{"id":"actor-for-stakeholder","test":"internal/rules/operator_test.go:TestActorActsForStakeholder","atom_ids":["R-operator-references-stakeholder"],"input":{"kind":"object","fields":{"Stakeholder":{"kind":"text","text":"carol","scalar_kind":"string"},"Stakeholders":{"kind":"array","items":[{"kind":"text","text":"alice","scalar_kind":"string"},{"kind":"text","text":"carol","scalar_kind":"string"}]}}},"expected":{"kind":"bool","bool":true,"scalar_kind":"bool"}}]
 
 ## `R-operator-type-vs-facet` (ENFORCED)
 
