@@ -693,7 +693,7 @@ The default language keeps the names a one-language domain has: `docs/gen/SPEC.m
 `docs/gen/spec/<pkg>.md`, `docs/gen/<NAME>.md`, `CLAUDE.md`. Every other language is
 written beside it as `docs/gen/SPEC.<lang>.md`, `docs/gen/spec/<lang>/<pkg>.md`,
 `docs/gen/<NAME>.<lang>.md` and `CLAUDE.<lang>.md`. So adding a language renames
-nothing and breaks no link; changing `default_language` swaps the two sets. Under the
+nothing and breaks no link; `crystal_languages` limits which languages get a crystal. Changing `default_language` swaps the two sets. Under the
 project-shared `framework/` only English is unsuffixed, whatever the default. A
 package whose directory is named like a declared language is refused: its pages would
 take that language's place. Rule/case roots contain all normative rules,

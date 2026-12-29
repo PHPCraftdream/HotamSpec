@@ -29,6 +29,7 @@ Usually you add `purpose`, `goals` and `director` first.
 | `parent` | domain name or `null` | the domain this one belongs to; `null` for a root domain. The key itself must be present |
 | `orientation_faq` | list of `{question, keywords, link, assert}` | questions a newcomer must be able to answer from the crystal; `all-violations` reports one whose keywords or link are missing there |
 | `languages`, `default_language` | list of `en`, `ru`, `zh`; one of them | the languages of the documents ([contract §13.1](AUTHORED-SPEC-CONTRACT.md#131-language-and-source-text-contract)) |
+| `crystal_languages` | list of codes from `languages` | the languages `CLAUDE.md` is written in; must include `default_language`. Without it every language has one (`CLAUDE.<lang>.md`) |
 | `self_hosting` | `true` / `false` | `true` only for this repository's own domain |
 
 ## How requirements are written

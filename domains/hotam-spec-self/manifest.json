@@ -23,6 +23,9 @@
     "ru"
   ],
   "default_language": "en",
+  "crystal_languages": [
+    "en"
+  ],
   "conformance": {
     "rule_cases": true
   },

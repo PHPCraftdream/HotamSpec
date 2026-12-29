@@ -73,3 +73,18 @@ func TestLanguageFreshnessDoesNotTriggerFromLegacyOptIns(t *testing.T) {
 		t.Fatalf("legacy atom/discipline opt-ins activated language freshness: %v", got)
 	}
 }
+
+func TestCrystalIsWrittenOnlyInItsLanguages(t *testing.T) {
+	layout, err := docbundle.NewLayout([]string{"en", "ru"}, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	every := localizedCrystalPaths(&ontology.Graph{}, layout, "CLAUDE.md")
+	if every["en"] != "CLAUDE.md" || every["ru"] != "CLAUDE.ru.md" {
+		t.Errorf("without a limit every language has a crystal, got %v", every)
+	}
+	limited := localizedCrystalPaths(&ontology.Graph{CrystalLanguages: []string{"en"}}, layout, "CLAUDE.md")
+	if limited["en"] != "CLAUDE.md" || limited["ru"] != "" {
+		t.Errorf("crystal_languages [en] must leave only CLAUDE.md, got %v", limited)
+	}
+}

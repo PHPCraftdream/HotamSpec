@@ -92,3 +92,22 @@ func TestGraphRoundTrip_PreservesSecondaryClaimText(t *testing.T) {
 		t.Fatalf("secondary-language claim text did not survive graph round-trip: %+v", loaded.Requirements[0])
 	}
 }
+
+func TestCrystalLanguages(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		crystal []string
+		ok      bool
+	}{
+		"not limited":     {nil, true},
+		"default only":    {[]string{"en"}, true},
+		"both":            {[]string{"ru", "en"}, true},
+		"without default": {[]string{"ru"}, false},
+		"undeclared":      {[]string{"en", "zh"}, false},
+		"named twice":     {[]string{"en", "en"}, false},
+	} {
+		if err := validateCrystalLanguages(tc.crystal, []string{"en", "ru"}, "en"); (err == nil) != tc.ok {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}

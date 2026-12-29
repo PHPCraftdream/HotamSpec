@@ -347,7 +347,7 @@ func checkLocalizedCrystalsCurrent(pr projection) []invariants.Violation {
 		defaultLanguage = layout.Languages[0]
 	}
 	var violations []invariants.Violation
-	for _, language := range layout.LanguagesForViews() {
+	for _, language := range crystalLanguages(g, layout) {
 		path := basePath
 		if layout.Multilingual() && language != defaultLanguage {
 			name, err := layout.CrystalPath(language)
@@ -380,13 +380,22 @@ func checkLocalizedCrystalsCurrent(pr projection) []invariants.Violation {
 	return violations
 }
 
-func localizedCrystalPaths(layout docbundle.Layout, basePath string) map[string]string {
+// crystalLanguages are the languages the boot crystal is written in.
+func crystalLanguages(g *ontology.Graph, layout docbundle.Layout) []string {
+	if len(g.CrystalLanguages) > 0 {
+		return g.CrystalLanguages
+	}
+	return layout.LanguagesForViews()
+}
+
+// localizedCrystalPaths maps each language to its crystal; a language without one is absent.
+func localizedCrystalPaths(g *ontology.Graph, layout docbundle.Layout, basePath string) map[string]string {
 	defaultLanguage := layout.DefaultLanguage
 	if len(layout.Languages) == 1 && defaultLanguage == "" {
 		defaultLanguage = layout.Languages[0]
 	}
 	paths := make(map[string]string, len(layout.LanguagesForViews()))
-	for _, language := range layout.LanguagesForViews() {
+	for _, language := range crystalLanguages(g, layout) {
 		path := basePath
 		if basePath != "" && layout.Multilingual() && language != defaultLanguage {
 			name, err := layout.CrystalPath(language)

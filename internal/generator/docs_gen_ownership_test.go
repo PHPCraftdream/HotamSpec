@@ -159,7 +159,30 @@ func ownedGenRelPaths(t *testing.T, g *ontology.Graph) map[string]struct{} {
 	for slug := range BuildThinkingDocs() {
 		owned[filepath.ToSlash(filepath.Join("thinking", slug+".md"))] = struct{}{}
 	}
+	addTranslations(t, g, owned, "docs/gen/")
 	return owned
+}
+
+// addTranslations adds the page of every other language beside each owned page.
+// SPEC shards name their language by a directory and are added above.
+func addTranslations(t *testing.T, g *ontology.Graph, owned map[string]struct{}, base string) {
+	t.Helper()
+	layout, err := docbundle.NewLayout(g.Languages, g.DefaultLanguage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range slices.Collect(maps.Keys(owned)) {
+		if strings.HasPrefix(name, "spec/") || !strings.HasSuffix(name, ".md") {
+			continue
+		}
+		for _, language := range g.Languages {
+			path, err := layout.DocumentPath(base+name, language)
+			if err != nil {
+				t.Fatal(err)
+			}
+			owned[strings.TrimPrefix(path, base)] = struct{}{}
+		}
+	}
 }
 
 // ownedProjectFrameworkRelPaths returns the set of paths (relative to the
@@ -178,6 +201,7 @@ func ownedProjectFrameworkRelPaths(t *testing.T, g *ontology.Graph) map[string]s
 	// tools/INDEX.md is a generator-owned entry-point page (BuildToolDocsIndex)
 	// written alongside the per-tool docs; it is not a key of BuildToolDocs.
 	owned[filepath.ToSlash(filepath.Join("tools", "INDEX.md"))] = struct{}{}
+	addTranslations(t, g, owned, "framework/")
 	return owned
 }
 

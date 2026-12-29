@@ -123,6 +123,9 @@ type DomainManifest struct {
 	// Languages declares the domain's language projections. Nil preserves the
 	// legacy single-language mode; a present list must be non-empty and valid.
 	Languages []string `json:"languages,omitempty"`
+	// CrystalLanguages limits the languages CLAUDE.md is written in; without it
+	// every declared language has one.
+	CrystalLanguages []string `json:"crystal_languages,omitempty"`
 	// DefaultLanguage names the authored primary language. Multiple languages
 	// require an explicit default; one language may omit it.
 	DefaultLanguage string `json:"default_language,omitempty"`

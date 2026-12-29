@@ -103,8 +103,8 @@ func (p projection) crystalFiles() ([]projectedFile, error) {
 		return nil, nil
 	}
 	var files []projectedFile
-	paths := localizedCrystalPaths(p.layout, p.claudeMDPath)
-	for _, language := range p.layout.LanguagesForViews() {
+	paths := localizedCrystalPaths(p.g, p.layout, p.claudeMDPath)
+	for _, language := range crystalLanguages(p.g, p.layout) {
 		primary := !p.localized() || language == p.defaultLanguage()
 		path := p.claudeMDPath
 		if !primary {
@@ -240,7 +240,7 @@ func (e unownedOutputError) Unwrap() error { return e.err }
 
 // localizedDocuments are the per-language views of an explicit language set.
 func (p projection) localizedDocuments(specDocs map[string]string) ([]projectedFile, error) {
-	documents, err := generator.BuildLocalizedDocumentsWithSnapshotAndCrystalPathsForProfile(p.g, p.domainName, p.repoRoot, p.today, p.violations, specDocs, localizedCrystalPaths(p.layout, p.claudeMDPath), p.profile)
+	documents, err := generator.BuildLocalizedDocumentsWithSnapshotAndCrystalPathsForProfile(p.g, p.domainName, p.repoRoot, p.today, p.violations, specDocs, localizedCrystalPaths(p.g, p.layout, p.claudeMDPath), p.profile)
 	if err != nil {
 		return nil, fmt.Errorf("render localized documents: %w", err)
 	}

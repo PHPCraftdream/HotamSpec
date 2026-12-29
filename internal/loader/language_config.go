@@ -7,6 +7,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/localization"
@@ -25,6 +26,9 @@ func validateDomainManifest(m *DomainManifest) error {
 		return err
 	}
 	if err := validateLanguages(m.Languages, m.DefaultLanguage); err != nil {
+		return err
+	}
+	if err := validateCrystalLanguages(m.CrystalLanguages, m.Languages, m.DefaultLanguage); err != nil {
 		return err
 	}
 	if err := validateSelfExecutingAtomPackages(m.SelfExecutingAtomPackages, m.AtomRecorderImportPath); err != nil {
@@ -75,6 +79,23 @@ func validateSelfExecutingAtomPackages(packages []string, recorderImportPath str
 			return fmt.Errorf("self_executing_atom_packages contains duplicate entry %q", pkg)
 		}
 		seen[pkg] = struct{}{}
+	}
+	return nil
+}
+
+// validateCrystalLanguages: the crystal is written in declared languages, the
+// default one always among them, since it owns CLAUDE.md.
+func validateCrystalLanguages(crystal, languages []string, defaultLanguage string) error {
+	if len(crystal) == 0 {
+		return nil
+	}
+	for i, language := range crystal {
+		if !slices.Contains(languages, language) || slices.Contains(crystal[:i], language) {
+			return fmt.Errorf("crystal_languages[%d] %q must be one of languages %v, named once", i, language, languages)
+		}
+	}
+	if len(languages) > 1 && !slices.Contains(crystal, defaultLanguage) {
+		return fmt.Errorf("crystal_languages must include default_language %q", defaultLanguage)
 	}
 	return nil
 }

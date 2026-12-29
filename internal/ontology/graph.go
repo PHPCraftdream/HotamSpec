@@ -199,10 +199,13 @@ type Graph struct {
 	// Languages, DefaultLanguage, and Conformance are loaded from manifest.json
 	// and are invocation-scoped configuration. RenderLanguage is selected for
 	// one projection only; callers use a shallow Graph copy to select it.
-	Languages       []string           `json:"-"`
-	DefaultLanguage string             `json:"-"`
-	RenderLanguage  string             `json:"-"`
-	Conformance     *ConformanceConfig `json:"-"`
+	Languages []string `json:"-"`
+	// CrystalLanguages is the manifest's "crystal_languages": where empty, the
+	// boot crystal is written in every language.
+	CrystalLanguages []string           `json:"-"`
+	DefaultLanguage  string             `json:"-"`
+	RenderLanguage   string             `json:"-"`
+	Conformance      *ConformanceConfig `json:"-"`
 }
 
 func (g *Graph) IsEmpty() bool {

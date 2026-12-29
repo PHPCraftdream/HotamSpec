@@ -24,9 +24,10 @@ const frozenHistoryPath = "D:" + "/ai_dev/prat/HotamSpec"
 // allowedStrings exempts exact strings in exact files: append-only history (graph
 // and its projections) and the review quoting the patterns. Anything else is scanned.
 var allowedStrings = map[string][]string{
-	"domains/hotam-spec-self/graph.json":              {frozenHistoryPath},
-	"domains/hotam-spec-self/docs/gen/atoms-check.md": {frozenHistoryPath},
-	"docs/reviews/2026-10-05-framework-review.md":     {"C:" + `\Users\…`, "D:" + `\dev\proj`},
+	"domains/hotam-spec-self/graph.json":                 {frozenHistoryPath},
+	"domains/hotam-spec-self/docs/gen/atoms-check.md":    {frozenHistoryPath},
+	"domains/hotam-spec-self/docs/gen/atoms-check.ru.md": {frozenHistoryPath},
+	"docs/reviews/2026-10-05-framework-review.md":        {"C:" + `\Users\…`, "D:" + `\dev\proj`},
 }
 
 var binExt = map[string]bool{

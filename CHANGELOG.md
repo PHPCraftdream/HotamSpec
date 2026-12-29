@@ -19,6 +19,7 @@ No version is released yet; everything below is on the default branch. In short,
 ### Added
 - The framework's own specification reads in English and Russian. The Russian documents carry the suffix `.ru.md`
   (`domains/hotam-spec-self/docs/gen/SPEC.ru.md`); reasons and history stay in English.
+- `crystal_languages` in the manifest limits the languages `CLAUDE.md` is written in.
 - `Scenario.In("ru", "…")` words the title or the last step of a scenario in another language. A step without it is shown as
   written, and `gen-spec` names the requirement in a note.
 - A pattern for operations that can be refused (fact, rule, decision, action, result) in `docs/DESCRIBING-ANY-SPEC.md`, with
