@@ -5,7 +5,7 @@
 
 Создано по утверждениям `graph.json` и РЕАЛЬНЫМ, проходящим сейчас запускам `go test` для каждой записи `verified_by`, зафиксированным через сценарный API `hotamspec`: нормативный текст каждого требования не написан вручную — это повествование Given/When/Then/Value, созданное реальным запуском теста. `graph.json` остаётся слоем учёта (id, краткая авторская формулировка, status); этот документ — производная проекция, не наоборот. Сам документ не является gate; свежесть механически проверяет `check_spec_md_current` (W2.3); генератор показывает только результат ТЕКУЩЕГО запуска.
 
-**Требований с `verified_by`: 2; хотя бы одна запись сценария есть у 0; пока без `verified_by`: 0 (нет носителя в коде — честный пробел).**
+**Требований с `verified_by`: 3; хотя бы одна запись сценария есть у 0; пока без `verified_by`: 0 (нет носителя в коде — честный пробел).**
 
 ---
 
@@ -48,6 +48,20 @@ _Нет описания сценария: verified_by test passed but recorded 
 _Нет описания сценария: verified_by test passed but recorded no matching atom evidence._
 
 ### `internal/recorder/canon/display_test.go:TestTypedValue_ErrorIsItsMessage`
+
+_Нет описания сценария: verified_by test passed but recorded no matching atom evidence._
+
+## `R-scenario-worded-whole`
+
+**Формулировка:** Если сценарий даёт заголовок или шаг на другом языке, он даёт на этом языке заголовок и все шаги; иначе его тест падает и называет недостающее. Сценарий без таких переводов не получает обязанностей и показывается как написан.
+
+**Статус:** УТВЕРЖДЕНО · **Обеспечение:** ОБЕСПЕЧЕНО
+
+### `internal/recorder/canon/hotamspec_test.go:TestScenario_In_WordsTheWholeStoryOrFails`
+
+_Нет описания сценария: verified_by test passed but recorded no matching atom evidence._
+
+### `internal/recorder/canon/hotamspec_test.go:TestScenario_In_PartialTranslationIsRecordedAsFailed`
 
 _Нет описания сценария: verified_by test passed but recorded no matching atom evidence._
 

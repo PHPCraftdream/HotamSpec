@@ -104,3 +104,13 @@ Whenever a domain explicitly declares a language list, the expected generated la
 **Why:** Freshness must cover the complete expected output inventory rather than only the legacy SPEC.md; explicit single-language locales also change service-rendered content and have their own freshness trigger.
 
 **Code:** [`checkLanguageOutputsCurrentReal`](../../../../../../cmd/hotam/language_freshness_wiring.go) · **Proven by:** `check_language_outputs_current` · **Builds on:** [`R-opt-in-trigger-owns-its-own-obligations`](opt-in.md#rule-R-opt-in-trigger-owns-its-own-obligations)
+
+<a id="rule-R-scenario-worded-whole"></a>
+
+### `R-scenario-worded-whole`
+
+A scenario that words its title or a step in another language words the title and every step in that language, or its test fails and names what is missing; a scenario without such wording acquires no obligation and is shown as written.
+
+**Why:** A story translated in part reads as a page in two languages at once. Scenario.In is its own consent: declaring a second language alone must not make existing scenarios fail.
+
+**Code:** [`requireWholeTranslation`](../../../../../../internal/recorder/canon/hotamspec.go) · **Proven by:** [`TestScenario_In_WordsTheWholeStoryOrFails`](../../../../../../internal/recorder/canon/hotamspec_test.go), [`TestScenario_In_PartialTranslationIsRecordedAsFailed`](../../../../../../internal/recorder/canon/hotamspec_test.go) · **Builds on:** [`R-opt-in-trigger-owns-its-own-obligations`](opt-in.md#rule-R-opt-in-trigger-owns-its-own-obligations)

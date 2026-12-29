@@ -5,7 +5,7 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API: the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**2 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 0 carry no `verified_by` yet (no code carrier, honest gap).**
+**3 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 0 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
@@ -48,6 +48,20 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ### `internal/recorder/canon/display_test.go:TestTypedValue_ErrorIsItsMessage`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+## `R-scenario-worded-whole`
+
+**Claim:** A scenario that words its title or a step in another language words the title and every step in that language, or its test fails and names what is missing; a scenario without such wording acquires no obligation and is shown as written.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `internal/recorder/canon/hotamspec_test.go:TestScenario_In_WordsTheWholeStoryOrFails`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+### `internal/recorder/canon/hotamspec_test.go:TestScenario_In_PartialTranslationIsRecordedAsFailed`
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 

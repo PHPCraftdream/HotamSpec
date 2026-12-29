@@ -5,7 +5,7 @@
 
 Создано разбором авторского дерева `spec/` домена через `go/ast`: объекты (struct/type), поля, методы и типизированные sentinel-ошибки в порядке от общего к частному. Это обзор только для чтения: он не запускает и не проверяет типы исходного кода, а лишь перечисляет объявления.
 
-**Просканировано файлов: 102; объектов: 124; функций верхнего уровня: 464; типизированных ошибок: 0.**
+**Просканировано файлов: 103; объектов: 124; функций верхнего уровня: 502; типизированных ошибок: 0.**
 
 ---
 
@@ -1913,6 +1913,7 @@ Scenario narrates one verified_by test's proof, in Given/When/Then/Value steps, 
 | `title` | `string` |  |  |
 | `steps` | `[]Step` |  |  |
 | `titleIn` | `map[string]string` |  |  |
+| `worded` | `bool` |  |  |
 | `defaultWhen` | `string` |  |  |
 | `whenDone` | `bool` |  |  |
 | `mode` | `string` |  |  |
@@ -1928,7 +1929,7 @@ Scenario narrates one verified_by test's proof, in Given/When/Then/Value steps, 
 - `func (s *Scenario) Given(desc string, kvPairs ...any)`
   Given records a precondition the scenario starts from. kvPairs is an optional list of alternating keys and values:  	s.Given("a package with one outstanding blocker", "rule_id", "ac-orphan")  An odd-length list fails the test at once instead of dropping the last key.
 - `func (s *Scenario) In(language, text string)`
-  In words the last step in another language of the domain; before the first step it words the title. A step without it is shown as written.  	s.When("the customer pays") 	s.In("ru", "покупатель платит")  After Eq give the label only: the value is taken from execution, as in Eq.
+  In words the last step in another language of the domain; before the first step it words the title. A story without In is shown as written; one that uses it for a language must word its title and every step in that language, or its test fails. The default step of WithWhen has no place for In: call When.  	s.When("the customer pays") 	s.In("ru", "покупатель платит")  After Eq give the label only: the value is taken from execution, as in Eq.
 - `func (s *Scenario) ReqID() string`
   ReqID returns the requirement anchor this Scenario narrates.
 - `func (s *Scenario) Steps() []Step`
@@ -1946,6 +1947,8 @@ Scenario narrates one verified_by test's proof, in Given/When/Then/Value steps, 
 - `func (s *Scenario) eq(label string, got, want any) (bool, string, string)`
 - `func (s *Scenario) eqWithin(label string, got, want any, tolerance float64) (equal bool, gotS, wantS string, ok bool)`
   eqWithin is eq for WithTolerance: got must be a float, want any number, and they agree when \|got-want\| <= tolerance. ok is false (after Fatalf) when the types do not fit.
+- `func (s *Scenario) requireWholeTranslation(rt recordT)`
+  requireWholeTranslation fails a story worded in a language only in part: its page would mix two languages. A story that already failed or was skipped may have stopped halfway and is left alone.
 - `func (s *Scenario) writeArtifact(rt recordT, dir string)`
   writeArtifact renders s as canonical JSON and writes it to \<dir>/\<reqID>__\<sanitized test name>.json, called from the t.Cleanup NewScenario registers in record-mode. verdict is "pass" unless rt reports the test already Failed() by the time Cleanup runs (t.Failed() reflects every t.Error/t.Errorf/t.Fatal call made during the test, including ones this Scenario's own Then steps made, and any the test's surrounding code made directly) -- so verdict is a DERIVED summary of the same signal go test's own PASS/FAIL line already carries, never a second, independently -trackable notion of success a forged artifact could disagree with go test's real exit code about.
 
@@ -2094,6 +2097,64 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 | имя | тип | значение | описание |
 |---|---|---|---|
 | `RecordDirEnv` |  | `"HOTAM_RECORD_DIR"` | RecordDirEnv is the environment variable that switches Scenario into record-mode: WRITTEN ONLY BY THE ENGINE (internal/gate/test_exec.go's record-mode runner, the scenario-spec design), never by the author of a verified_by test and never by the test's own code. When set to a non-empty directory path, every Scenario constructed via NewScenario in that `go test` process registers a t.Cleanup that serializes its recorded steps to a canonical JSON artifact under that directory once the test finishes -- see NewScenario's doc comment for the exact file-naming and content contract. When unset (the default -- what every plain `go test` invocation sees, including a human running `go test ./...` locally), NewScenario writes nothing at all: a Scenario-based test is byte-for-byte the same plain-assertions run, record-mode is purely additive. |
+
+## `internal/recorder/canon/hotamspec_test.go`
+
+пакет `hotamspec`
+
+**Функции:**
+
+- `func TestArtifactFileName_SanitizesSubtestSlashes(t *testing.T)`
+  TestArtifactFileName_SanitizesSubtestSlashes proves artifactFileName turns a subtest's "/"-separated Name() into a filesystem-safe file name (Windows rejects "/" in a path component outright).
+- `func TestAtomMethodIdentityAndRejection(t *testing.T)`
+- `func TestAtomsExecuteOnceAndKeepDistinctArtifacts(t *testing.T)`
+- `func TestEqPreservesNilAndEmptyExpectedEvidence(t *testing.T)`
+- `func TestFactRecordsNestedFailureAndKeepsEmptyExpectedValue(t *testing.T)`
+- `func TestFailedFactCannotProducePassingRelation(t *testing.T)`
+- `func TestHoldsDuplicateExpectationDoesNotExecute(t *testing.T)`
+- `func TestHoldsRuleKeepsNestedFailureAndOptions(t *testing.T)`
+- `func TestNewScenario_NoRecordDirEnv_WritesNoArtifact(t *testing.T)`
+  TestNewScenario_NoRecordDirEnv_WritesNoArtifact proves record-mode is strictly opt-in: with RecordDirEnv unset (the default, what a plain `go test` run always sees), NewScenario must not write anything to disk even though the scenario runs to completion normally.
+- `func TestNewScenario_RecordMode_DeterministicAcrossRuns(t *testing.T)`
+  TestNewScenario_RecordMode_DeterministicAcrossRuns proves the byte-identical contract the scenario-spec design demands: running the identical scenario twice (two separate record dirs, two separate fakeRecordT instances sharing the same test Name()) must produce byte-identical artifact content.
+- `func TestNewScenario_RecordMode_VerdictFailWhenThenFails(t *testing.T)`
+  TestNewScenario_RecordMode_VerdictFailWhenThenFails proves verdict tracks the test's real Failed() state, not an independently-tracked notion of success: a Scenario whose Then step fails must record verdict "fail".
+- `func TestNewScenario_RecordMode_WritesCanonicalArtifact(t *testing.T)`
+  TestNewScenario_RecordMode_WritesCanonicalArtifact proves the core record-mode contract: with RecordDirEnv set, a Scenario's Cleanup writes \<dir>/\<reqID>__\<TestName>.json holding the expected Artifact shape, verdict "pass" for an all-true scenario.
+- `func TestObjectTypedComparisonKeepsIntegerAndTextFieldsDistinct(t *testing.T)`
+- `func TestPairsToFacts_PreservesOrderNotSorted(t *testing.T)`
+- `func TestRenderValue_Determinism(t *testing.T)`
+- `func TestRenderValue_MapIsSortedByKey(t *testing.T)`
+- `func TestRenderValue_PointerDereferencesNotAddress(t *testing.T)`
+- `func TestScenario_Eq_CanonicalRendering(t *testing.T)`
+  TestScenario_Eq_CanonicalRendering proves got/want go through renderValue: float uses the shortest round-trippable form, maps are key-sorted, pointers are dereferenced (never a 0x address) -- and rendering BOTH sides through the same canonical form makes map-literal inequality (same content, Go's randomized iteration) not a false mismatch.
+- `func TestScenario_Eq_DescIsGotNotWant(t *testing.T)`
+  TestScenario_Eq_DescIsGotNotWant is the anti-self-deception check: if Eq rendered want (instead of got) into the desc, the failing-case assertion "born 1987" would fail -- i.e. the desc contract above is load-bearing, not vacuous.
+- `func TestScenario_Eq_FailingReportsErrorfWithGotAndWant(t *testing.T)`
+  TestScenario_Eq_FailingReportsErrorfWithGotAndWant proves the failing branch: Eq returns false, calls t.Errorf exactly once (non-fatal, no Fatalf), and the message names the label plus BOTH renderings. The recorded desc still shows got (the executed value), with Passed=false.
+- `func TestScenario_Eq_PassingRecordsGotValue(t *testing.T)`
+  TestScenario_Eq_PassingRecordsGotValue proves Eq's core contract: on a passing comparison no error is reported, the recorded step is a StepThen with Passed=true, and its Desc embeds renderValue(got) -- the value from EXECUTION, not the author's hand. The desc assertion is deliberately written against got: asserting the rendered want instead would pass even if Eq rendered want by mistake, which is exactly the author-lies-in-text hazard Eq exists to close.
+- `func TestScenario_Eq_TypeStrictness(t *testing.T)`
+  TestScenario_Eq_TypeStrictness: Eq requires identical dynamic type (after pointer deref) plus identical rendering; untyped-constant convenience converts want to got's same-family named type only when lossless.
+- `func TestScenario_GivenWhenThen_HappyPath(t *testing.T)`
+- `func TestScenario_Given_OddKVPairsFailsFatally(t *testing.T)`
+- `func TestScenario_In_PartialTranslationIsRecordedAsFailed(t *testing.T)`
+- `func TestScenario_In_RefusesWhatHasNoPlace(t *testing.T)`
+- `func TestScenario_In_StoppedStoryIsNotJudged(t *testing.T)`
+- `func TestScenario_In_WordsTheWholeStoryOrFails(t *testing.T)`
+- `func TestScenario_In_WordsTitleAndLastStep(t *testing.T)`
+- `func TestScenario_Steps_ReturnsDefensiveCopy(t *testing.T)`
+- `func TestScenario_Then_RecordsFailureViaErrorf(t *testing.T)`
+- `func TestTypedComparisonsPreserveScalarAndDiagnosticBoundaries(t *testing.T)`
+- `func TestWithCaseRecordsRealIdentityAndIndependentTypedEvidence(t *testing.T)`
+- `func TestWithCaseRejectsMissingDuplicateAndUnavailableIdentityBeforeExecution(t *testing.T)`
+- `func TestWithCaseSharesOracleAcrossDifferentPropertyAtoms(t *testing.T)`
+- `func TestWithWhen_ExplicitWhenWins(t *testing.T)`
+  TestWithWhen_ExplicitWhenWins: explicit When suppresses the default (no duplicate), and WithWhen inserts only once.
+- `func TestWithWhen_NotAppliedWithoutOption(t *testing.T)`
+  TestWithWhen_NotAppliedWithoutOption: plain scenarios record no When.
+- `func TestWithWhen_RendersLikeExplicitWhen(t *testing.T)`
+  TestWithWhen_RendersLikeExplicitWhen: a default When yields exactly the steps an explicit When placed before the first Then would.
 
 ## `internal/rules/attention.go`
 
