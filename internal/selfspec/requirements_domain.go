@@ -209,12 +209,11 @@ var _ = Requirements.MustRegister("R-self-hosting-takes-the-consumer-path", onto
 	Status:         "SETTLED",
 	Why:            "A privilege of the engine's own domain hides from its authors what a consumer meets. gen-spec used to add new atoms by itself here and refuse them to a consumer, and gaps did not show unsynced atoms here.",
 	Enforcement:    "ENFORCED",
+	EnforcedBy:     []string{"TestSelfHostingGivesWhatAConsumerGets", "TestSelfHostingBranchesHaveAReason", "TestSelfHostingUnsyncedAtom"},
 	Enforceability: "ENFORCEABLE",
 	CreatedAt:      "2026-12-29",
 	SettledAt:      "2026-12-29",
-	SourceRefs:     []string{"internal/selfcheck/self_hosting_branches_test.go"},
-	ImplementedBy:  []string{"cmd/hotam/gen_spec_atoms.go:projectAtoms", "cmd/hotam/gaps.go:withUnsyncedAtoms"},
-	VerifiedBy:     []string{"internal/selfspec/self_hosting_parity_test.go:TestSelfHostingGivesWhatAConsumerGets", "internal/selfcheck/self_hosting_branches_test.go:TestSelfHostingBranchesHaveAReason", "cmd/hotam/gen_spec_selfhost_atoms_test.go:TestSelfHostingUnsyncedAtom"},
+	SourceRefs:     []string{"internal/selfspec/self_hosting_parity_test.go", "internal/selfcheck/self_hosting_branches_test.go", "cmd/hotam/gen_spec_atoms.go"},
 })
 
 var _ = Requirements.MustRegister("R-domain-map-generated", ontology.Requirement{

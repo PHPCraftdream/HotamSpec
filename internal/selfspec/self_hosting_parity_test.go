@@ -201,12 +201,20 @@ func runParity(t *testing.T, selfHosting bool, model, test string) parityResult 
 	return parityResult{requirements: common(string(encoded)), pages: pages}
 }
 
-var upwards = regexp.MustCompile(`(\.\./)+`)
+var (
+	upwards  = regexp.MustCompile(`(\.\./)+`)
+	evidence = regexp.MustCompile(`\[[^\]\n]*\]\(\.\./evidence/[^)\n]*\)`)
+	blank    = regexp.MustCompile(`\n{2,}`)
+)
 
-// parityNormalizer drops the one intended difference, where the code lies.
+// parityNormalizer drops the intended differences: where the code lies, and the
+// links to evidence pages, which only a consumer publishes.
 func parityNormalizer(root, pkg, module string) func(string) string {
 	replace := strings.NewReplacer(filepath.ToSlash(root), "ROOT", root, "ROOT", module, "MODULE", filepath.FromSlash(pkg), "PKG", pkg, "PKG", strings.TrimPrefix(pkg, "spec/")+"`", "PKG`")
-	return func(s string) string { return upwards.ReplaceAllString(replace.Replace(s), "../") }
+	return func(s string) string {
+		s = upwards.ReplaceAllString(replace.Replace(s), "../")
+		return strings.TrimSpace(blank.ReplaceAllString(evidence.ReplaceAllString(s, ""), "\n\n"))
+	}
 }
 
 func writeParityFile(t *testing.T, path, body string) {

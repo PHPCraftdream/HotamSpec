@@ -86,6 +86,9 @@ func TestWhatNow_AnswersWithOrWithoutWork(t *testing.T) {
 	s.In("ru", "ответ")
 
 	answer := diagnose.TopAction(reload(t, writeTempGraph(t, baseGraph())), today)
+	if answer == "" {
+		t.Fatal("what-now gave no answer")
+	}
 	s.When("it is asked of a domain with a conflict that waits for a decision")
 	s.In("ru", "его задают домену, где конфликт ждёт решения")
 	s.Then("the answer names an action", answer != "" && answer != "none — graph clean")

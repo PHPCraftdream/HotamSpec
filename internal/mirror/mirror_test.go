@@ -73,6 +73,9 @@ func TestMarkGoesStaleWhenCodeChanges(t *testing.T) {
 	s.In("ru", "правило, фразу и код которого прочли вместе и признали совпадающими")
 
 	same, _ := StateOf(marks, "R-x", hashOf(t, root, "adds"))
+	if same != StateCurrent {
+		t.Fatalf("same pair: got %s, want CURRENT", same)
+	}
 	s.When("nothing has changed")
 	s.In("ru", "ничего не изменилось")
 	s.Eq("the reading is", same, StateCurrent)
