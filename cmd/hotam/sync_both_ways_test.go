@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
@@ -249,8 +251,27 @@ func init() {
 	Requirements.MustRegister("R-shipping-price", hotamontology.Requirement{
 		ID: "R-shipping-price", Why: "The tariff of the carrier.", ImplementedBy: []string{"spec/model/parcel.go:Parcel.Price"},
 	})
+	Requirements.MustRegister("R-engine-checks", hotamontology.Requirement{
+		ID: "R-engine-checks", Owner: "sender", Status: "SETTLED", Why: "Every check of the engine serves a requirement.",
+		ClaimTexts:  hotamontology.LocalizedText{"en": "The engine's checks are in force", "ru": "Проверки движка действуют"},
+		Enforcement: "ENFORCED", Enforceability: "ENFORCEABLE", EnforcedBy: CHECKS,
+	})
 }
 `
+
+// engineChecks is a hand-written requirement both ways hold: the engine asks its
+// own domain to have a requirement for every check.
+func engineChecks() ontology.Requirement {
+	r := ontology.Requirement{
+		ID: "R-engine-checks", Owner: "sender", Status: "SETTLED", Why: "Every check of the engine serves a requirement.",
+		ClaimTexts:  ontology.LocalizedText{"en": "The engine's checks are in force", "ru": "Проверки движка действуют"},
+		Enforcement: "ENFORCED", Enforceability: "ENFORCEABLE",
+	}
+	for _, check := range invariants.All.All() {
+		r.EnforcedBy = append(r.EnforcedBy, check.Name)
+	}
+	return r
+}
 
 // One model goes through the real commands of both ways: the sync that shows,
 // the sync that writes, a sync with nothing to do and gen-spec --spec. Not
@@ -272,7 +293,7 @@ func TestSelfHostingGoesThroughTheSameCommands(t *testing.T) {
 	consumerManifest["requirements_authority"] = loader.RequirementsAuthorityCode // as init-project sets it
 	finishWay(t, root, domainDir, consumerManifest, "sender", map[string]string{
 		"domains/post/spec/go.mod":               "module post-spec\n\ngo 1.25\n",
-		"domains/post/spec/requirements.go":      bothWaysRegistry,
+		"domains/post/spec/requirements.go":      strings.Replace(bothWaysRegistry, "CHECKS", fmt.Sprintf("%#v", engineChecks().EnforcedBy), 1),
 		"domains/post/spec/model/parcel.go":      bothWaysModel,
 		"domains/post/spec/model/parcel_test.go": test("post-spec/hotamspec"),
 	})
@@ -286,7 +307,7 @@ func TestSelfHostingGoesThroughTheSameCommands(t *testing.T) {
 
 	swapSelfRegistry(t, ontology.Requirement{
 		ID: "R-shipping-price", Why: "The tariff of the carrier.", ImplementedBy: []string{"internal/model/parcel.go:Parcel.Price"},
-	})
+	}, engineChecks())
 	manifest := settings()
 	manifest["self_executing_atom_packages"] = []string{"internal/model"}
 	manifest["atom_recorder_import_path"] = "example.test/root/internal/recorder/canon"
