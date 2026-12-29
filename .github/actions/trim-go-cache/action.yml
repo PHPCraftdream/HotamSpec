@@ -1,0 +1,14 @@
+name: Trim the build cache
+description: drop what this run did not use, or the cache saved from master grows with every run
+runs:
+  using: composite
+  steps:
+    # Go refreshes the time of an entry it uses when that is over an hour old, so
+    # an older time after the build means the entry was not used.
+    - if: github.ref == 'refs/heads/master'
+      shell: bash
+      run: |
+        dir=$(go env GOCACHE)
+        before=$(du -sm "$dir" | cut -f1)
+        find "$dir" -type f -name '*-[ad]' -mmin +90 -delete
+        echo "build cache: ${before} MB -> $(du -sm "$dir" | cut -f1) MB"

@@ -97,6 +97,9 @@ hotam sync-self --domain domains/hotam-spec-self
 hotam sync-self --domain domains/hotam-spec-self --today <YYYY-MM-DD> --confirm-hash <hex>
 ```
 
+Without a local Go toolchain, or to leave the work to a machine: `gh workflow run regen.yml --ref <branch>` syncs and
+regenerates on GitHub and leaves the result as the artifact `regen-patch`.
+
 `gen-spec` does not add requirements by itself: it refuses while the code is ahead of the graph and names the command to
 run, as it does for a consumer.
 
