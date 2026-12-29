@@ -47,7 +47,7 @@ func TestObsoleteLanguageOutputsFlagsRetiredLocaleButNotAuthoredOrSharedData(t *
 		t.Fatal(err)
 	}
 	current := filepath.Join(genDir, "SPEC.md")
-	violations := obsoleteLanguageOutputs(genDir, map[string]string{current: "current English SPEC"}, layout)
+	violations := obsoleteLanguageOutputs(genDir, map[string]string{current: "current English SPEC"}, layout, false)
 	if len(violations) != 4 {
 		t.Fatalf("obsolete language outputs = %v; want the retired indexes and shards only", violations)
 	}

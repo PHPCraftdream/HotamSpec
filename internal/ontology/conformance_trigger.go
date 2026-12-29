@@ -21,11 +21,14 @@ func (g *Graph) DeclaresConformance() bool {
 }
 
 // PublishesEvidence reports whether gen-spec writes evidence pages: for every
-// domain with conformance data, unless conformance.evidence_pages is false.
-// `hotam evidence` prints the same on demand either way.
+// domain with conformance data, unless they are switched off. `hotam evidence`
+// prints the same on demand either way.
 func (g *Graph) PublishesEvidence() bool {
-	if g.Conformance != nil && g.Conformance.EvidencePages != nil && !*g.Conformance.EvidencePages {
-		return false
-	}
-	return g.DeclaresConformance()
+	return g.DeclaresConformance() && !g.EvidencePagesOff()
+}
+
+// EvidencePagesOff reports conformance.evidence_pages: false. It outranks the
+// pages found on disk: gen-spec removes the ones it wrote before.
+func (g *Graph) EvidencePagesOff() bool {
+	return g.Conformance != nil && g.Conformance.EvidencePages != nil && !*g.Conformance.EvidencePages
 }

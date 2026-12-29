@@ -551,7 +551,7 @@ func scanSelfHostingModelFiles(g *ontology.Graph) ([]ModelFile, error) {
 	for _, r := range g.Requirements {
 		for _, entry := range append(append([]string{}, r.ImplementedBy...), r.VerifiedBy...) {
 			file, _, ok := ParseFileColonSymbol(strings.TrimSpace(entry))
-			if !ok {
+			if !ok || strings.HasSuffix(file, "_test.go") { // a consumer's tests are no model either
 				continue
 			}
 			relSet[file] = struct{}{}

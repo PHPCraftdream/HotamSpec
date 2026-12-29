@@ -103,11 +103,13 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 - Given a project whose copies of the recorder and of the ontology were changed by hand
 - Given a model written by the author, and a registrydump from which the author removed the engine's banner
-- When the project is upgraded
+- Given a second project, where the changed registrydump still carries the banner
+- When both projects are upgraded
 - Then both copies are the engine's current ones, without the changes — **held**
 - Then the model and the registrydump are as they were — **held**
 - Then the registrydump that was kept is named — **held**
-- When the project is upgraded once more
+- Then the registrydump with the banner is the engine's current one — **held**
+- When the first project is upgraded once more
 - Then nothing changes — **held**
 
 ## `R-write-carries-debt-it-did-not-introduce`
