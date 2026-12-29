@@ -30,7 +30,7 @@ func validateDomainManifest(m *DomainManifest) error {
 	if err := validateSelfExecutingAtomPackages(m.SelfExecutingAtomPackages, m.AtomRecorderImportPath); err != nil {
 		return err
 	}
-	if err := validateTopics(m.Topics, m.Languages); err != nil {
+	if err := validateTopics(m.Topics, m.Languages, m.DefaultLanguage); err != nil {
 		return err
 	}
 	issues := ontology.ValidateConformance(&ontology.Graph{
@@ -82,8 +82,8 @@ func validateSelfExecutingAtomPackages(packages []string, recorderImportPath str
 var topicIDPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
 // validateTopics: an id is a file name of its page, so it is unique and plain;
-// a multilingual domain titles its topics in every language.
-func validateTopics(topics []ontology.Topic, languages []string) error {
+// a multilingual domain titles its topics in every language, title being the default one.
+func validateTopics(topics []ontology.Topic, languages []string, defaultLanguage string) error {
 	seen := map[string]bool{}
 	for i, topic := range topics {
 		if !topicIDPattern.MatchString(topic.ID) {
@@ -100,7 +100,11 @@ func validateTopics(topics []ontology.Topic, languages []string) error {
 			continue
 		}
 		for _, language := range languages {
-			if strings.TrimSpace(topic.Titles[language]) == "" {
+			own, given := topic.Titles[language]
+			if language == defaultLanguage && !given {
+				continue
+			}
+			if strings.TrimSpace(own) == "" {
 				return fmt.Errorf("topics[%d] %q has no title for language %q in titles", i, topic.ID, language)
 			}
 		}

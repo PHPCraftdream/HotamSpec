@@ -5,7 +5,10 @@ import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 var _ = Requirements.MustRegister("R-specification-source-bytes-current", ontology.Requirement{
 	ID:    "R-specification-source-bytes-current",
 	Topic: "source",
-	Claim: "An explicitly declared specification source carries its identity, path, declared version and SHA-256; its current bytes are checked against that digest. Missing, invalid and drifted sources are reported as structural failures, not as semantic proof or an invented version.",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "An explicitly declared specification source carries its identity, path, declared version and SHA-256; its current bytes are checked against that digest. Missing, invalid and drifted sources are reported as structural failures, not as semantic proof or an invented version.",
+		"ru": "У явно объявленного источника спецификации есть идентификатор, путь, объявленная версия и SHA-256, и его текущие байты сверяются с этой суммой. О пропавшем, неверном или изменившемся источнике сообщается как о структурном сбое; это не смысловое доказательство и не выдуманная версия.",
+	},
 	Owner: "framework-author", Status: "SETTLED",
 	Why:         "Source drift must remain visible when executable requirements cite a frozen external specification. The new duty activates through specification_sources, not a pre-existing discipline flag.",
 	Enforcement: "ENFORCED", Enforceability: "ENFORCEABLE",
@@ -17,7 +20,10 @@ var _ = Requirements.MustRegister("R-specification-source-bytes-current", ontolo
 var _ = Requirements.MustRegister("R-source-clause-links-resolve", ontology.Requirement{
 	ID:    "R-source-clause-links-resolve",
 	Topic: "source",
-	Claim: "An explicitly authored source_links entry resolves to a declared source and an existing heading or line range. A valid source-to-method-to-test link establishes traceability, not automatic semantic completeness.",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "An explicitly authored source_links entry resolves to a declared source and an existing heading or line range. A valid source-to-method-to-test link establishes traceability, not automatic semantic completeness.",
+		"ru": "Явно написанная запись source_links ведёт к объявленному источнику и существующему заголовку или диапазону строк. Верная связь «источник — метод — тест» устанавливает прослеживаемость, а не автоматическую смысловую полноту.",
+	},
 	Owner: "framework-author", Status: "SETTLED",
 	Why:         "SourceLinks provide the typed seam from a source clause to its executable carrier and recorded observations. Legacy free-text SourceRefs retain their existing meaning.",
 	Enforcement: "ENFORCED", Enforceability: "ENFORCEABLE",

@@ -158,7 +158,7 @@ func checkSelfRequirementsMatchRegistry(g *ontology.Graph) []Violation {
 	sort.Strings(common)
 	for _, id := range common {
 		graphReq := inGraph[id]
-		reg := selfspec.WithDerivedFields(inRegistry[id], graphReq)
+		reg := selfspec.Worded(selfspec.WithDerivedFields(inRegistry[id], graphReq), graphReq, g)
 		if diff := firstStructuralFieldDiff(reg, graphReq); diff != "" {
 			out = append(out, Violation{
 				Check:   "check_self_requirements_match_registry",

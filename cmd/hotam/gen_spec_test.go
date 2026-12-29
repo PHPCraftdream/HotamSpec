@@ -50,6 +50,7 @@ func TestGenSpec_MissingGraphWritesNothing(t *testing.T) {
 	t.Parallel()
 	s := hotamspec.NewScenario(t, "R-empty-content-gen-notice",
 		"A domain with no content yet gets no generated documents and no error")
+	s.In("ru", "Домен, в котором ещё нет содержания, не получает ни созданных документов, ни ошибки")
 	// A genuinely empty domain dir: exists, but NO graph.json. Placed under a
 	// domains/ parent so repoRootForDomain's tier-1 resolves the project root to
 	// the temp root (task #357: genSpec writes GLOSSARY.md + tools/*.md to
@@ -62,12 +63,16 @@ func TestGenSpec_MissingGraphWritesNothing(t *testing.T) {
 	}
 
 	s.Given("a domain folder that has no graph at all")
+	s.In("ru", "каталог домена, где вообще нет графа")
 	_, emptyDir := initDomainUnderRoot(t, "blank", "2026-07-12")
 	s.Given("a newly created domain whose graph is empty")
+	s.In("ru", "только что созданный домен с пустым графом")
 
 	written, _, err := genSpec(domainDir, "", "2026-07-12", "consumer", false)
 	s.When("documents are generated for the domain without a graph")
+	s.In("ru", "документы создают для домена без графа")
 	s.Then("generation succeeds", err == nil)
+	s.In("ru", "создание завершается успешно")
 	if err != nil {
 		t.Fatalf("R-empty-content-gen-notice: genSpec on missing graph.json must not fail, got: %v", err)
 	}
@@ -79,6 +84,7 @@ func TestGenSpec_MissingGraphWritesNothing(t *testing.T) {
 
 	_, statErr := os.Stat(filepath.Join(projectRoot, "framework"))
 	s.Then("no shared project documents appear", os.IsNotExist(statErr))
+	s.In("ru", "общие документы проекта не появляются")
 
 	// docs/gen/ must either not exist, or exist with 0 files — no
 	// REQUIREMENTS.md, no docs/gen/graph.json, nothing.
@@ -110,13 +116,17 @@ func TestGenSpec_MissingGraphWritesNothing(t *testing.T) {
 	}
 	left, readErr := os.ReadDir(genDir)
 	s.Then("no document appears for the domain", os.IsNotExist(readErr) || (readErr == nil && len(left) == 0))
+	s.In("ru", "у домена не появляется ни одного документа")
 	s.Value("files reported as written", len(written))
 
 	emptyWritten, _, err := genSpec(emptyDir, "", "2026-07-12", "consumer", false)
 	s.When("documents are generated for the domain with the empty graph")
+	s.In("ru", "документы создают для домена с пустым графом")
 	s.Then("generation succeeds as well", err == nil)
+	s.In("ru", "создание тоже завершается успешно")
 	left, readErr = os.ReadDir(filepath.Join(emptyDir, "docs", "gen"))
 	s.Then("its documents folder stays empty", os.IsNotExist(readErr) || (readErr == nil && len(left) == 0))
+	s.In("ru", "его каталог документов остаётся пустым")
 	s.Value("files reported as written", len(emptyWritten))
 }
 
@@ -284,16 +294,20 @@ func TestGenSpec_SecondRunChangesNothing(t *testing.T) {
 	t.Parallel()
 	s := hotamspec.NewScenario(t, "R-deterministic-generation",
 		"Generating the documents twice over an unchanged graph gives the same bytes")
+	s.In("ru", "Два создания документов на неизменном графе дают одинаковые байты")
 	_, domainDir := initDomainUnderRoot(t, "shop", "2026-07-12")
 	seedMinimalRequirement(t, domainDir, "shop", "2026-07-12")
 	s.Given("a small domain with one accepted requirement")
+	s.In("ru", "небольшой домен с одним утверждённым требованием")
 
 	written, _, err := genSpec(domainDir, "", "2026-07-12", "", false)
 	if err != nil {
 		t.Fatalf("first genSpec: %v", err)
 	}
 	s.When("its documents are generated")
+	s.In("ru", "создают его документы")
 	s.Then("documents appear", len(written) > 0)
+	s.In("ru", "документы появляются")
 	plain := true
 	for _, path := range written {
 		data, err := os.ReadFile(path)
@@ -303,14 +317,17 @@ func TestGenSpec_SecondRunChangesNothing(t *testing.T) {
 		plain = plain && utf8.Valid(data) && !bytes.ContainsRune(data, '\r')
 	}
 	s.Then("every document is UTF-8 text with Unix line ends", plain)
+	s.In("ru", "каждый документ — текст в UTF-8 с концами строк Unix")
 	first := treeDigest(t, domainDir)
 
 	if _, _, err := genSpec(domainDir, "", "2026-07-12", "", false); err != nil {
 		t.Fatalf("second genSpec: %v", err)
 	}
 	s.When("they are generated again with nothing changed")
+	s.In("ru", "их создают снова, ничего не изменив")
 	second := treeDigest(t, domainDir)
 	if !s.Then("no file of the domain is added, removed or altered", maps.Equal(first, second)) {
 		t.Logf("differing: %v", differingPaths(first, second))
 	}
+	s.In("ru", "ни один файл домена не добавлен, не удалён и не изменён")
 }

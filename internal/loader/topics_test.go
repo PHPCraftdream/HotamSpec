@@ -10,11 +10,12 @@ import (
 func TestManifestTopics(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct{ manifest, want string }{
-		"valid":        {`{"topics":[{"id":"parcels","title":"Parcels"},{"id":"late-fees","title":"Late fees"}]}`, ""},
-		"bad id":       {`{"topics":[{"id":"Late fees","title":"Late fees"}]}`, "lower-case words"},
-		"duplicate":    {`{"topics":[{"id":"a","title":"A"},{"id":"a","title":"B"}]}`, "duplicate"},
-		"no title":     {`{"topics":[{"id":"a","title":" "}]}`, "no title"},
-		"untranslated": {`{"languages":["en","ru"],"default_language":"en","topics":[{"id":"a","title":"A","titles":{"en":"A"}}]}`, `language "ru"`},
+		"valid":         {`{"topics":[{"id":"parcels","title":"Parcels"},{"id":"late-fees","title":"Late fees"}]}`, ""},
+		"bad id":        {`{"topics":[{"id":"Late fees","title":"Late fees"}]}`, "lower-case words"},
+		"duplicate":     {`{"topics":[{"id":"a","title":"A"},{"id":"a","title":"B"}]}`, "duplicate"},
+		"no title":      {`{"topics":[{"id":"a","title":" "}]}`, "no title"},
+		"two languages": {`{"languages":["en","ru"],"default_language":"en","topics":[{"id":"parcels","title":"Parcels","titles":{"ru":"Посылки"}},{"id":"late-fees","title":"Late fees","titles":{"en":"Late fees","ru":"Пени"}}]}`, ""},
+		"untranslated":  {`{"languages":["en","ru"],"default_language":"en","topics":[{"id":"a","title":"A","titles":{"en":"A"}}]}`, `language "ru"`},
 	} {
 		path := filepath.Join(t.TempDir(), "manifest.json")
 		if err := os.WriteFile(path, []byte(tc.manifest), 0o644); err != nil {

@@ -38,9 +38,12 @@ var _ = Requirements.MustRegister("R-lifecycle-abstraction", ontology.Requiremen
 })
 
 var _ = Requirements.MustRegister("R-lifecycle-type-exists", ontology.Requirement{
-	ID:             "R-lifecycle-type-exists",
-	Topic:          "lifecycle",
-	Claim:          "A generic lifecycle module shall define State, Transition, and Lifecycle types.",
+	ID:    "R-lifecycle-type-exists",
+	Topic: "lifecycle",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A generic lifecycle module shall define State, Transition, and Lifecycle types.",
+		"ru": "Общий модуль жизненных циклов определяет типы State, Transition и Lifecycle.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Lifecycle is the single shared mechanism that requirement, conflict and other statuses are validated against.",

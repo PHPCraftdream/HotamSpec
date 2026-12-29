@@ -55,8 +55,14 @@ func TestLiveClaimsDescribeThisRepository(t *testing.T) {
 		if r.Status == ontology.StatusREJECTED {
 			continue
 		}
-		for _, problem := range staleClaimText(r.Claim, exists) {
-			t.Errorf("%s: %s", r.ID, problem)
+		texts := map[string]string{"": r.Claim}
+		if len(r.ClaimTexts) > 0 {
+			texts = r.ClaimTexts
+		}
+		for language, text := range texts {
+			for _, problem := range staleClaimText(text, exists) {
+				t.Errorf("%s %s: %s", r.ID, language, problem)
+			}
 		}
 		if m := mojibake.FindString(r.Why); m != "" {
 			t.Errorf("%s: why has broken encoding %q", r.ID, m)

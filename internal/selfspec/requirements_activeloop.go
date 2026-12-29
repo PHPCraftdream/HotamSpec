@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-active-loop-apply-tool", ontology.Requirement{
-	ID:             "R-active-loop-apply-tool",
-	Topic:          "change",
-	Claim:          "`hotam apply-proposal` shall apply an approved Proposed* JSON proposal to the domain's graph.json through internal/proposal.Apply.",
+	ID:    "R-active-loop-apply-tool",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "`hotam apply-proposal` shall apply an approved Proposed* JSON proposal to the domain's graph.json through internal/proposal.Apply.",
+		"ru": "`hotam apply-proposal` применяет одобренное JSON-предложение Proposed* к graph.json домена через internal/proposal.Apply.",
+	},
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "An approved change reaches the graph only if a tool applies it: graph.json is plain data, so applying a proposal is a mechanical JSON write, never a hand-edit.",
@@ -39,9 +42,12 @@ var _ = Requirements.MustRegister("R-active-loop-apply-tool", ontology.Requireme
 })
 
 var _ = Requirements.MustRegister("R-active-loop-playbook-doc", ontology.Requirement{
-	ID:             "R-active-loop-playbook-doc",
-	Topic:          "change",
-	Claim:          "At least one band-specific playbook shall exist under docs/playbooks/ describing the agent's role for that band.",
+	ID:    "R-active-loop-playbook-doc",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "At least one band-specific playbook shall exist under docs/playbooks/ describing the agent's role for that band.",
+		"ru": "В docs/playbooks/ есть хотя бы одна инструкция для отдельной полосы приоритета, где описана роль агента в этой полосе.",
+	},
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "A written playbook lets any operator work a priority band the same way instead of inventing the steps each time. The first one is docs/playbooks/P4-OPEN-ITEM.md.",
@@ -78,9 +84,12 @@ var _ = Requirements.MustRegister("R-active-loop-playbooks", ontology.Requiremen
 })
 
 var _ = Requirements.MustRegister("R-active-loop-protocol", ontology.Requirement{
-	ID:             "R-active-loop-protocol",
-	Topic:          "change",
-	Claim:          "A set of Proposed* struct kinds (ProposedRequirement, ProposedConflictTransition, ProposedRejection, ProposedConflict, ProposedAssumptionTransition, et al.) shall exist in `internal/proposal` as the typed protocol for resolver-approved operator changes, decoded strictly (snake_case json tags, unknown fields rejected).",
+	ID:    "R-active-loop-protocol",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A set of Proposed* struct kinds (ProposedRequirement, ProposedConflictTransition, ProposedRejection, ProposedConflict, ProposedAssumptionTransition, et al.) shall exist in `internal/proposal` as the typed protocol for resolver-approved operator changes, decoded strictly (snake_case json tags, unknown fields rejected).",
+		"ru": "В `internal/proposal` есть набор структур Proposed* (ProposedRequirement, ProposedConflictTransition, ProposedRejection, ProposedConflict, ProposedAssumptionTransition и другие) — типизированный протокол изменений, которые оператор предлагает, а resolver одобряет. Они разбираются строго: json-теги snake_case, неизвестные поля отвергаются.",
+	},
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "`internal/proposal/types.go` defines the Proposed* structs (12 kinds today: Requirement, ConflictTransition, Rejection, Conflict, OperatorBudget, Axis, Stakeholder, Assumption, AssumptionTransition, ConflictMemberUpdate, EntityType, ReviewMark). Each struct carries its own validate() (validate.go) and mutate() (mutate.go) that apply it to the graph; the original three-kind protocol grew as the graph gained first-class types.",
@@ -98,9 +107,12 @@ var _ = Requirements.MustRegister("R-active-loop-protocol", ontology.Requirement
 })
 
 var _ = Requirements.MustRegister("R-crystallize-before-split", ontology.Requirement{
-	ID:             "R-crystallize-before-split",
-	Topic:          "operator",
-	Claim:          "On overload, an operator shall crystallize first, re-measure, and delegate (split) only if still over budget.",
+	ID:    "R-crystallize-before-split",
+	Topic: "operator",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "On overload, an operator shall crystallize first, re-measure, and delegate (split) only if still over budget.",
+		"ru": "При перегрузке оператор сначала кристаллизует, затем измеряет заново и передаёт часть работы, только если бюджет всё ещё превышен.",
+	},
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Splitting is for irreducible size, crystallizing is for knowledge not yet offloaded: splitting first fragments knowledge that could have been freed in place, so delegation is the lever of last resort.",
@@ -118,9 +130,12 @@ var _ = Requirements.MustRegister("R-crystallize-before-split", ontology.Require
 })
 
 var _ = Requirements.MustRegister("R-crystallize-knowledge-to-code", ontology.Requirement{
-	ID:             "R-crystallize-knowledge-to-code",
-	Topic:          "principles",
-	Claim:          "An operator shall continuously crystallize working knowledge into requirement-code (the substrate) as the offload instrument, since crystallized knowledge does not count against context.",
+	ID:    "R-crystallize-knowledge-to-code",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "An operator shall continuously crystallize working knowledge into requirement-code (the substrate) as the offload instrument, since crystallized knowledge does not count against context.",
+		"ru": "Оператор постоянно кристаллизует рабочее знание в код требований (субстрат): это его способ разгрузки, потому что кристаллизованное знание не занимает контекст.",
+	},
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Crystallized knowledge leaves working context, and the apply, regenerate, verify pipeline makes it auditable: docs cannot drift and the change is re-verified. What to crystallize stays the resolver's call, and the pipeline does not check that an applied proposal removed the diagnosis that triggered it.",
@@ -157,9 +172,12 @@ var _ = Requirements.MustRegister("R-post-compact-regen-from-substrate", ontolog
 })
 
 var _ = Requirements.MustRegister("R-verify-closure-per-action", ontology.Requirement{
-	ID:             "R-verify-closure-per-action",
-	Topic:          "change",
-	Claim:          "Once an applied proposal resolves a diagnosed condition, a fresh diagnosis of the same graph shall no longer report it.",
+	ID:    "R-verify-closure-per-action",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Once an applied proposal resolves a diagnosed condition, a fresh diagnosis of the same graph shall no longer report it.",
+		"ru": "Когда применённое предложение устраняет найденное диагностикой состояние, новая диагностика того же графа больше о нём не сообщает.",
+	},
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Without per-action closure an apply can land green while the same diagnosis comes back, and the loop spins without advancing. No command compares the diagnosis before and after a write: the operator re-runs `hotam what-now`, and the test proves only that this re-run is meaningful.",

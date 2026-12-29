@@ -18,109 +18,189 @@
     "owner": "framework-author",
     "status": "SETTLED"
   },
+  "languages": [
+    "en",
+    "ru"
+  ],
+  "default_language": "en",
   "conformance": {
     "rule_cases": true
   },
   "topics": [
     {
       "id": "principles",
-      "title": "What HotamSpec is"
+      "title": "What HotamSpec is",
+      "titles": {
+        "ru": "Что такое HotamSpec"
+      }
     },
     {
       "id": "requirement",
-      "title": "Requirements"
+      "title": "Requirements",
+      "titles": {
+        "ru": "Требования"
+      }
     },
     {
       "id": "assumption",
-      "title": "Assumptions"
+      "title": "Assumptions",
+      "titles": {
+        "ru": "Допущения"
+      }
     },
     {
       "id": "conflict",
-      "title": "Conflicts"
+      "title": "Conflicts",
+      "titles": {
+        "ru": "Конфликты"
+      }
     },
     {
       "id": "decision",
-      "title": "Decisions and signoffs"
+      "title": "Decisions and signoffs",
+      "titles": {
+        "ru": "Решения и подтверждения"
+      }
     },
     {
       "id": "operator",
-      "title": "Operators and their limits"
+      "title": "Operators and their limits",
+      "titles": {
+        "ru": "Операторы и их пределы"
+      }
     },
     {
       "id": "lifecycle",
-      "title": "State machines"
+      "title": "State machines",
+      "titles": {
+        "ru": "Жизненные циклы"
+      }
     },
     {
       "id": "proof",
-      "title": "How a requirement is proven"
+      "title": "How a requirement is proven",
+      "titles": {
+        "ru": "Как доказывают требование"
+      }
     },
     {
       "id": "atom",
-      "title": "Atoms and recorded scenarios"
+      "title": "Atoms and recorded scenarios",
+      "titles": {
+        "ru": "Атомы и записанные сценарии"
+      }
     },
     {
       "id": "reading",
-      "title": "Reading a rule against its code"
+      "title": "Reading a rule against its code",
+      "titles": {
+        "ru": "Сверка правила с его кодом"
+      }
     },
     {
       "id": "opt-in",
-      "title": "Stricter rules a domain can take on"
+      "title": "Stricter rules a domain can take on",
+      "titles": {
+        "ru": "Более строгие правила, которые домен может принять"
+      }
     },
     {
       "id": "source",
-      "title": "Sources and coverage"
+      "title": "Sources and coverage",
+      "titles": {
+        "ru": "Источники и покрытие"
+      }
     },
     {
       "id": "stage",
-      "title": "Staged reviews"
+      "title": "Staged reviews",
+      "titles": {
+        "ru": "Поэтапные просмотры"
+      }
     },
     {
       "id": "change",
-      "title": "Changing the specification"
+      "title": "Changing the specification",
+      "titles": {
+        "ru": "Изменение спецификации"
+      }
     },
     {
       "id": "attention",
-      "title": "What needs attention"
+      "title": "What needs attention",
+      "titles": {
+        "ru": "Что требует внимания"
+      }
     },
     {
       "id": "history",
-      "title": "History and rejected ideas"
+      "title": "History and rejected ideas",
+      "titles": {
+        "ru": "История и отклонённые идеи"
+      }
     },
     {
       "id": "document",
-      "title": "Generated documents"
+      "title": "Generated documents",
+      "titles": {
+        "ru": "Создаваемые документы"
+      }
     },
     {
       "id": "crystal",
-      "title": "CLAUDE.md, what the agent reads first"
+      "title": "CLAUDE.md, what the agent reads first",
+      "titles": {
+        "ru": "CLAUDE.md — то, что агент читает первым"
+      }
     },
     {
       "id": "language",
-      "title": "Languages"
+      "title": "Languages",
+      "titles": {
+        "ru": "Языки"
+      }
     },
     {
       "id": "domain",
-      "title": "Domains and projects"
+      "title": "Domains and projects",
+      "titles": {
+        "ru": "Домены и проекты"
+      }
     },
     {
       "id": "conduct",
-      "title": "How the agent works"
+      "title": "How the agent works",
+      "titles": {
+        "ru": "Как работает агент"
+      }
     },
     {
       "id": "delegation",
-      "title": "Agents and delegation"
+      "title": "Agents and delegation",
+      "titles": {
+        "ru": "Агенты и делегирование"
+      }
     },
     {
       "id": "ticket",
-      "title": "Tickets and tasks"
+      "title": "Tickets and tasks",
+      "titles": {
+        "ru": "Тикеты и задачи"
+      }
     },
     {
       "id": "code",
-      "title": "The engine's own code"
+      "title": "The engine's own code",
+      "titles": {
+        "ru": "Собственный код движка"
+      }
     },
     {
       "id": "entity",
-      "title": "Entities, processes and goals (frozen)"
+      "title": "Entities, processes and goals (frozen)",
+      "titles": {
+        "ru": "Сущности, процессы и цели (заморожены)"
+      }
     }
   ],
   "parent": null,

@@ -3,6 +3,7 @@ package selfspec
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -144,10 +145,14 @@ func SyncGraphFrom(g *ontology.Graph, reg *registry.Registry[ontology.Requiremen
 		// the CHANGED FieldDiffs/History summary, and a created ADDED node
 		// already carries a consistent Claim/claim_texts pair for
 		// downstream loader.ValidateGraph exact-match validation.
-		derived := deriveClaimFromDefaultLanguage(*entry, g.DefaultLanguage)
-		entry = &derived
-
 		idx, found := indexByID[id]
+		var existing ontology.Requirement
+		if found {
+			existing = g.Requirements[idx]
+		}
+		worded := Worded(*entry, existing, g)
+		entry = &worded
+
 		if !found {
 			created := *entry // structural fields from the registry
 			created.LastReviewedAt = ""
@@ -167,7 +172,6 @@ func SyncGraphFrom(g *ontology.Graph, reg *registry.Registry[ontology.Requiremen
 			continue
 		}
 
-		existing := g.Requirements[idx]
 		diffs := StructuralFieldDiffs(*entry, existing)
 		// DeclOrder is a position, not content: one new rule shifts all after it.
 		diffs = slices.DeleteFunc(diffs, func(d FieldDiff) bool { return d.Field == "DeclOrder" })
@@ -202,18 +206,22 @@ func SyncGraphFrom(g *ontology.Graph, reg *registry.Registry[ontology.Requiremen
 	return report, nil
 }
 
-// deriveClaimFromDefaultLanguage returns entry with Claim derived from
-// ClaimTexts[defaultLanguage] when the entry carries no Claim of its own.
-// Requirements authored in the multilingual style keep the claim only in
-// claim_texts[default_language]; deriving Claim here lets downstream
-// exact-match validation (loader.ValidateGraph) see a consistent pair.
-// REJECTED requirements are left untouched: a rejected requirement must not
-// resurface an authoritative claim. Callers must pass a COPY (reg is shared)
-// or a freshly built value — the original entry is never mutated.
-func deriveClaimFromDefaultLanguage(entry ontology.Requirement, defaultLanguage string) ontology.Requirement {
-	if entry.Claim == "" && entry.Status != ontology.StatusREJECTED &&
-		defaultLanguage != "" && strings.TrimSpace(entry.ClaimTexts[defaultLanguage]) != "" {
-		entry.Claim = entry.ClaimTexts[defaultLanguage]
+// Worded returns a registry entry worded for the languages of g; existing is its
+// node in the graph, zero when there is none. An entry written in several
+// languages carries no Claim of its own: it takes the one of the default
+// language. In a graph that declares no languages it keeps the wording the
+// graph already shows, so the texts of other languages are no difference.
+// A REJECTED entry is left as it is. The registry entry is never changed.
+func Worded(entry, existing ontology.Requirement, g *ontology.Graph) ontology.Requirement {
+	if entry.Claim != "" || entry.Status == ontology.StatusREJECTED {
+		return entry
+	}
+	if len(g.Languages) == 0 && existing.Claim != "" && slices.Contains(slices.Collect(maps.Values(entry.ClaimTexts)), existing.Claim) {
+		entry.Claim, entry.ClaimTexts = existing.Claim, nil
+		return entry
+	}
+	if text := entry.ClaimTexts[g.DefaultLanguage]; strings.TrimSpace(text) != "" {
+		entry.Claim = text
 	}
 	return entry
 }

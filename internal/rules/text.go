@@ -6,13 +6,21 @@ import (
 	"unicode/utf8"
 )
 
+// >>>>> lang=en
 // Abridged is a text and the summary its author gave it, if any.
+//
+// >>>>> lang=ru
+// Abridged — текст и краткое изложение, которое дал автор, если оно есть.
 type Abridged struct {
 	Text    string
 	Summary string
 }
 
+// >>>>> lang=en
 // The short form of a text is its summary, else its first sentence when it is plain where that sentence ends, else the whole text
+//
+// >>>>> lang=ru
+// Краткая форма текста — его изложение; если его нет — первое предложение, когда ясно, где оно кончается; иначе весь текст
 func (a Abridged) Short() string {
 	if summary := strings.TrimSpace(a.Summary); summary != "" {
 		return summary

@@ -98,9 +98,12 @@ var _ = Requirements.MustRegister("R-recently-rejected-surfaced", ontology.Requi
 })
 
 var _ = Requirements.MustRegister("R-rejected-preserved-not-deleted", ontology.Requirement{
-	ID:             "R-rejected-preserved-not-deleted",
-	Topic:          "history",
-	Claim:          "Requirements that are rejected shall be marked REJECTED and kept in the graph for history, never deleted.",
+	ID:    "R-rejected-preserved-not-deleted",
+	Topic: "history",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Requirements that are rejected shall be marked REJECTED and kept in the graph for history, never deleted.",
+		"ru": "Отклонённые требования помечаются REJECTED и остаются в графе как история; их никогда не удаляют.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Anti-relitigation. Without preserved REJECTED, the same dead ideas re-surface every quarter. The historian role depends on this preservation.",
@@ -140,9 +143,12 @@ var _ = Requirements.MustRegister("R-review-mark-carries-evidence", ontology.Req
 })
 
 var _ = Requirements.MustRegister("R-review-mark-requires-substantive-review", ontology.Requirement{
-	ID:             "R-review-mark-requires-substantive-review",
-	Topic:          "attention",
-	Claim:          "A SETTLED requirement's last_reviewed_at shall be updated only after its claim/why/evidence/source_refs have actually been read and checked against current code/graph reality; a blanket date backfill with no substantive check is not a review and must not set last_reviewed_at.",
+	ID:    "R-review-mark-requires-substantive-review",
+	Topic: "attention",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A SETTLED requirement's last_reviewed_at shall be updated only after its claim/why/evidence/source_refs have actually been read and checked against current code/graph reality; a blanket date backfill with no substantive check is not a review and must not set last_reviewed_at.",
+		"ru": "last_reviewed_at утверждённого требования обновляется только после того, как его claim, why, evidence и source_refs действительно прочитаны и сверены с текущим кодом и графом. Массовая простановка дат без такой сверки — не просмотр и last_reviewed_at не меняет.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A date set without reading the content makes hotam due report stale requirements as fresh, which defeats the purpose of a freshness field. No check can verify that text was actually read and understood, so the resolver upholds this by reviewing what the evidence says.",
@@ -160,9 +166,12 @@ var _ = Requirements.MustRegister("R-review-mark-requires-substantive-review", o
 })
 
 var _ = Requirements.MustRegister("R-revisit-markers-evaluated", ontology.Requirement{
-	ID:             "R-revisit-markers-evaluated",
-	Topic:          "conflict",
-	Claim:          "The what-now harness shall surface a CLI-only action for each DECIDED conflict whose revisit_marker has never been evaluated or was last evaluated more than the staleness delta of SETTLED atoms ago.",
+	ID:    "R-revisit-markers-evaluated",
+	Topic: "conflict",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The what-now harness shall surface a CLI-only action for each DECIDED conflict whose revisit_marker has never been evaluated or was last evaluated more than the staleness delta of SETTLED atoms ago.",
+		"ru": "what-now показывает отдельное действие (только в CLI) для каждого решённого конфликта, revisit_marker которого ни разу не оценивали или оценивали так давно, что с тех пор прибавилось больше допустимого числа утверждённых атомов.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A revisit marker names the condition for reopening a decision; if nobody looks at it again, the decision silently ossifies although the condition may already hold. Evaluating a marker is an observation; reopening is a separate proposal by the resolver. Not implemented: the marker is stored, but evaluations are not tracked or surfaced.",
@@ -181,9 +190,12 @@ var _ = Requirements.MustRegister("R-revisit-markers-evaluated", ontology.Requir
 })
 
 var _ = Requirements.MustRegister("R-tension-audit-presents-only", ontology.Requirement{
-	ID:             "R-tension-audit-presents-only",
-	Topic:          "conflict",
-	Claim:          "Building the tension shortlist shall not modify the graph it reads; every surfaced pair is a suspect for review, never a decided conflict.",
+	ID:    "R-tension-audit-presents-only",
+	Topic: "conflict",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Building the tension shortlist shall not modify the graph it reads; every surfaced pair is a suspect for review, never a decided conflict.",
+		"ru": "Составление списка возможных напряжений не меняет граф, который читает; каждая показанная пара — подозрение для просмотра, а не решённый конфликт.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Seeing a candidate is not deciding it: a tool that wrote Conflict nodes would decide that a tension exists (R-ai-presents-not-decides). The sweep is advisory, never blocks and leaves drafting a ProposedConflict to the resolver.",
@@ -201,9 +213,12 @@ var _ = Requirements.MustRegister("R-tension-audit-presents-only", ontology.Requ
 })
 
 var _ = Requirements.MustRegister("R-tension-audit-shortlist-tool", ontology.Requirement{
-	ID:             "R-tension-audit-shortlist-tool",
-	Topic:          "conflict",
-	Claim:          "A tool shall emit a deterministic, LLM-free shortlist of SETTLED requirement pairs that might hide an unmediated tension.",
+	ID:    "R-tension-audit-shortlist-tool",
+	Topic: "conflict",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A tool shall emit a deterministic, LLM-free shortlist of SETTLED requirement pairs that might hide an unmediated tension.",
+		"ru": "Инструмент выдаёт детерминированный, без участия языковой модели, короткий список пар утверждённых требований, за которыми может скрываться неразрешённое напряжение.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The framework holds tensions but does not find them by itself; a sweep of the whole settled graph provides that first act of sight. It is deterministic and never gates. Lexical overlap ignores words common across the domain's SETTLED claims to cut noise, so a real tension sharing only such words can be missed; that tradeoff is accepted because the tool's purpose is surfacing new candidates.",
@@ -221,9 +236,12 @@ var _ = Requirements.MustRegister("R-tension-audit-shortlist-tool", ontology.Req
 })
 
 var _ = Requirements.MustRegister("R-tension-audit-staleness-visible", ontology.Requirement{
-	ID:             "R-tension-audit-staleness-visible",
-	Topic:          "conflict",
-	Claim:          "The what-now harness shall surface a CLI-only action on the 'generative-audit' meter when the tension audit has never run or the live SETTLED graph has grown by more than GENERATIVE_AUDIT_STALE_DELTA atoms since the last recorded sweep.",
+	ID:    "R-tension-audit-staleness-visible",
+	Topic: "conflict",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The what-now harness shall surface a CLI-only action on the 'generative-audit' meter when the tension audit has never run or the live SETTLED graph has grown by more than GENERATIVE_AUDIT_STALE_DELTA atoms since the last recorded sweep.",
+		"ru": "what-now показывает действие (только в CLI) по счётчику 'generative-audit', когда аудит напряжений ни разу не запускался или число утверждённых требований выросло после последнего записанного прохода больше чем на GENERATIVE_AUDIT_STALE_DELTA.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The sweep lapses if left to memory as the graph grows. The signal reads the filesystem, so it stays in the CLI and out of diagnose(g), which must remain deterministic for generated docs. Not implemented yet.",

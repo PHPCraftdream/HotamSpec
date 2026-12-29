@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-ai-presents-not-decides", ontology.Requirement{
-	ID:             "R-ai-presents-not-decides",
-	Topic:          "decision",
-	Claim:          "The AI agent shall NEVER close a Conflict silently -- it presents with justification and defers every resolution to the human resolver.",
+	ID:    "R-ai-presents-not-decides",
+	Topic: "decision",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The AI agent shall NEVER close a Conflict silently -- it presents with justification and defers every resolution to the human resolver.",
+		"ru": "ИИ-агент НИКОГДА не закрывает конфликт молча: он представляет варианты с обоснованием и оставляет каждое решение человеку (resolver).",
+	},
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "The hard boundary. If the AI resolves contradictions itself, invisibility returns — now AI-created. Made structural by check_resolver_not_a_member_owner.",
@@ -39,9 +42,12 @@ var _ = Requirements.MustRegister("R-ai-presents-not-decides", ontology.Requirem
 })
 
 var _ = Requirements.MustRegister("R-signoff-preserved-in-substrate", ontology.Requirement{
-	ID:             "R-signoff-preserved-in-substrate",
-	Topic:          "decision",
-	Claim:          "A human-signed ConflictTransition or AssumptionTransition shall preserve in the graph node a Signoff that names the decider.",
+	ID:    "R-signoff-preserved-in-substrate",
+	Topic: "decision",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A human-signed ConflictTransition or AssumptionTransition shall preserve in the graph node a Signoff that names the decider.",
+		"ru": "Подписанный человеком ConflictTransition или AssumptionTransition сохраняет в узле графа подтверждение (Signoff) с именем решившего.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A signature that lives only in gitignored proposal files cannot be audited from the graph, and the variant chosen when a HELD conflict is decided, along with the rejected ones, must survive to prevent relitigation. Decisions made without a signoff stay valid (no forced migration). This does not bind the signature to git or cryptography (R-decided-by-verifiable-signature is open).",
@@ -59,9 +65,12 @@ var _ = Requirements.MustRegister("R-signoff-preserved-in-substrate", ontology.R
 })
 
 var _ = Requirements.MustRegister("R-trust-anchor-delegation-explicit-only", ontology.Requirement{
-	ID:             "R-trust-anchor-delegation-explicit-only",
-	Topic:          "decision",
-	Claim:          "Delegation of the resolver's personal-signature duty to an agent shall be valid ONLY when granted EXPLICITLY -- per-case or for a declared campaign in advance -- never implied or standing by default.",
+	ID:    "R-trust-anchor-delegation-explicit-only",
+	Topic: "decision",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Delegation of the resolver's personal-signature duty to an agent shall be valid ONLY when granted EXPLICITLY -- per-case or for a declared campaign in advance -- never implied or standing by default.",
+		"ru": "Передать агенту обязанность личной подписи можно ТОЛЬКО ЯВНО — для отдельного случая или заранее для объявленной серии; она никогда не подразумевается и не действует постоянно по умолчанию.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The human signs personally unless he explicitly delegates, per case or for a campaign declared in advance (resolver verdict 2026-07-02); write access never implies delegation. No check can detect an implied delegation, and the delegate tool and delegation files do not exist yet.",

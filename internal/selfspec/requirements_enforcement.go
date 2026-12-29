@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-atomicity-ratchet-no-growth", ontology.Requirement{
-	ID:             "R-atomicity-ratchet-no-growth",
-	Topic:          "requirement",
-	Claim:          "The set of requirement claims and check_* invariants flagged COMPOUND by the atomicity-audit classification shall never grow beyond the frozen baseline.",
+	ID:    "R-atomicity-ratchet-no-growth",
+	Topic: "requirement",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The set of requirement claims and check_* invariants flagged COMPOUND by the atomicity-audit classification shall never grow beyond the frozen baseline.",
+		"ru": "Набор формулировок требований и инвариантов check_*, которые аудит атомарности отметил как составные (COMPOUND), никогда не становится больше замороженной базы.",
+	},
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "Splitting compound claims and checks is human judgment that no check can force wholesale, but whether that debt is growing can be checked mechanically with a ratchet against a frozen baseline. Not implemented yet: the audit-atomicity tool and the baseline do not exist.",
@@ -40,9 +43,12 @@ var _ = Requirements.MustRegister("R-atomicity-ratchet-no-growth", ontology.Requ
 })
 
 var _ = Requirements.MustRegister("R-audit-atomicity-tool", ontology.Requirement{
-	ID:             "R-audit-atomicity-tool",
-	Topic:          "requirement",
-	Claim:          "An audit of substrate atomicity (compound requirements + compound check_* invariants + R↔enforcer bijection + orphan analysis) shall be performed by a deterministic tool, not by a one-off hand invocation.",
+	ID:    "R-audit-atomicity-tool",
+	Topic: "requirement",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "An audit of substrate atomicity (compound requirements + compound check_* invariants + R↔enforcer bijection + orphan analysis) shall be performed by a deterministic tool, not by a one-off hand invocation.",
+		"ru": "Аудит атомарности субстрата (составные требования, составные инварианты check_*, взаимное соответствие требований и проверок, поиск осиротевших) выполняет детерминированный инструмент, а не разовый запуск руками.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A deterministic tool recomputes the compound sets and the requirement-to-enforcer bijection on every run, so the audit does not silently rot as a one-off human pass would. Its output is advisory, not a blocking invariant. The audit-atomicity command is not implemented yet.",
@@ -61,9 +67,12 @@ var _ = Requirements.MustRegister("R-audit-atomicity-tool", ontology.Requirement
 })
 
 var _ = Requirements.MustRegister("R-bijection-r-to-enforcer", ontology.Requirement{
-	ID:             "R-bijection-r-to-enforcer",
-	Topic:          "proof",
-	Claim:          "The check_* names of SETTLED ENFORCED requirements and the invariant registry shall match both ways: each name is registered, and each registered check that is neither a stub nor a delegator is named.",
+	ID:    "R-bijection-r-to-enforcer",
+	Topic: "proof",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The check_* names of SETTLED ENFORCED requirements and the invariant registry shall match both ways: each name is registered, and each registered check that is neither a stub nor a delegator is named.",
+		"ru": "Имена check_* у требований SETTLED ENFORCED и реестр инвариантов совпадают в обе стороны: каждое имя зарегистрировано, и каждая зарегистрированная проверка, кроме заглушек и делегирующих, названа.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Each atomic claim must point to its actual machine verifier (R-operator-prompt-from-substrate). Unresolvable enforcer names break the link between claim and check and hide compoundness.",
@@ -119,9 +128,12 @@ var _ = Requirements.MustRegister("R-binary-enforcement-gradient", ontology.Requ
 })
 
 var _ = Requirements.MustRegister("R-check-method-is-atomic", ontology.Requirement{
-	ID:             "R-check-method-is-atomic",
-	Topic:          "proof",
-	Claim:          "Each `check_*` invariant shall enforce exactly one rule, with multi-rule enforcers split into separate `check_*` functions.",
+	ID:    "R-check-method-is-atomic",
+	Topic: "proof",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Each `check_*` invariant shall enforce exactly one rule, with multi-rule enforcers split into separate `check_*` functions.",
+		"ru": "Каждый инвариант `check_*` обеспечивает ровно одно правило; проверка нескольких правил делится на отдельные функции `check_*`.",
+	},
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "One rule per check keeps each enforcer auditable. Whether a function enforces exactly one rule is a judgment about its meaning that no parser can prove, so this is editorial discipline.",
@@ -139,9 +151,12 @@ var _ = Requirements.MustRegister("R-check-method-is-atomic", ontology.Requireme
 })
 
 var _ = Requirements.MustRegister("R-enforced-by-resolvable", ontology.Requirement{
-	ID:             "R-enforced-by-resolvable",
-	Topic:          "proof",
-	Claim:          "Every enforced_by entry of a SETTLED ENFORCED requirement shall resolve to a registered check_* invariant or to a top-level Test* function under internal/ or cmd/.",
+	ID:    "R-enforced-by-resolvable",
+	Topic: "proof",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Every enforced_by entry of a SETTLED ENFORCED requirement shall resolve to a registered check_* invariant or to a top-level Test* function under internal/ or cmd/.",
+		"ru": "Каждая запись enforced_by требования SETTLED ENFORCED ведёт к зарегистрированному инварианту check_* или к функции Test* верхнего уровня в internal/ или cmd/.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A non-empty enforced_by can still name a renamed test or a stale check. The graph then claims an enforcer that does not exist, and this shows up only when a targeted gate run falls back to the full suite. Resolvability does not prove that the test has teeth.",
@@ -159,9 +174,12 @@ var _ = Requirements.MustRegister("R-enforced-by-resolvable", ontology.Requireme
 })
 
 var _ = Requirements.MustRegister("R-enforced-names-enforcer", ontology.Requirement{
-	ID:             "R-enforced-names-enforcer",
-	Topic:          "proof",
-	Claim:          "An ENFORCED requirement shall name what enforces it: a check or a test in enforced_by, or the code in implemented_by with its test in verified_by.",
+	ID:    "R-enforced-names-enforcer",
+	Topic: "proof",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "An ENFORCED requirement shall name what enforces it: a check or a test in enforced_by, or the code in implemented_by with its test in verified_by.",
+		"ru": "Требование ENFORCED называет, что его обеспечивает: проверку или тест в enforced_by либо код в implemented_by вместе с его тестом в verified_by.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Naming the enforcer is what makes the guarantee auditable rather than merely claimed.",
@@ -199,9 +217,12 @@ var _ = Requirements.MustRegister("R-enforced-requires-enforcer-or-authored-link
 })
 
 var _ = Requirements.MustRegister("R-enforcement-first-class", ontology.Requirement{
-	ID:             "R-enforcement-first-class",
-	Topic:          "proof",
-	Claim:          "The enforcement level (PROSE / STRUCTURAL / ENFORCED) shall be a first-class Requirement field with enforced_by anchors naming the check_* invariant or Test* function that guarantees the claim.",
+	ID:    "R-enforcement-first-class",
+	Topic: "proof",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The enforcement level (PROSE / STRUCTURAL / ENFORCED) shall be a first-class Requirement field with enforced_by anchors naming the check_* invariant or Test* function that guarantees the claim.",
+		"ru": "Уровень обеспечения (PROSE / STRUCTURAL / ENFORCED) — самостоятельное поле Requirement, а якоря в enforced_by называют инвариант check_* или функцию Test*, которые гарантируют формулировку.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A stored field is authoritative: the requirement-to-enforcer bijection needs it, and a derived report would disagree with that check. Decided 2026-06-30.",
@@ -258,9 +279,12 @@ var _ = Requirements.MustRegister("R-enforcement-levels-declared", ontology.Requ
 })
 
 var _ = Requirements.MustRegister("R-enforcement-perimeter-baselines-guarded", ontology.Requirement{
-	ID:             "R-enforcement-perimeter-baselines-guarded",
-	Topic:          "proof",
-	Claim:          "A host-hook guard shall deny direct Edit/Write to enforcement-perimeter baseline files (ratchet-test baselines, the active-domain pin), with sanctioned updates routed through a dedicated baseline-update tool.",
+	ID:    "R-enforcement-perimeter-baselines-guarded",
+	Topic: "proof",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A host-hook guard shall deny direct Edit/Write to enforcement-perimeter baseline files (ratchet-test baselines, the active-domain pin), with sanctioned updates routed through a dedicated baseline-update tool.",
+		"ru": "Сторож в среде запуска запрещает напрямую править файлы базы периметра обеспечения (базы тестов-храповиков, закрепление активного домена); разрешённые обновления идут через отдельный инструмент обновления базы.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Without a guard, a ratchet can be silently defeated by editing its baseline to include the offending id, so the judged party rewrites the judge. Not implemented: the CLI has no host-hook integration and no baseline-update tool.",
@@ -279,9 +303,12 @@ var _ = Requirements.MustRegister("R-enforcement-perimeter-baselines-guarded", o
 })
 
 var _ = Requirements.MustRegister("R-enforcement-perimeter-visible", ontology.Requirement{
-	ID:             "R-enforcement-perimeter-visible",
-	Topic:          "proof",
-	Claim:          "A content-hash pin shall cover the enforcement-perimeter code files, failing RED on any content change until the baseline is consciously updated via a dedicated baseline-update tool.",
+	ID:    "R-enforcement-perimeter-visible",
+	Topic: "proof",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A content-hash pin shall cover the enforcement-perimeter code files, failing RED on any content change until the baseline is consciously updated via a dedicated baseline-update tool.",
+		"ru": "Хэш содержимого закрепляет файлы кода периметра обеспечения: при любом изменении проверка становится КРАСНОЙ, пока базу сознательно не обновят отдельным инструментом.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Enforcement code is edited legitimately, so a hard deny would be wrong, but silent weakening (such as a check that now returns nil) must be visible in the diff through a consciously updated baseline. Not implemented: there is neither a hash pin nor a baseline-update tool.",
@@ -339,9 +366,12 @@ var _ = Requirements.MustRegister("R-method-matches-docstring", ontology.Require
 })
 
 var _ = Requirements.MustRegister("R-requirement-claim-is-atomic", ontology.Requirement{
-	ID:             "R-requirement-claim-is-atomic",
-	Topic:          "requirement",
-	Claim:          "Each Requirement.claim shall assert exactly one concern, with conjunctions of distinct concerns decomposed into separate requirements.",
+	ID:    "R-requirement-claim-is-atomic",
+	Topic: "requirement",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Each Requirement.claim shall assert exactly one concern, with conjunctions of distinct concerns decomposed into separate requirements.",
+		"ru": "Каждая формулировка Requirement.claim утверждает ровно одно; соединённые союзом разные предметы делятся на отдельные требования.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A compound claim hides several obligations behind one status and one enforcer. Whether a claim asserts exactly one concern is a semantic judgment no parser can prove, so it is kept by review; growth of the debt is the subject of R-atomicity-ratchet-no-growth.",
@@ -359,9 +389,12 @@ var _ = Requirements.MustRegister("R-requirement-claim-is-atomic", ontology.Requ
 })
 
 var _ = Requirements.MustRegister("R-requirement-enforced", ontology.Requirement{
-	ID:             "R-requirement-enforced",
-	Topic:          "proof",
-	Claim:          "A SETTLED requirement that names no enforcer and is neither inherently prose nor blocked shall be reported as unenforced debt.",
+	ID:    "R-requirement-enforced",
+	Topic: "proof",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A SETTLED requirement that names no enforcer and is neither inherently prose nor blocked shall be reported as unenforced debt.",
+		"ru": "Об утверждённом требовании, которое не называет обеспечения и при этом не является по природе прозой и ничего не ждёт, сообщается как о необеспеченном долге.",
+	},
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "A SETTLED promise with no enforcer is not actually offloaded — the operator must still watch it by hand. UNENFORCED marks the gap between a claim and its reflex so it can be closed.",
@@ -379,9 +412,12 @@ var _ = Requirements.MustRegister("R-requirement-enforced", ontology.Requirement
 })
 
 var _ = Requirements.MustRegister("R-requirement-freshness-fields", ontology.Requirement{
-	ID:             "R-requirement-freshness-fields",
-	Topic:          "requirement",
-	Claim:          "A Requirement carries optional freshness fields (last_reviewed_at, review_after, evidence, source_refs) and a DERIVED, append-only per-node change history (history: slice of HistoryEntry), where each HistoryEntry is written by the proposal system from the field diff on every UPDATE of an already-existing node (never at first creation, never hand-authored), and the history trail is STRUCTURALLY well-formed: every entry has a non-empty at-stamp and summary, and stamps are monotonically non-decreasing.",
+	ID:    "R-requirement-freshness-fields",
+	Topic: "requirement",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A Requirement carries optional freshness fields (last_reviewed_at, review_after, evidence, source_refs) and a DERIVED, append-only per-node change history (history: slice of HistoryEntry), where each HistoryEntry is written by the proposal system from the field diff on every UPDATE of an already-existing node (never at first creation, never hand-authored), and the history trail is STRUCTURALLY well-formed: every entry has a non-empty at-stamp and summary, and stamps are monotonically non-decreasing.",
+		"ru": "У требования есть необязательные поля свежести (last_reviewed_at, review_after, evidence, source_refs) и ПРОИЗВОДНАЯ история изменений узла, которая только дополняется (history: набор HistoryEntry). Каждую запись HistoryEntry пишет система предложений из разницы полей при каждом изменении уже существующего узла: никогда при первом создании и никогда руками. История СТРУКТУРНО правильна: у каждой записи непустые отметка времени и описание, а отметки не убывают.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Git blame tracks source lines, not changes of meaning, and runtime files are ephemeral, so each node's change history lives in the committed graph. The check is syntactic only: scoring the substance of a freshness record would be form-metric theatre. Setting last_reviewed_at or review_after through any proposal requires non-empty evidence, so a freshness stamp cannot ride along with an unrelated content edit.",
@@ -401,9 +437,12 @@ var _ = Requirements.MustRegister("R-requirement-freshness-fields", ontology.Req
 })
 
 var _ = Requirements.MustRegister("R-requirement-update-signoff-typed", ontology.Requirement{
-	ID:             "R-requirement-update-signoff-typed",
-	Topic:          "decision",
-	Claim:          "A Requirement UPDATE or Assumption rewrite that records a real human decision MUST carry a typed signoff (ontology.Signoff -- decided_by/date/verbatim/instrument) on the resulting HistoryEntry, whose decided_by resolves to a declared Stakeholder; free-text --decision-ref remains only for mechanical acknowledgments (e.g. a traceability-completion fix binding an existing test to an existing requirement), never a substitute for a typed signoff on a real judgment-call decision.",
+	ID:    "R-requirement-update-signoff-typed",
+	Topic: "decision",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A Requirement UPDATE or Assumption rewrite that records a real human decision MUST carry a typed signoff (ontology.Signoff -- decided_by/date/verbatim/instrument) on the resulting HistoryEntry, whose decided_by resolves to a declared Stakeholder; free-text --decision-ref remains only for mechanical acknowledgments (e.g. a traceability-completion fix binding an existing test to an existing requirement), never a substitute for a typed signoff on a real judgment-call decision.",
+		"ru": "Правка требования или переписывание допущения, за которыми стоит настоящее решение человека, ОБЯЗАНЫ нести в получившейся записи истории типизированное подтверждение (ontology.Signoff: decided_by, date, verbatim, instrument), где decided_by — объявленная заинтересованная сторона. Свободный текст --decision-ref остаётся только для механических пометок (например, привязки существующего теста к существующему требованию) и никогда не заменяет подтверждение настоящего решения.",
+	},
 	Owner:          "framework-author",
 	Status:         "DRAFT",
 	Why:            "A real human approval recorded only as free text leaves HistoryEntry.DecidedBy empty, so it cannot be audited from the graph. The engine can already carry and validate a typed signoff; making it mandatory is a new authoring duty that the resolver has not adopted yet. hotam-spec-self declares no Stakeholder for the project owner by name, so first use here needs a new Stakeholder or a decision on which id is honest.",
@@ -423,9 +462,12 @@ var _ = Requirements.MustRegister("R-requirement-update-signoff-typed", ontology
 })
 
 var _ = Requirements.MustRegister("R-rules-as-data", ontology.Requirement{
-	ID:             "R-rules-as-data",
-	Topic:          "principles",
-	Claim:          "Regular invariant families (homogeneous per-entity structural checks such as dangling-refs, typed-anchors, and lifecycle-membership) shall be CLASSIFIED as table-driven data distinct from irreducibly bespoke invariants (identity derivation, cross-entity bijections, docstring/body coherence, budget arithmetic) -- with derivation of check_* function bodies from any such table explicitly deferred.",
+	ID:    "R-rules-as-data",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Regular invariant families (homogeneous per-entity structural checks such as dangling-refs, typed-anchors, and lifecycle-membership) shall be CLASSIFIED as table-driven data distinct from irreducibly bespoke invariants (identity derivation, cross-entity bijections, docstring/body coherence, budget arithmetic) -- with derivation of check_* function bodies from any such table explicitly deferred.",
+		"ru": "Однородные семейства инвариантов (одинаковые структурные проверки для каждого узла: висячие ссылки, типизированные якоря, принадлежность состояния жизненному циклу) КЛАССИФИЦИРУЮТСЯ как табличные данные отдельно от несводимо особых инвариантов (вывод идентичности, взаимные соответствия между узлами, согласованность описания и тела, арифметика бюджета). Вывод тел функций check_* из такой таблицы явно отложен.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Homogeneous checks and irreducibly bespoke ones carry different maintenance costs. No classification table exists (the difference lives only in code structure), so nothing can be checked against it, and deriving check bodies from a table is deferred. Resolver decision 2026-07-02: whatever is most convenient for agents.",

@@ -150,7 +150,8 @@ func TestCheckImplementedBySymbolResolvable_FiresOnMalformedEntry(t *testing.T) 
 func TestCheckImplementedBySymbolResolvable_MUTATION_StalenessRoundTrip(t *testing.T) {
 	t.Parallel()
 	s := hotamspec.NewScenario(t, "R-authored-spec-links-mechanically-checked",
-		"checkImplementedBySymbolResolvable catches a stale implemented_by symbol across a break->fix round-trip")
+		"The check notices a symbol in implemented_by that the code no longer has, and falls silent when it returns")
+	s.In("ru", "Проверка замечает символ в implemented_by, которого больше нет в коде, и замолкает, когда он возвращается")
 
 	domainDir := writeAuthoredSpecFixture(t, "spec/model/risk.go", authoredRiskModelSrc)
 	path := filepath.Join(domainDir, "spec", "model", "risk.go")
@@ -158,10 +159,13 @@ func TestCheckImplementedBySymbolResolvable_MUTATION_StalenessRoundTrip(t *testi
 	g := &ontology.Graph{DomainDir: domainDir, Stakeholders: []ontology.Stakeholder{sA}, Requirements: []ontology.Requirement{r}}
 
 	// --- INTACT (green): the symbol is present, the reference resolves ------
-	s.Given("an authored spec/ fixture whose implemented_by symbol NewRisk is present", "symbol", "NewRisk")
+	s.Given("a hand-written spec/ folder that has NewRisk, the symbol implemented_by names", "symbol", "NewRisk")
+	s.In("ru", "написанный вручную каталог spec/, в котором есть NewRisk — символ из implemented_by")
 	vs := runCheck(t, "check_implemented_by_symbol_resolvable", g)
-	s.When("checkImplementedBySymbolResolvable runs against the intact fixture")
-	s.Then("no staleness violation is reported (the symbol resolves)", len(vs) == 0)
+	s.When("the untouched folder is checked")
+	s.In("ru", "проверяют нетронутый каталог")
+	s.Then("nothing is reported: the symbol is found", len(vs) == 0)
+	s.In("ru", "ни о чём не сообщается: символ найден")
 
 	orphaned := `package model
 
@@ -172,22 +176,28 @@ type Risk struct {
 	if err := os.WriteFile(path, []byte(orphaned), 0o644); err != nil {
 		t.Fatalf("WriteFile mutation: %v", err)
 	}
-	s.Given("NewRisk is removed from the fixture (a rename that orphans the implemented_by reference)", "removed_symbol", "NewRisk")
+	s.Given("NewRisk is removed, which leaves the implemented_by reference dangling", "removed_symbol", "NewRisk")
+	s.In("ru", "NewRisk удаляют, и ссылка implemented_by повисает")
 	vs = runCheck(t, "check_implemented_by_symbol_resolvable", g)
-	s.When("checkImplementedBySymbolResolvable runs against the stale fixture")
-	if !s.Then("a staleness violation fires for R-1 (the reference no longer resolves)", hasViolationFor(vs, "R-1")) {
+	s.When("the changed folder is checked")
+	s.In("ru", "проверяют изменённый каталог")
+	if !s.Then("requirement R-1 is reported: its reference leads nowhere", hasViolationFor(vs, "R-1")) {
 		t.Fatalf("BROKEN: mutation did not produce the expected staleness violation -- "+
 			"checkImplementedBySymbolResolvable would not catch an orphaned implemented_by symbol: %v", vs)
 	}
+	s.In("ru", "о требовании R-1 сообщается: его ссылка больше никуда не ведёт")
 	s.Value("violation_count_after_mutation", len(vs))
 
 	if err := os.WriteFile(path, []byte(authoredRiskModelSrc), 0o644); err != nil {
 		t.Fatalf("WriteFile restore: %v", err)
 	}
-	s.Given("NewRisk is restored to the fixture")
+	s.Given("NewRisk is restored")
+	s.In("ru", "NewRisk возвращают")
 	vs = runCheck(t, "check_implemented_by_symbol_resolvable", g)
-	s.When("checkImplementedBySymbolResolvable runs against the restored fixture")
-	s.Then("no staleness violation is reported again (the break->fix round-trip closed)", len(vs) == 0)
+	s.When("the restored folder is checked")
+	s.In("ru", "проверяют восстановленный каталог")
+	s.Then("nothing is reported again", len(vs) == 0)
+	s.In("ru", "снова ни о чём не сообщается")
 }
 
 // TestCheckImplementedBySymbolResolvable_MethodResolves proves methods

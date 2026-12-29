@@ -357,7 +357,8 @@ func TestCmdSyncSelf_AddedEntryRoundTrip(t *testing.T) {
 		t.Skip("sync-self added-entry round trip runs genSpec and all-violations on the full self domain; skipped in -short")
 	}
 	t.Parallel()
-	const targetID = syncSelfSummaryTargetID
+	// Rejected: its one wording fits the copy, which declares no languages.
+	const targetID = "R-agent-imports-framework"
 	fx := newSyncSelfFixture(t, removeRequirement(targetID))
 
 	dryOut, _, err := runSyncSelf(t, []string{"--domain", fx.domainDir})

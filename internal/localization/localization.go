@@ -5,9 +5,13 @@ package localization
 
 import "fmt"
 
+// >>>>> lang=en
 // MissingTranslation is returned when a fixed service template has no exact
 // translation for a requested locale. Template is the unchanged English source
 // key, not a rendered string or interpolated user value.
+//
+// >>>>> lang=ru
+// MissingTranslation — служебный текст, для которого нет перевода на запрошенный язык.
 type MissingTranslation struct {
 	Language string
 	Template string

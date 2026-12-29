@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-empty-content-calm-banner", ontology.Requirement{
-	ID:             "R-empty-content-calm-banner",
-	Topic:          "attention",
-	Claim:          "When the active domain has no content yet (empty graph), `hotam what-now` shall render a calm 'no content yet'-style signal, not an error.",
+	ID:    "R-empty-content-calm-banner",
+	Topic: "attention",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "When the active domain has no content yet (empty graph), `hotam what-now` shall render a calm 'no content yet'-style signal, not an error.",
+		"ru": "Пока в активном домене нет содержания (граф пуст), `hotam what-now` показывает спокойное «содержания пока нет», а не ошибку.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "An error on missing content scares off new adopters who have not filled in their domain yet. This holds for an empty graph.json; a missing graph.json still makes what-now return a read error, which is a known gap.",
@@ -39,9 +42,12 @@ var _ = Requirements.MustRegister("R-empty-content-calm-banner", ontology.Requir
 })
 
 var _ = Requirements.MustRegister("R-empty-content-gen-notice", ontology.Requirement{
-	ID:             "R-empty-content-gen-notice",
-	Topic:          "document",
-	Claim:          "When a domain with the consumer gen profile has no graph.json yet, `hotam gen-spec` shall succeed and write no file under docs/gen/ and no project framework/ file.",
+	ID:    "R-empty-content-gen-notice",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "When a domain with the consumer gen profile has no graph.json yet, `hotam gen-spec` shall succeed and write no file under docs/gen/ and no project framework/ file.",
+		"ru": "Если у домена с профилем потребителя ещё нет graph.json, `hotam gen-spec` завершается успешно и не пишет ни одного файла в docs/gen/ и в общий каталог framework/.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Failing on missing content would block new adopters, and placeholder files for an unmodeled domain are output nobody asked for. A malformed graph.json still fails. The full profile still writes files that do not depend on domain content.",
@@ -80,9 +86,12 @@ var _ = Requirements.MustRegister("R-empty-content-is-legitimate", ontology.Requ
 })
 
 var _ = Requirements.MustRegister("R-empty-content-wellformed", ontology.Requirement{
-	ID:             "R-empty-content-wellformed",
-	Topic:          "domain",
-	Claim:          "A freshly-cloned framework with an empty graph shall pass all structural invariants: an empty graph is well-formed.",
+	ID:    "R-empty-content-wellformed",
+	Topic: "domain",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A freshly-cloned framework with an empty graph shall pass all structural invariants: an empty graph is well-formed.",
+		"ru": "Только что склонированный фреймворк с пустым графом проходит все структурные инварианты: пустой граф построен правильно.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "If an empty graph counted as malformed, the framework would punish adopters for having nothing to model yet.",
@@ -120,9 +129,12 @@ var _ = Requirements.MustRegister("R-open-states-question", ontology.Requirement
 })
 
 var _ = Requirements.MustRegister("R-uncrystallizable-automated", ontology.Requirement{
-	ID:             "R-uncrystallizable-automated",
-	Topic:          "principles",
-	Claim:          "Detection of 'uncrystallizable knowledge = missing type' is human judgment: the operator records the candidate in the graph as an OPEN requirement (or a DRAFT), and the resolver decides whether to add the ontology type.",
+	ID:    "R-uncrystallizable-automated",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Detection of 'uncrystallizable knowledge = missing type' is human judgment: the operator records the candidate in the graph as an OPEN requirement (or a DRAFT), and the resolver decides whether to add the ontology type.",
+		"ru": "Распознать, что «знание, которое не удаётся кристаллизовать, — это недостающий тип», может только человек: оператор записывает кандидата в граф требованием OPEN (или DRAFT), а resolver решает, добавлять ли тип в онтологию.",
+	},
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "Deciding to add an ontology type is the resolver's judgment, and automating it would violate R-ai-presents-not-decides. No check can enforce that judgment.",
@@ -140,9 +152,12 @@ var _ = Requirements.MustRegister("R-uncrystallizable-automated", ontology.Requi
 })
 
 var _ = Requirements.MustRegister("R-uncrystallizable-is-missing-type", ontology.Requirement{
-	ID:             "R-uncrystallizable-is-missing-type",
-	Topic:          "principles",
-	Claim:          "Knowledge an operator cannot crystallize as any existing node shall be RECORDED as a candidate missing ontology type for resolver review (not auto-acted).",
+	ID:    "R-uncrystallizable-is-missing-type",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Knowledge an operator cannot crystallize as any existing node shall be RECORDED as a candidate missing ontology type for resolver review (not auto-acted).",
+		"ru": "Знание, которое оператор не может выразить ни одним существующим узлом, ЗАПИСЫВАЕТСЯ как кандидат в недостающие типы онтологии и ждёт рассмотрения решающим (resolver); само по себе оно ни к чему не приводит.",
+	},
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "A gap in the ontology must not be lost: the operator records it and the resolver decides whether to add the type. Nothing detects such a gap automatically; a person notices it.",

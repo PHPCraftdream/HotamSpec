@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-budget-measure", ontology.Requirement{
-	ID:             "R-budget-measure",
-	Topic:          "operator",
-	Claim:          "A context budget with measure CRYSTAL_CHARS shall be compared with the size in characters of the domain's generated crystal.",
+	ID:    "R-budget-measure",
+	Topic: "operator",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A context budget with measure CRYSTAL_CHARS shall be compared with the size in characters of the domain's generated crystal.",
+		"ru": "Бюджет контекста с мерой CRYSTAL_CHARS сравнивается с размером созданного кристалла домена в символах.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Resolver verdict 2026-07-02: the budget is probably the size of business requirements, better in bytes or tokens. Counting nodes charges an operator for the crystallized substrate, which is meant to be free, so it remains only as a legacy opt-in; tokens wait for a host that exposes them.",
@@ -97,9 +100,12 @@ var _ = Requirements.MustRegister("R-measure-context-size", ontology.Requirement
 })
 
 var _ = Requirements.MustRegister("R-three-cipher-pulse-structurally-injected", ontology.Requirement{
-	ID:             "R-three-cipher-pulse-structurally-injected",
-	Topic:          "crystal",
-	Claim:          "The three-cipher pulse (top action / debt / context) shall be present in the generated LIVE-STATE block.",
+	ID:    "R-three-cipher-pulse-structurally-injected",
+	Topic: "crystal",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The three-cipher pulse (top action / debt / context) shall be present in the generated LIVE-STATE block.",
+		"ru": "Сводка из трёх показателей (верхнее действие, долг, контекст) есть в созданном блоке LIVE-STATE.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A pulse that is always present keeps the operator from forgetting to orient. It is only rendered in LIVE-STATE: there is no automatic per-turn hook, so the operator reads it by hand.",
@@ -117,9 +123,12 @@ var _ = Requirements.MustRegister("R-three-cipher-pulse-structurally-injected", 
 })
 
 var _ = Requirements.MustRegister("R-unmeasured-cipher-names-host-boundary", ontology.Requirement{
-	ID:             "R-unmeasured-cipher-names-host-boundary",
-	Topic:          "crystal",
-	Claim:          "While the context cipher is UNMEASURED, the generated LIVE-STATE shall honestly explain that measuring working-context requires host cooperation the framework will not touch, naming no command-to-call.",
+	ID:    "R-unmeasured-cipher-names-host-boundary",
+	Topic: "crystal",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "While the context cipher is UNMEASURED, the generated LIVE-STATE shall honestly explain that measuring working-context requires host cooperation the framework will not touch, naming no command-to-call.",
+		"ru": "Пока показатель контекста не измерен (UNMEASURED), созданный блок LIVE-STATE честно объясняет, что для измерения рабочего контекста нужно содействие среды запуска, которую фреймворк не трогает, и не называет команды, которую следовало бы вызвать.",
+	},
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Measuring working context needs cooperation from the host's statusline or global configuration, which the framework will not touch (resolver verdict 2026-07-05). Naming a command that does not exist would be dishonest, so the line states the boundary. It measures only if the local stdin payload honestly carries ctx_pct.",
@@ -156,9 +165,12 @@ var _ = Requirements.MustRegister("R-unmeasured-cipher-names-user-action", ontol
 })
 
 var _ = Requirements.MustRegister("R-working-vs-substrate-budget", ontology.Requirement{
-	ID:             "R-working-vs-substrate-budget",
-	Topic:          "operator",
-	Claim:          "The context budget shall bound only the WORKING store of active uncrystallized knowledge, leaving the crystallized substrate free and unbounded.",
+	ID:    "R-working-vs-substrate-budget",
+	Topic: "operator",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The context budget shall bound only the WORKING store of active uncrystallized knowledge, leaving the crystallized substrate free and unbounded.",
+		"ru": "Бюджет контекста ограничивает только РАБОЧИЙ запас ещё не кристаллизованных знаний; кристаллизованный субстрат свободен и не ограничен.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Only knowledge not yet offloaded competes for context; bounding the substrate would punish crystallizing, the act the budget is meant to reward. This is a design principle no test could prove; its mechanical teeth are in R-context-budget-rule.",

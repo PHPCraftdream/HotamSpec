@@ -38,9 +38,12 @@ var _ = Requirements.MustRegister("R-goal-as-target-state", ontology.Requirement
 })
 
 var _ = Requirements.MustRegister("R-goal-is-first-class-type", ontology.Requirement{
-	ID:             "R-goal-is-first-class-type",
-	Topic:          "entity",
-	Claim:          "Goal shall be its own first-class struct type (not a Requirement facet) with typed anchor 'GOAL-'.",
+	ID:    "R-goal-is-first-class-type",
+	Topic: "entity",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Goal shall be its own first-class struct type (not a Requirement facet) with typed anchor 'GOAL-'.",
+		"ru": "Goal — самостоятельная структура, а не сторона Requirement, с типизированным якорем 'GOAL-'.",
+	},
 	Owner:          "domain-user",
 	Status:         "SETTLED",
 	Why:            "A goal is a target state with its own lifecycle, not a property of a requirement, so it is a separate type with its own typed anchor.",
@@ -58,9 +61,12 @@ var _ = Requirements.MustRegister("R-goal-is-first-class-type", ontology.Require
 })
 
 var _ = Requirements.MustRegister("R-goal-owner-is-operator", ontology.Requirement{
-	ID:             "R-goal-owner-is-operator",
-	Topic:          "entity",
-	Claim:          "Goal.owner shall reference an existing Operator.id.",
+	ID:    "R-goal-owner-is-operator",
+	Topic: "entity",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Goal.owner shall reference an existing Operator.id.",
+		"ru": "Goal.owner ссылается на существующий Operator.id.",
+	},
 	Owner:          "domain-user",
 	Status:         "SETTLED",
 	Why:            "A goal nobody is named to pursue is a wish: the gap between the target and today has no one to close it.",
@@ -78,9 +84,12 @@ var _ = Requirements.MustRegister("R-goal-owner-is-operator", ontology.Requireme
 })
 
 var _ = Requirements.MustRegister("R-goal-target-kind-known", ontology.Requirement{
-	ID:             "R-goal-target-kind-known",
-	Topic:          "entity",
-	Claim:          "Goal.target_state.kind shall be one of the declared TARGET_KINDS.",
+	ID:    "R-goal-target-kind-known",
+	Topic: "entity",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Goal.target_state.kind shall be one of the declared TARGET_KINDS.",
+		"ru": "Goal.target_state.kind — один из объявленных TARGET_KINDS.",
+	},
 	Owner:          "domain-user",
 	Status:         "SETTLED",
 	Why:            "How far a goal is from its target is measured differently for each kind of target, so an unknown kind gives no gap to work on.",
@@ -98,9 +107,12 @@ var _ = Requirements.MustRegister("R-goal-target-kind-known", ontology.Requireme
 })
 
 var _ = Requirements.MustRegister("R-goal-type-vs-facet", ontology.Requirement{
-	ID:             "R-goal-type-vs-facet",
-	Topic:          "entity",
-	Claim:          "Goal shall be its own first-class struct type (not a Requirement facet), with typed anchor 'GOAL-' and its own GoalLifecycle.",
+	ID:    "R-goal-type-vs-facet",
+	Topic: "entity",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Goal shall be its own first-class struct type (not a Requirement facet), with typed anchor 'GOAL-' and its own GoalLifecycle.",
+		"ru": "Goal — самостоятельная структура, а не сторона Requirement, с типизированным якорем 'GOAL-' и собственным GoalLifecycle.",
+	},
 	Owner:          "domain-user",
 	Status:         "SETTLED",
 	Why:            "The gap between a goal and the current state differs in meaning from a static requirement claim; as a Requirement facet it would lose the target-state meaning and the burn-down to zero. Decided 2026-06-30.",

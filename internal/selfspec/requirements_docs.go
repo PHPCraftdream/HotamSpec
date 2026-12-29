@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-doc-names-reader", ontology.Requirement{
-	ID:             "R-doc-names-reader",
-	Topic:          "document",
-	Claim:          "Every generated doc shall name its reader as an existing Stakeholder id in its header.",
+	ID:    "R-doc-names-reader",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Every generated doc shall name its reader as an existing Stakeholder id in its header.",
+		"ru": "Каждый созданный документ называет в шапке своего читателя — id существующей заинтересованной стороны.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A generated doc with no named reader has nobody accountable for reading it, so drift between the doc and what its audience needs goes unnoticed. All domains share one hardcoded role-to-stakeholder binding (there is no per-domain manifest field), and no check verifies that the named reader is a declared Stakeholder.",
@@ -40,9 +43,12 @@ var _ = Requirements.MustRegister("R-doc-names-reader", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-docs-generated-from-requirements", ontology.Requirement{
-	ID:             "R-docs-generated-from-requirements",
-	Topic:          "document",
-	Claim:          "Per-topic narrative files (atoms-operator.md, atoms-substrate.md, atoms-discipline.md, atoms-check.md) shall be generated from SETTLED requirements grouped by topic, written into the active domain's docs/gen/ by the generator.",
+	ID:    "R-docs-generated-from-requirements",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Per-topic narrative files (atoms-operator.md, atoms-substrate.md, atoms-discipline.md, atoms-check.md) shall be generated from SETTLED requirements grouped by topic, written into the active domain's docs/gen/ by the generator.",
+		"ru": "Тематические файлы (atoms-operator.md, atoms-substrate.md, atoms-discipline.md, atoms-check.md) генератор создаёт из утверждённых требований, сгруппированных по теме, и пишет в docs/gen/ активного домена.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Topic-grouped narrative docs let a reader learn a domain subject by subject, and generating them from SETTLED requirements keeps them from drifting away from the graph.",
@@ -60,9 +66,12 @@ var _ = Requirements.MustRegister("R-docs-generated-from-requirements", ontology
 })
 
 var _ = Requirements.MustRegister("R-entities-md-generated", ontology.Requirement{
-	ID:             "R-entities-md-generated",
-	Topic:          "document",
-	Claim:          "domains/<name>/docs/gen/ENTITIES.md shall be generated from the domain's graph by gen-spec, listing every EntityType with its lifecycle Mermaid diagram, fields, covering check_entity_* invariants, and instances.",
+	ID:    "R-entities-md-generated",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "domains/<name>/docs/gen/ENTITIES.md shall be generated from the domain's graph by gen-spec, listing every EntityType with its lifecycle Mermaid diagram, fields, covering check_entity_* invariants, and instances.",
+		"ru": "domains/<name>/docs/gen/ENTITIES.md создаёт gen-spec из графа домена: в нём каждый EntityType с диаграммой жизненного цикла Mermaid, полями, относящимися к нему проверками check_entity_* и экземплярами.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "ENTITIES.md is the domain's registry of entity types; generating it deterministically from the graph keeps it from drifting. Byte-identical regeneration tests exist, but no check reads ENTITIES.md from disk to confirm it lists every type.",
@@ -81,9 +90,12 @@ var _ = Requirements.MustRegister("R-entities-md-generated", ontology.Requiremen
 })
 
 var _ = Requirements.MustRegister("R-glossary-drift-stable", ontology.Requirement{
-	ID:             "R-glossary-drift-stable",
-	Topic:          "document",
-	Claim:          "The committed framework/GLOSSARY.md shall equal the regeneration of the current vocabulary byte-for-byte.",
+	ID:    "R-glossary-drift-stable",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The committed framework/GLOSSARY.md shall equal the regeneration of the current vocabulary byte-for-byte.",
+		"ru": "Закоммиченный framework/GLOSSARY.md побайтно равен тому, что получится из текущего словаря заново.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The glossary needs the same anti-drift discipline as other generated text (R-drift-structurally-impossible). check_gen_docs_current compares the committed page itself.",
@@ -101,9 +113,12 @@ var _ = Requirements.MustRegister("R-glossary-drift-stable", ontology.Requiremen
 })
 
 var _ = Requirements.MustRegister("R-glossary-generated", ontology.Requirement{
-	ID:             "R-glossary-generated",
-	Topic:          "document",
-	Claim:          "A controlled vocabulary of methodology terms shall be generated as the project-shared framework/GLOSSARY.md.",
+	ID:    "R-glossary-generated",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A controlled vocabulary of methodology terms shall be generated as the project-shared framework/GLOSSARY.md.",
+		"ru": "Контролируемый словарь терминов методологии создаётся как общий для проекта файл framework/GLOSSARY.md.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Without a generated glossary, terminology drift is invisible.",
@@ -121,9 +136,12 @@ var _ = Requirements.MustRegister("R-glossary-generated", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-glossary-sync-fails-dead", ontology.Requirement{
-	ID:             "R-glossary-sync-fails-dead",
-	Topic:          "document",
-	Claim:          "The glossary sync test shall fail when a defined vocabulary term is not used anywhere in the framework.",
+	ID:    "R-glossary-sync-fails-dead",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The glossary sync test shall fail when a defined vocabulary term is not used anywhere in the framework.",
+		"ru": "Тест согласованности словаря падает, когда определённый в словаре термин нигде во фреймворке не используется.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Dead terms accumulate noise and mislead operators.",
@@ -141,9 +159,12 @@ var _ = Requirements.MustRegister("R-glossary-sync-fails-dead", ontology.Require
 })
 
 var _ = Requirements.MustRegister("R-glossary-sync-fails-unused", ontology.Requirement{
-	ID:             "R-glossary-sync-fails-unused",
-	Topic:          "document",
-	Claim:          "The glossary sync test shall fail when a section-anchor token used in the framework is absent from the glossary.",
+	ID:    "R-glossary-sync-fails-unused",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The glossary sync test shall fail when a section-anchor token used in the framework is absent from the glossary.",
+		"ru": "Тест согласованности словаря падает, когда использованного во фреймворке якоря раздела нет в словаре.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "An undefined section anchor is an unresolved reference that breaks speak-by-reference.",
@@ -199,9 +220,12 @@ var _ = Requirements.MustRegister("R-repo-map-generated", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-shared-thinking-doc-from-canon-sections", ontology.Requirement{
-	ID:             "R-shared-thinking-doc-from-canon-sections",
-	Topic:          "document",
-	Claim:          "Each docs/gen/thinking/<topic-slug>.md shall be rendered from its methodology.Sections entry (Canon, Narrative, Why), never hand-written.",
+	ID:    "R-shared-thinking-doc-from-canon-sections",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Each docs/gen/thinking/<topic-slug>.md shall be rendered from its methodology.Sections entry (Canon, Narrative, Why), never hand-written.",
+		"ru": "Каждый docs/gen/thinking/<topic-slug>.md создаётся из своей записи methodology.Sections (Canon, Narrative, Why) и никогда не пишется руками.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The section registry (internal/methodology/sections_data.go) is the one source for each thinking topic, and every invariant points into it by type, so the page cannot drift from what the checks cite (R-drift-structurally-impossible).",
@@ -219,9 +243,12 @@ var _ = Requirements.MustRegister("R-shared-thinking-doc-from-canon-sections", o
 })
 
 var _ = Requirements.MustRegister("R-shared-tool-doc-from-docstring-and-help", ontology.Requirement{
-	ID:             "R-shared-tool-doc-from-docstring-and-help",
-	Topic:          "document",
-	Claim:          "Each framework/tools/<command>.md shall be a pure function of that tool's methodology.Tool registry entry (Command/Canon/Purpose/Status), generated wholesale with no hand-written content.",
+	ID:    "R-shared-tool-doc-from-docstring-and-help",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Each framework/tools/<command>.md shall be a pure function of that tool's methodology.Tool registry entry (Command/Canon/Purpose/Status), generated wholesale with no hand-written content.",
+		"ru": "Каждый framework/tools/<command>.md целиком определяется записью этого инструмента в реестре methodology.Tool (Command, Canon, Purpose, Status) и создаётся полностью, без написанного руками содержания.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A tool doc that diverges from the tool's real declaration misleads operators, which is worse than no doc. Regenerating each file wholesale from its registry entry leaves no hand-written part that could diverge.",
@@ -239,9 +266,12 @@ var _ = Requirements.MustRegister("R-shared-tool-doc-from-docstring-and-help", o
 })
 
 var _ = Requirements.MustRegister("R-tools-registry-generated", ontology.Requirement{
-	ID:             "R-tools-registry-generated",
-	Topic:          "document",
-	Claim:          "The list of available tools shall be generated from a single methodology.Tools registry (internal/methodology), never hand-maintained in prose -- each tool carries its Canon section, purpose, and Implemented/Planned status, and the EMBEDDED-TOOLS block of CLAUDE.md is rendered from it.",
+	ID:    "R-tools-registry-generated",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The list of available tools shall be generated from a single methodology.Tools registry (internal/methodology), never hand-maintained in prose -- each tool carries its Canon section, purpose, and Implemented/Planned status, and the EMBEDDED-TOOLS block of CLAUDE.md is rendered from it.",
+		"ru": "Список доступных инструментов создаётся из единого реестра methodology.Tools (internal/methodology) и никогда не ведётся руками в тексте: у каждого инструмента есть раздел Canon, назначение и статус Implemented или Planned, и блок EMBEDDED-TOOLS в CLAUDE.md создаётся из этого реестра.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A hand-maintained tool list drifts from the real tool set. With one registry as the source, a tool missing from the registry is missing from the reference, which makes the gap visible.",

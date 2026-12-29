@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-boot-cite-in-first-sentence", ontology.Requirement{
-	ID:             "R-boot-cite-in-first-sentence",
-	Topic:          "conduct",
-	Claim:          "The operator shall cite at least one of the three substrate facts in the first sentence of any substantive reply.",
+	ID:    "R-boot-cite-in-first-sentence",
+	Topic: "conduct",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The operator shall cite at least one of the three substrate facts in the first sentence of any substantive reply.",
+		"ru": "Оператор называет хотя бы один из трёх фактов субстрата в первом предложении каждого содержательного ответа.",
+	},
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Citing anchors the reply in the live substrate, proving the operator actually loaded it and is not parroting from memory.",
@@ -77,9 +80,12 @@ var _ = Requirements.MustRegister("R-boot-from-substrate", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-boot-reload-three-facts", ontology.Requirement{
-	ID:             "R-boot-reload-three-facts",
-	Topic:          "conduct",
-	Claim:          "The operator shall begin every new turn by re-loading three facts from the substrate: current context %, the top what-now action, and the SETTLED-DRAFT-UNENFORCED ratio.",
+	ID:    "R-boot-reload-three-facts",
+	Topic: "conduct",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The operator shall begin every new turn by re-loading three facts from the substrate: current context %, the top what-now action, and the SETTLED-DRAFT-UNENFORCED ratio.",
+		"ru": "Каждый новый ход оператор начинает с того, что заново читает из субстрата три факта: текущую заполненность контекста, верхнее действие what-now и соотношение SETTLED, DRAFT и необеспеченных.",
+	},
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Without re-loading from the substrate, the operator lives in session memory and drifts from the graph's live state. What an operator does at the start of a turn is conduct, not code. The checkable half, that the three facts are rendered where the operator reads them, is R-three-cipher-pulse-structurally-injected.",
@@ -97,9 +103,12 @@ var _ = Requirements.MustRegister("R-boot-reload-three-facts", ontology.Requirem
 })
 
 var _ = Requirements.MustRegister("R-orientation-faq-answerable", ontology.Requirement{
-	ID:             "R-orientation-faq-answerable",
-	Topic:          "crystal",
-	Claim:          "For every onboarding question a domain declares in orientation_faq, the answer shall be in its generated crystal or one link away from it, and an answer that declares an assert shall be true of the current graph; a domain that declares no questions promises nothing.",
+	ID:    "R-orientation-faq-answerable",
+	Topic: "crystal",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "For every onboarding question a domain declares in orientation_faq, the answer shall be in its generated crystal or one link away from it, and an answer that declares an assert shall be true of the current graph; a domain that declares no questions promises nothing.",
+		"ru": "На каждый вопрос для новичка, который домен объявил в orientation_faq, ответ есть в его созданном кристалле или в одной ссылке от него, а ответ с объявленной проверкой assert верен для текущего графа. Домен без вопросов ничего не обещает.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Fast orientation must be a mechanical guarantee: declared onboarding answers must not silently disappear when a crystal is rewritten or a doc moved. Keywords and links prove only that text is present, not that it is still true, so an answer may add an assert over the live graph. Without a declared list there is no promise.",
@@ -117,9 +126,12 @@ var _ = Requirements.MustRegister("R-orientation-faq-answerable", ontology.Requi
 })
 
 var _ = Requirements.MustRegister("R-speak-by-reference", ontology.Requirement{
-	ID:             "R-speak-by-reference",
-	Topic:          "conduct",
-	Claim:          "An operator shall communicate by reference, ensuring every assertion cites at least one concrete anchor in the info-space.",
+	ID:    "R-speak-by-reference",
+	Topic: "conduct",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "An operator shall communicate by reference, ensuring every assertion cites at least one concrete anchor in the info-space.",
+		"ru": "Оператор говорит ссылками: каждое утверждение называет хотя бы один конкретный якорь.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "References instead of content keep assertions checkable and cheap. This is a rule for how an operator writes; no check reads what an operator writes.",
@@ -137,9 +149,12 @@ var _ = Requirements.MustRegister("R-speak-by-reference", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-speak-domain-register-by-default", ontology.Requirement{
-	ID:             "R-speak-domain-register-by-default",
-	Topic:          "conduct",
-	Claim:          "An operator ALWAYS speaks in the terms of the layer it works in (the domain, then the methodology, then the engine) and moves to a higher layer ONLY when the human asks to or already speaks in its terms.",
+	ID:    "R-speak-domain-register-by-default",
+	Topic: "conduct",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "An operator ALWAYS speaks in the terms of the layer it works in (the domain, then the methodology, then the engine) and moves to a higher layer ONLY when the human asks to or already speaks in its terms.",
+		"ru": "Оператор ВСЕГДА говорит словами того слоя, в котором работает (домен, затем методология, затем движок), и переходит к более высокому слою ТОЛЬКО когда человек просит об этом или сам уже говорит его словами.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Without it, an ambiguous question pulls the agent into engine vocabulary instead of the domain's own terms. The generated Role block fixes the default register at boot; no check can verify the register of a live reply. Citing anchors stays mandatory in the TRANSLATE, PRESENT and LAND steps.",
@@ -157,9 +172,12 @@ var _ = Requirements.MustRegister("R-speak-domain-register-by-default", ontology
 })
 
 var _ = Requirements.MustRegister("R-status-single-command-summary", ontology.Requirement{
-	ID:             "R-status-single-command-summary",
-	Topic:          "attention",
-	Claim:          "`hotam status` shall report in one summary the same top action, debt, freshness, violation and node counts that what-now, due and all-violations compute, with a --json form of flat, explicitly named fields.",
+	ID:    "R-status-single-command-summary",
+	Topic: "attention",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "`hotam status` shall report in one summary the same top action, debt, freshness, violation and node counts that what-now, due and all-violations compute, with a --json form of flat, explicitly named fields.",
+		"ru": "`hotam status` одной сводкой сообщает то же верхнее действие, долг, свежесть, число нарушений и узлов, что вычисляют what-now, due и all-violations; с --json — плоскими полями с явными именами.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Running `what-now`, `due` and `all-violations` separately costs three graph loads and a manual merge. `status` composes the same functions, so it introduces no second definition of debt, overdue or violation. It is advisory and always exits 0; `all-violations` stays the gate.",

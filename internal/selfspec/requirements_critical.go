@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-critical-core-methodology", ontology.Requirement{
-	ID:             "R-critical-core-methodology",
-	Topic:          "principles",
-	Claim:          "The methodology's own critical core shall be the six invariants named in criticalCoreNames (internal/generator/constitution.go).",
+	ID:    "R-critical-core-methodology",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The methodology's own critical core shall be the six invariants named in criticalCoreNames (internal/generator/constitution.go).",
+		"ru": "Критическое ядро самой методологии — шесть инвариантов, названных в criticalCoreNames (internal/generator/constitution.go).",
+	},
 	Owner:          "domain-user",
 	Status:         "SETTLED",
 	Why:            "These invariants guard the main paths by which a contradiction could slip in unseen. The names check_typed_anchors and check_no_dangling_ids stand for families of narrower checks.",
@@ -39,9 +42,12 @@ var _ = Requirements.MustRegister("R-critical-core-methodology", ontology.Requir
 })
 
 var _ = Requirements.MustRegister("R-critical-core-per-domain", ontology.Requirement{
-	ID:             "R-critical-core-per-domain",
-	Topic:          "principles",
-	Claim:          "Business-domain critical core (money, access, SLA) shall be a separate per-domain calibration, not framework-imposed.",
+	ID:    "R-critical-core-per-domain",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Business-domain critical core (money, access, SLA) shall be a separate per-domain calibration, not framework-imposed.",
+		"ru": "Критическое ядро бизнес-домена (деньги, доступ, SLA) настраивается отдельно в каждом домене и фреймворком не навязывается.",
+	},
 	Owner:          "domain-user",
 	Status:         "SETTLED",
 	Why:            "Each domain has its own cost-of-unnoticed-conflict profile; the framework must not impose the methodology's own critical core onto business domains.",

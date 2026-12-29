@@ -39,9 +39,12 @@ var _ = Requirements.MustRegister("R-anchor-everything", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-anchor-taxonomy", ontology.Requirement{
-	ID:             "R-anchor-taxonomy",
-	Topic:          "requirement",
-	Claim:          "The typed-anchor prefix set (R-/C-/A-/OP-/GOAL-/PR-/§) is frozen, with Axis.slug staying bare because axes are identified by slug within the graph's axes tuple rather than globally.",
+	ID:    "R-anchor-taxonomy",
+	Topic: "requirement",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The typed-anchor prefix set (R-/C-/A-/OP-/GOAL-/PR-/§) is frozen, with Axis.slug staying bare because axes are identified by slug within the graph's axes tuple rather than globally.",
+		"ru": "Набор префиксов типизированных якорей (R-/C-/A-/OP-/GOAL-/PR-/§) заморожен; Axis.slug остаётся без префикса, потому что ось опознаётся по имени внутри набора осей графа, а не во всём проекте.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A frozen prefix set lets each node type be checked for its own anchor. Axis slugs stay bare because an axis is matched by exact slug inside its graph, so a prefix would be redundant.",
@@ -79,9 +82,12 @@ var _ = Requirements.MustRegister("R-assumption-implements-state", ontology.Requ
 })
 
 var _ = Requirements.MustRegister("R-assumption-transition-kind-exists", ontology.Requirement{
-	ID:             "R-assumption-transition-kind-exists",
-	Topic:          "assumption",
-	Claim:          "The proposal protocol shall include a ProposedAssumptionTransition kind (kind='AssumptionTransition') that changes an existing Assumption's status (HOLDS/UNCERTAIN/DEAD/IMPLEMENTS) in place via `hotam apply-proposal`, appending the reason to its statement and never deleting the node.",
+	ID:    "R-assumption-transition-kind-exists",
+	Topic: "assumption",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The proposal protocol shall include a ProposedAssumptionTransition kind (kind='AssumptionTransition') that changes an existing Assumption's status (HOLDS/UNCERTAIN/DEAD/IMPLEMENTS) in place via `hotam apply-proposal`, appending the reason to its statement and never deleting the node.",
+		"ru": "В протоколе предложений есть вид ProposedAssumptionTransition (kind='AssumptionTransition'): через `hotam apply-proposal` он меняет статус существующего допущения (HOLDS/UNCERTAIN/DEAD/IMPLEMENTS) на месте, дописывает причину к его тексту и никогда не удаляет узел.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Without a way to change status, a dead assumption could never be marked and its fallout would never fire; the reason is appended so the falsification trail survives. DEAD and HOLDS need a human signature because they kill a premise or silence a review signal; UNCERTAIN only raises a question, so the agent may present it alone.",

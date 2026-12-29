@@ -6,9 +6,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-language-bundle-complete", ontology.Requirement{
-	ID:             "R-language-bundle-complete",
-	Topic:          "language",
-	Claim:          "For a domain declaring more than one language, each atom has exactly one non-empty source phrase for every declared language; malformed, duplicate, unknown, or missing language blocks are reported. This is structural translation completeness, not semantic equivalence.",
+	ID:    "R-language-bundle-complete",
+	Topic: "language",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "For a domain declaring more than one language, each atom has exactly one non-empty source phrase for every declared language; malformed, duplicate, unknown, or missing language blocks are reported. This is structural translation completeness, not semantic equivalence.",
+		"ru": "В домене, который объявил больше одного языка, у каждого атома ровно одна непустая исходная фраза на каждом объявленном языке; о неправильных, повторных, неизвестных и пропущенных языковых блоках сообщается. Это структурная полнота перевода, а не равенство смысла.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The language bundle has its own translation-completeness trigger; enabling an older atom or scenario mode must not silently impose a later obligation.",
@@ -25,9 +28,12 @@ var _ = Requirements.MustRegister("R-language-bundle-complete", ontology.Require
 })
 
 var _ = Requirements.MustRegister("R-language-outputs-current", ontology.Requirement{
-	ID:             "R-language-outputs-current",
-	Topic:          "language",
-	Claim:          "Whenever a domain explicitly declares a language list, the expected generated language bundle is fresh across every emitted localized document, SPEC index and shard, and boot crystal; the one-language layout keeps its existing filenames.",
+	ID:    "R-language-outputs-current",
+	Topic: "language",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Whenever a domain explicitly declares a language list, the expected generated language bundle is fresh across every emitted localized document, SPEC index and shard, and boot crystal; the default language keeps the file names of a one-language domain.",
+		"ru": "Когда домен явно объявляет список языков, ожидаемый комплект на всех языках свеж целиком: каждый выпускаемый документ, оглавление и страницы SPEC и кристалл запуска. Основной язык сохраняет имена файлов одноязычного домена.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Freshness must cover the complete expected output inventory rather than only the legacy SPEC.md; explicit single-language locales also change service-rendered content and have their own freshness trigger.",
@@ -43,9 +49,12 @@ var _ = Requirements.MustRegister("R-language-outputs-current", ontology.Require
 })
 
 var _ = Requirements.MustRegister("R-conformance-audit-own-fields", ontology.Requirement{
-	ID:             "R-conformance-audit-own-fields",
-	Topic:          "source",
-	Claim:          "The conformance audit is triggered only by its own declared rule_cases, clauses, profiles, compositions, or requirement atom_kind, cases, clause_links, strength, applicability, or precedence fields. It validates and reports declared structural conformance evidence without claiming semantic completeness, corpus-wide compliance, or automatic implementation blame.",
+	ID:    "R-conformance-audit-own-fields",
+	Topic: "source",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The conformance audit is triggered only by its own declared rule_cases, clauses, profiles, compositions, or requirement atom_kind, cases, clause_links, strength, applicability, or precedence fields. It validates and reports declared structural conformance evidence without claiming semantic completeness, corpus-wide compliance, or automatic implementation blame.",
+		"ru": "Аудит соответствия запускают только его собственные объявленные rule_cases, clauses, profiles, compositions или поля требования atom_kind, cases, clause_links, strength, applicability и precedence. Он проверяет и показывает объявленные структурные свидетельства соответствия и не заявляет о смысловой полноте, о соответствии всему корпусу или о том, что виновата реализация.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Clause inventories, rule cases, profiles and composition provenance introduce distinct obligations; an existing language, discipline, or self-executing opt-in is not consent to those obligations.",
