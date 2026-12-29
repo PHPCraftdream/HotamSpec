@@ -80,7 +80,8 @@ taking a task into work:
 | rule | what is allowed, over the facts | `Task.IsOpen`, `Work.HasFreeHands` | `Holds`, yes and no |
 | decision | which rule refuses, by name | `Work.Refusal() Refusal` | `Fact`, a case per reason and one for "not refused" |
 | action | does what the decision allows | `Work.Start() Work` | `Fact` on the whole object after |
-| result | what the action left behind | `Work.ChangedByStart() bool` | `Holds`: changed when allowed, unchanged when refused |
+| result | what the action changed and what it left alone | `Work.ChangedByStart() bool`, `Work.RestKeptByStart() bool` | `Holds`: changed when allowed, unchanged when refused; the rest kept always |
+| journey | where several actions in a row lead | `TwoTasks.InTurn() Work` | `Fact` on the object at the end, and a scenario that tells the steps |
 
 ```go
 // A refused start names the first reason that applies: the task is completed, then a task is in progress
@@ -111,6 +112,11 @@ func (w Work) Start() Work {
   every reason. When two reasons apply at once, the phrase says which is named.
 - The production code calls the same methods: `Refusal` for the message to the
   user, `Start` for the change.
+- "Something changed" is a weak result on its own: it stays true when the action
+  changes the wrong thing. The action atom compares the whole object after, and a
+  law (`//hotam:invariant`) says what the action never touches.
+- Every action returns the object, so a journey is a chain of the same methods
+  (`….Start().Postpone()`), a refused step included. It needs no rule of its own.
 
 A fact and a rule over that one fact are two atoms: "the task is completed" says
 what is, "a completed task cannot be started" says what is allowed, and only the
@@ -123,7 +129,8 @@ Limits of the pattern today:
   object. Ask `Refusal` first, or give the result a struct that holds both.
 - A slice inside the object is shared by the object before and after. An action
   that changes an element copies the slice first (`slices.Clone`), or the
-  "before" changes too.
+  "before" changes too. For the same reason `RestKeptByStart` compares with a copy
+  taken before the start.
 - The rule page groups atoms by object, not by step.
 
 ## State that changes: the journey object

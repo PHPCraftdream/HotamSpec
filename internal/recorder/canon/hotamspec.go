@@ -49,6 +49,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -665,6 +666,7 @@ type Scenario struct {
 	steps []Step
 
 	titleIn map[string]string // title in other languages, see In
+	worded  bool              // In was used
 
 	defaultWhen  string // WithWhen; "" = none
 	whenDone     bool   // explicit When seen, or default already resolved
@@ -766,6 +768,37 @@ func NewScenario(t T, reqID, title string, opts ...Option) *Scenario {
 		}
 	}
 	return s
+}
+
+// requireWholeTranslation fails a story worded in a language only in part: its
+// page would mix two languages. A story that already failed or was skipped may
+// have stopped halfway and is left alone.
+func (s *Scenario) requireWholeTranslation(rt recordT) {
+	rt.Helper()
+	if skipper, ok := rt.(interface{ Skipped() bool }); rt.Failed() || ok && skipper.Skipped() {
+		return
+	}
+	languages := maps.Clone(s.titleIn)
+	if languages == nil {
+		languages = map[string]string{}
+	}
+	for _, step := range s.steps {
+		maps.Copy(languages, step.In)
+	}
+	for _, language := range slices.Sorted(maps.Keys(languages)) {
+		var missing []string
+		if s.titleIn[language] == "" {
+			missing = append(missing, fmt.Sprintf("the title %q", s.title))
+		}
+		for _, step := range s.steps {
+			if step.Kind != StepValue && step.Desc != "" && step.In[language] == "" {
+				missing = append(missing, fmt.Sprintf("%s %q", step.Kind, step.Desc))
+			}
+		}
+		if len(missing) > 0 {
+			rt.Errorf("hotamspec: the scenario of %s is worded in %q only in part; add In(%q, ...) after %s", s.reqID, language, language, strings.Join(missing, ", "))
+		}
+	}
 }
 
 // writeArtifact renders s as canonical JSON and writes it to
@@ -887,7 +920,9 @@ func (s *Scenario) Steps() []Step {
 }
 
 // In words the last step in another language of the domain; before the first
-// step it words the title. A step without it is shown as written.
+// step it words the title. A story without In is shown as written; one that uses
+// it for a language must word its title and every step in that language, or its
+// test fails. The default step of WithWhen has no place for In: call When.
 //
 //	s.When("the customer pays")
 //	s.In("ru", "покупатель платит")
@@ -918,6 +953,10 @@ func (s *Scenario) In(language, text string) {
 		*texts = map[string]string{}
 	}
 	(*texts)[language] = text
+	if rt, ok := s.t.(recordT); ok && !s.worded {
+		s.worded = true
+		rt.Cleanup(func() { s.requireWholeTranslation(rt) }) // runs before the artifact is written
+	}
 }
 
 // Given records a precondition the scenario starts from. kvPairs is an optional

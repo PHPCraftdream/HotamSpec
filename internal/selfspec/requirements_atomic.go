@@ -27,6 +27,27 @@ var _ = Requirements.MustRegister("R-language-bundle-complete", ontology.Require
 	VerifiedBy:     []string{"internal/invariants/language_bundle_test.go:TestCheckLanguageBundleComplete_SecondLanguage"},
 })
 
+var _ = Requirements.MustRegister("R-scenario-worded-whole", ontology.Requirement{
+	ID:    "R-scenario-worded-whole",
+	Topic: "language",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A scenario that words its title or a step in another language words the title and every step in that language, or its test fails and names what is missing; a scenario without such wording acquires no obligation and is shown as written.",
+		"ru": "Если сценарий даёт заголовок или шаг на другом языке, он даёт на этом языке заголовок и все шаги; иначе его тест падает и называет недостающее. Сценарий без таких переводов не получает обязанностей и показывается как написан.",
+	},
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A story translated in part reads as a page in two languages at once. Scenario.In is its own consent: declaring a second language alone must not make existing scenarios fail.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-opt-in-trigger-owns-its-own-obligations"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	CreatedAt:      "2026-12-29",
+	SettledAt:      "2026-12-29",
+	SourceRefs:     []string{"docs/AUTHORED-SPEC-CONTRACT.md", "internal/recorder/canon/hotamspec.go"},
+	DeclOrder:      0,
+	ImplementedBy:  []string{"internal/recorder/canon/hotamspec.go:requireWholeTranslation"},
+	VerifiedBy:     []string{"internal/recorder/canon/hotamspec_test.go:TestScenario_In_WordsTheWholeStoryOrFails", "internal/recorder/canon/hotamspec_test.go:TestScenario_In_PartialTranslationIsRecordedAsFailed"},
+})
+
 var _ = Requirements.MustRegister("R-language-outputs-current", ontology.Requirement{
 	ID:    "R-language-outputs-current",
 	Topic: "language",

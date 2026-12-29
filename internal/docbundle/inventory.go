@@ -86,12 +86,16 @@ func (l Layout) SpecIndexPath(language string) (string, error) {
 // SpecShardName maps a source package path (a relative .md path such as
 // "spec/model.md" or "pkg/model.md") to its shard name relative to the
 // docs/gen/spec/ directory. Packages under the authored spec/ tree drop the
-// redundant "spec/" prefix so their shards never nest under spec/spec/.
+// redundant "spec/" prefix so their shards never nest under spec/spec/, not
+// even those of a package spec/spec.
 func SpecShardName(packagePath string) (string, error) {
 	if !safeRelativePath(packagePath) || !strings.HasSuffix(packagePath, ".md") {
 		return "", fmt.Errorf("invalid SPEC package shard path %q", packagePath)
 	}
-	return strings.TrimPrefix(packagePath, "spec/"), nil
+	for strings.HasPrefix(packagePath, "spec/") {
+		packagePath = strings.TrimPrefix(packagePath, "spec/")
+	}
+	return packagePath, nil
 }
 
 // SpecShardNames maps package paths to shard names relative to docs/gen/spec/
@@ -125,10 +129,18 @@ func (l Layout) SpecShardPath(language, packagePath string) (string, error) {
 	if !l.unsuffixed(language) {
 		return "docs/gen/spec/" + language + "/" + name, nil
 	}
-	if first, _, nested := strings.Cut(name, "/"); nested && l.Multilingual() && l.hasLanguage(first) {
-		return "", fmt.Errorf("SPEC package %q collides with the pages of language %q", packagePath, first)
+	if reserved, ok := l.languageDirectory(name); ok {
+		return "", fmt.Errorf("SPEC package %q takes the directory of the pages in language %q; rename the package", packagePath, reserved)
 	}
 	return "docs/gen/spec/" + name, nil
+}
+
+// languageDirectory is the language whose pages a shard's first directory
+// holds. In a multilingual domain every supported language has one, declared or
+// not: a page there is a leftover of a removed language, never a package's.
+func (l Layout) languageDirectory(shard string) (string, bool) {
+	first, _, nested := strings.Cut(shard, "/")
+	return first, nested && l.Multilingual() && (knownLocale(first) || l.hasLanguage(first))
 }
 
 // IsSpecPath reports whether a candidate under genDir is a SPEC index or
@@ -151,8 +163,8 @@ func (l Layout) IsSpecPath(genDir, candidate string) bool {
 	}
 	if strings.HasPrefix(relative, "spec/") {
 		shard := strings.TrimPrefix(relative, "spec/")
-		if first, _, nested := strings.Cut(shard, "/"); nested && l.Multilingual() && knownLocale(first) {
-			return l.hasLanguage(first) && !l.unsuffixed(first)
+		if language, ok := l.languageDirectory(shard); ok {
+			return l.hasLanguage(language) && !l.unsuffixed(language)
 		}
 		// A shard never starts with "spec/": authored spec/ packages drop that
 		// prefix, so a doubled spec/spec/ path is an old leftover to clean up.

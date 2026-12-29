@@ -20,9 +20,9 @@ No version is released yet; everything below is on the default branch. In short,
 - The framework's own specification reads in English and Russian. The Russian documents carry the suffix `.ru.md`
   (`domains/hotam-spec-self/docs/gen/SPEC.ru.md`); reasons and history stay in English.
 - `crystal_languages` in the manifest limits the languages `CLAUDE.md` is written in.
-- `Scenario.In("ru", "…")` words the title or the last step of a scenario in another language. A step without it is shown as
-  written, and `gen-spec` names the requirement in a note.
-- A pattern for operations that can be refused (fact, rule, decision, action, result) in `docs/DESCRIBING-ANY-SPEC.md`, with
+- `Scenario.In("ru", "…")` words the title or the last step of a scenario in another language. A scenario translated only in
+  part fails its test; one not translated at all is shown as written, and `gen-spec` names the requirement in a note.
+- A pattern for operations that can be refused (fact, rule, decision, action, result, journey) in `docs/DESCRIBING-ANY-SPEC.md`, with
   a working example, `cmd/hotam/testdata/corpus/worklog`.
 - A table of contents for a domain: list `topics` in the manifest and give a requirement its `topic`. `SPEC.md` then opens
   with the topics, and each topic has a page with its rules, examples, reasons and links to the code and the tests.
@@ -51,6 +51,9 @@ No version is released yet; everything below is on the default branch. In short,
   evidence are only spaces.
 
 ### Fixed
+- In a domain with several languages a package in a directory named like a supported language (`spec/zh/`) got a page that the
+  next `gen-spec` without `--spec` deleted. Such a package is now refused with a request to rename it; a one-language domain
+  keeps it.
 - `MODELS.md` of a domain with several languages shows the descriptions of objects and methods; they came out empty.
 - `hotam gaps` sees the objects a test keeps in package variables: it used to report their states and values as shown by no
   example.

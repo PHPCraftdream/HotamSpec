@@ -27,7 +27,7 @@ noise in `gaps` or a gap in the corpus, and both are defects.
 | Domain | What it keeps writable |
 |---|---|
 | `library` | objects with fields, guards with a false case, a capped fee, an object combining two others |
-| `worklog` | behaviour built from atoms: facts, rules over them, a decision with a named reason, the action that obeys it, its result; a refused action changes nothing |
+| `worklog` | behaviour built from atoms: facts, rules over them, a decision with a named reason, the action that obeys it, its result; a refused action changes nothing and an allowed one leaves the other tasks alone; a journey of several actions with a refusal on the way |
 | `counter` | a bilingual domain: one phrase per language on the same atom, one evidence journal per language |
 | `shop` | a state machine with refused transitions, money with a discount, journeys over several steps, scenario narratives, a plain test beside the atoms |
 | `pricing` | money rounding (half-up and bankers), float with a tolerance, a lookup table with an error case, parsing and validation errors, slices and maps as results |

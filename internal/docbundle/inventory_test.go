@@ -3,6 +3,7 @@ package docbundle
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -148,6 +149,64 @@ func TestSpecShardPathDropsSpecPrefix(t *testing.T) {
 	// Packages outside the authored spec/ tree keep their nested path.
 	if got, err := legacy.SpecShardPath("", "pkg/model.md"); err != nil || got != "docs/gen/spec/pkg/model.md" {
 		t.Fatalf("legacy non-spec shard path = %q, %v", got, err)
+	}
+}
+
+// Whatever page the layout names, every reader of the tree must recognize:
+// an unrecognized one is deleted by a run that does not rebuild SPEC.
+func TestEverySpecPageNamedIsRecognized(t *testing.T) {
+	packages := []string{
+		"model.md", "spec/model.md", "pkg/model.md", "spec/spec/model.md", "spec/spec/spec/deep.md", "spec/spec.md",
+		"en.md", "spec/ru.md", "spec/zh.md", "spec/en/model.md", "spec/ru/model.md", "spec/zh/model.md", "zh/model.md", "spec/de/model.md",
+	}
+	for _, declared := range []struct {
+		languages []string
+		primary   string
+	}{
+		{}, {[]string{"en"}, "en"}, {[]string{"zh"}, "zh"}, {[]string{"en", "ru"}, "en"}, {[]string{"ru", "en"}, "ru"}, {[]string{"en", "ru", "zh"}, "en"},
+	} {
+		layout, err := NewLayout(declared.languages, declared.primary)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, language := range layout.LanguagesForViews() {
+			index, err := layout.SpecIndexPath(language)
+			if err != nil {
+				t.Fatal(err)
+			}
+			pages := []string{index}
+			for _, pkg := range packages {
+				if page, err := layout.SpecShardPath(language, pkg); err == nil {
+					pages = append(pages, page)
+				}
+			}
+			if len(pages) < 8 {
+				t.Errorf("%v/%s: only %d pages were named", declared.languages, language, len(pages))
+			}
+			for _, page := range pages {
+				relative := strings.TrimPrefix(page, "docs/gen/")
+				if !layout.IsSpecPath("gen", filepath.Join("gen", filepath.FromSlash(relative))) || !IsSpecOutputPath(relative) || !OwnedDomainPath(page) {
+					t.Errorf("%v/%s: page %s is written but not recognized", declared.languages, language, page)
+				}
+			}
+		}
+	}
+}
+
+func TestLanguageDirectoryIsReservedInAMultilingualDomain(t *testing.T) {
+	multi, err := NewLayout([]string{"en", "ru"}, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page, err := multi.SpecShardPath("en", "spec/zh/model.md"); err == nil {
+		t.Errorf("package zh took the Chinese pages' directory: %q", page)
+	}
+	single, err := NewLayout([]string{"en"}, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page, err := single.SpecShardPath("en", "spec/zh/model.md"); err != nil || page != "docs/gen/spec/zh/model.md" {
+		t.Errorf("a one-language domain keeps its package zh: %q, %v", page, err)
 	}
 }
 

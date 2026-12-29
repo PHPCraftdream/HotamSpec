@@ -1177,7 +1177,11 @@ func TestScenario_In_WordsTitleAndLastStep(t *testing.T) {
 	s.Eq("cents charged", 300, 300)
 	s.In("ru", "списано центов")
 	s.Then("the order is closed", true)
+	s.In("ru", "заказ закрыт")
 	ft.runCleanups()
+	if ft.Failed() {
+		t.Fatalf("a story worded whole is refused: %v", ft.errors)
+	}
 
 	data, err := os.ReadFile(filepath.Join(dir, "R-story__TestStory.json"))
 	if err != nil {
@@ -1188,12 +1192,82 @@ func TestScenario_In_WordsTitleAndLastStep(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := []string{art.TitleIn["ru"], art.Steps[0].In["ru"], art.Steps[1].In["ru"], art.Steps[2].In["ru"]}
-	want := []string{"Заказ оплачен", "покупатель платит", "списано центов 300", ""}
+	want := []string{"Заказ оплачен", "покупатель платит", "списано центов 300", "заказ закрыт"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("translations = %q, want %q", got, want)
 	}
 	if art.Title != "An order is paid" || art.Steps[1].Desc != "cents charged 300" {
 		t.Errorf("a translation changed the text as written: %+v", art)
+	}
+}
+
+func TestScenario_In_WordsTheWholeStoryOrFails(t *testing.T) {
+	for name, tc := range map[string]struct {
+		story func(s *Scenario)
+		want  []string // parts the failure names; none when the story is accepted
+	}{
+		"no translation": {story: func(s *Scenario) { s.When("x"); s.Then("y", true) }},
+		"whole, a value has no words": {story: func(s *Scenario) {
+			s.In("ru", "заголовок")
+			s.When("x")
+			s.In("ru", "икс")
+			s.Value("cents", 1)
+		}},
+		"a step left out": {story: func(s *Scenario) {
+			s.In("ru", "заголовок")
+			s.When("the customer pays")
+			s.Then("the order is closed", true)
+			s.In("ru", "заказ закрыт")
+		}, want: []string{`"ru"`, `when "the customer pays"`}},
+		"title left out": {story: func(s *Scenario) { s.When("x"); s.In("ru", "икс") }, want: []string{`the title "title"`}},
+		"second language in part": {story: func(s *Scenario) {
+			s.In("ru", "заголовок")
+			s.In("zh", "标题")
+			s.When("x")
+			s.In("ru", "икс")
+		}, want: []string{`"zh"`, `when "x"`}},
+	} {
+		ft := &fakeRecordT{name: "TestStory"}
+		tc.story(NewScenario(ft, "R-story", "title"))
+		ft.runCleanups()
+		if len(tc.want) == 0 && ft.Failed() || len(tc.want) > 0 && len(ft.errors) != 1 {
+			t.Errorf("%s: errors = %v", name, ft.errors)
+			continue
+		}
+		for _, part := range tc.want {
+			if !strings.Contains(ft.errors[0], part) {
+				t.Errorf("%s: %q does not name %s", name, ft.errors[0], part)
+			}
+		}
+	}
+}
+
+func TestScenario_In_PartialTranslationIsRecordedAsFailed(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv(RecordDirEnv, dir)
+	ft := &fakeRecordT{name: "TestStory"}
+	s := NewScenario(ft, "R-story", "title")
+	s.In("ru", "заголовок")
+	s.When("x")
+	ft.runCleanups()
+	data, err := os.ReadFile(filepath.Join(dir, "R-story__TestStory.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"verdict": "fail"`) {
+		t.Errorf("the artifact of a half-worded story must not pass:\n%s", data)
+	}
+}
+
+func TestScenario_In_StoppedStoryIsNotJudged(t *testing.T) {
+	ft := &fakeRecordT{name: "TestStory"}
+	s := NewScenario(ft, "R-story", "title")
+	s.In("ru", "заголовок")
+	s.When("x")
+	ft.failedVal = true
+	ft.runCleanups()
+	if len(ft.errors) != 0 {
+		t.Errorf("a story that already failed got more errors: %v", ft.errors)
 	}
 }
 
