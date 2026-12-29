@@ -258,7 +258,8 @@ func copyFile(t *testing.T, src, dst string) {
 //
 // The same boundary now covers the §14 self-executing-atom opt-in keys
 // (self_executing_atoms, self_executing_atom_packages,
-// atom_recorder_import_path, atom_defaults, conformance, topics): they point at ROOT-module
+// atom_recorder_import_path, atom_defaults, conformance, topics) and the
+// languages, whose complete SPEC bundle runs every cited test: they point at ROOT-module
 // packages (e.g. internal/localization) and a recorder import path that exist
 // only in the real repo, which a temp fixture never carries. Carrying the
 // opt-in into a copy would make check_spec_md_current demand a generated
@@ -282,6 +283,9 @@ func copySelfDomainManifestSansLocalOptIns(t *testing.T, dst string) {
 	delete(m, "atom_defaults")
 	delete(m, "conformance")
 	delete(m, "topics")
+	delete(m, "languages")
+	delete(m, "default_language")
+	delete(m, "crystal_languages")
 	out, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		t.Fatalf("marshal stripped manifest: %v", err)
@@ -343,6 +347,7 @@ func stripSelfAtomRequirements(t *testing.T, domainDir string) {
 				}
 			}
 		}
+		r.ClaimTexts = nil // the copy declares no languages
 		if !atom {
 			kept = append(kept, r)
 		} else if hand, ok := selfspec.Requirements.Get(r.ID); ok {

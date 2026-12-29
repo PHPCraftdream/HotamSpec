@@ -7,7 +7,7 @@ reader: domain-user
 
 ## Catalog
 
-Catalog is an atomic facade over the authored service catalogs for one exact (language, template) pair. It exists so the self-executing atom pipeline can bind zero-argument methods over the package-level Supported/Lookup entry points without changing their signatures.
+Catalog is a service text and the language it is wanted in.
 
 **Fields:** Language (`string`), Template (`string`)
 
@@ -99,7 +99,7 @@ For a domain declaring more than one language, each atom has exactly one non-emp
 
 ### `R-language-outputs-current`
 
-Whenever a domain explicitly declares a language list, the expected generated language bundle is fresh across every emitted localized document, SPEC index and shard, and boot crystal; the one-language layout keeps its existing filenames.
+Whenever a domain explicitly declares a language list, the expected generated language bundle is fresh across every emitted localized document, SPEC index and shard, and boot crystal; the default language keeps the file names of a one-language domain.
 
 **Why:** Freshness must cover the complete expected output inventory rather than only the legacy SPEC.md; explicit single-language locales also change service-rendered content and have their own freshness trigger.
 

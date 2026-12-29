@@ -39,9 +39,12 @@ var _ = Requirements.MustRegister("R-constituting-requirements-converge", ontolo
 })
 
 var _ = Requirements.MustRegister("R-constitution-is-index", ontology.Requirement{
-	ID:             "R-constitution-is-index",
-	Topic:          "crystal",
-	Claim:          "The constitution shall be an index, not a catalog: it does not repeat requirement claims, docs/gen/AGENT-CONTEXT.md lists each indexed SETTLED requirement by id, and full claims stay in docs/gen/REQUIREMENTS.md.",
+	ID:    "R-constitution-is-index",
+	Topic: "crystal",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The constitution shall be an index, not a catalog: it does not repeat requirement claims, docs/gen/AGENT-CONTEXT.md lists each indexed SETTLED requirement by id, and full claims stay in docs/gen/REQUIREMENTS.md.",
+		"ru": "Конституция — указатель, а не каталог: формулировок требований она не повторяет, docs/gen/AGENT-CONTEXT.md перечисляет вошедшие в неё утверждённые требования по id, а полные формулировки остаются в docs/gen/REQUIREMENTS.md.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The crystal is a seed plus indexes: full claims already live in REQUIREMENTS.md and enforcement detail in UNENFORCED.md, and repeating them doubled the block. Every settled anchor stays resident for the CONFRONT scan, without truncated claim text.",
@@ -79,9 +82,12 @@ var _ = Requirements.MustRegister("R-constitution-separates-plumbing", ontology.
 })
 
 var _ = Requirements.MustRegister("R-deterministic-generation", ontology.Requirement{
-	ID:             "R-deterministic-generation",
-	Topic:          "document",
-	Claim:          "The Go generator (internal/generator, surfaced as `hotam gen-spec`) shall produce byte-stable LF utf-8 output with no timestamps or randomness — two runs over an unchanged graph yield identical bytes.",
+	ID:    "R-deterministic-generation",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The Go generator (internal/generator, surfaced as `hotam gen-spec`) shall produce byte-stable LF utf-8 output with no timestamps or randomness — two runs over an unchanged graph yield identical bytes.",
+		"ru": "Генератор на Go (internal/generator, команда `hotam gen-spec`) выдаёт побайтно устойчивый результат в utf-8 с переводами строк LF, без отметок времени и случайности: два запуска на неизменном графе дают одинаковые байты.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Determinism is what makes the anti-drift meta-test possible. Without it, regeneration would never equal the committed file. ENFORCED by TestGenerator_DoubleRegenerateIsIdentical (internal/generator/determinism_test.go), which rebuilds every generated doc (Requirements, Tensions, Open, Unenforced, Glossary, History, Decisions, Constitution, Entities, RepoMap, FrameworkInvariants, LiveState, Atoms*) twice and asserts byte-equality. The Go generators use sorted iteration (internal/loader/sort.go sortedCopy) and no time/random sources, so the output is a pure function of the graph.",
@@ -101,9 +107,12 @@ var _ = Requirements.MustRegister("R-deterministic-generation", ontology.Require
 })
 
 var _ = Requirements.MustRegister("R-drift-structurally-impossible", ontology.Requirement{
-	ID:             "R-drift-structurally-impossible",
-	Topic:          "document",
-	Claim:          "The generated docs/gen/*.md shall equal the regeneration of the current graph, byte-for-byte.",
+	ID:    "R-drift-structurally-impossible",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The generated docs/gen/*.md shall equal the regeneration of the current graph, byte-for-byte.",
+		"ru": "Созданные docs/gen/*.md побайтно равны тому, что получится из текущего графа заново.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The generated layer cannot be hand-edited without regeneration catching the drift. Identity holds for the same graph and the same date: today's date is an explicit input (`--today`), not read from the clock inside the generators.",
@@ -182,9 +191,12 @@ var _ = Requirements.MustRegister("R-m-tag-format-valid", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-no-hand-edit-graph", ontology.Requirement{
-	ID:             "R-no-hand-edit-graph",
-	Topic:          "change",
-	Claim:          "A domain's graph.json shall be changed only by the engine's write commands; a change made past them shall be reported as soon as graph.lock or the Go requirement registry no longer matches it.",
+	ID:    "R-no-hand-edit-graph",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A domain's graph.json shall be changed only by the engine's write commands; a change made past them shall be reported as soon as graph.lock or the Go requirement registry no longer matches it.",
+		"ru": "graph.json домена меняют только команды записи движка; изменение в обход них обнаруживается, как только graph.lock или реестр требований на Go перестаёт с ним совпадать.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Graphs change only through `hotam apply-proposal`, `land` and the sync commands; direct edits are forbidden outside bootstrap. The checks cannot see an edit that also rewrites the lock, so the rule itself rests on discipline there.",
@@ -204,9 +216,12 @@ var _ = Requirements.MustRegister("R-no-hand-edit-graph", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-no-observation-type", ontology.Requirement{
-	ID:             "R-no-observation-type",
-	Topic:          "principles",
-	Claim:          "The ontology (internal/ontology) shall define no Observation or Evidence struct type anywhere -- Assumption remains the ontology's sole belief-carrying node type.",
+	ID:    "R-no-observation-type",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The ontology (internal/ontology) shall define no Observation or Evidence struct type anywhere -- Assumption remains the ontology's sole belief-carrying node type.",
+		"ru": "В онтологии (internal/ontology) нет структур Observation и Evidence: единственный узел, который несёт убеждение, — Assumption.",
+	},
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "Assumption must remain the only belief-carrying node type. This is the mechanically checkable half of R-observation-evidence-scope, split out so it can be ENFORCED while the dialogue discipline stays unproven by code.",
@@ -224,9 +239,12 @@ var _ = Requirements.MustRegister("R-no-observation-type", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-observation-evidence-scope", ontology.Requirement{
-	ID:             "R-observation-evidence-scope",
-	Topic:          "principles",
-	Claim:          "Operator epistemics (observations, beliefs, reasoning) shall live in the working dialogue, crystallized into the substrate only on request.",
+	ID:    "R-observation-evidence-scope",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Operator epistemics (observations, beliefs, reasoning) shall live in the working dialogue, crystallized into the substrate only on request.",
+		"ru": "Познание оператора (наблюдения, убеждения, рассуждения) живёт в рабочем диалоге и кристаллизуется в субстрат только по просьбе.",
+	},
 	Owner:          "framework-reviewer",
 	Status:         "SETTLED",
 	Why:            "Resolver verdict 2026-07-02: think in the chat and write thoughts down on request. This rejects modeling belief drift as new node types. It is a fact about a conversation, not the graph, so no check can verify it.",
@@ -244,9 +262,12 @@ var _ = Requirements.MustRegister("R-observation-evidence-scope", ontology.Requi
 })
 
 var _ = Requirements.MustRegister("R-parallel-mutating-agents-use-worktree", ontology.Requirement{
-	ID:             "R-parallel-mutating-agents-use-worktree",
-	Topic:          "delegation",
-	Claim:          "Parallel agent invocations that mutate tracked repository files shall use git worktree isolation unless their target files are provably disjoint and no history-rewriting git operation is planned during their execution window.",
+	ID:    "R-parallel-mutating-agents-use-worktree",
+	Topic: "delegation",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Parallel agent invocations that mutate tracked repository files shall use git worktree isolation unless their target files are provably disjoint and no history-rewriting git operation is planned during their execution window.",
+		"ru": "Параллельные агенты, которые меняют отслеживаемые файлы репозитория, работают в отдельных git worktree, если только не доказано, что их файлы не пересекаются и на время их работы не намечена операция git, переписывающая историю.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Two parallel agents shared one working tree and a history rewrite wiped one's uncommitted work. Isolate mutating agents, or guarantee no history rewrite while their work is uncommitted. No tooling enforces this.",
@@ -283,9 +304,12 @@ var _ = Requirements.MustRegister("R-per-node-json-store", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-prefer-tool-over-hand", ontology.Requirement{
-	ID:             "R-prefer-tool-over-hand",
-	Topic:          "conduct",
-	Claim:          "The operator shall prefer a reusable tool over performing the same action by hand, with one-off acts permitted only for genuine bootstrap or single-occurrence events.",
+	ID:    "R-prefer-tool-over-hand",
+	Topic: "conduct",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The operator shall prefer a reusable tool over performing the same action by hand, with one-off acts permitted only for genuine bootstrap or single-occurrence events.",
+		"ru": "Оператор предпочитает многократно используемый инструмент выполнению того же действия руками; разовые действия допустимы только при первом запуске или для действительно единичного случая.",
+	},
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "Today's third architectural principle. Cannot be algorithmically enforced (no AST detection of 'you did it by hand'); STRUCTURAL via prose discipline in the operator-prompt + a generated discipline doc. Use SETTLED (not DRAFT) — the principle is now in force; the structural enforcement is the prose.",
@@ -303,9 +327,12 @@ var _ = Requirements.MustRegister("R-prefer-tool-over-hand", ontology.Requiremen
 })
 
 var _ = Requirements.MustRegister("R-project-name-hotam-spec", ontology.Requirement{
-	ID:             "R-project-name-hotam-spec",
-	Topic:          "principles",
-	Claim:          "The project shall be named Hotam-Spec: the Go module path is deliberately github.com/PHPCraftdream/HotamSpec, the self domain directory is domains/hotam-spec-self and the CLI is cmd/hotam.",
+	ID:    "R-project-name-hotam-spec",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The project shall be named Hotam-Spec: the Go module path is deliberately github.com/PHPCraftdream/HotamSpec, the self domain directory is domains/hotam-spec-self and the CLI is cmd/hotam.",
+		"ru": "Проект называется Hotam-Spec: путь модуля Go намеренно github.com/PHPCraftdream/HotamSpec, каталог собственного домена — domains/hotam-spec-self, а CLI — cmd/hotam.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The name matches the repository and the user's chosen identity. The module path keeps PascalCase to match the real git remote; renaming it would reverse a deliberate choice. The test pins the module path and directory names; the display name in prose stays discipline.",
@@ -323,9 +350,12 @@ var _ = Requirements.MustRegister("R-project-name-hotam-spec", ontology.Requirem
 })
 
 var _ = Requirements.MustRegister("R-project-root-not-hardcoded", ontology.Requirement{
-	ID:             "R-project-root-not-hardcoded",
-	Topic:          "domain",
-	Claim:          "paths.ProjectRoot() shall resolve the consumer's project root by a fixed priority: HOTAM_SPEC_PROJECT_ROOT, then the parent of HOTAM_SPEC_DOMAINS_ROOT, then markers found upward from the working directory; a directory without markers outside the framework checkout shall resolve to nothing.",
+	ID:    "R-project-root-not-hardcoded",
+	Topic: "domain",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "paths.ProjectRoot() shall resolve the consumer's project root by a fixed priority: HOTAM_SPEC_PROJECT_ROOT, then the parent of HOTAM_SPEC_DOMAINS_ROOT, then markers found upward from the working directory; a directory without markers outside the framework checkout shall resolve to nothing.",
+		"ru": "paths.ProjectRoot() находит корень проекта потребителя в постоянном порядке: HOTAM_SPEC_PROJECT_ROOT, затем родитель HOTAM_SPEC_DOMAINS_ROOT, затем метки, найденные вверх от рабочего каталога. Для каталога без меток вне копии фреймворка корня нет.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "An installed binary must not guess the consumer's files from its own source location. The one runtime.Caller fallback serves only a working directory inside the framework checkout.",
@@ -362,9 +392,12 @@ var _ = Requirements.MustRegister("R-rdf-store", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-run-speed-guarded", ontology.Requirement{
-	ID:             "R-run-speed-guarded",
-	Topic:          "code",
-	Claim:          "Test-run duration shall not silently degrade: a self-calibrating guard (baseline = mean of the first 5 local runs * 1.2, stored per-machine off-git) fails the suite when a run exceeds the baseline.",
+	ID:    "R-run-speed-guarded",
+	Topic: "code",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Test-run duration shall not silently degrade: a self-calibrating guard (baseline = mean of the first 5 local runs * 1.2, stored per-machine off-git) fails the suite when a run exceeds the baseline.",
+		"ru": "Время прогона тестов не растёт незаметно: самонастраивающийся сторож (база — среднее первых 5 локальных прогонов, умноженное на 1,2; хранится на каждой машине вне git) роняет набор, когда прогон превышает базу.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Resolver's verbatim need (2026-07-05): real speed must be guarded by code-law; machines differ so no hardcoded constant — first 5 runs calibrate, +20% headroom, per-machine gitignored file. Closes the speed-vs-verification tension (C-ec1ec532 in hotam-dev) with a mediating rule: speed cannot silently regress.",
@@ -421,9 +454,12 @@ var _ = Requirements.MustRegister("R-setup-claude-generates-settings", ontology.
 })
 
 var _ = Requirements.MustRegister("R-smoke-test", ontology.Requirement{
-	ID:             "R-smoke-test",
-	Topic:          "document",
-	Claim:          "The test suite shall provide a fast end-to-end signal that the framework is healthy on the real domain graph -- load the graph, run every generator template, and regenerate docs without panicking or empty output.",
+	ID:    "R-smoke-test",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The test suite shall provide a fast end-to-end signal that the framework is healthy on the real domain graph -- load the graph, run every generator template, and regenerate docs without panicking or empty output.",
+		"ru": "В наборе тестов есть быстрый сквозной сигнал, что фреймворк исправен на настоящем графе домена: загрузить граф, прогнать каждый шаблон генератора и пересоздать документы без паники и пустого вывода.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "After a change an agent needs one signal that the framework did not fall over on real data, without knowing the test layout. Several tests across packages carry it together; no single invariant gates it.",
@@ -441,9 +477,12 @@ var _ = Requirements.MustRegister("R-smoke-test", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-speculative-aspects-frozen", ontology.Requirement{
-	ID:             "R-speculative-aspects-frozen",
-	Topic:          "principles",
-	Claim:          "The Entity aspect, multi-domain federation, and sub-agent recursion machinery shall receive no inward development while frozen, unfreezing only when a real business domain demonstrates concrete need.",
+	ID:    "R-speculative-aspects-frozen",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The Entity aspect, multi-domain federation, and sub-agent recursion machinery shall receive no inward development while frozen, unfreezing only when a real business domain demonstrates concrete need.",
+		"ru": "Сущности, объединение нескольких доменов и рекурсия подагентов не развиваются, пока заморожены; размораживает их только настоящий бизнес-домен, который показал конкретную нужду.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "This machinery was built ahead of demand: speculative generality, frozen by the resolver 2026-07-02. A snapshot test fails on an inward edit until a resolver unfreezes it and updates the baseline. The open question stays in conflict C-8600b1b8; being able to transition it does not mean it is resolved.",
@@ -481,9 +520,12 @@ var _ = Requirements.MustRegister("R-stale-substrate", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-tool-is-its-own-requirement", ontology.Requirement{
-	ID:             "R-tool-is-its-own-requirement",
-	Topic:          "document",
-	Claim:          "Every tool in the methodology.Tools registry shall be projected into a tool-derived requirement R-tool-<command> that carries the tool's own claim text.",
+	ID:    "R-tool-is-its-own-requirement",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Every tool in the methodology.Tools registry shall be projected into a tool-derived requirement R-tool-<command> that carries the tool's own claim text.",
+		"ru": "Каждый инструмент реестра methodology.Tools отображается производным требованием R-tool-<command>, которое несёт собственный текст этого инструмента.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The registry entry is the declaration of the tool, so no second hand-kept list can drift from it, and removing the tool removes the requirement. Tool.Enforcer is documentary only and does not resolve to Go tests.",
@@ -501,9 +543,12 @@ var _ = Requirements.MustRegister("R-tool-is-its-own-requirement", ontology.Requ
 })
 
 var _ = Requirements.MustRegister("R-two-altitude-ontology", ontology.Requirement{
-	ID:             "R-two-altitude-ontology",
-	Topic:          "principles",
-	Claim:          "The methodology shall use ONE ontology at two altitudes: operator is to the methodology as actor is to the business (the methodology plane is the business plane applied reflexively).",
+	ID:    "R-two-altitude-ontology",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The methodology shall use ONE ontology at two altitudes: operator is to the methodology as actor is to the business (the methodology plane is the business plane applied reflexively).",
+		"ru": "В методологии ОДНА онтология на двух высотах: оператор для методологии — то же, что действующее лицо для бизнеса (плоскость методологии — это плоскость бизнеса, применённая к самой себе).",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Realized in THIS meta-domain — Hotam-Spec modeling its own design IS the proof that one ontology serves both altitudes. D3 (decided by domain-user 2026-06-30): downgraded STRUCTURAL→PROSE — no structural enforcer exists; the claim is discipline, not check.",
@@ -540,9 +585,12 @@ var _ = Requirements.MustRegister("R-wheel-build-atomic-verified", ontology.Requ
 })
 
 var _ = Requirements.MustRegister("R-work-within-launch-dir", ontology.Requirement{
-	ID:             "R-work-within-launch-dir",
-	Topic:          "domain",
-	Claim:          "A live operator, executing at runtime through shell commands or tool calls, shall confine all file mutations to its launch working directory -- never touching the host harness or global configuration unless the user explicitly requests otherwise; this live-conduct discipline is not statically checkable (no committed-code test can observe a runtime shell-out) and is enforced as honest PROSE.",
+	ID:    "R-work-within-launch-dir",
+	Topic: "domain",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A live operator, executing at runtime through shell commands or tool calls, shall confine all file mutations to its launch working directory -- never touching the host harness or global configuration unless the user explicitly requests otherwise; this live-conduct discipline is not statically checkable (no committed-code test can observe a runtime shell-out) and is enforced as honest PROSE.",
+		"ru": "Работающий оператор, который действует командами оболочки или вызовами инструментов, меняет файлы только внутри каталога, из которого запущен, и никогда не трогает среду запуска и общие настройки, если пользователь явно не попросил об ином. Живое поведение нельзя проверить статически (никакой тест закоммиченного кода не видит команд во время работы), поэтому это честная PROSE.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Resolver verdict 2026-07-05: work strictly in the launch folder until the user asks otherwise; the host is not ours to patch, and its updates overwrite patches anyway. Runtime shell-outs are invisible to committed tests; the code half is checked by R-committed-code-no-home-writes.",

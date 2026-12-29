@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -230,6 +231,9 @@ func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, toda
 		specDocs, err = gate.BuildSpecDocumentsFromRows(g, specRows)
 		if err != nil {
 			return nil, nil, fmt.Errorf("gen-spec: render SPEC bundle: %w", err)
+		}
+		if missing := gate.UntranslatedScenarios(g, specRows); len(missing) > 0 {
+			fmt.Fprintf(os.Stderr, "note: scenarios shown as written, add Scenario.In for %s\n", strings.Join(missing, ", "))
 		}
 	}
 	inputs := bundleInputs{includeSpec: includeSpec, specDocs: specDocs}

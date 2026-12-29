@@ -1184,10 +1184,14 @@ func exprToString(expr ast.Expr) string {
 
 // docText joins a *ast.CommentGroup's text into a single trimmed line
 // (newlines collapsed to spaces) for a compact table/list cell. Returns ""
-// for a nil group.
+// for a nil group. A comment with language blocks keeps its lines: they mark
+// where one language ends, and the reader of the page picks its own.
 func docText(cg *ast.CommentGroup) string {
 	if cg == nil {
 		return ""
+	}
+	if strings.Contains(cg.Text(), ">>>>> lang=") {
+		return strings.TrimSpace(cg.Text())
 	}
 	return strings.TrimSpace(strings.ReplaceAll(cg.Text(), "\n", " "))
 }

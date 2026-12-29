@@ -33,18 +33,18 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 ### `internal/invariants/authored_links_test.go:TestCheckImplementedBySymbolResolvable_MUTATION_StalenessRoundTrip`
 
-**checkImplementedBySymbolResolvable catches a stale implemented_by symbol across a break->fix round-trip**
+**The check notices a symbol in implemented_by that the code no longer has, and falls silent when it returns**
 
-- Given an authored spec/ fixture whose implemented_by symbol NewRisk is present (symbol=NewRisk)
-- When checkImplementedBySymbolResolvable runs against the intact fixture
-- Then no staleness violation is reported (the symbol resolves) — **held**
-- Given NewRisk is removed from the fixture (a rename that orphans the implemented_by reference) (removed_symbol=NewRisk)
-- When checkImplementedBySymbolResolvable runs against the stale fixture
-- Then a staleness violation fires for R-1 (the reference no longer resolves) — **held**
+- Given a hand-written spec/ folder that has NewRisk, the symbol implemented_by names (symbol=NewRisk)
+- When the untouched folder is checked
+- Then nothing is reported: the symbol is found — **held**
+- Given NewRisk is removed, which leaves the implemented_by reference dangling (removed_symbol=NewRisk)
+- When the changed folder is checked
+- Then requirement R-1 is reported: its reference leads nowhere — **held**
 - Value (violation_count_after_mutation=1)
-- Given NewRisk is restored to the fixture
-- When checkImplementedBySymbolResolvable runs against the restored fixture
-- Then no staleness violation is reported again (the break->fix round-trip closed) — **held**
+- Given NewRisk is restored
+- When the restored folder is checked
+- Then nothing is reported again — **held**
 
 ## `R-language-bundle-complete`
 

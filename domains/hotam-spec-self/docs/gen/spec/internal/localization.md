@@ -11,7 +11,7 @@ Domain rules are authored by executable model methods and grouped by the object 
 
 ## Catalog
 
-Catalog is an atomic facade over the authored service catalogs for one exact (language, template) pair. It exists so the self-executing atom pipeline can bind zero-argument methods over the package-level Supported/Lookup entry points without changing their signatures.
+Catalog is a service text and the language it is wanted in.
 
 **Fields:** Language (`string`), Template (`string`)
 

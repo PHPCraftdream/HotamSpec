@@ -24,7 +24,9 @@ func TestObsoleteLanguageOutputsFlagsRetiredLocaleButNotAuthoredOrSharedData(t *
 		t.Fatal(err)
 	}
 	for relative, content := range map[string]string{
-		"SPEC.en.md":           "current English SPEC",
+		"SPEC.md":              "current English SPEC",
+		"SPEC.en.md":           generated["SPEC.md"],
+		"spec/en/pkg/model.md": generated["spec/pkg/model.md"],
 		"SPEC.ru.md":           generated["SPEC.md"],
 		"spec/ru/pkg/model.md": generated["spec/pkg/model.md"],
 		"REQUIREMENTS.md":      "operator-authored base requirements document",
@@ -44,15 +46,18 @@ func TestObsoleteLanguageOutputsFlagsRetiredLocaleButNotAuthoredOrSharedData(t *
 	if err != nil {
 		t.Fatal(err)
 	}
-	current := filepath.Join(genDir, "SPEC.en.md")
+	current := filepath.Join(genDir, "SPEC.md")
 	violations := obsoleteLanguageOutputs(genDir, map[string]string{current: "current English SPEC"}, layout)
-	if len(violations) != 2 {
-		t.Fatalf("obsolete language outputs = %v; want retired index and shard only", violations)
+	if len(violations) != 4 {
+		t.Fatalf("obsolete language outputs = %v; want the retired indexes and shards only", violations)
 	}
-	want := []string{filepath.Join(genDir, "SPEC.ru.md"), filepath.Join(genDir, "spec", "ru", "pkg", "model.md")}
+	want := []string{
+		filepath.Join(genDir, "SPEC.en.md"), filepath.Join(genDir, "SPEC.ru.md"),
+		filepath.Join(genDir, "spec", "en", "pkg", "model.md"), filepath.Join(genDir, "spec", "ru", "pkg", "model.md"),
+	}
 	for i := range want {
 		if violations[i].ID != want[i] {
-			t.Fatalf("obsolete output IDs = %v; want %v", []string{violations[0].ID, violations[1].ID}, want)
+			t.Fatalf("obsolete output %d = %s; want %s", i, violations[i].ID, want[i])
 		}
 	}
 	for _, violation := range violations {
@@ -66,5 +71,20 @@ func TestLanguageFreshnessDoesNotTriggerFromLegacyOptIns(t *testing.T) {
 	legacy := &ontology.Graph{SelfExecutingAtoms: true, Discipline: loader.DisciplineFull}
 	if got := checkLanguageOutputsCurrentReal(legacy, nil, "2026-10-04"); len(got) != 0 {
 		t.Fatalf("legacy atom/discipline opt-ins activated language freshness: %v", got)
+	}
+}
+
+func TestCrystalIsWrittenOnlyInItsLanguages(t *testing.T) {
+	layout, err := docbundle.NewLayout([]string{"en", "ru"}, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	every := localizedCrystalPaths(&ontology.Graph{}, layout, "CLAUDE.md")
+	if every["en"] != "CLAUDE.md" || every["ru"] != "CLAUDE.ru.md" {
+		t.Errorf("without a limit every language has a crystal, got %v", every)
+	}
+	limited := localizedCrystalPaths(&ontology.Graph{CrystalLanguages: []string{"en"}}, layout, "CLAUDE.md")
+	if limited["en"] != "CLAUDE.md" || limited["ru"] != "" {
+		t.Errorf("crystal_languages [en] must leave only CLAUDE.md, got %v", limited)
 	}
 }

@@ -50,7 +50,7 @@ func TestEvidenceCaseCurrentnessChecksIntegrityAndStableProof(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	published, err := identity.Stamp(firstReport, firstCase, "en", "docs/gen/evidence/en/cases/case.md", firstBody)
+	published, err := identity.Stamp(firstReport, firstCase, "en", "docs/gen/evidence/cases/case.md", firstBody)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestEvidenceCaseCurrentnessChecksIntegrityAndStableProof(t *testing.T) {
 	if firstBody == secondBody {
 		t.Fatal("independent filesystem captures unexpectedly used identical temporary paths")
 	}
-	fresh, err := identity.Stamp(secondReport, secondCase, "en", "docs/gen/evidence/en/cases/case.md", secondBody)
+	fresh, err := identity.Stamp(secondReport, secondCase, "en", "docs/gen/evidence/cases/case.md", secondBody)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestEvidenceCaseCurrentnessChecksIntegrityAndStableProof(t *testing.T) {
 		t.Fatal("modified published body passed its checksum")
 	}
 	literalBody := firstBody + "\n```text\n<!-- hotam-evidence-case: {\"literal\":true} -->\n```\n"
-	literalPage, err := identity.Stamp(firstReport, firstCase, "en", "docs/gen/evidence/en/cases/case.md", literalBody)
+	literalPage, err := identity.Stamp(firstReport, firstCase, "en", "docs/gen/evidence/cases/case.md", literalBody)
 	if err != nil {
 		t.Fatalf("literal user data was interpreted as integrity metadata: %v", err)
 	}
@@ -107,7 +107,7 @@ func TestEvidenceCaseCurrentnessChecksIntegrityAndStableProof(t *testing.T) {
 		t.Run(changed.name, func(t *testing.T) {
 			report, item, raw := capture()
 			changed.mutate(&item)
-			current, err := identity.Stamp(report, item, "en", "docs/gen/evidence/en/cases/case.md", raw)
+			current, err := identity.Stamp(report, item, "en", "docs/gen/evidence/cases/case.md", raw)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -116,7 +116,7 @@ func TestEvidenceCaseCurrentnessChecksIntegrityAndStableProof(t *testing.T) {
 			}
 		})
 	}
-	for _, destination := range []struct{ language, target string }{{"ru", "docs/gen/evidence/en/cases/case.md"}, {"en", "docs/gen/evidence/en/cases/other.md"}} {
+	for _, destination := range []struct{ language, target string }{{"ru", "docs/gen/evidence/cases/case.md"}, {"en", "docs/gen/evidence/cases/other.md"}} {
 		current, err := identity.Stamp(secondReport, secondCase, destination.language, destination.target, secondBody)
 		if err != nil {
 			t.Fatal(err)
@@ -132,7 +132,7 @@ func TestEvidenceCaseCurrentnessChecksIntegrityAndStableProof(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	changedSource, err := changedIdentity.Stamp(secondReport, secondCase, "en", "docs/gen/evidence/en/cases/case.md", secondBody)
+	changedSource, err := changedIdentity.Stamp(secondReport, secondCase, "en", "docs/gen/evidence/cases/case.md", secondBody)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +144,7 @@ func TestEvidenceCaseCurrentnessChecksIntegrityAndStableProof(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	changedDeclaration, err := declaredIdentity.Stamp(secondReport, secondCase, "en", "docs/gen/evidence/en/cases/case.md", secondBody)
+	changedDeclaration, err := declaredIdentity.Stamp(secondReport, secondCase, "en", "docs/gen/evidence/cases/case.md", secondBody)
 	if err != nil {
 		t.Fatal(err)
 	}

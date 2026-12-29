@@ -142,6 +142,7 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 		SpecificationSources:         m.SpecificationSources,
 		Languages:                    append([]string(nil), m.Languages...),
 		DefaultLanguage:              m.DefaultLanguage,
+		CrystalLanguages:             append([]string(nil), m.CrystalLanguages...),
 		Conformance:                  m.Conformance,
 		Topics:                       append([]ontology.Topic(nil), m.Topics...),
 		ManifestExists:               manifest != nil,

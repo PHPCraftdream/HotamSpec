@@ -137,6 +137,9 @@ func TestConsumerCrystalCompressedLinksSelectLanguageShardDirectory(t *testing.T
 			g.RenderLanguage = language
 			output := renderConsumerRequirements(g, "acme")
 			target := "domains/acme/docs/gen/spec/" + language + "/model/people.md"
+			if language == g.DefaultLanguage {
+				target = "domains/acme/docs/gen/spec/model/people.md"
+			}
 			if !strings.Contains(output, "[spec/model/people]("+target+")") {
 				t.Fatalf("compressed crystal does not link to its language-local SPEC shard %q:\n%s", target, output)
 			}

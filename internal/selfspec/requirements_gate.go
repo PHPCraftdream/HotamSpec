@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-commit-boundary-checkable", ontology.Requirement{
-	ID:             "R-commit-boundary-checkable",
-	Topic:          "change",
-	Claim:          "A gate-status command shall answer, from a runtime land-log, whether a full T2 verification has landed at-or-after the most recent T1-gated land, exiting 0 (boundary satisfied) or 1 (boundary not satisfied, printing the unverified T1-gated targets) -- this is the mechanically checkable SLICE of R-tiered-gate-not-a-commit-gate's claim; it does not itself verify that a resolver runs it, nor detect an imminent commit, nor replace R-tiered-gate-not-a-commit-gate's human-invoked procedural discipline.",
+	ID:    "R-commit-boundary-checkable",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A gate-status command shall answer, from a runtime land-log, whether a full T2 verification has landed at-or-after the most recent T1-gated land, exiting 0 (boundary satisfied) or 1 (boundary not satisfied, printing the unverified T1-gated targets) -- this is the mechanically checkable SLICE of R-tiered-gate-not-a-commit-gate's claim; it does not itself verify that a resolver runs it, nor detect an imminent commit, nor replace R-tiered-gate-not-a-commit-gate's human-invoked procedural discipline.",
+		"ru": "Команда состояния проверок отвечает по журналу land, прошла ли полная проверка T2 не раньше последней записи, проверенной только по T1: код выхода 0 — граница соблюдена, 1 — не соблюдена, с перечнем целей T1 без полной проверки. Это проверяемая ЧАСТЬ требования R-tiered-gate-not-a-commit-gate: команда не проверяет, что её запустили, не замечает предстоящий коммит и не заменяет дисциплину, которую R-tiered-gate-not-a-commit-gate возлагает на человека.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "No check can force a human to run the full suite before committing, but whether a covering full run was logged can be answered after the fact. It is a separate atom so that R-tiered-gate-not-a-commit-gate is not claimed as machine-verified. Not implemented: the gate-status command and the land-log do not exist.",
@@ -40,9 +43,12 @@ var _ = Requirements.MustRegister("R-commit-boundary-checkable", ontology.Requir
 })
 
 var _ = Requirements.MustRegister("R-gate-cohort-explicit-denominator", ontology.Requirement{
-	ID:             "R-gate-cohort-explicit-denominator",
-	Topic:          "stage",
-	Claim:          "When a domain declares gate_cohort, a gate_signoff_count assert MUST count a cohort requirement that was never assessed at the stage as not passed, and MUST refuse to add up signoffs of different pipeline runs unless it names the run.",
+	ID:    "R-gate-cohort-explicit-denominator",
+	Topic: "stage",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "When a domain declares gate_cohort, a gate_signoff_count assert MUST count a cohort requirement that was never assessed at the stage as not passed, and MUST refuse to add up signoffs of different pipeline runs unless it names the run.",
+		"ru": "Когда домен объявил gate_cohort, проверка gate_signoff_count считает требование этой группы, которое на этапе ни разу не оценивали, непройденным и отказывается складывать подтверждения разных прогонов, если не назван прогон.",
+	},
 	Owner:          "framework-author",
 	Status:         "DRAFT",
 	Why:            "A requirement that was never assessed at a stage has no signoff record, so it is neither signed nor deferred and 'all passed' can be true while it was skipped. The cohort is declared explicitly because counting every requirement would include rejected ones and meta-requirements that never pass through the pipeline. Without gate_cohort the denominator stays signed plus deferred, so a never-assessed requirement remains invisible. Mixing pipeline runs silently would conflate distinct executions.",
@@ -122,9 +128,12 @@ var _ = Requirements.MustRegister("R-signed-gate-names-its-signer", ontology.Req
 })
 
 var _ = Requirements.MustRegister("R-land-gate-tier-selector", ontology.Requirement{
-	ID:             "R-land-gate-tier-selector",
-	Topic:          "change",
-	Claim:          "hotam gate (internal/gate.SelectTier1), when invoked for a target anchor, shall resolve the T1 targeted-enforcer subset from the target's enforced_by tuple (union of resolved check_*/Test* names) instead of requiring the full test suite for that lookup.",
+	ID:    "R-land-gate-tier-selector",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "hotam gate (internal/gate.SelectTier1), when invoked for a target anchor, shall resolve the T1 targeted-enforcer subset from the target's enforced_by tuple (union of resolved check_*/Test* names) instead of requiring the full test suite for that lookup.",
+		"ru": "hotam gate (internal/gate.SelectTier1) для заданного якоря выбирает набор T1 — целевые проверки из enforced_by этой цели (объединение найденных имён check_* и Test*) — и не требует для этого полного набора тестов.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Resolving a target's enforcers lets a change be verified by the tests that guard it rather than the whole suite. This covers only the standalone `hotam gate <anchor>` command: hotam land does not call the selector (see R-t1-selector-as-land-default).",
@@ -162,9 +171,12 @@ var _ = Requirements.MustRegister("R-land-gate-tier-selector-fails-closed", onto
 })
 
 var _ = Requirements.MustRegister("R-land-is-transactional", ontology.Requirement{
-	ID:             "R-land-is-transactional",
-	Topic:          "change",
-	Claim:          "hotam land shall leave a domain's graph.json and generated docs mutually consistent even when a later stage (doc regeneration or the post-regen violations check) fails after the proposal apply stage already wrote a new graph.json — a failure rolls back to the pre-land state rather than leaving the graph and docs divergent.",
+	ID:    "R-land-is-transactional",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "hotam land shall leave a domain's graph.json and generated docs mutually consistent even when a later stage (doc regeneration or the post-regen violations check) fails after the proposal apply stage already wrote a new graph.json — a failure rolls back to the pre-land state rather than leaving the graph and docs divergent.",
+		"ru": "hotam land оставляет graph.json домена и созданные документы согласованными, даже если более поздний шаг (пересоздание документов или проверка нарушений после него) сорвался, когда новый graph.json уже записан: сбой возвращает состояние до land, а не оставляет граф и документы разошедшимися.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "If apply writes a new graph.json and a later step fails, the new graph sits next to stale docs, the very drift that land exists to prevent. The rollback restores the saved bytes instead of rendering again, so it also works when the code can no longer render the previous state.",
@@ -184,9 +196,12 @@ var _ = Requirements.MustRegister("R-land-is-transactional", ontology.Requiremen
 })
 
 var _ = Requirements.MustRegister("R-land-tier-trace", ontology.Requirement{
-	ID:             "R-land-tier-trace",
-	Topic:          "change",
-	Claim:          "Every applied proposal that reaches the LAND verify step shall append its verification tier (T1 targeted or T2 full-suite), selected test node-ids (or the literal 'full'), and verify/closure outcome to a runtime land-log, written AFTER the verify step so the record states what actually ran.",
+	ID:    "R-land-tier-trace",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Every applied proposal that reaches the LAND verify step shall append its verification tier (T1 targeted or T2 full-suite), selected test node-ids (or the literal 'full'), and verify/closure outcome to a runtime land-log, written AFTER the verify step so the record states what actually ran.",
+		"ru": "Каждое применённое предложение, дошедшее до шага проверки LAND, дописывает в журнал land уровень проверки (T1 — целевая, T2 — полный набор), выбранные тесты (или слово 'full') и итог проверки и закрытия; запись делается ПОСЛЕ проверки, поэтому она говорит о том, что действительно выполнялось.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Recording the tier after verification answers later what was actually verified, not what was planned. Not implemented: no command writes a land-log.",
@@ -205,9 +220,12 @@ var _ = Requirements.MustRegister("R-land-tier-trace", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-land-tier-trace-best-effort", ontology.Requirement{
-	ID:             "R-land-tier-trace-best-effort",
-	Topic:          "change",
-	Claim:          "A broken or unwritable runtime land-log location shall never fail an otherwise-green apply; the write is best-effort and only warns.",
+	ID:    "R-land-tier-trace-best-effort",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A broken or unwritable runtime land-log location shall never fail an otherwise-green apply; the write is best-effort and only warns.",
+		"ru": "Испорченный или недоступный для записи журнал land никогда не срывает применение, у которого всё остальное успешно: запись делается по возможности и только предупреждает.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The trace is diagnostic, so a filesystem problem while writing it must never turn a successful apply into a failure. Not implemented: no command writes a land-log.",
@@ -226,9 +244,12 @@ var _ = Requirements.MustRegister("R-land-tier-trace-best-effort", ontology.Requ
 })
 
 var _ = Requirements.MustRegister("R-land-tier-trace-skips-dry-run", ontology.Requirement{
-	ID:             "R-land-tier-trace-skips-dry-run",
-	Topic:          "change",
-	Claim:          "A dry-run proposal shall never write a runtime land-log record.",
+	ID:    "R-land-tier-trace-skips-dry-run",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A dry-run proposal shall never write a runtime land-log record.",
+		"ru": "Пробный запуск предложения никогда не пишет в журнал land.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A dry run never reaches verification, so a log entry would falsely claim that a tier ran. Not implemented: no command writes a land-log.",
@@ -247,9 +268,12 @@ var _ = Requirements.MustRegister("R-land-tier-trace-skips-dry-run", ontology.Re
 })
 
 var _ = Requirements.MustRegister("R-t1-selector-as-land-default", ontology.Requirement{
-	ID:             "R-t1-selector-as-land-default",
-	Topic:          "change",
-	Claim:          "hotam land shall, by default, invoke internal/gate.SelectTier1 for its target anchor and run only the resolved T1 enforcer subset (falling back to the full suite on any selector uncertainty, per R-land-gate-tier-selector-fails-closed's contract) instead of relying solely on all-violations, so each proposal apply pays only the verification cost its own enforced_by tuple demands.",
+	ID:    "R-t1-selector-as-land-default",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "hotam land shall, by default, invoke internal/gate.SelectTier1 for its target anchor and run only the resolved T1 enforcer subset (falling back to the full suite on any selector uncertainty, per R-land-gate-tier-selector-fails-closed's contract) instead of relying solely on all-violations, so each proposal apply pays only the verification cost its own enforced_by tuple demands.",
+		"ru": "hotam land по умолчанию вызывает internal/gate.SelectTier1 для своего якоря и запускает только найденный набор проверок T1, а при любом сомнении в выборе — полный набор (по правилу R-land-gate-tier-selector-fails-closed); он не полагается на одни all-violations. Так каждое применение оплачивает лишь ту проверку, которой требует его собственный enforced_by.",
+	},
 	Owner:          "framework-author",
 	Status:         "DRAFT",
 	Why:            "Most proposals touch one node whose enforced_by already names its enforcers, so paying for the full suite on each apply is avoidable. Open questions for the resolver: whether the 'full suite' fallback means go test ./... or only all-violations, and whether a per-land go test subprocess is really faster than the current path (needs benchmarking). Not implemented; land runs apply, gen-spec and all-violations without the selector.",
@@ -267,9 +291,12 @@ var _ = Requirements.MustRegister("R-t1-selector-as-land-default", ontology.Requ
 })
 
 var _ = Requirements.MustRegister("R-tiered-gate-not-a-commit-gate", ontology.Requirement{
-	ID:             "R-tiered-gate-not-a-commit-gate",
-	Topic:          "change",
-	Claim:          "The full go test ./... suite shall remain the mandatory verification gate before a change is merged, and CI runs it on the pull request; a full local run is not required -- the T1 targeted-enforcer tier (hotam gate / internal/gate.SelectTier1) is a standalone advisory selection tool, never a substitute for the full-suite run CI performs.",
+	ID:    "R-tiered-gate-not-a-commit-gate",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The full go test ./... suite shall remain the mandatory verification gate before a change is merged, and CI runs it on the pull request; a full local run is not required -- the T1 targeted-enforcer tier (hotam gate / internal/gate.SelectTier1) is a standalone advisory selection tool, never a substitute for the full-suite run CI performs.",
+		"ru": "Полный набор go test ./... остаётся обязательной проверкой перед вливанием изменения, и CI запускает его для pull request; полный локальный прогон не требуется. Уровень T1 с целевыми проверками (hotam gate / internal/gate.SelectTier1) — самостоятельный вспомогательный инструмент выбора и никогда не заменяет полный прогон в CI.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A targeted pass on one proposal does not prove it did not break something an earlier proposal touched, so the whole suite must pass before merge. When each tier is run is human procedure that no check can verify. One CI run on the pull request is enough because the owner keeps builds and tests off the working machine (decided 2026-12-25).",
@@ -287,9 +314,12 @@ var _ = Requirements.MustRegister("R-tiered-gate-not-a-commit-gate", ontology.Re
 })
 
 var _ = Requirements.MustRegister("R-write-carries-debt-it-did-not-introduce", ontology.Requirement{
-	ID:             "R-write-carries-debt-it-did-not-introduce",
-	Topic:          "change",
-	Claim:          "hotam land, hotam sync-domain and hotam sync-self shall roll back a write only when the regenerated domain shows an invariant violation that the graph did not show before the write; a violation the domain already had is carried over and listed in the write's output, so a write never has to clear unrelated debt first and never adds to it.",
+	ID:    "R-write-carries-debt-it-did-not-introduce",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "hotam land, hotam sync-domain and hotam sync-self shall roll back a write only when the regenerated domain shows an invariant violation that the graph did not show before the write; a violation the domain already had is carried over and listed in the write's output, so a write never has to clear unrelated debt first and never adds to it.",
+		"ru": "hotam land, hotam sync-domain и hotam sync-self откатывают запись только тогда, когда в пересозданном домене появилось нарушение, которого до записи граф не показывал. Прежнее нарушение переносится и перечисляется в выводе. Поэтому запись не обязана сначала закрыть посторонний долг и никогда его не увеличивает.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Refusing any violation after a write rolls back valid work because of unrelated debt, for example linking atoms for some clauses while another clause is still open. So the result is compared with the pre-write baseline by check, node and message: a new breakage under an old key counts as new, a partly repaired list does not. Stale generated files still fail the write.",

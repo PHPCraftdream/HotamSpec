@@ -26,21 +26,21 @@ func TestBuildSpecDocumentsFromRowsRendersLanguageIndexesAndPackageShards(t *tes
 		t.Fatal(err)
 	}
 	for _, path := range []string{
-		"SPEC.ru.md", "SPEC.en.md",
-		"spec/ru/model.md", "spec/en/model.md",
+		"SPEC.md", "SPEC.en.md",
+		"spec/model.md", "spec/en/model.md",
 	} {
 		if _, ok := documents[path]; !ok {
 			t.Errorf("localized bundle missing %q; got %v", path, documents)
 		}
 	}
-	if !strings.Contains(documents["spec/ru/model.md"], "Русская норма.") {
-		t.Errorf("Russian shard did not use its exact ClaimTexts entry:\n%s", documents["spec/ru/model.md"])
+	if !strings.Contains(documents["spec/model.md"], "Русская норма.") {
+		t.Errorf("Russian shard did not use its exact ClaimTexts entry:\n%s", documents["spec/model.md"])
 	}
 	if !strings.Contains(documents["spec/en/model.md"], "The English rule.") {
 		t.Errorf("English shard did not use its exact ClaimTexts entry:\n%s", documents["spec/en/model.md"])
 	}
-	if !strings.Contains(documents["SPEC.ru.md"], "spec/ru/model.md") || strings.Contains(documents["SPEC.ru.md"], "spec/en/model.md") {
-		t.Errorf("Russian index links do not remain in the Russian bundle:\n%s", documents["SPEC.ru.md"])
+	if !strings.Contains(documents["SPEC.md"], "spec/model.md") || strings.Contains(documents["SPEC.md"], "spec/en/model.md") {
+		t.Errorf("Russian index links do not remain in the Russian bundle:\n%s", documents["SPEC.md"])
 	}
 }
 
@@ -77,9 +77,9 @@ func TestBuildSpecDocumentsDoesNotLeakPrimaryAtomTitleAcrossLocales(t *testing.T
 		strings.Contains(documents["spec/en/model.md"], "**Русская норма.**") {
 		t.Errorf("English rule view leaked the primary-language artifact title:\n%s", documents["spec/en/model.md"])
 	}
-	if !strings.Contains(documents["spec/ru/model.md"], "Русская норма.") ||
-		strings.Contains(documents["spec/ru/model.md"], "**The English rule.**") {
-		t.Errorf("Russian rule view leaked an English artifact title:\n%s", documents["spec/ru/model.md"])
+	if !strings.Contains(documents["spec/model.md"], "Русская норма.") ||
+		strings.Contains(documents["spec/model.md"], "**The English rule.**") {
+		t.Errorf("Russian rule view leaked an English artifact title:\n%s", documents["spec/model.md"])
 	}
 }
 

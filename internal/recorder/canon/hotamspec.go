@@ -43,6 +43,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -145,6 +146,7 @@ type Step struct {
 	HasExpected  bool
 	Observations []Observation
 	Context      *ArtifactContext
+	In           map[string]string // Desc in other languages, see Scenario.In
 }
 
 // Observation holds the readable projection and optional exact typed payload
@@ -662,6 +664,8 @@ type Scenario struct {
 	title string
 	steps []Step
 
+	titleIn map[string]string // title in other languages, see In
+
 	defaultWhen  string // WithWhen; "" = none
 	whenDone     bool   // explicit When seen, or default already resolved
 	mode         string
@@ -704,30 +708,32 @@ const RecordDirEnv = "HOTAM_RECORD_DIR"
 // object maps in typed values have string keys, which encoding/json sorts.
 // Thus identical scenario inputs produce byte-identical JSON.
 type Artifact struct {
-	ReqID        string         `json:"req_id"`
-	Test         string         `json:"test"`
-	Title        string         `json:"title"`
-	Steps        []ArtifactStep `json:"steps"`
-	Verdict      string         `json:"verdict"`
-	Mode         string         `json:"mode,omitempty"`
-	Case         *CaseContext   `json:"case,omitempty"`
-	CaseInput    *TypedValue    `json:"case_input,omitempty"`
-	CaseExpected *TypedValue    `json:"case_expected,omitempty"`
+	ReqID        string            `json:"req_id"`
+	Test         string            `json:"test"`
+	Title        string            `json:"title"`
+	TitleIn      map[string]string `json:"title_in,omitempty"`
+	Steps        []ArtifactStep    `json:"steps"`
+	Verdict      string            `json:"verdict"`
+	Mode         string            `json:"mode,omitempty"`
+	Case         *CaseContext      `json:"case,omitempty"`
+	CaseInput    *TypedValue       `json:"case_input,omitempty"`
+	CaseExpected *TypedValue       `json:"case_expected,omitempty"`
 }
 
 // ArtifactStep is one Step's JSON projection. New detail fields are omitted
 // when unused so existing Given/When/Value artifacts retain their shape.
 type ArtifactStep struct {
-	Kind         StepKind         `json:"kind"`
-	Desc         string           `json:"desc"`
-	Values       []ArtifactFact   `json:"values,omitempty"`
-	Passed       bool             `json:"passed,omitempty"`
-	Subject      string           `json:"subject,omitempty"`
-	Value        string           `json:"value,omitempty"`
-	Input        *string          `json:"input,omitempty"`
-	Expected     *string          `json:"expected,omitempty"`
-	Observations []Observation    `json:"observations,omitempty"`
-	Context      *ArtifactContext `json:"context,omitempty"`
+	Kind         StepKind          `json:"kind"`
+	Desc         string            `json:"desc"`
+	Values       []ArtifactFact    `json:"values,omitempty"`
+	Passed       bool              `json:"passed,omitempty"`
+	Subject      string            `json:"subject,omitempty"`
+	Value        string            `json:"value,omitempty"`
+	Input        *string           `json:"input,omitempty"`
+	Expected     *string           `json:"expected,omitempty"`
+	Observations []Observation     `json:"observations,omitempty"`
+	Context      *ArtifactContext  `json:"context,omitempty"`
+	In           map[string]string `json:"in,omitempty"`
 }
 
 // ArtifactFact is one Fact's JSON projection -- Key/Value, in the exact
@@ -786,7 +792,7 @@ func (s *Scenario) writeArtifact(rt recordT, dir string) {
 		}
 		artifactStep := ArtifactStep{
 			Kind: st.Kind, Desc: st.Desc, Values: values, Passed: st.Passed,
-			Subject: st.Subject, Value: st.Value,
+			Subject: st.Subject, Value: st.Value, In: st.In,
 		}
 		if st.HasInput {
 			input := st.Input
@@ -804,6 +810,7 @@ func (s *Scenario) writeArtifact(rt recordT, dir string) {
 		ReqID:        s.reqID,
 		Test:         rt.Name(),
 		Title:        s.title,
+		TitleIn:      s.titleIn,
 		Steps:        steps,
 		Verdict:      verdict,
 		Mode:         s.mode,
@@ -874,8 +881,43 @@ func (s *Scenario) Steps() []Step {
 		out[i].Values = append([]ValueFact(nil), s.steps[i].Values...)
 		out[i].Observations = cloneObservations(s.steps[i].Observations)
 		out[i].Context = copyArtifactContext(s.steps[i].Context)
+		out[i].In = maps.Clone(s.steps[i].In)
 	}
 	return out
+}
+
+// In words the last step in another language of the domain; before the first
+// step it words the title. A step without it is shown as written.
+//
+//	s.When("the customer pays")
+//	s.In("ru", "покупатель платит")
+//
+// After Eq give the label only: the value is taken from execution, as in Eq.
+func (s *Scenario) In(language, text string) {
+	s.t.Helper()
+	if strings.TrimSpace(language) == "" || strings.TrimSpace(text) == "" {
+		s.t.Fatalf("hotamspec: In(%q, %q) needs a language and a text", language, text)
+		return
+	}
+	texts := &s.titleIn
+	if last := len(s.steps) - 1; last >= 0 {
+		texts = &s.steps[last].In
+		if s.steps[last].Kind == StepValue {
+			s.t.Fatalf("hotamspec: In(%q, %q) follows Value, which has no words to translate", language, text)
+			return
+		}
+		if s.steps[last].HasExpected {
+			text += " " + s.steps[last].Value
+		}
+	}
+	if _, twice := (*texts)[language]; twice {
+		s.t.Fatalf("hotamspec: In(%q, %q) repeats a language already given for the same step", language, text)
+		return
+	}
+	if *texts == nil {
+		*texts = map[string]string{}
+	}
+	(*texts)[language] = text
 }
 
 // Given records a precondition the scenario starts from. kvPairs is an optional

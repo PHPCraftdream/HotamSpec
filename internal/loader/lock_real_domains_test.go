@@ -98,11 +98,13 @@ func minimalValidGraph() *ontology.Graph {
 // loader and proposal while adding nothing to loader's own import graph.
 func TestNoHandEditGraph_RealDomainLocksPinCurrentGraph(t *testing.T) {
 	s := hotamspec.NewScenario(t, "R-no-hand-edit-graph",
-		"graph.json changes go only through proposal.Apply (writes graph+lock together) and a stale lock is detectable by VerifyLock")
+		"graph.json changes only through proposal.Apply, which writes the graph and its lock together, and VerifyLock finds a mismatch with the lock")
+	s.In("ru", "graph.json меняется только через proposal.Apply, который пишет граф и замок вместе, а несовпадение с замком находит VerifyLock")
 
 	// --- GUARD half: real-domain locks must match (hand-edit detector) ------
-	s.Given("the real on-disk domains each carry a sibling graph.lock pinning their graph.json",
+	s.Given("every real domain has a graph.lock beside its graph.json that pins it",
 		"domain_count", len(realDomains))
+	s.In("ru", "у каждого настоящего домена рядом с graph.json лежит закрепляющий его graph.lock")
 	allRealOK := true
 	for _, dir := range realDomains {
 		graphPath := filepath.Join(dir, "graph.json")
@@ -116,8 +118,10 @@ func TestNoHandEditGraph_RealDomainLocksPinCurrentGraph(t *testing.T) {
 				"the graph was changed outside hotam apply-proposal/land (R-no-hand-edit-graph)", dir)
 		}
 	}
-	s.When("VerifyLock checks each real domain's graph.lock against its graph.json")
-	s.Then("every real graph.lock pins its current graph.json (no hand-edits bypassed apply-proposal/land)", allRealOK)
+	s.When("VerifyLock compares the graph.lock of every real domain with its graph.json")
+	s.In("ru", "VerifyLock сверяет graph.lock каждого настоящего домена с его graph.json")
+	s.Then("every lock pins the current graph.json: no edit went past apply-proposal and land", allRealOK)
+	s.In("ru", "каждый замок закрепляет текущий graph.json: правок в обход apply-proposal и land нет")
 
 	// --- SANCTIONED-PATH half: proposal.Apply writes graph+lock together ----
 	dir := t.TempDir()
@@ -125,7 +129,8 @@ func TestNoHandEditGraph_RealDomainLocksPinCurrentGraph(t *testing.T) {
 	if err := loader.WriteGraph(graphPath, minimalValidGraph()); err != nil {
 		t.Fatalf("WriteGraph(minimal): %v", err)
 	}
-	s.Given("a minimal valid graph written to a temp dir via the sanctioned writer (no lock yet on disk)")
+	s.Given("a smallest valid graph written to a temporary folder in the allowed way, without a lock yet")
+	s.In("ru", "наименьший верный граф, записанный во временный каталог разрешённым способом, пока без замка")
 
 	p := proposal.ProposedRequirement{
 		ID:     "R-no-hand-edit-probe",
@@ -137,11 +142,13 @@ func TestNoHandEditGraph_RealDomainLocksPinCurrentGraph(t *testing.T) {
 	if err := proposal.Apply(graphPath, "2026-07-18", p); err != nil {
 		t.Fatalf("Apply (sanctioned write path): %v", err)
 	}
-	s.When("proposal.Apply lands a ProposedRequirement against the temp graph (R-no-hand-edit-graph's implemented_by symbol)")
+	s.When("proposal.Apply lands a proposal for a new requirement in that graph")
+	s.In("ru", "proposal.Apply проводит в этот граф предложение нового требования")
 
 	applyOK, applyErr := loader.VerifyLock(graphPath)
-	s.Then("VerifyLock confirms the post-apply graph.lock matches the post-apply graph.json",
+	s.Then("VerifyLock confirms that the new graph.lock matches the new graph.json",
 		applyOK && applyErr == nil)
+	s.In("ru", "VerifyLock подтверждает, что новый graph.lock соответствует новому graph.json")
 
 	reloaded, err := loader.LoadGraph(graphPath)
 	if err != nil {
@@ -153,6 +160,7 @@ func TestNoHandEditGraph_RealDomainLocksPinCurrentGraph(t *testing.T) {
 			found = true
 		}
 	}
-	s.Then("the applied proposal is actually present in the graph on disk (Apply wrote it)", found)
+	s.Then("the applied proposal is really in the graph on disk", found)
+	s.In("ru", "применённое предложение действительно есть в графе на диске")
 	s.Value("applied_requirement", fmt.Sprintf("%d requirements after apply", len(reloaded.Requirements)))
 }

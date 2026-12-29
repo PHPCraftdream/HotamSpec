@@ -500,8 +500,8 @@ func renderSpecRequirement(g *ontology.Graph, row SpecRow, language string) ([]s
 
 func renderSpecArtifact(art specArtifact, claim, language string) ([]string, error) {
 	var lines []string
-	if art.Mode == "" && strings.TrimSpace(art.Title) != strings.TrimSpace(claim) {
-		lines = append(lines, "**"+specCell(art.Title)+"**", "")
+	if title := translated(art.TitleIn, art.Title, language); art.Mode == "" && strings.TrimSpace(title) != strings.TrimSpace(claim) {
+		lines = append(lines, "**"+specCell(title)+"**", "")
 	}
 	caseLines, err := renderSpecCase(art.Case, language)
 	if err != nil {
@@ -560,6 +560,14 @@ func renderSpecSteps(steps []specArtifactStep, language string) ([]string, error
 	return renderSpecStepsWith(steps, language, true)
 }
 
+// translated is the author's wording in language, else the text as written.
+func translated(texts ontology.LocalizedText, text, language string) string {
+	if own := strings.TrimSpace(texts[language]); own != "" {
+		return own
+	}
+	return text
+}
+
 // renderSpecStepsWith renders steps; without showHeld a passing Then reads as
 // a plain statement and only a failed one carries its outcome.
 func renderSpecStepsWith(steps []specArtifactStep, language string, showHeld bool) ([]string, error) {
@@ -567,6 +575,7 @@ func renderSpecStepsWith(steps []specArtifactStep, language string, showHeld boo
 	for _, step := range steps {
 		var line string
 		var err error
+		step.Desc = translated(step.In, step.Desc, language)
 		// A subject step of kind "then" is a scenario's own Eq check: it reads
 		// as Then, like any check. Other subject steps are supporting atoms.
 		if step.Subject != "" && step.Kind != "then" {

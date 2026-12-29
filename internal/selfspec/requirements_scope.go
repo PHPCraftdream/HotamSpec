@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-backend-scope", ontology.Requirement{
-	ID:             "R-backend-scope",
-	Topic:          "operator",
-	Claim:          "The framework names no target backends: the core (graph/JSON proposals/CLI/Go test suite) stays backend-neutral by construction, and adapting the skin is the adopting agent's own concern.",
+	ID:    "R-backend-scope",
+	Topic: "operator",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The framework names no target backends: the core (graph/JSON proposals/CLI/Go test suite) stays backend-neutral by construction, and adapting the skin is the adopting agent's own concern.",
+		"ru": "Фреймворк не называет целевых сред: ядро (граф, JSON-предложения, CLI, тесты Go) нейтрально к ним по построению, а подстройка оболочки — забота агента, который фреймворк принимает.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Building a backend protocol now would be speculative engineering against hypothetical backends; each adopting agent can adapt the surface itself (resolver verdict 2026-07-02). This is a design stance no check can verify; its checkable part, no third-party imports, is R-core-imports-stdlib-or-hotam-spec-only.",
@@ -39,9 +42,12 @@ var _ = Requirements.MustRegister("R-backend-scope", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-overlap-single-presenter", ontology.Requirement{
-	ID:             "R-overlap-single-presenter",
-	Topic:          "operator",
-	Claim:          "Every node contested by two or more operators' overlapping scope projections shall resolve to exactly one deterministic presenter.",
+	ID:    "R-overlap-single-presenter",
+	Topic: "operator",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Every node contested by two or more operators' overlapping scope projections shall resolve to exactly one deterministic presenter.",
+		"ru": "Для каждого узла, на который претендуют области двух и более операторов, однозначно определяется ровно один представляющий.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A contested node needs one presenter chosen by a stable rule, independent of declaration order: the lexicographically first operator id. No check proves this: the existing one can never report a violation.",
@@ -79,9 +85,12 @@ var _ = Requirements.MustRegister("R-partition-vs-border", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-scope-is-projection", ontology.Requirement{
-	ID:             "R-scope-is-projection",
-	Topic:          "operator",
-	Claim:          "An operator's sub-domain shall be a computed PROJECTION (an id-set view derived by prefix match over the shared graph), never a copy of any node.",
+	ID:    "R-scope-is-projection",
+	Topic: "operator",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "An operator's sub-domain shall be a computed PROJECTION (an id-set view derived by prefix match over the shared graph), never a copy of any node.",
+		"ru": "Поддомен оператора — вычисляемая ПРОЕКЦИЯ (набор id, отобранный по префиксу из общего графа) и никогда не копия узлов.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A strict partition forbids shared objects and so deliberate cross-cutting delegation, while hand-declared borders drift from the graph. A view computed by id prefix copies nothing and cannot fork from the single source.",
@@ -99,9 +108,12 @@ var _ = Requirements.MustRegister("R-scope-is-projection", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-scope-overlap-generated", ontology.Requirement{
-	ID:             "R-scope-overlap-generated",
-	Topic:          "operator",
-	Claim:          "When two operators' scope projections share a node, the overlap shall be computed (never hidden or silently merged); the rendering of that overlap into a per-operator crystal is deferred until a real second operator exists.",
+	ID:    "R-scope-overlap-generated",
+	Topic: "operator",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "When two operators' scope projections share a node, the overlap shall be computed (never hidden or silently merged); the rendering of that overlap into a per-operator crystal is deferred until a real second operator exists.",
+		"ru": "Когда области двух операторов содержат один узел, пересечение вычисляется, а не скрывается и не сливается молча; показ этого пересечения в кристалле каждого оператора отложен, пока не появится настоящий второй оператор.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A hidden or silently merged overlap would let two operators treat one node as solely theirs. The overlap is computed today; there is no per-agent crystal to render it into while only one operator exists.",

@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-committed-code-no-home-writes", ontology.Requirement{
-	ID:             "R-committed-code-no-home-writes",
-	Topic:          "code",
-	Claim:          "Committed framework Go source (internal/*, cmd/hotam/*) shall never reference the host home directory together with a filesystem-write call.",
+	ID:    "R-committed-code-no-home-writes",
+	Topic: "code",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Committed framework Go source (internal/*, cmd/hotam/*) shall never reference the host home directory together with a filesystem-write call.",
+		"ru": "В закоммиченном исходном коде фреймворка (internal/*, cmd/hotam/*) домашний каталог машины никогда не встречается вместе с вызовом записи в файловую систему.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The framework is a guest on the host: it lives strictly inside the repository it was launched in, and everything outside is untouched unless the user explicitly asks (resolver verdict 2026-07-05). The test is narrow: it flags a non-test function under internal/ or cmd/hotam/ that both refers to the home directory and calls a listed write function. It does not cover os.OpenFile, os/user, or what a live agent does at runtime (R-work-within-launch-dir).",
@@ -58,9 +61,12 @@ var _ = Requirements.MustRegister("R-content-free-framework", ontology.Requireme
 })
 
 var _ = Requirements.MustRegister("R-content-free-no-business-data", ontology.Requirement{
-	ID:             "R-content-free-no-business-data",
-	Topic:          "principles",
-	Claim:          "The framework shall ship no business data: outside the content-intake code, no string of its Go source (internal/*, cmd/hotam/*) names an axis or a stakeholder of a domain.",
+	ID:    "R-content-free-no-business-data",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The framework shall ship no business data: outside the content-intake code, no string of its Go source (internal/*, cmd/hotam/*) names an axis or a stakeholder of a domain.",
+		"ru": "Фреймворк не поставляет бизнес-данных: вне кода приёма содержания ни одна строка его исходников на Go (internal/*, cmd/hotam/*) не называет ось или заинтересованную сторону какого-либо домена.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Business data in framework packages would couple them to one domain and break content-free neutrality; requirements, axes and stakeholders belong in per-domain graphs.",
@@ -78,9 +84,12 @@ var _ = Requirements.MustRegister("R-content-free-no-business-data", ontology.Re
 })
 
 var _ = Requirements.MustRegister("R-content-free-no-examples", ontology.Requirement{
-	ID:             "R-content-free-no-examples",
-	Topic:          "principles",
-	Claim:          "The framework shall not include illustrative example graph content in its source modules, keeping worked examples in domain graph.json files that are the user's own content.",
+	ID:    "R-content-free-no-examples",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The framework shall not include illustrative example graph content in its source modules, keeping worked examples in domain graph.json files that are the user's own content.",
+		"ru": "В исходных модулях фреймворка нет показательного содержания графа; разобранные примеры живут в graph.json доменов и принадлежат пользователю.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Example data in source drifts from the user's real content and misleads adopters into thinking it is real.",
@@ -98,9 +107,12 @@ var _ = Requirements.MustRegister("R-content-free-no-examples", ontology.Require
 })
 
 var _ = Requirements.MustRegister("R-content-free-no-seed-graph", ontology.Requirement{
-	ID:             "R-content-free-no-seed-graph",
-	Topic:          "principles",
-	Claim:          "The framework shall not embed a seed graph: LoadGraph (internal/loader) discovers the user's graph by convention from domains/<name>/graph.json.",
+	ID:    "R-content-free-no-seed-graph",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The framework shall not embed a seed graph: LoadGraph (internal/loader) discovers the user's graph by convention from domains/<name>/graph.json.",
+		"ru": "Во фреймворк не встроен начальный граф: LoadGraph (internal/loader) находит граф пользователя по соглашению, в domains/<name>/graph.json.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A baked-in seed graph forces every adopter to delete example data before starting and risks silent merge conflicts.",
@@ -118,9 +130,12 @@ var _ = Requirements.MustRegister("R-content-free-no-seed-graph", ontology.Requi
 })
 
 var _ = Requirements.MustRegister("R-content-layout-evolution", ontology.Requirement{
-	ID:             "R-content-layout-evolution",
-	Topic:          "principles",
-	Claim:          "Domain content shall live in per-domain directories under domains/<name>/graph.json, with multi-domain federation implemented via the domains/ layout.",
+	ID:    "R-content-layout-evolution",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Domain content shall live in per-domain directories under domains/<name>/graph.json, with multi-domain federation implemented via the domains/ layout.",
+		"ru": "Содержание доменов лежит в отдельных каталогах, domains/<name>/graph.json, и объединение нескольких доменов построено на этой раскладке domains/.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A directory per domain, each owning its own graph.json, settles the 'one file or split' question and lets several domains coexist (decided 2026-06-30). No check verifies the layout on disk today.",
@@ -139,9 +154,12 @@ var _ = Requirements.MustRegister("R-content-layout-evolution", ontology.Require
 })
 
 var _ = Requirements.MustRegister("R-core-imports-stdlib-or-hotam-spec-only", ontology.Requirement{
-	ID:             "R-core-imports-stdlib-or-hotam-spec-only",
-	Topic:          "code",
-	Claim:          "Every import in the core Go packages (internal/*, cmd/hotam/*) shall resolve to the Go standard library or the hotam module itself -- no third-party backend/runtime dependency.",
+	ID:    "R-core-imports-stdlib-or-hotam-spec-only",
+	Topic: "code",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Every import in the core Go packages (internal/*, cmd/hotam/*) shall resolve to the Go standard library or the hotam module itself -- no third-party backend/runtime dependency.",
+		"ru": "Каждый импорт в основных пакетах Go (internal/*, cmd/hotam/*) ведёт в стандартную библиотеку Go или в сам модуль hotam: сторонних зависимостей нет.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "This is the mechanically checkable half of backend neutrality 'by construction' (R-backend-scope): with no third-party imports, no backend dependency can creep into the core unnoticed.",
@@ -159,9 +177,12 @@ var _ = Requirements.MustRegister("R-core-imports-stdlib-or-hotam-spec-only", on
 })
 
 var _ = Requirements.MustRegister("R-core-periphery-import-ratchet", ontology.Requirement{
-	ID:             "R-core-periphery-import-ratchet",
-	Topic:          "code",
-	Claim:          "A core module (ontology / graph / proposal / invariant layer) shall never import a periphery module (attention, reflection, generator-internal) -- the core/periphery dependency arrow points one way only.",
+	ID:    "R-core-periphery-import-ratchet",
+	Topic: "code",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A core module (ontology / graph / proposal / invariant layer) shall never import a periphery module (attention, reflection, generator-internal) -- the core/periphery dependency arrow points one way only.",
+		"ru": "Модуль ядра (онтология, граф, предложения, слой инвариантов) никогда не импортирует модуль периферии (внимание, рефлексия, внутренности генератора): зависимость между ядром и периферией направлена только в одну сторону.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The dependency arrow must also point one way inside the module, so the core never depends on its consumers. It complements R-core-imports-stdlib-or-hotam-spec-only, which guards imports from outside the module.",
@@ -198,9 +219,12 @@ var _ = Requirements.MustRegister("R-framework-claude-md-is-domain-free", ontolo
 })
 
 var _ = Requirements.MustRegister("R-framework-owned-by-no-agent", ontology.Requirement{
-	ID:             "R-framework-owned-by-no-agent",
-	Topic:          "principles",
-	Claim:          "The framework body (`internal/` package tree) shall be owned by no single agent -- it is shared infrastructure any agent's code may import.",
+	ID:    "R-framework-owned-by-no-agent",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The framework body (`internal/` package tree) shall be owned by no single agent -- it is shared infrastructure any agent's code may import.",
+		"ru": "Телом фреймворка (деревом пакетов `internal/`) не владеет ни один агент: это общая инфраструктура, которую может импортировать код любого агента.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The framework body is shared infrastructure. This is an ownership convention that no check can verify.",
@@ -218,9 +242,12 @@ var _ = Requirements.MustRegister("R-framework-owned-by-no-agent", ontology.Requ
 })
 
 var _ = Requirements.MustRegister("R-framework-shared-docs-generated", ontology.Requirement{
-	ID:             "R-framework-shared-docs-generated",
-	Topic:          "document",
-	Claim:          "The framework shall generate thinking/*.md and tools/*.md from the methodology section registry and tool registry.",
+	ID:    "R-framework-shared-docs-generated",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The framework shall generate thinking/*.md and tools/*.md from the methodology section registry and tool registry.",
+		"ru": "Фреймворк создаёт thinking/*.md и tools/*.md из реестра разделов методологии и реестра инструментов.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Shared docs are the single reference for framework thinking and tools; generating them from the registries keeps them from drifting from the code.",
@@ -238,9 +265,12 @@ var _ = Requirements.MustRegister("R-framework-shared-docs-generated", ontology.
 })
 
 var _ = Requirements.MustRegister("R-framework-suite-domain-independent", ontology.Requirement{
-	ID:             "R-framework-suite-domain-independent",
-	Topic:          "code",
-	Claim:          "The framework test subset shall pass green under ANY active domain, or none, independent of which business domain is pinned.",
+	ID:    "R-framework-suite-domain-independent",
+	Topic: "code",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The framework test subset shall pass green under ANY active domain, or none, independent of which business domain is pinned.",
+		"ru": "Тесты фреймворка проходят при ЛЮБОМ активном домене и без него: они не зависят от того, какой бизнес-домен выбран.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Business must always be able to assume the framework works; being working is the framework's own responsibility, so it must prove its health without depending on any business domain's content. Not implemented: the suite has no framework/domain partition and no re-run under a foreign domain pin.",
@@ -259,9 +289,12 @@ var _ = Requirements.MustRegister("R-framework-suite-domain-independent", ontolo
 })
 
 var _ = Requirements.MustRegister("R-framework-suite-tiered", ontology.Requirement{
-	ID:             "R-framework-suite-tiered",
-	Topic:          "code",
-	Claim:          "The test suite shall partition every collected test into exactly one of two responsibility tiers -- 'framework' (exercising internal/ mechanics) or 'domain' (asserting concrete self-domain content) -- so the framework tier is a separately selectable, self-contained subset.",
+	ID:    "R-framework-suite-tiered",
+	Topic: "code",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The test suite shall partition every collected test into exactly one of two responsibility tiers -- 'framework' (exercising internal/ mechanics) or 'domain' (asserting concrete self-domain content) -- so the framework tier is a separately selectable, self-contained subset.",
+		"ru": "Каждый тест относится ровно к одному из двух уровней ответственности: «фреймворк» (механика internal/) или «домен» (конкретное содержание собственного домена). Поэтому уровень фреймворка можно выбрать отдельно, и он самодостаточен.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The framework's own tests must be runnable first and separately, which needs them to be a named, selectable subset; tests that assume self-domain content fail under another active domain. Not implemented: there is no tier partition.",
@@ -280,9 +313,12 @@ var _ = Requirements.MustRegister("R-framework-suite-tiered", ontology.Requireme
 })
 
 var _ = Requirements.MustRegister("R-initiator-supplies-domain-content", ontology.Requirement{
-	ID:             "R-initiator-supplies-domain-content",
-	Topic:          "principles",
-	Claim:          "An agent shall receive its domain content from its initiator at boot and crystallize it into the domain code-spec (graph.json).",
+	ID:    "R-initiator-supplies-domain-content",
+	Topic: "principles",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "An agent shall receive its domain content from its initiator at boot and crystallize it into the domain code-spec (graph.json).",
+		"ru": "Агент получает содержание домена от своего инициатора при запуске и кристаллизует его в спецификацию-код домена (graph.json).",
+	},
 	Owner:          "domain-user",
 	Status:         "SETTLED",
 	Why:            "It resolves the tension between a content-free framework and an agent that is never lost: the initiator (a human or calling process) supplies domain content at boot, and the agent records it in the graph through the proposal pipeline instead of inventing it. Resolver decision 2026-07-02. No check can verify what was supplied at boot.",

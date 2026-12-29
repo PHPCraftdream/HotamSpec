@@ -149,6 +149,7 @@ func TestCmdLand_GenSpecFailure_RollsBackGraphJSON(t *testing.T) {
 	t.Parallel()
 	s := hotamspec.NewScenario(t, "R-land-is-transactional",
 		"A land whose document rebuild fails leaves the graph and documents as they were")
+	s.In("ru", "Если при land сорвалось пересоздание документов, граф и документы остаются прежними")
 	_, domainDir := initDomainUnderRoot(t, "shop", "2026-07-12")
 	seedMinimalRequirement(t, domainDir, "shop", "2026-07-12")
 	genDir := filepath.Join(domainDir, "docs", "gen")
@@ -181,8 +182,11 @@ func TestCmdLand_GenSpecFailure_RollsBackGraphJSON(t *testing.T) {
 		t.Fatalf("write proposal: %v", err)
 	}
 	s.Given("a small domain whose documents match its graph")
+	s.In("ru", "небольшой домен, документы которого соответствуют графу")
 	s.Given("a valid proposal adding one new requirement")
+	s.In("ru", "верное предложение, которое добавляет одно новое требование")
 	s.Given("a setup in which rebuilding the documents is bound to fail")
+	s.In("ru", "обстановка, в которой пересоздание документов обязательно сорвётся")
 
 	// --claude-md as a directory forces genSpec to fail after apply succeeded.
 	err := cmdLand([]string{
@@ -192,26 +196,35 @@ func TestCmdLand_GenSpecFailure_RollsBackGraphJSON(t *testing.T) {
 		proposalPath,
 	})
 	s.When("the proposal is landed")
+	s.In("ru", "предложение проводят через land")
 	if err == nil {
 		t.Fatal("expected land to fail when genSpec fails, got nil")
 	}
 	s.Then("the proposal is applied, but the later rebuild of the documents fails",
 		strings.Contains(err.Error(), "doc regeneration failed"))
+	s.In("ru", "предложение применено, но последующее пересоздание документов срывается")
 	s.Then("the command reports that it rolled everything back", strings.Contains(err.Error(), "rolled back"))
+	s.In("ru", "команда сообщает, что всё откатила")
 
 	after := read(gp)
 	s.Then("the graph is byte for byte what it was before", after == baselineGraph)
+	s.In("ru", "граф побайтно такой же, как был")
 	s.Then("the new requirement is not in the graph", !strings.Contains(after, "R-land-rollback-target"))
+	s.In("ru", "нового требования в графе нет")
 	s.Then("the graph's integrity lock is also restored", read(lp) == baselineLock)
+	s.In("ru", "замок целостности графа тоже восстановлен")
 	s.Then("the documents are exactly as before", maps.Equal(treeDigest(t, genDir), baselineDocs))
+	s.In("ru", "документы в точности прежние")
 
 	// A clean rebuild from the restored graph shows no permanent drift.
 	if _, _, err := genSpec(domainDir, "", "2026-07-12", "", false); err != nil {
 		t.Fatalf("post-land standalone genSpec: %v", err)
 	}
 	s.When("the documents are rebuilt afterwards without the fault")
+	s.In("ru", "затем документы пересоздают уже без сбоя")
 	s.Then("the requirements list is the same as before the failed land",
 		read(filepath.Join(genDir, "REQUIREMENTS.md")) == baselineReqs)
+	s.In("ru", "список требований такой же, как до неудачного land")
 }
 
 // TestRollbackLand_RestoresFilesAndRegeneratesDocs mirrors the rollback after

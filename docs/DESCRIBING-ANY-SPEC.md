@@ -448,6 +448,9 @@ hotam mirror record R-parcel-too-heavy --domain domains/parcels --pair-hash <has
 `--verdict` is `matches`, `partial`, `mismatch` or `cannot_judge`; a model records
 `--reviewer-kind llm` and its name.
 
+In a domain with several languages the claim is shown and hashed in all of them: the
+reading says that each wording matches the code.
+
 For an atom, the pair also shows the helpers it calls: the package functions
 and methods its body reaches, followed through further helpers but never into
 another requirement's atom (that atom has its own phrase and its own pair). A

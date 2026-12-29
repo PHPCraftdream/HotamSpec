@@ -45,6 +45,12 @@ func NewLayout(languages []string, defaultLanguage string) (Layout, error) {
 
 func (l Layout) Multilingual() bool { return len(l.Languages) > 1 }
 
+// unsuffixed reports whether the documents of language keep their plain names:
+// the only language, or the default one. Adding a language renames nothing.
+func (l Layout) unsuffixed(language string) bool {
+	return !l.Multilingual() || language == l.DefaultLanguage
+}
+
 // LanguagesForViews is the ordered view set. Legacy graphs are represented by
 // one empty language, preserving their unsuffixed paths and authored text.
 func (l Layout) LanguagesForViews() []string {
@@ -55,7 +61,7 @@ func (l Layout) LanguagesForViews() []string {
 }
 
 // DocumentPath applies the shared suffix rule to a domain document path such
-// as docs/gen/REQUIREMENTS.md. Single-language output preserves its old path,
+// as docs/gen/REQUIREMENTS.md. The default language keeps the plain path,
 // except under the project-shared framework/: there only English is unsuffixed,
 // so domains in different languages never write the same file.
 func (l Layout) DocumentPath(basePath, language string) (string, error) {
@@ -66,14 +72,13 @@ func (l Layout) DocumentPath(basePath, language string) (string, error) {
 		return "", fmt.Errorf("language %q is not declared in the output layout", language)
 	}
 	shared := strings.HasPrefix(basePath, "framework/") && language != "" && language != "en"
-	if !l.Multilingual() && !shared {
+	if l.unsuffixed(language) && !shared {
 		return basePath, nil
 	}
 	return strings.TrimSuffix(basePath, ".md") + "." + language + ".md", nil
 }
 
-// SpecIndexPath returns the one-language legacy name or a language-specific
-// multilingual index name.
+// SpecIndexPath returns SPEC.md for the default language, SPEC.<lang>.md otherwise.
 func (l Layout) SpecIndexPath(language string) (string, error) {
 	return l.DocumentPath("docs/gen/SPEC.md", language)
 }
@@ -117,8 +122,11 @@ func (l Layout) SpecShardPath(language, packagePath string) (string, error) {
 	if !l.hasLanguage(language) {
 		return "", fmt.Errorf("language %q is not declared in the output layout", language)
 	}
-	if l.Multilingual() {
+	if !l.unsuffixed(language) {
 		return "docs/gen/spec/" + language + "/" + name, nil
+	}
+	if first, _, nested := strings.Cut(name, "/"); nested && l.Multilingual() && l.hasLanguage(first) {
+		return "", fmt.Errorf("SPEC package %q collides with the pages of language %q", packagePath, first)
 	}
 	return "docs/gen/spec/" + name, nil
 }
@@ -135,23 +143,20 @@ func (l Layout) IsSpecPath(genDir, candidate string) bool {
 	if !safeRelativePath(relative) || !strings.HasSuffix(relative, ".md") {
 		return false
 	}
-	if relative == "SPEC.md" && !l.Multilingual() {
+	if relative == "SPEC.md" {
 		return true
 	}
-	if stem, language, ok := localizedStem(relative); ok && stem == "SPEC.md" && l.Multilingual() && l.hasLanguage(language) {
+	if stem, language, ok := localizedStem(relative); ok && stem == "SPEC.md" && l.hasLanguage(language) && !l.unsuffixed(language) {
 		return true
 	}
 	if strings.HasPrefix(relative, "spec/") {
 		shard := strings.TrimPrefix(relative, "spec/")
-		if !l.Multilingual() {
-			// Under the new naming a shard never starts with "spec/": all
-			// authored spec/ packages drop that prefix. Legacy shards with the
-			// doubled path (spec/spec/...) are NOT ours, so a non-spec run must
-			// not preserve them -- cleanup removes them as stale.
-			return !strings.HasPrefix(shard, "spec/") && safeRelativePath(shard) && strings.HasSuffix(shard, ".md")
+		if first, _, nested := strings.Cut(shard, "/"); nested && l.Multilingual() && knownLocale(first) {
+			return l.hasLanguage(first) && !l.unsuffixed(first)
 		}
-		separator := strings.IndexByte(shard, '/')
-		return separator > 0 && l.hasLanguage(shard[:separator])
+		// A shard never starts with "spec/": authored spec/ packages drop that
+		// prefix, so a doubled spec/spec/ path is an old leftover to clean up.
+		return !strings.HasPrefix(shard, "spec/") && safeRelativePath(shard)
 	}
 	return false
 }

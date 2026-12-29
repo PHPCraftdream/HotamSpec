@@ -80,7 +80,7 @@ func TestContributingRequirementExampleIsAcceptable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("example does not parse: %v", err)
 	}
-	fields := map[string]string{}
+	fields, claims := map[string]string{}, map[string]string{}
 	name := ""
 	ast.Inspect(file, func(n ast.Node) bool {
 		switch v := n.(type) {
@@ -91,11 +91,19 @@ func TestContributingRequirementExampleIsAcceptable(t *testing.T) {
 			if _, ok := reflect.TypeOf(ontology.Requirement{}).FieldByName(key); !ok {
 				t.Errorf("ontology.Requirement has no field %s", key)
 			}
+			if key == "ClaimTexts" {
+				for _, text := range v.Value.(*ast.CompositeLit).Elts {
+					kv := text.(*ast.KeyValueExpr)
+					language, _ := strconv.Unquote(kv.Key.(*ast.BasicLit).Value)
+					claims[language] = kv.Value.(*ast.BasicLit).Value
+				}
+				return false
+			}
 			fields[key], _ = strconv.Unquote(v.Value.(*ast.BasicLit).Value)
 		}
 		return true
 	})
-	if fields["ID"] != name || fields["Claim"] == "" || fields["Status"] == "" {
+	if fields["ID"] != name || claims["en"] == "" || claims["ru"] == "" || fields["Status"] == "" {
 		t.Errorf("example %q is incomplete: %v", name, fields)
 	}
 	g, err := loader.LoadGraph(filepath.Join(root, "domains", "hotam-spec-self", "graph.json"))

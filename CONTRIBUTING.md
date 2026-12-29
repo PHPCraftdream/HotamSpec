@@ -74,14 +74,20 @@ The framework's own requirements (`domains/hotam-spec-self`) are Go code: `hotam
 <!-- contributing:selfspec-requirement -->
 ```go
 var _ = Requirements.MustRegister("R-your-requirement", ontology.Requirement{
-	ID:          "R-your-requirement",
-	Claim:       "One atomic claim.",
+	ID: "R-your-requirement",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "One atomic claim.",
+		"ru": "Одно атомарное утверждение.",
+	},
 	Owner:       "framework-author",
 	Status:      "DRAFT",
 	Why:         "Why this requirement matters.",
 	Enforcement: "PROSE",
 })
 ```
+
+The self specification reads in English and Russian, so a new claim, atom phrase or scenario step comes with both; reasons
+stay in English.
 
 Then project it onto the graph. The first command is a dry run that prints the diff and its hash; show
 the diff to the resolver, and write only after approval:

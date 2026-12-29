@@ -109,7 +109,7 @@ func Take(g *ontology.Graph, marks []Mark) Survey {
 		if atom {
 			s.Atoms++
 		}
-		hash, _, err := pairIn(specRoot, r.Claim, r.ImplementedBy, r.VerifiedBy, atomRefs, packages)
+		hash, _, err := pairIn(specRoot, ClaimOf(r), r.ImplementedBy, r.VerifiedBy, atomRefs, packages)
 		if err != nil {
 			s.Unreadable = append(s.Unreadable, Question{RequirementID: r.ID, Note: err.Error()})
 			continue

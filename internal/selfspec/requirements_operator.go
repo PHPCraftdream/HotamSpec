@@ -76,9 +76,12 @@ var _ = Requirements.MustRegister("R-operator-crystal-embeds-thinking", ontology
 })
 
 var _ = Requirements.MustRegister("R-operator-crystal-embeds-thinking-distilled", ontology.Requirement{
-	ID:             "R-operator-crystal-embeds-thinking-distilled",
-	Topic:          "crystal",
-	Claim:          "Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the thinking block), the operator's CLAUDE.md shall embed one RULE sentence per thinking topic (sourced from Section.Canon, guarded via shortForm) plus a path link to domains/<domain>/docs/gen/thinking/<slug>.md, not a multi-line RULE+WHY distillate.",
+	ID:    "R-operator-crystal-embeds-thinking-distilled",
+	Topic: "crystal",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the thinking block), the operator's CLAUDE.md shall embed one RULE sentence per thinking topic (sourced from Section.Canon, guarded via shortForm) plus a path link to domains/<domain>/docs/gen/thinking/<slug>.md, not a multi-line RULE+WHY distillate.",
+		"ru": "При полном профиле генерации (собственные домены движка; облегчённый профиль потребителя блок мышления пропускает) CLAUDE.md оператора содержит по одному предложению-правилу на каждую тему мышления (из Section.Canon, через shortForm) и ссылку на domains/<domain>/docs/gen/thinking/<slug>.md, а не многострочную выжимку правила и обоснования.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Embedding multi-paragraph rule-and-why text for every topic costs too much resident context. One rule sentence from Section.Canon, the same registry the full thinking docs are generated from, keeps a single source and leaves the detail on disk.",
@@ -115,9 +118,12 @@ var _ = Requirements.MustRegister("R-operator-crystal-embeds-tools", ontology.Re
 })
 
 var _ = Requirements.MustRegister("R-operator-crystal-embeds-tools-distilled", ontology.Requirement{
-	ID:             "R-operator-crystal-embeds-tools-distilled",
-	Topic:          "crystal",
-	Claim:          "Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the tools block and writes no framework/tools/), the operator's CLAUDE.md shall embed an EMBEDDED-TOOLS block that reports the Implemented and Planned tool counts from the methodology.Tool registry and directs the operator to `hotam -h`, `hotam status --json`, `hotam req`, `hotam brief`, and framework/tools/INDEX.md for on-demand detail — a compact pointer reference, not a per-tool distillation.",
+	ID:    "R-operator-crystal-embeds-tools-distilled",
+	Topic: "crystal",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Under the full gen profile (the self-hosting domains; the lightweight consumer profile omits the tools block and writes no framework/tools/), the operator's CLAUDE.md shall embed an EMBEDDED-TOOLS block that reports the Implemented and Planned tool counts from the methodology.Tool registry and directs the operator to `hotam -h`, `hotam status --json`, `hotam req`, `hotam brief`, and framework/tools/INDEX.md for on-demand detail — a compact pointer reference, not a per-tool distillation.",
+		"ru": "При полном профиле генерации (собственные домены движка; облегчённый профиль потребителя блок инструментов пропускает и framework/tools/ не пишет) CLAUDE.md оператора содержит блок EMBEDDED-TOOLS: в нём число инструментов со статусами Implemented и Planned из реестра methodology.Tool и отсылка к `hotam -h`, `hotam status --json`, `hotam req`, `hotam brief` и framework/tools/INDEX.md за подробностями. Это краткий указатель, а не пересказ каждого инструмента.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The per-tool list repeats what hotam -h, hotam req and hotam brief give on demand, so the resident crystal keeps only the counts (the size of the tool surface) and pointers. The block is still rendered from the registry, never maintained by hand.",
@@ -154,9 +160,12 @@ var _ = Requirements.MustRegister("R-operator-crystal-is-claude-md", ontology.Re
 })
 
 var _ = Requirements.MustRegister("R-operator-has-context-budget", ontology.Requirement{
-	ID:             "R-operator-has-context-budget",
-	Topic:          "operator",
-	Claim:          "An Operator shall carry a ContextBudget: a limit, where 0 means unbounded, and a measure; an operator over a positive limit is a violation.",
+	ID:    "R-operator-has-context-budget",
+	Topic: "operator",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "An Operator shall carry a ContextBudget: a limit, where 0 means unbounded, and a measure; an operator over a positive limit is a violation.",
+		"ru": "У оператора есть ContextBudget: предел, где 0 означает «без предела», и мера; оператор сверх положительного предела — нарушение.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "An operator's load must be bounded and visible; check_operator_within_budget validates the budget. A budget of 0 means unbounded, and the check skips it.",
@@ -174,9 +183,12 @@ var _ = Requirements.MustRegister("R-operator-has-context-budget", ontology.Requ
 })
 
 var _ = Requirements.MustRegister("R-operator-is-frozen-dataclass", ontology.Requirement{
-	ID:             "R-operator-is-frozen-dataclass",
-	Topic:          "operator",
-	Claim:          "Every Operator id shall carry the typed anchor 'OP-'.",
+	ID:    "R-operator-is-frozen-dataclass",
+	Topic: "operator",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Every Operator id shall carry the typed anchor 'OP-'.",
+		"ru": "Id каждого оператора несёт типизированный якорь 'OP-'.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Operator is its own type with its own anchor. The '-frozen-dataclass' part of the ID is historical: Go has no frozen types, and changing fields only through proposals is covered by R-no-hand-edit-graph.",
@@ -234,9 +246,12 @@ var _ = Requirements.MustRegister("R-operator-not-self-approve", ontology.Requir
 })
 
 var _ = Requirements.MustRegister("R-operator-prompt-from-substrate", ontology.Requirement{
-	ID:             "R-operator-prompt-from-substrate",
-	Topic:          "crystal",
-	Claim:          "The operator-prompt CLAUDE.md shall include a generated CONSTITUTION block that indexes the SETTLED requirements without repeating their claims.",
+	ID:    "R-operator-prompt-from-substrate",
+	Topic: "crystal",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The operator-prompt CLAUDE.md shall include a generated CONSTITUTION block that indexes the SETTLED requirements without repeating their claims.",
+		"ru": "В CLAUDE.md, инструкции оператора, есть созданный блок CONSTITUTION: он перечисляет утверждённые требования, не повторяя их формулировок.",
+	},
 	Owner:          "ai-agent",
 	Status:         "SETTLED",
 	Why:            "The operator prompt is generated from the graph, not hand-maintained, so what the operator reads cannot drift from the substrate. The crystal carries only a per-category summary to save context; the full roster stays on disk.",
@@ -293,9 +308,12 @@ var _ = Requirements.MustRegister("R-operator-references-stakeholder", ontology.
 })
 
 var _ = Requirements.MustRegister("R-operator-type-vs-facet", ontology.Requirement{
-	ID:             "R-operator-type-vs-facet",
-	Topic:          "operator",
-	Claim:          "An Operator shall be its own graph node, not a Stakeholder facet, with an 'OP-' id, a context budget and an optional parent operator.",
+	ID:    "R-operator-type-vs-facet",
+	Topic: "operator",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "An Operator shall be its own graph node, not a Stakeholder facet, with an 'OP-' id, a context budget and an optional parent operator.",
+		"ru": "Оператор — самостоятельный узел графа, а не сторона Stakeholder: с id 'OP-', бюджетом контекста и необязательным родительским оператором.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A Stakeholder facet cannot carry a context budget or own a Goal, and keeping the party apart from the acting facet prevents conflating the two. The checks cover the anchor, the budget limit and the parent reference. Decided 2026-06-30.",

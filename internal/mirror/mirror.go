@@ -14,8 +14,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -69,7 +71,7 @@ type File struct {
 }
 
 // State says how a recorded mark relates to the current pair.
-type State string
+type State = rules.ReadingState
 
 const (
 	// StateNone: no mark was ever recorded for the requirement.
@@ -101,6 +103,19 @@ type Part struct {
 // atoms (AtomRefs of the graph): the helper walk stops there and nowhere else.
 func Pair(specRoot, claim string, implementedBy, verifiedBy []string, atomRefs map[string]bool) (string, []Part, error) {
 	return pairIn(specRoot, claim, implementedBy, verifiedBy, atomRefs, map[string]*gate.PackageFuncs{})
+}
+
+// ClaimOf is the text a reading of r covers: its claim, in every language of a
+// domain that has several.
+func ClaimOf(r ontology.Requirement) string {
+	if len(r.ClaimTexts) < 2 {
+		return r.Claim
+	}
+	var lines []string
+	for _, language := range slices.Sorted(maps.Keys(r.ClaimTexts)) {
+		lines = append(lines, language+": "+r.ClaimTexts[language])
+	}
+	return strings.Join(lines, "\n")
 }
 
 // pairIn is Pair over a package cache shared across calls.
@@ -194,7 +209,7 @@ func StateOf(marks []Mark, id, currentHash string) (State, *Mark) {
 	if m != nil {
 		pair.Marked, pair.Read = true, m.PairHash
 	}
-	return State(pair.State()), m
+	return pair.State(), m
 }
 
 // Problem is one structural defect in a recorded mark.

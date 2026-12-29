@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-director-agent-required-per-domain", ontology.Requirement{
-	ID:             "R-director-agent-required-per-domain",
-	Topic:          "domain",
-	Claim:          "Once a domain has more than one agent, it shall have a `director` agent at `domains/<name>/agents/director/` as the entry point operator.",
+	ID:    "R-director-agent-required-per-domain",
+	Topic: "domain",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Once a domain has more than one agent, it shall have a `director` agent at `domains/<name>/agents/director/` as the entry point operator.",
+		"ru": "Когда в домене больше одного агента, в нём есть агент `director` в `domains/<name>/agents/director/` — оператор, с которого начинают.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The director is the domain's acting facet (R-operator-acting-facet): it holds the crystal (CLAUDE.md), runs the boot sequence and is the single entry point for an orchestrator. Without it the domain has no defined operator. No check verifies this today.",
@@ -40,9 +43,12 @@ var _ = Requirements.MustRegister("R-director-agent-required-per-domain", ontolo
 })
 
 var _ = Requirements.MustRegister("R-domain-declares-director", ontology.Requirement{
-	ID:             "R-domain-declares-director",
-	Topic:          "domain",
-	Claim:          "Once a domain has more than one agent, the DIRECTOR its manifest names shall resolve to an agent directory at `domains/<name>/agents/<DIRECTOR>/`.",
+	ID:    "R-domain-declares-director",
+	Topic: "domain",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Once a domain has more than one agent, the DIRECTOR its manifest names shall resolve to an agent directory at `domains/<name>/agents/<DIRECTOR>/`.",
+		"ru": "Когда в домене больше одного агента, DIRECTOR из его манифеста указывает на существующий каталог агента `domains/<name>/agents/<DIRECTOR>/`.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A domain without a reachable director has no operator that can be loaded (R-agent-never-lost). No check verifies this today.",
@@ -99,9 +105,12 @@ var _ = Requirements.MustRegister("R-domain-delegation-persists", ontology.Requi
 })
 
 var _ = Requirements.MustRegister("R-domain-founded-in-wave-order", ontology.Requirement{
-	ID:             "R-domain-founded-in-wave-order",
-	Topic:          "domain",
-	Claim:          "A new domain MUST be founded general before specific, in this order: purpose and terms, processes, object model, operations and policies, tests, requirements, assumptions and conflicts, generated documents; each step closes with `hotam gen-spec` before the next one opens.",
+	ID:    "R-domain-founded-in-wave-order",
+	Topic: "domain",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A new domain MUST be founded general before specific, in this order: purpose and terms, processes, object model, operations and policies, tests, requirements, assumptions and conflicts, generated documents; each step closes with `hotam gen-spec` before the next one opens.",
+		"ru": "Новый домен закладывают от общего к частному, в таком порядке: назначение и термины, процессы, объектная модель, операции и политики, тесты, требования, допущения и конфликты, создаваемые документы. Каждый шаг завершается `hotam gen-spec`, и только потом открывается следующий.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Without a fixed order, artifacts and rules get built before the skeleton (purpose, processes) that anchors them, and then the graph and generated docs cannot answer basic questions about the domain. General comes before specific; models, operations and tests are authored by hand in spec/ before the Requirements that link to them. The generated overview (PIPELINE.md) is checked at each step, and the domain's original prose is compared against the graph right after the first step, not only at the end. No tool enforces the order: whoever founds a domain follows it by hand.",
@@ -120,9 +129,12 @@ var _ = Requirements.MustRegister("R-domain-founded-in-wave-order", ontology.Req
 })
 
 var _ = Requirements.MustRegister("R-domain-has-docs-dir", ontology.Requirement{
-	ID:             "R-domain-has-docs-dir",
-	Topic:          "domain",
-	Claim:          "Every committed domain of this repository shall contain a docs/ directory.",
+	ID:    "R-domain-has-docs-dir",
+	Topic: "domain",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Every committed domain of this repository shall contain a docs/ directory.",
+		"ru": "В каждом закоммиченном домене этого репозитория есть каталог docs/.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The docs/ wrapper separates generated output (docs/gen/) from hand-written domain material, such as notes and decision records, without a second top-level directory.",
@@ -140,10 +152,13 @@ var _ = Requirements.MustRegister("R-domain-has-docs-dir", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-domain-has-manifest", ontology.Requirement{
-	ID:             "R-domain-has-manifest",
-	Topic:          "domain",
-	Owner:          "framework-author",
-	Claim:          "Every domain directory of the framework repository that holds a graph.json has a manifest.json that loads.",
+	ID:    "R-domain-has-manifest",
+	Topic: "domain",
+	Owner: "framework-author",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Every domain directory of the framework repository that holds a graph.json has a manifest.json that loads.",
+		"ru": "В каждом каталоге домена репозитория фреймворка, где есть graph.json, есть и manifest.json, который загружается.",
+	},
 	Status:         "SETTLED",
 	Why:            "The manifest is the identity of a domain for the DOMAIN-MAP block and for operators; what it must state is told by the rules that refine this one.",
 	Assumptions:    []string{},
@@ -160,9 +175,12 @@ var _ = Requirements.MustRegister("R-domain-has-manifest", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-domain-is-a-directory", ontology.Requirement{
-	ID:             "R-domain-is-a-directory",
-	Topic:          "domain",
-	Claim:          "A business domain is represented as a directory at `domains/<name>/`.",
+	ID:    "R-domain-is-a-directory",
+	Topic: "domain",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A business domain is represented as a directory at `domains/<name>/`.",
+		"ru": "Бизнес-домен — это каталог `domains/<name>/`.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "It separates the shared framework code from per-business content, so a new business can be added without touching the framework. No check verifies the directory on disk today.",
@@ -181,9 +199,12 @@ var _ = Requirements.MustRegister("R-domain-is-a-directory", ontology.Requiremen
 })
 
 var _ = Requirements.MustRegister("R-domain-map-generated", ontology.Requirement{
-	ID:             "R-domain-map-generated",
-	Topic:          "crystal",
-	Claim:          "The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/<name>/` with id, description, goals, director, path, atoms-count.",
+	ID:    "R-domain-map-generated",
+	Topic: "crystal",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/<name>/` with id, description, goals, director, path, atoms-count.",
+		"ru": "В корневом `CLAUDE.md` есть блок DOMAIN-MAP: он перечисляет каждый `domains/<name>/` с id, описанием, целями, директором, путём и числом атомов.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The operator must be able to discover every domain without reading each graph, and generation keeps the block from drifting from the directory layout. The atom count gives a quick load-budget estimate.",
@@ -201,9 +222,12 @@ var _ = Requirements.MustRegister("R-domain-map-generated", ontology.Requirement
 })
 
 var _ = Requirements.MustRegister("R-domain-map-shows-pulse", ontology.Requirement{
-	ID:             "R-domain-map-shows-pulse",
-	Topic:          "crystal",
-	Claim:          "The root CLAUDE.md DOMAIN-MAP block shall carry, for every domain, an 'open actions' line stating that domain's open-action count and top action.",
+	ID:    "R-domain-map-shows-pulse",
+	Topic: "crystal",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The root CLAUDE.md DOMAIN-MAP block shall carry, for every domain, an 'open actions' line stating that domain's open-action count and top action.",
+		"ru": "Блок DOMAIN-MAP корневого CLAUDE.md для каждого домена содержит строку об открытых действиях: сколько их и какое верхнее.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A summary that diagnoses only the pinned domain hides open conflicts in the other domains, so 'every contradiction is visible' would be false for the repository as a whole. Generating the line keeps it in step with real graph state.",
@@ -221,9 +245,12 @@ var _ = Requirements.MustRegister("R-domain-map-shows-pulse", ontology.Requireme
 })
 
 var _ = Requirements.MustRegister("R-domain-overview-projection", ontology.Requirement{
-	ID:             "R-domain-overview-projection",
-	Topic:          "document",
-	Claim:          "Every stage and concept of a domain's source prose shall be visible in that domain's generated overview, PIPELINE.md.",
+	ID:    "R-domain-overview-projection",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Every stage and concept of a domain's source prose shall be visible in that domain's generated overview, PIPELINE.md.",
+		"ru": "Каждый этап и каждое понятие исходного текста домена видны в его созданном обзоре PIPELINE.md.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Generating a document does not prove completeness: it has to be compared with the original prose. The generator exists, and the verbatim stage names are proven by R-pipeline-stage-names-verbatim; no check reads the source prose.",
@@ -261,9 +288,12 @@ var _ = Requirements.MustRegister("R-domain-owns-claude-md", ontology.Requiremen
 })
 
 var _ = Requirements.MustRegister("R-domain-owns-docs-gen", ontology.Requirement{
-	ID:             "R-domain-owns-docs-gen",
-	Topic:          "domain",
-	Claim:          "Each `domains/<name>/docs/gen/` shall hold no file that the generator does not write for that domain's graph.",
+	ID:    "R-domain-owns-docs-gen",
+	Topic: "domain",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Each `domains/<name>/docs/gen/` shall hold no file that the generator does not write for that domain's graph.",
+		"ru": "В `domains/<name>/docs/gen/` нет ни одного файла, который генератор не пишет для графа этого домена.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Generated docs are the human-readable shadow of the graph (R-deterministic-generation). Keeping them inside the domain directory ensures each operator's boot reads only its own documents, not a mixed-domain dump.",
@@ -281,9 +311,12 @@ var _ = Requirements.MustRegister("R-domain-owns-docs-gen", ontology.Requirement
 })
 
 var _ = Requirements.MustRegister("R-domain-owns-graph-py", ontology.Requirement{
-	ID:             "R-domain-owns-graph-py",
-	Topic:          "domain",
-	Claim:          "Each `domains/<name>/` owns its own graph store (`graph.json`) defining its requirement/conflict/assumption graph, loaded and written via the shared loader.",
+	ID:    "R-domain-owns-graph-py",
+	Topic: "domain",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Each `domains/<name>/` owns its own graph store (`graph.json`) defining its requirement/conflict/assumption graph, loaded and written via the shared loader.",
+		"ru": "У каждого `domains/<name>/` своё хранилище графа (`graph.json`) с требованиями, конфликтами и допущениями; загружает и записывает его общий загрузчик.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "It isolates each domain's requirement graph from the others: a requirement is either local or a shared framework node, and cross-domain references are forbidden. The '-graph-py' suffix in the ID is historical; the store is graph.json. No check verifies the file on disk today.",
@@ -302,9 +335,12 @@ var _ = Requirements.MustRegister("R-domain-owns-graph-py", ontology.Requirement
 })
 
 var _ = Requirements.MustRegister("R-domain-owns-tools-and-agents", ontology.Requirement{
-	ID:             "R-domain-owns-tools-and-agents",
-	Topic:          "domain",
-	Claim:          "Each `domains/<name>/` shall materialize a `tools/` directory (private tools) and an `agents/` directory (sub-operators) only when a real sub-tool or sub-agent is actually created — not eagerly scaffolded; a domain with no sub-tools/sub-agents yet correctly carries neither directory.",
+	ID:    "R-domain-owns-tools-and-agents",
+	Topic: "domain",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "Each `domains/<name>/` shall materialize a `tools/` directory (private tools) and an `agents/` directory (sub-operators) only when a real sub-tool or sub-agent is actually created — not eagerly scaffolded; a domain with no sub-tools/sub-agents yet correctly carries neither directory.",
+		"ru": "В `domains/<name>/` каталоги `tools/` (личные инструменты) и `agents/` (подоператоры) появляются, только когда действительно создан инструмент или подагент, а не заготавливаются заранее; домен без них правильно не имеет ни того, ни другого каталога.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Private tools and sub-operators must not pollute the shared framework body, but empty scaffolded directories describe nothing, so their absence is the correct state. The check fires only on an agents/ directory without a real sub-agent (a subdirectory with its own CLAUDE.md) or a tools/ directory without a real file (dotfiles do not count).",
@@ -387,9 +423,12 @@ var _ = Requirements.MustRegister("R-domain-manifest-names-its-director", ontolo
 })
 
 var _ = Requirements.MustRegister("R-pipeline-stage-names-verbatim", ontology.Requirement{
-	ID:             "R-pipeline-stage-names-verbatim",
-	Topic:          "document",
-	Claim:          "`hotam gen-spec` shall show each Process step in PIPELINE.md under the name its author gave it, with a code identifier only as an annotation beside it.",
+	ID:    "R-pipeline-stage-names-verbatim",
+	Topic: "document",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "`hotam gen-spec` shall show each Process step in PIPELINE.md under the name its author gave it, with a code identifier only as an annotation beside it.",
+		"ru": "`hotam gen-spec` показывает каждый шаг процесса в PIPELINE.md под тем именем, которое дал автор, а идентификатор из кода — только пометкой рядом.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The overview must speak the domain's language, not the code's.",

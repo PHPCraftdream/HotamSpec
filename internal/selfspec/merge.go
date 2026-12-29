@@ -70,17 +70,13 @@ func MergeIntoGraph(g *ontology.Graph, reg *registry.Registry[ontology.Requireme
 			return fmt.Errorf("selfspec: MergeIntoGraph: registered requirement %q not found in graph — this package never creates graph nodes, only mirrors existing ones", id)
 		}
 		existing := g.Requirements[idx]
-		merged := ontology.CloneRequirementMetadata(WithDerivedFields(*entry, existing))
+		merged := ontology.CloneRequirementMetadata(Worded(WithDerivedFields(*entry, existing), existing, g))
 		// Event fields pass through untouched from the graph's existing node.
 		merged.LastReviewedAt = existing.LastReviewedAt
 		merged.ReviewAfter = existing.ReviewAfter
 		merged.Evidence = existing.Evidence
 		merged.History = existing.History
 		merged.GateSignoffs = existing.GateSignoffs
-		// Authored in the new multilingual style: claim lives only in
-		// claim_texts[default_language]; derive Claim so downstream
-		// exact-match validation sees a consistent pair.
-		merged = deriveClaimFromDefaultLanguage(merged, g.DefaultLanguage)
 		g.Requirements[idx] = merged
 	}
 	return nil

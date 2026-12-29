@@ -78,6 +78,7 @@ func TestGenDocsCurrent_HandEditAndStaleDocumentAreReported(t *testing.T) {
 	t.Parallel()
 	s := hotamspec.NewScenario(t, "R-drift-structurally-impossible",
 		"A hand-edited or outdated document is reported until it is generated again")
+	s.In("ru", "О документе, исправленном руками или устаревшем, сообщается, пока его не создадут заново")
 	_, domainDir := initDomainUnderRoot(t, "shop", "2026-07-12")
 	seedMinimalRequirement(t, domainDir, "shop", "2026-07-12")
 	reqPath := filepath.Join(domainDir, "docs", "gen", "REQUIREMENTS.md")
@@ -105,32 +106,44 @@ func TestGenDocsCurrent_HandEditAndStaleDocumentAreReported(t *testing.T) {
 		t.Fatalf("read requirements list: %v", err)
 	}
 	s.Given("a small domain with one accepted requirement and freshly generated documents")
+	s.In("ru", "небольшой домен с одним утверждённым требованием и только что созданными документами")
 
 	count, _ := reported()
 	s.When("the documents are compared with the graph")
+	s.In("ru", "документы сравнивают с графом")
 	s.Then("nothing is reported", count == 0)
+	s.In("ru", "ни о чём не сообщается")
 
 	if err := os.WriteFile(reqPath, append(append([]byte{}, original...), "typed by hand\n"...), 0o644); err != nil {
 		t.Fatalf("edit requirements list: %v", err)
 	}
 	s.When("a person adds a line to the requirements list by hand")
+	s.In("ru", "человек дописывает строку в список требований руками")
 	_, list := reported()
 	s.Then("the requirements list is reported as not current", list)
+	s.In("ru", "о списке требований сообщается, что он не текущий")
 
 	regenerate()
 	s.When("the documents are generated again")
+	s.In("ru", "документы создают заново")
 	count, _ = reported()
 	s.Then("nothing is reported", count == 0)
+	s.In("ru", "ни о чём не сообщается")
 	restored, err := os.ReadFile(reqPath)
 	s.Then("the hand-written line is gone", err == nil && bytes.Equal(restored, original))
+	s.In("ru", "написанной руками строки больше нет")
 
 	seedPlaceholderRequirement(t, domainDir, "2026-07-12", "R-second")
 	s.When("a second requirement enters the graph and the documents are not generated")
+	s.In("ru", "в граф приходит второе требование, а документы не создают")
 	_, list = reported()
 	s.Then("the outdated requirements list is reported", list)
+	s.In("ru", "сообщается об устаревшем списке требований")
 
 	regenerate()
 	s.When("the documents are generated again")
+	s.In("ru", "документы создают заново")
 	count, _ = reported()
 	s.Then("nothing is reported", count == 0)
+	s.In("ru", "ни о чём не сообщается")
 }

@@ -126,6 +126,9 @@ type DomainManifest struct {
 	// DefaultLanguage names the authored primary language. Multiple languages
 	// require an explicit default; one language may omit it.
 	DefaultLanguage string `json:"default_language,omitempty"`
+	// CrystalLanguages limits the languages CLAUDE.md is written in; without it
+	// every declared language has one.
+	CrystalLanguages []string `json:"crystal_languages,omitempty"`
 	// Conformance carries optional rule/case and source-owned audit declarations.
 	Conformance *ontology.ConformanceConfig `json:"conformance,omitempty"`
 	// Topics is the optional table of contents: SPEC.md gets a page per topic,

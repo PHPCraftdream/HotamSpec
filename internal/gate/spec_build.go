@@ -57,6 +57,7 @@ type specArtifact struct {
 	ReqID        string                   `json:"req_id"`
 	Test         string                   `json:"test"`
 	Title        string                   `json:"title"`
+	TitleIn      ontology.LocalizedText   `json:"title_in,omitempty"`
 	Steps        []specArtifactStep       `json:"steps"`
 	Verdict      string                   `json:"verdict"`
 	Mode         string                   `json:"mode,omitempty"`
@@ -80,6 +81,7 @@ type specArtifactStep struct {
 	Subject      string                 `json:"subject,omitempty"`
 	Value        string                 `json:"value,omitempty"`
 	Texts        ontology.LocalizedText `json:"-"`
+	In           ontology.LocalizedText `json:"in,omitempty"` // the author's translations of Desc
 	Observations []specObservation      `json:"observations,omitempty"`
 }
 

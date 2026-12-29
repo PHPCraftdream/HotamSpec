@@ -166,6 +166,7 @@ func restoreSelfRequirement(t *testing.T, domainDir, id string) {
 	found := false
 	for _, r := range real.Requirements {
 		if r.ID == id {
+			r.ClaimTexts = nil // the copy declares no languages
 			g.Requirements = append(g.Requirements, r)
 			found = true
 		}

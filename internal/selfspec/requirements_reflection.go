@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-confront-includes-aspirations", ontology.Requirement{
-	ID:             "R-confront-includes-aspirations",
-	Topic:          "assumption",
-	Claim:          "At the CONFRONT step the operator shall check every change not only against SETTLED rules but also against the graph's goals, IMPLEMENTS aspirations and values, surfacing any contradiction before writing.",
+	ID:    "R-confront-includes-aspirations",
+	Topic: "assumption",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "At the CONFRONT step the operator shall check every change not only against SETTLED rules but also against the graph's goals, IMPLEMENTS aspirations and values, surfacing any contradiction before writing.",
+		"ru": "На шаге CONFRONT оператор сверяет каждое изменение не только с правилами SETTLED, но и с целями графа, стремлениями IMPLEMENTS и ценностями, и сообщает о любом противоречии до записи.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "An aspiration stays alive only if it is checked at the moment of each change; a calendar timer cannot measure that (resolver verdict 2026-07-05). The lexical confront tool cannot see a contradiction with values, so this is the operator's own discipline.",
@@ -39,9 +42,12 @@ var _ = Requirements.MustRegister("R-confront-includes-aspirations", ontology.Re
 })
 
 var _ = Requirements.MustRegister("R-reflection-predicates-first-class", ontology.Requirement{
-	ID:             "R-reflection-predicates-first-class",
-	Topic:          "attention",
-	Claim:          "The operator's self-diagnosis conditions shall be named, graph-only predicate functions composed by diagnose.AllFindings in one fixed order.",
+	ID:    "R-reflection-predicates-first-class",
+	Topic: "attention",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The operator's self-diagnosis conditions shall be named, graph-only predicate functions composed by diagnose.AllFindings in one fixed order.",
+		"ru": "Условия самодиагностики оператора — именованные функции-предикаты, которые смотрят только на граф; diagnose.AllFindings собирает их в одном постоянном порядке.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "The substrate owns the diagnosis vocabulary and the tool only renders it, the same pattern as invariants; a fixed order keeps output stable. That no command inlines a predicate of its own is left to review.",

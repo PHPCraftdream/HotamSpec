@@ -95,16 +95,22 @@ func TestSync_LostRequirementIsRefusedThenKeptRejected(t *testing.T) {
 	t.Parallel()
 	s := hotamspec.NewScenario(t, "R-rejected-preserved-not-deleted",
 		"A requirement that lost its code cannot vanish: it stays in the graph as rejected")
+	s.In("ru", "Требование, потерявшее свой код, не может исчезнуть: оно остаётся в графе отклонённым")
 	old := atomFixture("Order", "Total", "Total — 5.")
 	g := &ontology.Graph{Requirements: []ontology.Requirement{old}}
 	s.Given("a graph holding one accepted requirement that was produced by code", "requirement", old.Claim)
+	s.In("ru", "граф с одним утверждённым требованием, которое получено из кода")
 	s.Given("that code is then removed")
+	s.In("ru", "затем этот код удаляют")
 
 	err := refuseLostAtoms(g.Requirements, registryOf(), "ontology")
 	s.When("the sync compares the code with the graph")
+	s.In("ru", "синхронизация сравнивает код с графом")
 	s.Then("the sync is refused", err != nil)
+	s.In("ru", "синхронизация отказана")
 	s.Then("the refusal names the lost requirement and asks to declare it rejected",
 		err != nil && strings.Contains(err.Error(), old.ID) && strings.Contains(err.Error(), "REJECTED"))
+	s.In("ru", "отказ называет потерянное требование и просит объявить его отклонённым")
 
 	retired := ontology.Requirement{
 		ID: old.ID, Status: ontology.StatusREJECTED, Owner: "owner", Claim: old.Claim,
@@ -113,22 +119,29 @@ func TestSync_LostRequirementIsRefusedThenKeptRejected(t *testing.T) {
 	declared := registryOf(retired)
 	err = refuseLostAtoms(g.Requirements, declared, "ontology")
 	s.When("the author declares the requirement rejected and runs the comparison again")
+	s.In("ru", "автор объявляет требование отклонённым и запускает сравнение снова")
 	s.Then("the sync is no longer refused", err == nil)
+	s.In("ru", "синхронизация больше не отказана")
 
 	if _, err := selfspec.SyncGraphFrom(g, declared, "2026-07-12", "sync-domain"); err != nil {
 		t.Fatalf("SyncGraphFrom: %v", err)
 	}
 	s.When("the graph is synced")
+	s.In("ru", "граф синхронизируют")
 	kept := len(g.Requirements) == 1 && g.Requirements[0].ID == old.ID
 	s.Then("the requirement is still in the graph", kept)
+	s.In("ru", "требование по-прежнему в графе")
 	s.Then("it is marked rejected and keeps its wording",
 		kept && g.Requirements[0].Status == ontology.StatusREJECTED && g.Requirements[0].Claim == old.Claim)
+	s.In("ru", "оно помечено отклонённым и сохраняет свою формулировку")
 
 	if _, err := selfspec.SyncGraphFrom(g, registryOf(), "2026-07-12", "sync-domain"); err != nil {
 		t.Fatalf("SyncGraphFrom without entries: %v", err)
 	}
 	s.When("a later sync no longer mentions it at all")
+	s.In("ru", "более поздняя синхронизация его уже не упоминает")
 	s.Then("the rejected requirement is still not deleted", len(g.Requirements) == 1)
+	s.In("ru", "отклонённое требование всё равно не удалено")
 }
 
 // The printed entries work as they are: rename a type, paste them, sync once.

@@ -7,6 +7,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/localization"
@@ -27,10 +28,13 @@ func validateDomainManifest(m *DomainManifest) error {
 	if err := validateLanguages(m.Languages, m.DefaultLanguage); err != nil {
 		return err
 	}
+	if err := validateCrystalLanguages(m.CrystalLanguages, m.Languages, m.DefaultLanguage); err != nil {
+		return err
+	}
 	if err := validateSelfExecutingAtomPackages(m.SelfExecutingAtomPackages, m.AtomRecorderImportPath); err != nil {
 		return err
 	}
-	if err := validateTopics(m.Topics, m.Languages); err != nil {
+	if err := validateTopics(m.Topics, m.Languages, m.DefaultLanguage); err != nil {
 		return err
 	}
 	issues := ontology.ValidateConformance(&ontology.Graph{
@@ -79,11 +83,28 @@ func validateSelfExecutingAtomPackages(packages []string, recorderImportPath str
 	return nil
 }
 
+// validateCrystalLanguages: the crystal is written in declared languages, the
+// default one always among them, since it owns CLAUDE.md.
+func validateCrystalLanguages(crystal, languages []string, defaultLanguage string) error {
+	if len(crystal) == 0 {
+		return nil
+	}
+	for i, language := range crystal {
+		if !slices.Contains(languages, language) || slices.Contains(crystal[:i], language) {
+			return fmt.Errorf("crystal_languages[%d] %q must be one of languages %v, named once", i, language, languages)
+		}
+	}
+	if len(languages) > 1 && !slices.Contains(crystal, defaultLanguage) {
+		return fmt.Errorf("crystal_languages must include default_language %q", defaultLanguage)
+	}
+	return nil
+}
+
 var topicIDPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
 // validateTopics: an id is a file name of its page, so it is unique and plain;
-// a multilingual domain titles its topics in every language.
-func validateTopics(topics []ontology.Topic, languages []string) error {
+// a multilingual domain titles its topics in every language, title being the default one.
+func validateTopics(topics []ontology.Topic, languages []string, defaultLanguage string) error {
 	seen := map[string]bool{}
 	for i, topic := range topics {
 		if !topicIDPattern.MatchString(topic.ID) {
@@ -100,7 +121,11 @@ func validateTopics(topics []ontology.Topic, languages []string) error {
 			continue
 		}
 		for _, language := range languages {
-			if strings.TrimSpace(topic.Titles[language]) == "" {
+			own, given := topic.Titles[language]
+			if language == defaultLanguage && !given {
+				continue
+			}
+			if strings.TrimSpace(own) == "" {
 				return fmt.Errorf("topics[%d] %q has no title for language %q in titles", i, topic.ID, language)
 			}
 		}

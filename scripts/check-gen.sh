@@ -18,7 +18,7 @@ snapshot() {
 }
 
 pinned_date() {
-	{ grep -oE '^- \*\*generated:\*\* [0-9]{4}-[0-9]{2}-[0-9]{2}' "$1/docs/gen/live-state.md" || true; } |
+	{ grep -oE '^<!-- hotam-publication-date: [0-9]{4}-[0-9]{2}-[0-9]{2}' "$1/docs/gen/live-state.md" || true; } |
 		head -n 1 | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' || true
 }
 

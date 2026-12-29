@@ -52,8 +52,7 @@ func AcceptedPair(gs ontology.GateSignoff) string {
 	return ""
 }
 
-// acceptanceOf classifies r's latest acceptance against the current pair.
-type acceptance string
+type acceptance = rules.AcceptanceStanding
 
 const (
 	acceptanceNone    acceptance = rules.AcceptanceMissing
@@ -61,10 +60,11 @@ const (
 	acceptanceChanged acceptance = rules.AcceptanceOutdated
 )
 
+// acceptanceOf classifies r's latest acceptance against the current pair.
 func acceptanceOf(r ontology.Requirement, currentHash string) acceptance {
 	latest := rules.Acceptance{Now: currentHash}
 	if gs := LatestAcceptance(r); gs != nil {
 		latest.State, latest.Named = gs.State, AcceptedPair(*gs)
 	}
-	return acceptance(latest.Standing())
+	return latest.Standing()
 }

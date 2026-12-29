@@ -36,13 +36,30 @@ func TestLayoutNamesRemainStableAcrossLocaleTransitions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for language, wantIndex := range map[string]string{"ru": "docs/gen/SPEC.ru.md", "en": "docs/gen/SPEC.en.md"} {
+	for language, wantIndex := range map[string]string{"ru": "docs/gen/SPEC.md", "en": "docs/gen/SPEC.en.md"} {
 		if got, err := multi.SpecIndexPath(language); err != nil || got != wantIndex {
 			t.Errorf("SPEC index for %s = %q, %v; want %q", language, got, err, wantIndex)
 		}
 	}
 	if got, err := multi.SpecShardPath("en", "pkg/model.md"); err != nil || got != "docs/gen/spec/en/pkg/model.md" {
 		t.Fatalf("localized shard path = %q, %v", got, err)
+	}
+	if got, err := multi.SpecShardPath("ru", "pkg/model.md"); err != nil || got != "docs/gen/spec/pkg/model.md" {
+		t.Fatalf("default-language shard path = %q, %v", got, err)
+	}
+	if got, err := multi.SpecShardPath("ru", "en/model.md"); err == nil {
+		t.Fatalf("package en took the English pages' directory: %q", got)
+	}
+	if got, err := multi.EvidenceCasePath("ru", "R-one", "case"); err != nil || filepath.Dir(filepath.FromSlash(got)) != filepath.Join("docs", "gen", "evidence", "cases") {
+		t.Fatalf("default-language evidence path = %q, %v", got, err)
+	}
+	for path, want := range map[string]bool{
+		"SPEC.md": true, "SPEC.en.md": true, "SPEC.ru.md": false,
+		"spec/pkg/model.md": true, "spec/en/pkg/model.md": true, "spec/ru/pkg/model.md": false,
+	} {
+		if got := multi.IsSpecPath("gen", filepath.Join("gen", filepath.FromSlash(path))); got != want {
+			t.Errorf("IsSpecPath(%s) = %v, want %v", path, got, want)
+		}
 	}
 	if got, err := multi.CrystalPath("ru"); err != nil || got != "CLAUDE.md" {
 		t.Fatalf("default-language crystal path = %q, %v", got, err)
@@ -125,7 +142,7 @@ func TestSpecShardPathDropsSpecPrefix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := multi.SpecShardPath("ru", "spec/model.md"); err != nil || got != "docs/gen/spec/ru/model.md" {
+	if got, err := multi.SpecShardPath("ru", "spec/model.md"); err != nil || got != "docs/gen/spec/model.md" {
 		t.Fatalf("localized spec/ shard path = %q, %v", got, err)
 	}
 	// Packages outside the authored spec/ tree keep their nested path.

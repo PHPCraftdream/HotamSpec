@@ -19,9 +19,12 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-attention-agent-agnostic-core", ontology.Requirement{
-	ID:             "R-attention-agent-agnostic-core",
-	Topic:          "attention",
-	Claim:          "The attention core shall name no agent-platform token (Claude/Anthropic/hook/model name) so a platform adapter is one consumer, never the owner.",
+	ID:    "R-attention-agent-agnostic-core",
+	Topic: "attention",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The attention core shall name no agent-platform token (Claude/Anthropic/hook/model name) so a platform adapter is one consumer, never the owner.",
+		"ru": "Ядро внимания не называет ни одной платформы агентов (Claude, Anthropic, hook, имя модели), поэтому адаптер платформы — лишь один из потребителей и никогда не владелец.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Resolver verdict 2026-07-03: the solution must be universal for any agent, with the Claude-specific part as an API at the seam, so a platform adapter is a thin wrapper outside the core. The attention layer is not built yet.",
@@ -59,9 +62,12 @@ var _ = Requirements.MustRegister("R-attention-claude-adapter", ontology.Require
 })
 
 var _ = Requirements.MustRegister("R-attention-registry", ontology.Requirement{
-	ID:             "R-attention-registry",
-	Topic:          "attention",
-	Claim:          "An agent-agnostic attention-source registry shall exist whose collect() runs every registered source and returns typed AttentionSignal records, with the graph-source diagnosis deterministic across runs.",
+	ID:    "R-attention-registry",
+	Topic: "attention",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "An agent-agnostic attention-source registry shall exist whose collect() runs every registered source and returns typed AttentionSignal records, with the graph-source diagnosis deterministic across runs.",
+		"ru": "Есть реестр источников внимания, не зависящий от платформы агента: его collect() запускает каждый зарегистрированный источник и возвращает типизированные записи AttentionSignal, а диагностика по графу одинакова от запуска к запуску.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Resolver verdict 2026-07-03: \"pay attention here\" signals were scattered, with no single agent-agnostic place any agent could call. The graph diagnosis must be deterministic because it feeds the byte-stable substrate. The registry is not built yet.",
@@ -80,9 +86,12 @@ var _ = Requirements.MustRegister("R-attention-registry", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-attention-superset-of-diagnose", ontology.Requirement{
-	ID:             "R-attention-superset-of-diagnose",
-	Topic:          "attention",
-	Claim:          "The live attention list collect(g) shall be a superset of the deterministic graph subset diagnose(g), equal to it exactly when no runtime-fs sources are injected.",
+	ID:    "R-attention-superset-of-diagnose",
+	Topic: "attention",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The live attention list collect(g) shall be a superset of the deterministic graph subset diagnose(g), equal to it exactly when no runtime-fs sources are injected.",
+		"ru": "Живой список внимания collect(g) включает всё, что даёт детерминированная диагностика графа diagnose(g), и равен ей ровно тогда, когда не подключено ни одного источника, читающего файлы во время работы.",
+	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "Generated files must stay byte-stable, so they use only the graph diagnosis; a live agent also wants file-system signals (pending proposals, open tickets, stale audit), which are non-deterministic. Injecting them at run time gives both. The attention layer is not built yet.",
