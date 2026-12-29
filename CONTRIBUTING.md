@@ -104,6 +104,9 @@ When the requirement is an atom, its entry says only what the code does not: `ID
 real `Assumptions`, `Relations` and `SourceRefs`, and the method in `ImplementedBy`. The text, the test, the order and the
 values of `atom_defaults` are derived; an entry that repeats them fails a test.
 
+CI compares every pull request with its base: a requirement that executed code described (an atom, a recorded story or
+examples) and no longer does is named, and the loss is accepted when `CHANGELOG.md` says why.
+
 Before writing a claim by hand, ask what kind of rule it is:
 
 - A rule one object can answer about itself ("a conflict stands between at least two different requirements") is an
