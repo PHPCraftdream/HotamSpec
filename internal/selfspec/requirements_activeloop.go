@@ -58,20 +58,20 @@ var _ = Requirements.MustRegister("R-sync-writes-what-was-shown", ontology.Requi
 	Enforceability: "ENFORCEABLE",
 	CreatedAt:      "2026-12-29",
 	SettledAt:      "2026-12-29",
-	ImplementedBy:  []string{"cmd/hotam/sync_common.go:computeSyncDiffHash", "cmd/hotam/sync_domain.go:syncDomain"},
-	VerifiedBy:     []string{"cmd/hotam/sync_domain_test.go:TestSyncDomain_WritesOnlyWhatWasShown"},
+	ImplementedBy:  []string{"cmd/hotam/sync_common.go:computeSyncDiffHash", "cmd/hotam/sync_domain.go:syncDomain", "cmd/hotam/sync_self.go:syncSelf"},
+	VerifiedBy:     []string{"cmd/hotam/sync_both_ways_test.go:TestSync_WritesOnlyWhatWasShown"},
 })
 
 var _ = Requirements.MustRegister("R-upgrade-keeps-authored-code", ontology.Requirement{
 	ID:    "R-upgrade-keeps-authored-code",
 	Topic: "change",
 	ClaimTexts: ontology.LocalizedText{
-		"en": "`hotam upgrade` renews the engine's own files in a project, leaves the files an author wrote or changed as they are and names a changed engine file it did not renew; a second upgrade changes nothing.",
-		"ru": "`hotam upgrade` обновляет в проекте собственные файлы движка, не трогает файлы, которые автор написал или изменил, и называет изменённый файл движка, который не обновил; повторное обновление ничего не меняет.",
+		"en": "`hotam upgrade` replaces the engine's copies in a project -- the recorder, the ontology mirror and a registrydump that carries the engine's banner -- with the current ones, edits by hand included; it keeps every other Go file under spec/, and a registrydump without the banner, which it names. A second upgrade with the same engine and code changes nothing.",
+		"ru": "`hotam upgrade` заменяет в проекте копии файлов движка — рекордер, зеркало онтологии и registrydump с пометкой движка — текущими, в том числе исправленные вручную. Остальные Go-файлы в spec/ он сохраняет, как и registrydump без пометки, который называет. Повторное обновление с тем же движком и кодом ничего не меняет.",
 	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "A project follows the engine only if upgrading is safe to repeat and never costs its author their work.",
+	Why:            "A project follows the engine only if upgrading is safe to repeat and never touches the author's own model. The copies are marked do-not-edit and must equal the engine's, so an edit there is not kept; removing the banner from registrydump is how an author takes that file over.",
 	Enforcement:    "ENFORCED",
 	Enforceability: "ENFORCEABLE",
 	CreatedAt:      "2026-12-29",

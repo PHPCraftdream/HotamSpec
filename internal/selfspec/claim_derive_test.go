@@ -204,7 +204,7 @@ func TestDeriveClaimsFromScenarios_SingleVerifiedByEntry(t *testing.T) {
 	r := claimDeriveFixtureReq("R-claim-derive-single", []string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"}, ontology.EnforceabilityENFORCEABLE)
 	reg.MustRegister(r.ID, r)
 
-	changed, err := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	changed, err := DeriveClaimsFromScenarios(reg, root, loader.DisciplineFull)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +237,7 @@ func TestDeriveClaimsFromScenarios_MultiVerifiedByEntryConcatenatesInOrder(t *te
 	}, ontology.EnforceabilityENFORCEABLE)
 	reg.MustRegister(r.ID, r)
 
-	DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	DeriveClaimsFromScenarios(reg, root, loader.DisciplineFull)
 	got, _ := reg.Get(r.ID)
 	want := "sign-off is rejected while a blocker is outstanding" + ClaimDerivationSeparator + "zero blockers alone is sufficient for sign-off"
 	if got.Claim != want {
@@ -253,7 +253,7 @@ func TestDeriveClaimsFromScenarios_MultiVerifiedByEntryConcatenatesInOrder(t *te
 		"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers",
 	}, ontology.EnforceabilityENFORCEABLE)
 	reg2.MustRegister(r2.ID, r2)
-	DeriveClaimsFromScenarios(reg2, root, false, loader.DisciplineFull)
+	DeriveClaimsFromScenarios(reg2, root, loader.DisciplineFull)
 	got2, _ := reg2.Get(r2.ID)
 	wantReversed := "zero blockers alone is sufficient for sign-off" + ClaimDerivationSeparator + "sign-off is rejected while a blocker is outstanding"
 	if got2.Claim != wantReversed {
@@ -285,7 +285,7 @@ func TestDeriveClaimsFromScenarios_RepeatedSubscenarioTitleDedupedWithinEntry(t 
 	r := claimDeriveFixtureReq("R-claim-derive-repeat", []string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"}, ontology.EnforceabilityENFORCEABLE)
 	reg.MustRegister(r.ID, r)
 
-	changed, err := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	changed, err := DeriveClaimsFromScenarios(reg, root, loader.DisciplineFull)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -313,7 +313,7 @@ func TestDeriveClaimsFromScenarios_NonFullDisciplineIsNoOp(t *testing.T) {
 	reg.MustRegister(r.ID, r)
 
 	for _, discipline := range []string{"", "FULL", "soft"} {
-		changed, err := DeriveClaimsFromScenarios(reg, root, false, discipline)
+		changed, err := DeriveClaimsFromScenarios(reg, root, discipline)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -340,7 +340,7 @@ func TestDeriveClaimsFromScenarios_InherentlyProseExemptionIsUntouched(t *testin
 	originalClaim := r.Claim
 	reg.MustRegister(r.ID, r)
 
-	changed, err := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	changed, err := DeriveClaimsFromScenarios(reg, root, loader.DisciplineFull)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -361,7 +361,7 @@ func TestDeriveClaimsFromScenarios_NoVerifiedByIsUntouched(t *testing.T) {
 	originalClaim := r.Claim
 	reg.MustRegister(r.ID, r)
 
-	changed, err := DeriveClaimsFromScenarios(reg, t.TempDir(), false, loader.DisciplineFull)
+	changed, err := DeriveClaimsFromScenarios(reg, t.TempDir(), loader.DisciplineFull)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -393,7 +393,7 @@ func TestDeriveClaimsFromScenarios_PlainNonScenarioEntryContributesNothing(t *te
 	}, ontology.EnforceabilityENFORCEABLE)
 	reg.MustRegister(r.ID, r)
 
-	DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	DeriveClaimsFromScenarios(reg, root, loader.DisciplineFull)
 	got, _ := reg.Get(r.ID)
 	want := "sign-off is rejected while a blocker is outstanding"
 	if got.Claim != want {
@@ -416,14 +416,14 @@ func TestDeriveClaimsFromScenarios_UnchangedIDsNotReported(t *testing.T) {
 	r := claimDeriveFixtureReq("R-claim-derive-single", []string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"}, ontology.EnforceabilityENFORCEABLE)
 	reg.MustRegister(r.ID, r)
 
-	first, err := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	first, err := DeriveClaimsFromScenarios(reg, root, loader.DisciplineFull)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(first) != 1 {
 		t.Fatalf("first pass: expected 1 change, got %v", first)
 	}
-	second, err := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	second, err := DeriveClaimsFromScenarios(reg, root, loader.DisciplineFull)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -464,7 +464,7 @@ func TestDeriveClaimsFromScenarios_UnusableManifestIsError(t *testing.T) {
 		t.Fatal(err)
 	}
 	reg := registry.New[ontology.Requirement]()
-	if _, err := DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull); err == nil {
+	if _, err := DeriveClaimsFromScenarios(reg, root, loader.DisciplineFull); err == nil {
 		t.Fatal("want an error for an unusable manifest, got nil")
 	}
 }

@@ -133,7 +133,7 @@ func checkScenarioExecutesImpl(g *ontology.Graph) (out []Violation) {
 			continue
 		}
 		implEntries := parseSpecEntries(r.ImplementedBy)
-		testEntries := eligibleVerifiedByEntries(g, specRoot, g.SelfHosting, r.VerifiedBy)
+		testEntries := eligibleVerifiedByEntries(g, specRoot, r.VerifiedBy)
 		if len(testEntries) == 0 {
 			// No verified_by entry resolves to a real, non-vacuous, non-skipped
 			// test at all -- that is checkVerifiedByTestResolvable/
@@ -166,7 +166,7 @@ func checkScenarioExecutesImpl(g *ontology.Graph) (out []Violation) {
 				// violation, not this check's.
 				continue
 			}
-			if ok, _ := gate.EntryWithinSpecScope(specRoot, ie.file, g.SelfHosting); !ok {
+			if ok, _ := gate.EntryInScopeOf(g, ie.file); !ok {
 				continue
 			}
 			rng, found, err := resolveSpecSymbolRangeForGraph(g, specRoot, ie.file, ie.symbol)
@@ -368,13 +368,13 @@ func implFileInAtomPackages(implRaw string, pkgs []string) bool {
 // no-teeth, or skipped entries are excluded -- those are OTHER checks'
 // violations to report, not this one's, and a test that never even runs for
 // real reasons has no coverage profile worth asking about.
-func eligibleVerifiedByEntries(g *ontology.Graph, specRoot string, selfHosting bool, verifiedBy []string) []specFileEntry {
+func eligibleVerifiedByEntries(g *ontology.Graph, specRoot string, verifiedBy []string) []specFileEntry {
 	var out []specFileEntry
 	for _, e := range parseSpecEntries(verifiedBy) {
 		if !e.ok || !strings.HasPrefix(e.symbol, "Test") {
 			continue
 		}
-		if ok, _ := gate.EntryWithinSpecScope(specRoot, e.file, selfHosting); !ok {
+		if ok, _ := gate.EntryInScopeOf(g, e.file); !ok {
 			continue
 		}
 		resolved, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol)

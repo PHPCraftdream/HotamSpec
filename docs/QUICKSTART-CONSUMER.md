@@ -395,7 +395,8 @@ It re-vendors the recorder and the ontology mirror, refreshes the
 engine-generated registrydump, regenerates `docs/gen/*` and the crystal, then
 prints the final `all-violations` result. Steps your domain doesn't use are
 skipped (not errors), and a hand-modified `spec/registrydump/main.go` (no
-engine banner) is reported and left untouched. Pass `--today YYYY-MM-DD` to
+engine banner) is reported and left untouched. The recorder and the ontology
+mirror are the engine's files: an edit made there by hand is replaced. Pass `--today YYYY-MM-DD` to
 pin the date embedded in the regenerated docs.
 
 ### Requirements as code reference

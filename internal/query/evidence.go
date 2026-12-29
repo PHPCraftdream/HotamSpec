@@ -188,7 +188,7 @@ func buildEvidence(g *ontology.Graph, r ontology.Requirement) evidenceResult {
 		if !ok {
 			continue
 		}
-		if scopeOK, _ := gate.EntryWithinSpecScope(specRoot, file, g.SelfHosting); !scopeOK {
+		if scopeOK, _ := gate.EntryInScopeOf(g, file); !scopeOK {
 			continue
 		}
 
@@ -355,7 +355,7 @@ func buildScenarioEvidence(g *ontology.Graph, r ontology.Requirement, specRoot s
 		if !ok || !strings.HasPrefix(testName, "Test") {
 			continue
 		}
-		if scopeOK, _ := gate.EntryWithinSpecScope(specRoot, file, g.SelfHosting); !scopeOK {
+		if scopeOK, _ := gate.EntryInScopeOf(g, file); !scopeOK {
 			continue
 		}
 		result, err := gate.ResolveSpecTestForGraph(g, specRoot, file, testName)

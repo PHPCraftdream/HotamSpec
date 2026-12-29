@@ -43,7 +43,7 @@ Usually you add `purpose`, `goals` and `director` first.
 | `gen_profile` | `"consumer"` / `"full"` | which documents are generated; without the key, `full` |
 | `atom_defaults` | `{owner, status, why, created_at, settled_at}` | what an atom gets when nothing else says it |
 | `self_executing_atom_packages`, `atom_recorder_import_path` | package list; import path | atoms in the repository's root module instead of `spec/` ([contract §14](AUTHORED-SPEC-CONTRACT.md#14-atoms-in-the-self-hosting-domain)) |
-| `conformance` | object | rule cases (`rule_cases`), the points of a source (`clauses`), `profiles`, `compositions`, `document_sections` ([contract §13](AUTHORED-SPEC-CONTRACT.md#13-atomic-multilingual-and-conformance-specifications)) |
+| `conformance` | object | rule cases (`rule_cases`), whether `gen-spec` writes a page of evidence per rule and case (`evidence_pages`, `true` unless set to `false`; `hotam evidence` prints the same on demand), the points of a source (`clauses`), `profiles`, `compositions`, `document_sections` ([contract §13](AUTHORED-SPEC-CONTRACT.md#13-atomic-multilingual-and-conformance-specifications)) |
 | `specification_sources` | list of `{id, path, version, sha256}` | the texts the requirements come from, pinned by hash |
 | `topics` | list of `{id, title, titles}` | the table of contents, in reading order: `SPEC.md` then opens with these topics and each has a page `docs/gen/spec/topic/<id>.md`. A requirement belongs to its `topic`, else to the file its method lives in (`parcel.go` is `parcel`); one outside the list is a violation. `title` is in the default language; `titles` holds it in every other one. Has no effect together with `document_sections` |
 

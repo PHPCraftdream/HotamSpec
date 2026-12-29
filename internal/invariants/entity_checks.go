@@ -77,7 +77,7 @@ func checkEntityTypeModelSymbolResolves(g *ontology.Graph) []Violation {
 			})
 			continue
 		}
-		if scopeOK, reason := gate.EntryWithinSpecScope(specRoot, file, g.SelfHosting); !scopeOK {
+		if scopeOK, reason := gate.EntryInScopeOf(g, file); !scopeOK {
 			out = append(out, Violation{
 				Check: "check_entity_type_model_symbol_resolves",
 				ID:    et.Slug,

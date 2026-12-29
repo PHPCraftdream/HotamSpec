@@ -117,8 +117,8 @@ func TestSelfHostingGivesWhatAConsumerGets(t *testing.T) {
 					t.Errorf("page %s differs\nself-hosting:\n%s\nconsumer:\n%s", page, text, consumer.pages[page])
 				}
 			}
-			if self.err == "" && len(self.pages) != 2 {
-				t.Errorf("want a rule page per language, got %d", len(self.pages))
+			if self.err == "" && len(self.pages) != 4 {
+				t.Errorf("want an index and a rule page per language, got %d", len(self.pages))
 			}
 			if !strings.Contains(all, tc.shows) {
 				t.Errorf("the result does not show %q:\n%s", tc.shows, all)
@@ -194,27 +194,19 @@ func runParity(t *testing.T, selfHosting bool, model, test string) parityResult 
 	}
 	pages := map[string]string{}
 	for name, text := range docs {
-		if strings.HasPrefix(name, "spec/") { // the index is laid out for its reader
-			pages[strings.Replace(name, "internal/", "", 1)] = common(text)
-		}
+		pages[strings.Replace(name, "internal/", "", 1)] = common(text)
 	}
 	return parityResult{requirements: common(string(encoded)), pages: pages}
 }
 
 var (
-	upwards  = regexp.MustCompile(`(\.\./)+`)
-	evidence = regexp.MustCompile(`\[[^\]\n]*\]\(\.\./evidence/[^)\n]*\)`)
-	blank    = regexp.MustCompile(`\n{2,}`)
+	upwards = regexp.MustCompile(`(\.\./)+`)
 )
 
-// parityNormalizer drops the intended differences: where the code lies, and the
-// links to evidence pages, which only a consumer publishes.
+// parityNormalizer drops the one intended difference, where the code lies.
 func parityNormalizer(root, pkg, module string) func(string) string {
 	replace := strings.NewReplacer(filepath.ToSlash(root), "ROOT", root, "ROOT", module, "MODULE", filepath.FromSlash(pkg), "PKG", pkg, "PKG", strings.TrimPrefix(pkg, "spec/")+"`", "PKG`")
-	return func(s string) string {
-		s = upwards.ReplaceAllString(replace.Replace(s), "../")
-		return strings.TrimSpace(blank.ReplaceAllString(evidence.ReplaceAllString(s, ""), "\n\n"))
-	}
+	return func(s string) string { return upwards.ReplaceAllString(replace.Replace(s), "../") }
 }
 
 func writeParityFile(t *testing.T, path, body string) {

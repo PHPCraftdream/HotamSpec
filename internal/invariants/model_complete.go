@@ -237,14 +237,14 @@ func collectCitedSymbols(g *ontology.Graph, files []gate.ModelFile) map[string]*
 			// "incomplete" before it has even settled).
 			continue
 		}
-		reqHasScenario := anyVerifiedByEntryHasScenario(g, specRoot, g.SelfHosting, r.VerifiedBy)
+		reqHasScenario := anyVerifiedByEntryHasScenario(g, specRoot, r.VerifiedBy)
 		for _, ie := range parseSpecEntries(r.ImplementedBy) {
 			if !ie.ok {
 				// Malformed implemented_by shape -- checkImplementedBySymbolResolvable's
 				// violation, not this check's.
 				continue
 			}
-			if ok, _ := gate.EntryWithinSpecScope(specRoot, ie.file, g.SelfHosting); !ok {
+			if ok, _ := gate.EntryInScopeOf(g, ie.file); !ok {
 				// Out-of-scope citation -- checkImplementedBySymbolResolvable's
 				// violation, not this check's.
 				continue

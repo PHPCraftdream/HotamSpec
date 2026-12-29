@@ -31,7 +31,7 @@ func TestRequirementState_UnverifiedWithoutTheTestsOwnPass(t *testing.T) {
 		"one malformed":     {passing, "not-a-reference"},
 	} {
 		r := requirementStateFixtureReq("R-state-verdict", "some claim", verifiedBy)
-		if got := RequirementState(r, root, false, nil); got != "UNVERIFIED" {
+		if got := RequirementState(r, root, nil); got != "UNVERIFIED" {
 			t.Errorf("%s: RequirementState = %q, want UNVERIFIED", name, got)
 		}
 	}

@@ -81,7 +81,7 @@ func checkImplementedBySymbolResolvable(g *ontology.Graph) []Violation {
 				continue
 			}
 			specRoot := gate.SpecRootForGraph(g)
-			if ok, reason := gate.EntryWithinSpecScope(specRoot, e.file, g.SelfHosting); !ok {
+			if ok, reason := gate.EntryInScopeOf(g, e.file); !ok {
 				out = append(out, Violation{
 					Check: "check_implemented_by_symbol_resolvable",
 					ID:    r.ID,
@@ -167,7 +167,7 @@ func checkVerifiedByTestResolvable(g *ontology.Graph) []Violation {
 				continue
 			}
 			specRoot := gate.SpecRootForGraph(g)
-			if ok, reason := gate.EntryWithinSpecScope(specRoot, e.file, g.SelfHosting); !ok {
+			if ok, reason := gate.EntryInScopeOf(g, e.file); !ok {
 				out = append(out, Violation{
 					Check: "check_verified_by_test_resolvable",
 					ID:    r.ID,
@@ -235,7 +235,7 @@ func checkVerifiedByTestHasTeeth(g *ontology.Graph) []Violation {
 			if !e.ok || !strings.HasPrefix(e.symbol, "Test") {
 				continue
 			}
-			if ok, _ := gate.EntryWithinSpecScope(specRoot, e.file, g.SelfHosting); !ok {
+			if ok, _ := gate.EntryInScopeOf(g, e.file); !ok {
 				// Out-of-scope entries are checkVerifiedByTestResolvable's
 				// violation to report -- this check does not resolve (let
 				// alone judge the teeth of) a file outside the domain's own
@@ -299,7 +299,7 @@ func checkVerifiedByTestNoSkip(g *ontology.Graph) []Violation {
 			if !e.ok || !strings.HasPrefix(e.symbol, "Test") {
 				continue
 			}
-			if ok, _ := gate.EntryWithinSpecScope(specRoot, e.file, g.SelfHosting); !ok {
+			if ok, _ := gate.EntryInScopeOf(g, e.file); !ok {
 				// Out-of-scope entries are checkVerifiedByTestResolvable's
 				// violation to report -- this check does not resolve a file
 				// outside the domain's own authored scope.
@@ -448,7 +448,7 @@ func collectVerifiedByTestJobs(g *ontology.Graph, specRoot string) []verifiedByT
 			if !e.ok || !strings.HasPrefix(e.symbol, "Test") {
 				continue
 			}
-			if ok, _ := gate.EntryWithinSpecScope(specRoot, e.file, g.SelfHosting); !ok {
+			if ok, _ := gate.EntryInScopeOf(g, e.file); !ok {
 				continue
 			}
 			resolved, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol)

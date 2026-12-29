@@ -772,6 +772,11 @@ func SpecRoot(domainDir string, selfHosting bool) string {
 	return domainDir
 }
 
+// EntryInScopeOf is EntryWithinSpecScope for a link of g.
+func EntryInScopeOf(g *ontology.Graph, file string) (ok bool, reason string) {
+	return EntryWithinSpecScope(SpecRootForGraph(g), file, g.SelfHosting)
+}
+
 // SpecRootForGraph is SpecRoot applied to a loaded graph's own DomainDir and
 // SelfHosting fields -- the convenience form every authored-link check
 // (internal/invariants/authored_links.go) actually calls, so each call site
