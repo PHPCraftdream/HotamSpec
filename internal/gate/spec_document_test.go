@@ -629,3 +629,16 @@ func specIndexKey(t *testing.T, g *ontology.Graph, language string) string {
 	}
 	return strings.TrimPrefix(path, "docs/gen/")
 }
+
+func specShardKey(t *testing.T, g *ontology.Graph, language, page string) string {
+	t.Helper()
+	layout, err := docbundle.NewLayout(g.Languages, g.DefaultLanguage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path, err := layout.SpecShardPath(language, page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimPrefix(path, "docs/gen/")
+}

@@ -135,7 +135,7 @@ func (Box) Rule() int { return 7 }
 						if err != nil {
 							t.Fatal(err)
 						}
-						shard, ok := shards["spec/"+lang+"/model.md"]
+						shard, ok := shards[specShardKey(t, g, lang, "model.md")]
 						if !ok {
 							t.Fatalf("missing localized shard for %s", lang)
 						}
@@ -172,7 +172,7 @@ func (Box) Rule() int { return 7 }
 				if err != nil {
 					t.Fatal(err)
 				}
-				shard, ok := shards["spec/"+lang+"/model.md"]
+				shard, ok := shards[specShardKey(t, g, lang, "model.md")]
 				if !ok || !strings.Contains(shard, row) || strings.Contains(shard, foreign) {
 					t.Fatalf("failed shard mismatch %s:\n%s", lang, shard)
 				}

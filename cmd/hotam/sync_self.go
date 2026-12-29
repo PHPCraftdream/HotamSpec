@@ -87,11 +87,14 @@ func syncSelf(args []string, stdout, stderr io.Writer) (finalErr error) {
 	// that package's own doc comment) — running sync against any other
 	// domain would silently CREATE hundreds of unrelated nodes (SyncGraph's
 	// ADDED path has no "wrong domain" detection of its own).
-	g, err := loadDomainGraph(domainDir)
+	// The manifest alone decides: a graph written before a change of languages
+	// loads only as a projection.
+	gp := graphPathForDomain(domainDir)
+	manifest, err := loader.LoadManifestIfPresent(loader.ManifestPath(gp))
 	if err != nil {
-		return fmt.Errorf("sync-self: load domain graph: %w", err)
+		return fmt.Errorf("sync-self: %w", err)
 	}
-	if !g.SelfHosting {
+	if manifest == nil || !manifest.SelfHosting {
 		return fmt.Errorf("sync-self: %s is not the self-hosting domain (manifest.json self_hosting != true) — this command only syncs internal/selfspec.Requirements onto the engine's own domains/hotam-spec-self", domainDir)
 	}
 
@@ -107,13 +110,6 @@ func syncSelf(args []string, stdout, stderr io.Writer) (finalErr error) {
 		return err
 	}
 
-	gp := graphPathForDomain(domainDir)
-	loadGraph := loader.LoadGraph
-	manifest, manifestErr := loader.LoadManifest(filepath.Join(domainDir, "manifest.json"))
-	if manifestErr == nil && (manifest.SelfHosting || manifest.RequirementsAuthority == loader.RequirementsAuthorityCode) {
-		loadGraph = loader.LoadGraphForCodeProjection
-	}
-
 	// --- Compute the SyncReport + diff-hash from the CURRENT on-disk state. ---
 	// "before" is a fresh independent load (never mutated) so the append-
 	// only guard (gate 9) and the pre-mutation violation baseline (gate 8)
@@ -125,11 +121,11 @@ func syncSelf(args []string, stdout, stderr io.Writer) (finalErr error) {
 	if syncToday == "" {
 		syncToday = time.Now().Format("2006-01-02")
 	}
-	before, err := loadGraph(gp)
+	before, err := loader.LoadGraphForCodeProjection(gp)
 	if err != nil {
 		return fmt.Errorf("sync-self: load pre-sync graph: %w", err)
 	}
-	after, err := loadGraph(gp)
+	after, err := loader.LoadGraphForCodeProjection(gp)
 	if err != nil {
 		return fmt.Errorf("sync-self: load working graph: %w", err)
 	}
