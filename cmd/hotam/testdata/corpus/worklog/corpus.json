@@ -1,0 +1,18 @@
+{
+  "covers": "the behaviour template: facts, rules over them, a decision with a named reason, the action that obeys it and its result",
+  "manifest": {
+    "atom_shape": "strict",
+    "conformance": {
+      "rule_cases": true
+    }
+  },
+  "proven": [
+    "R-task-is-completed",
+    "R-task-is-in-progress",
+    "R-task-is-open",
+    "R-work-has-free-hands",
+    "R-work-refusal",
+    "R-work-start",
+    "R-work-changed-by-start"
+  ]
+}

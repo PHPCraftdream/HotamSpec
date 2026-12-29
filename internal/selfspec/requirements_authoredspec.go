@@ -390,7 +390,7 @@ var _ = Requirements.MustRegister("R-vendored-ontology-matches-engine-canon", on
 var _ = Requirements.MustRegister("R-opt-in-trigger-owns-its-own-obligations", ontology.Requirement{
 	ID:             "R-opt-in-trigger-owns-its-own-obligations",
 	Topic:          "opt-in",
-	Claim:          "An already-spent opt-in trigger (a manifest.json flag whose flip was accepted by a domain to activate a SPECIFIC, named set of obligations at the time the domain flipped it) is CLOSED to new mechanical obligations: a later check that imposes a NEW class of duty MUST NOT activate merely because that same already-spent trigger is set, and MUST instead require its OWN, separately-declared opt-in trigger -- a new manifest.json flag (or an equally explicit signal) that the domain affirmatively sets to consent to the new obligation. A domain's consent, once given to a NAMED set of obligations, is never silently reinterpreted to cover obligations invented after that consent was given.",
+	Claim:          "A manifest switch covers only the obligations it named when the domain turned it on. A new class of obligation MUST have a switch of its own and MUST NOT activate because an older one is set. A fix within the obligations already accepted needs no new switch.",
 	Owner:          "framework-author",
 	Status:         "SETTLED",
 	Why:            "A domain consented only to the obligations that existed when it set a flag. A new check that rides on that flag breaks domains that did nothing wrong, as happened with claim derivation under discipline \"full\", so a new duty gets its own separately named and ratcheted trigger.",

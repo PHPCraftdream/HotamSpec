@@ -17,6 +17,8 @@ No version is released yet; everything below is on the default branch. In short,
 ## [Unreleased]
 
 ### Added
+- A pattern for operations that can be refused (fact, rule, decision, action, result) in `docs/DESCRIBING-ANY-SPEC.md`, with
+  a working example, `cmd/hotam/testdata/corpus/worklog`.
 - A table of contents for a domain: list `topics` in the manifest and give a requirement its `topic`. `SPEC.md` then opens
   with the topics, and each topic has a page with its rules, examples, reasons and links to the code and the tests.
 
