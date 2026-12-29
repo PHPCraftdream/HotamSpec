@@ -92,6 +92,10 @@ func TestEvidencePagesFollowTheSetting(t *testing.T) {
 	}
 
 	set(`, "evidence_pages": true`)
+	orphan := "evidence/cases/" + strings.Repeat("0", 64) + ".md" // a page of a case that is gone
+	if err := os.WriteFile(filepath.Join(gen, filepath.FromSlash(orphan)), on[pages(on)[0]], 0o644); err != nil {
+		t.Fatal(err)
+	}
 	again := generate()
 	if !reflect.DeepEqual(pages(again), pages(on)) {
 		t.Errorf("switched on again: %v, want %v", pages(again), slices.Sorted(maps.Keys(on)))

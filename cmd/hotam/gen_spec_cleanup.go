@@ -308,7 +308,7 @@ func staleEvidenceLocaleViews(genDir string, layout docbundle.Layout, written []
 		if err != nil {
 			return nil, err
 		}
-		owns := generatedReportDocumentPredicate(filepath.ToSlash(relative))
+		owns := generatedReportDocumentPredicate("docs/gen/" + filepath.ToSlash(relative))
 		if owns == nil {
 			continue
 		}

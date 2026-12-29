@@ -353,6 +353,11 @@ func TestSelfHostingGoesThroughTheSameCommands(t *testing.T) {
 		text, both := theirs[name]
 		if !both {
 			t.Errorf("only the engine's own domain gets %s", name)
+		} else if strings.HasPrefix(name, "MODELS") {
+			// A consumer's tree also holds its registry; the model is the same.
+			if a, b := modelSection(mine[name]), modelSection(text); a == "" || a != b {
+				t.Errorf("%s differs\nengine's own:\n%s\nconsumer:\n%s", name, a, b)
+			}
 		} else if slices.Contains(mixedPages, name) {
 			for _, claim := range bothWaysClaims {
 				if strings.Contains(text, claim) != strings.Contains(mine[name], claim) {
@@ -366,6 +371,13 @@ func TestSelfHostingGoesThroughTheSameCommands(t *testing.T) {
 	if len(names) < 12 || !strings.Contains(mine["spec/ru/model.md"], "Посылку тяжелее 30 килограммов отправить нельзя") {
 		t.Errorf("the comparison saw too little: %v", names)
 	}
+}
+
+// modelSection is the part of MODELS.md about the model's file.
+func modelSection(text string) string {
+	_, rest, _ := strings.Cut(text, "## `CODE/parcel.go`")
+	section, _, _ := strings.Cut(rest, "\n## ")
+	return strings.TrimSpace(section)
 }
 
 // mixedPages hold hand-written requirements beside atoms. Their layout is the one

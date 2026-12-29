@@ -60,6 +60,8 @@ No version is released yet; everything below is on the default branch. In short,
   evidence are only spaces.
 
 ### Fixed
+- `gen-spec` removes the evidence pages of rules, cases and languages that are gone. They stayed under `docs/gen/evidence/`
+  for good, and no check reported them.
 - In a domain with several languages a package in a directory named like a supported language (`spec/zh/`) got a page that the
   next `gen-spec` without `--spec` deleted. Such a package is now refused with a request to rename it; a one-language domain
   keeps it.
