@@ -27,7 +27,8 @@
     "en"
   ],
   "conformance": {
-    "rule_cases": true
+    "rule_cases": true,
+    "evidence_pages": false
   },
   "topics": [
     {

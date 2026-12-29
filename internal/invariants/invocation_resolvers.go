@@ -44,7 +44,7 @@ func InvocationScenarioClaim(g *ontology.Graph, verifiedBy []string) (string, bo
 	if owned {
 		defer func() { _ = session.Close() }()
 	}
-	return freshDerivedClaim(session, gate.SpecRootForGraph(view), view.SelfHosting, verifiedBy)
+	return freshDerivedClaim(session, gate.SpecRootForGraph(view), verifiedBy)
 }
 
 func testFuncNamesForGraph(g *ontology.Graph, domainDir string) (map[string]struct{}, error) {

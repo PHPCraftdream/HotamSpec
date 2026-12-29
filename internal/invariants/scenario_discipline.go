@@ -134,7 +134,7 @@ func checkSettledRequiresScenario(g *ontology.Graph) []Violation {
 			})
 			continue
 		}
-		if !anyVerifiedByEntryHasScenario(g, specRoot, g.SelfHosting, r.VerifiedBy) {
+		if !anyVerifiedByEntryHasScenario(g, specRoot, r.VerifiedBy) {
 			out = append(out, Violation{
 				Check: "check_settled_requires_scenario",
 				ID:    r.ID,
@@ -182,12 +182,12 @@ func namesResolvableEnforcer(g *ontology.Graph, enforcedBy []string) bool {
 // is silently skipped here (that is checkVerifiedByTestResolvable's
 // violation to report, not this check's -- this check only asks "of the
 // entries that DO resolve, does at least one narrate a scenario").
-func anyVerifiedByEntryHasScenario(g *ontology.Graph, specRoot string, selfHosting bool, verifiedBy []string) bool {
+func anyVerifiedByEntryHasScenario(g *ontology.Graph, specRoot string, verifiedBy []string) bool {
 	for _, e := range parseSpecEntries(verifiedBy) {
 		if !e.ok || !strings.HasPrefix(e.symbol, "Test") {
 			continue
 		}
-		if ok, _ := gate.EntryWithinSpecScope(specRoot, e.file, selfHosting); !ok {
+		if ok, _ := gate.EntryInScopeOf(g, e.file); !ok {
 			continue
 		}
 		result, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol)

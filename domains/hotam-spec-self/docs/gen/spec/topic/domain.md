@@ -115,7 +115,7 @@ The engine's own domain takes the path of a consumer domain: the same model give
 
 **Why:** A privilege of the engine's own domain hides from its authors what a consumer meets. gen-spec used to add new atoms by itself here and refuse them to a consumer, and gaps did not show unsynced atoms here.
 
-**Proven by:** `TestSelfHostingGivesWhatAConsumerGets`, `TestSelfHostingBranchesHaveAReason`, `TestSelfHostingUnsyncedAtom`
+**Proven by:** `TestSelfHostingGivesWhatAConsumerGets`, `TestSelfHostingGoesThroughTheSameCommands`, `TestSelfHostingBranchesHaveAReason`, `TestSelfHostingUnsyncedAtom`
 
 <a id="rule-R-empty-content-wellformed"></a>
 

@@ -91,7 +91,7 @@ func ShowRequirement(g *ontology.Graph, id string) (RequirementCard, error) {
 	if g.SelfExecutingAtoms {
 		atoms, _ = gate.NewAtomSourceIndexForGraph(g)
 	}
-	card.State = selfspec.RequirementState(r, specRoot, g.SelfHosting, atoms)
+	card.State = selfspec.RequirementState(r, specRoot, atoms)
 	return card, nil
 }
 

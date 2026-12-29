@@ -203,9 +203,9 @@ func renderSpecDocuments(g *ontology.Graph, rows map[string]SpecRow) (map[string
 			docs[indexKey] = index
 			continue
 		}
-		if g.Conformance != nil && g.Conformance.RuleCases && !g.SelfHosting {
+		if g.Conformance != nil && g.Conformance.RuleCases {
 			// Render every rule at the root; shards remain focused reading views.
-			// The engine's own root stays an index of its many packages.
+			// A domain that lists topics has an index instead (above).
 			view.SelfExecutingAtoms = false
 			document, err := BuildSpecFromRowsForLanguage(&view, rows, language)
 			if err != nil {

@@ -141,7 +141,7 @@ func checkClaimMatchesScenario(g *ontology.Graph) (out []Violation) {
 				continue
 			}
 		} else {
-			fresh, ok = freshDerivedClaim(session, specRoot, g.SelfHosting, r.VerifiedBy)
+			fresh, ok = freshDerivedClaim(session, specRoot, r.VerifiedBy)
 		}
 		if !ok {
 			// Nothing currently derivable (every verified_by entry fails to
@@ -189,7 +189,7 @@ func checkClaimMatchesScenario(g *ontology.Graph) (out []Violation) {
 // sync-domain` (which writes via selfspec.DeriveClaimsFromScenarios) and
 // `check_claim_matches_scenario` (which reads via this function) permanently
 // disagree on the very same requirement's derived Claim.
-func freshDerivedClaim(session *gate.ExecutionSession, specRoot string, selfHosting bool, verifiedBy []string) (claim string, ok bool) {
+func freshDerivedClaim(session *gate.ExecutionSession, specRoot string, verifiedBy []string) (claim string, ok bool) {
 	var titles []string
 	for _, entry := range verifiedBy {
 		file, testName, parsedOK := gate.ParseFileColonSymbol(strings.TrimSpace(entry))

@@ -108,7 +108,7 @@ const ClaimDerivationSeparator = " "
 // this call (old != new) — callers that want to know whether this pass did
 // anything (e.g. to skip needless work) can inspect len() rather than
 // re-diffing the whole registry themselves.
-func DeriveClaimsFromScenarios(reg *registry.Registry[ontology.Requirement], specRoot string, selfHosting bool, discipline string) ([]string, error) {
+func DeriveClaimsFromScenarios(reg *registry.Registry[ontology.Requirement], specRoot string, discipline string) ([]string, error) {
 	// specRoot has no manifest.json for a self-hosting domain.
 	manifest, err := loader.LoadManifestIfPresent(filepath.Join(specRoot, "manifest.json"))
 	if err != nil {
@@ -128,7 +128,7 @@ func DeriveClaimsFromScenarios(reg *registry.Registry[ontology.Requirement], spe
 		if !RequirementInClaimDerivationScope(r) {
 			continue
 		}
-		derived, ok := deriveClaimFromVerifiedBy(specRoot, selfHosting, r.VerifiedBy, nil)
+		derived, ok := deriveClaimFromVerifiedBy(specRoot, r.VerifiedBy, nil)
 		if !ok || derived == r.Claim {
 			continue
 		}
@@ -203,7 +203,7 @@ func RequirementInClaimDerivationScope(r ontology.Requirement) bool {
 //     property callers (and human readers comparing verified_by's length
 //     to Claim's clause count) may reasonably lean on. Cross-entry
 //     duplication is therefore left visible on purpose, not swallowed here.
-func deriveClaimFromVerifiedBy(specRoot string, selfHosting bool, verifiedBy []string, atoms *gate.AtomSourceIndex) (claim string, ok bool) {
+func deriveClaimFromVerifiedBy(specRoot string, verifiedBy []string, atoms *gate.AtomSourceIndex) (claim string, ok bool) {
 	var titles []string
 	for _, entry := range verifiedBy {
 		file, testName, parsedOK := gate.ParseFileColonSymbol(strings.TrimSpace(entry))

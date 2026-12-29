@@ -74,37 +74,39 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 **Status:** SETTLED · **Enforcement:** ENFORCED
 
-### `cmd/hotam/sync_domain_test.go:TestSyncDomain_WritesOnlyWhatWasShown`
+### `cmd/hotam/sync_both_ways_test.go:TestSync_WritesOnlyWhatWasShown`
 
-**A sync shows a change first and writes only the change that was shown**
+**Both sync commands show a change first and write only the change that was shown**
 
-- Given a requirement written in the domain's code and not yet in its graph
-- When the sync is run without a confirmation
-- Then it shows the new requirement — **held**
+- Given a consumer's domain and the engine's own, each with a requirement in its code that its graph does not have yet
+- When the sync of each is run without a confirmation
+- Then the new requirement is shown — **held**
 - Then the graph is untouched — **held**
 - When the code changes after that, and the change shown earlier is confirmed
 - Then the write is refused — **held**
 - Then the graph is still untouched — **held**
 - When the change is shown again and that one is confirmed
-- Then the requirement is in the graph — **held**
-- Then its history says that the sync created it — **held**
+- Then the requirement is in the graph, with the changed reason — **held**
+- Then its history says which command created it — **held**
+- When nothing changes and the sync is run once more
+- Then there is nothing to write — **held**
 
 ## `R-upgrade-keeps-authored-code`
 
-**Claim:** `hotam upgrade` renews the engine's own files in a project, leaves the files an author wrote or changed as they are and names a changed engine file it did not renew; a second upgrade changes nothing.
+**Claim:** `hotam upgrade` replaces the engine's copies in a project -- the recorder, the ontology mirror and a registrydump that carries the engine's banner -- with the current ones, edits by hand included; it keeps every other Go file under spec/, and a registrydump without the banner, which it names. A second upgrade with the same engine and code changes nothing.
 
 **Status:** SETTLED · **Enforcement:** ENFORCED
 
 ### `cmd/hotam/upgrade_test.go:TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode`
 
-**An upgrade renews the engine's files in a project and leaves the author's alone**
+**An upgrade replaces the engine's copies in a project and leaves the author's files alone**
 
-- Given a project with an outdated copy of the recorder
-- Given a model written by the author and an engine file the author changed by hand
+- Given a project whose copies of the recorder and of the ontology were changed by hand
+- Given a model written by the author, and a registrydump from which the author removed the engine's banner
 - When the project is upgraded
-- Then the recorder is the engine's current one — **held**
-- Then both files of the author are as they were — **held**
-- Then the changed engine file is reported — **held**
+- Then both copies are the engine's current ones, without the changes — **held**
+- Then the model and the registrydump are as they were — **held**
+- Then the registrydump that was kept is named — **held**
 - When the project is upgraded once more
 - Then nothing changes — **held**
 

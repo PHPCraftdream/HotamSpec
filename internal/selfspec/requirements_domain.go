@@ -209,7 +209,7 @@ var _ = Requirements.MustRegister("R-self-hosting-takes-the-consumer-path", onto
 	Status:         "SETTLED",
 	Why:            "A privilege of the engine's own domain hides from its authors what a consumer meets. gen-spec used to add new atoms by itself here and refuse them to a consumer, and gaps did not show unsynced atoms here.",
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestSelfHostingGivesWhatAConsumerGets", "TestSelfHostingBranchesHaveAReason", "TestSelfHostingUnsyncedAtom"},
+	EnforcedBy:     []string{"TestSelfHostingGivesWhatAConsumerGets", "TestSelfHostingGoesThroughTheSameCommands", "TestSelfHostingBranchesHaveAReason", "TestSelfHostingUnsyncedAtom"},
 	Enforceability: "ENFORCEABLE",
 	CreatedAt:      "2026-12-29",
 	SettledAt:      "2026-12-29",

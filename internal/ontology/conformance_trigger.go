@@ -20,7 +20,12 @@ func (g *Graph) DeclaresConformance() bool {
 	return false
 }
 
-// PublishesEvidence reports whether gen-spec writes evidence pages. The engine's
-// own domain does not: a page per requirement would only add noise to its
-// repository, and `hotam evidence` prints the same on demand.
-func (g *Graph) PublishesEvidence() bool { return g.DeclaresConformance() && !g.SelfHosting }
+// PublishesEvidence reports whether gen-spec writes evidence pages: for every
+// domain with conformance data, unless conformance.evidence_pages is false.
+// `hotam evidence` prints the same on demand either way.
+func (g *Graph) PublishesEvidence() bool {
+	if g.Conformance != nil && g.Conformance.EvidencePages != nil && !*g.Conformance.EvidencePages {
+		return false
+	}
+	return g.DeclaresConformance()
+}

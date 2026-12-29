@@ -282,7 +282,7 @@ func TestCheckClaimMatchesScenario_MUTATION_StaleAfterTitleEditWithoutResync(t *
 			t.Error(err)
 		}
 	}()
-	fresh, ok := freshDerivedClaim(session, root, false, r.VerifiedBy)
+	fresh, ok := freshDerivedClaim(session, root, r.VerifiedBy)
 	if !ok {
 		t.Fatalf("re-derivation: expected ok=true, got false")
 	}
@@ -315,13 +315,13 @@ func TestCheckClaimMatchesScenario_MatchesSelfspecDerivation(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	viaCheck, ok := freshDerivedClaim(session, root, false, verifiedBy)
+	viaCheck, ok := freshDerivedClaim(session, root, verifiedBy)
 	if !ok {
 		t.Fatalf("freshDerivedClaim: expected ok=true")
 	}
 
 	reg := registryForSelfspecCrossCheck(reqID, verifiedBy)
-	selfspec.DeriveClaimsFromScenarios(reg, root, false, loader.DisciplineFull)
+	selfspec.DeriveClaimsFromScenarios(reg, root, loader.DisciplineFull)
 	viaSelfspec, _ := reg.Get(reqID)
 
 	if viaCheck != viaSelfspec.Claim {

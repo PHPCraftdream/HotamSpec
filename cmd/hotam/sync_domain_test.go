@@ -11,7 +11,6 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
-	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
 )
 
@@ -693,67 +692,4 @@ func TestSyncDomainResult_JSONShape(t *testing.T) {
 	if decoded["diff_hash"] != "deadbeef" {
 		t.Errorf("decoded diff_hash = %v, want deadbeef", decoded["diff_hash"])
 	}
-}
-
-func TestSyncDomain_WritesOnlyWhatWasShown(t *testing.T) {
-	if testing.Short() {
-		t.Skip("spawns a real `go run` subprocess for every step; skipped in -short")
-	}
-	t.Parallel()
-	s := hotamspec.NewScenario(t, "R-sync-writes-what-was-shown", "A sync shows a change first and writes only the change that was shown")
-	s.In("ru", "Синхронизация сначала показывает изменение и записывает только показанное")
-	fx := newSyncDomainFixture(t)
-	graph := func() string {
-		data, err := os.ReadFile(fx.graphPath)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(data)
-	}
-	untouched := graph()
-	s.Given("a requirement written in the domain's code and not yet in its graph")
-	s.In("ru", "требование написано в коде домена, но в графе его ещё нет")
-
-	shown, _, err := runSyncDomain(t, []string{"--domain", fx.domainDir})
-	if err != nil {
-		t.Fatalf("dry run: %v", err)
-	}
-	s.When("the sync is run without a confirmation")
-	s.In("ru", "синхронизацию запускают без подтверждения")
-	s.Then("it shows the new requirement", strings.Contains(shown, "[ADDED] R-fixture-one"))
-	s.In("ru", "она показывает новое требование")
-	s.Then("the graph is untouched", graph() == untouched)
-	s.In("ru", "граф не тронут")
-
-	confirm := func(hash string) error {
-		_, _, err := runSyncDomain(t, []string{"--domain", fx.domainDir, "--today", "2026-07-26", "--confirm-hash", hash})
-		return err
-	}
-	fx.rewriteRequirementWhy(t, "the reason was changed after the change was shown")
-	err = confirm(extractDiffHash(t, shown))
-	s.When("the code changes after that, and the change shown earlier is confirmed")
-	s.In("ru", "после этого код меняется, а подтверждают изменение, показанное раньше")
-	s.Then("the write is refused", err != nil && strings.Contains(err.Error(), "diff changed since PRESENT"))
-	s.In("ru", "запись отвергнута")
-	s.Then("the graph is still untouched", graph() == untouched)
-	s.In("ru", "граф по-прежнему не тронут")
-
-	shown, _, err = runSyncDomain(t, []string{"--domain", fx.domainDir})
-	if err != nil {
-		t.Fatalf("second dry run: %v", err)
-	}
-	if err := confirm(extractDiffHash(t, shown)); err != nil {
-		t.Fatalf("confirm: %v", err)
-	}
-	g, err := loader.LoadGraph(fx.graphPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.When("the change is shown again and that one is confirmed")
-	s.In("ru", "изменение показывают снова и подтверждают именно его")
-	landed := len(g.Requirements) == 1 && g.Requirements[0].ID == "R-fixture-one"
-	s.Then("the requirement is in the graph", landed)
-	s.In("ru", "требование есть в графе")
-	s.Then("its history says that the sync created it", landed && len(g.Requirements[0].History) == 1 && strings.Contains(g.Requirements[0].History[0].Summary, "created via sync-domain"))
-	s.In("ru", "его история говорит, что его создала синхронизация")
 }

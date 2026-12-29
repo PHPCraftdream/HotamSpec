@@ -52,7 +52,7 @@ func TestBrdPackage_SignOff_DoesNotCompile(t *testing.T) {
 // entries is NO_CARRIER -- nothing to prove or disprove.
 func TestRequirementState_NoCarrier(t *testing.T) {
 	r := requirementStateFixtureReq("R-state-no-carrier", "some claim", nil)
-	got := RequirementState(r, t.TempDir(), false, nil)
+	got := RequirementState(r, t.TempDir(), nil)
 	if got != "NO_CARRIER" {
 		t.Fatalf("RequirementState = %q, want NO_CARRIER", got)
 	}
@@ -67,7 +67,7 @@ func TestRequirementState_NoCarrier(t *testing.T) {
 func TestRequirementState_UnverifiedWhenEntryUnresolvable(t *testing.T) {
 	r := requirementStateFixtureReq("R-state-unverified", "some claim",
 		[]string{"model/does_not_exist_test.go:TestNoSuchTest"})
-	got := RequirementState(r, t.TempDir(), false, nil)
+	got := RequirementState(r, t.TempDir(), nil)
 	if got != "UNVERIFIED" {
 		t.Fatalf("RequirementState = %q, want UNVERIFIED", got)
 	}
@@ -80,7 +80,7 @@ func TestRequirementState_UnverifiedWhenEntryUnresolvable(t *testing.T) {
 func TestRequirementState_UnverifiedWhenEntryMalformed(t *testing.T) {
 	r := requirementStateFixtureReq("R-state-malformed", "some claim",
 		[]string{"not-a-file-colon-symbol-entry"})
-	got := RequirementState(r, t.TempDir(), false, nil)
+	got := RequirementState(r, t.TempDir(), nil)
 	if got != "UNVERIFIED" {
 		t.Fatalf("RequirementState = %q, want UNVERIFIED", got)
 	}
@@ -97,7 +97,7 @@ func TestRequirementState_FailingWhenTestFails(t *testing.T) {
 	})
 	r := requirementStateFixtureReq("R-state-failing", "some claim",
 		[]string{"model/impl_test.go:TestBrdPackage_SignOff_AlwaysFails"})
-	got := RequirementState(r, root, false, nil)
+	got := RequirementState(r, root, nil)
 	if got != "FAILING" {
 		t.Fatalf("RequirementState = %q, want FAILING", got)
 	}
@@ -115,7 +115,7 @@ func TestRequirementState_FailingWhenCompileFails(t *testing.T) {
 	})
 	r := requirementStateFixtureReq("R-state-compilefail", "some claim",
 		[]string{"model/impl_test.go:TestBrdPackage_SignOff_DoesNotCompile"})
-	got := RequirementState(r, root, false, nil)
+	got := RequirementState(r, root, nil)
 	if got != "FAILING" {
 		t.Fatalf("RequirementState = %q, want FAILING", got)
 	}
@@ -134,7 +134,7 @@ func TestRequirementState_ProvenWhenClaimMatchesFreshScenario(t *testing.T) {
 	claim := "sign-off is rejected while a blocker is outstanding"
 	r := requirementStateFixtureReq("R-state-proven", claim,
 		[]string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"})
-	got := RequirementState(r, root, false, nil)
+	got := RequirementState(r, root, nil)
 	if got != "PROVEN" {
 		t.Fatalf("RequirementState = %q, want PROVEN", got)
 	}
@@ -154,7 +154,7 @@ func TestRequirementState_ProvenWhenNoScenarioNarrated(t *testing.T) {
 	})
 	r := requirementStateFixtureReq("R-state-plain-proven", "a hand-authored claim, never derived",
 		[]string{"model/impl_test.go:TestBrdPackage_SignOff_Plain"})
-	got := RequirementState(r, root, false, nil)
+	got := RequirementState(r, root, nil)
 	if got != "PROVEN" {
 		t.Fatalf("RequirementState = %q, want PROVEN", got)
 	}
@@ -185,7 +185,7 @@ func TestCatalogSupported(t *testing.T) { hotamspec.Holds(t, (Catalog{}).Support
 	// Real atom recording leaves Title empty. Fresh derivation must recover
 	// the source phrase rather than treating the empty title as drift.
 	r := requirementStateFixtureReq("R-catalog-supported", "catalog covers the language", []string{"model/impl_test.go:TestCatalogSupported"})
-	if got := RequirementState(r, root, false, nil); got != "PROVEN" {
+	if got := RequirementState(r, root, nil); got != "PROVEN" {
 		t.Fatalf("RequirementState = %q, want PROVEN for blank atom title", got)
 	}
 	atoms, err := gate.NewAtomSourceIndexForGraph(&ontology.Graph{DomainDir: root, SelfExecutingAtoms: true, SelfExecutingAtomPackages: []string{"model"}, AtomRecorderImportPath: "example.com/claimderive/hotamspec"})
@@ -193,11 +193,11 @@ func TestCatalogSupported(t *testing.T) { hotamspec.Holds(t, (Catalog{}).Support
 		t.Fatal(err)
 	}
 	r.Claim = "Catalog covers the language."
-	if got := RequirementState(r, root, false, atoms); got != "PROVEN" {
+	if got := RequirementState(r, root, atoms); got != "PROVEN" {
 		t.Fatalf("RequirementState = %q, want PROVEN when Claim matches the atom's derived text", got)
 	}
 	r.Claim = "catalog covers every language"
-	if got := RequirementState(r, root, false, atoms); got != "STALE" {
+	if got := RequirementState(r, root, atoms); got != "STALE" {
 		t.Fatalf("RequirementState = %q, want STALE when Claim drifted from the atom's derived text", got)
 	}
 }
@@ -238,11 +238,11 @@ func TestDoorJourney(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := requirementStateFixtureReq("R-door-is-open", "A door is open after it is opened.", []string{"model/impl_test.go:TestDoorJourney"})
-	if got := RequirementState(r, root, false, atoms); got != "PROVEN" {
+	if got := RequirementState(r, root, atoms); got != "PROVEN" {
 		t.Fatalf("RequirementState = %q, want PROVEN: the scenario title and the other atom are not this requirement's text", got)
 	}
 	r.Claim = "A door is open whenever it exists."
-	if got := RequirementState(r, root, false, atoms); got != "STALE" {
+	if got := RequirementState(r, root, atoms); got != "STALE" {
 		t.Fatalf("RequirementState = %q, want STALE when the Claim drifted from its own atom", got)
 	}
 }
@@ -256,7 +256,7 @@ func TestRequirementState_StaleWhenClaimDrifted(t *testing.T) {
 	})
 	r := requirementStateFixtureReq("R-state-stale", "a stale claim that no longer matches the scenario",
 		[]string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"})
-	got := RequirementState(r, root, false, nil)
+	got := RequirementState(r, root, nil)
 	if got != "STALE" {
 		t.Fatalf("RequirementState = %q, want STALE", got)
 	}
@@ -278,7 +278,7 @@ func TestRequirementState_MultiVerifiedByAllMustPass(t *testing.T) {
 		"model/scenario_test.go:TestBrdPackage_SignOff_RejectsBlockers",
 		"model/failing_test.go:TestBrdPackage_SignOff_AlwaysFails",
 	})
-	got := RequirementState(r, root, false, nil)
+	got := RequirementState(r, root, nil)
 	if got != "FAILING" {
 		t.Fatalf("RequirementState = %q, want FAILING (one of two verified_by entries fails)", got)
 	}
@@ -300,7 +300,7 @@ func TestRequirementState_MUTATION_TransitionsAcrossLifecycle(t *testing.T) {
 
 	// 1. NO_CARRIER: no verified_by at all yet.
 	r := requirementStateFixtureReq(reqID, "placeholder claim", nil)
-	if got := RequirementState(r, t.TempDir(), false, nil); got != "NO_CARRIER" {
+	if got := RequirementState(r, t.TempDir(), nil); got != "NO_CARRIER" {
 		t.Fatalf("step 1 (no carrier): got %q, want NO_CARRIER", got)
 	}
 
@@ -310,7 +310,7 @@ func TestRequirementState_MUTATION_TransitionsAcrossLifecycle(t *testing.T) {
 	// lookup fails), which RequirementState treats identically to Skipped:
 	// no verdict either way, contributing nothing.
 	r.VerifiedBy = []string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"}
-	if got := RequirementState(r, t.TempDir(), false, nil); got != "UNVERIFIED" {
+	if got := RequirementState(r, t.TempDir(), nil); got != "UNVERIFIED" {
 		t.Fatalf("step 2 (unverified): got %q, want UNVERIFIED", got)
 	}
 
@@ -334,7 +334,7 @@ func TestBrdPackage_SignOff_RejectsBlockers(t *testing.T) {
 `), 0o644); err != nil {
 		t.Fatalf("WriteFile impl_test.go (failing): %v", err)
 	}
-	if got := RequirementState(r, root, false, nil); got != "FAILING" {
+	if got := RequirementState(r, root, nil); got != "FAILING" {
 		t.Fatalf("step 3 (failing): got %q, want FAILING", got)
 	}
 
@@ -353,18 +353,18 @@ func TestBrdPackage_SignOff_RejectsBlockers(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(modelDir, "impl_test.go"), []byte(claimDeriveFixtureSingleTestSrc("example.com/statemutation")), 0o644); err != nil {
 		t.Fatalf("WriteFile impl_test.go (scenario): %v", err)
 	}
-	if got := RequirementState(r, root, false, nil); got != "STALE" {
+	if got := RequirementState(r, root, nil); got != "STALE" {
 		t.Fatalf("step 4 (stale): got %q, want STALE", got)
 	}
 
 	// 5. PROVEN: Claim is re-derived (mirroring `hotam sync-domain`) to match
 	// the currently-passing scenario.
-	fresh, ok := deriveClaimFromVerifiedBy(root, false, r.VerifiedBy, nil)
+	fresh, ok := deriveClaimFromVerifiedBy(root, r.VerifiedBy, nil)
 	if !ok {
 		t.Fatalf("step 5 setup: expected a derivable fresh Claim")
 	}
 	r.Claim = fresh
-	if got := RequirementState(r, root, false, nil); got != "PROVEN" {
+	if got := RequirementState(r, root, nil); got != "PROVEN" {
 		t.Fatalf("step 5 (proven): got %q, want PROVEN", got)
 	}
 }

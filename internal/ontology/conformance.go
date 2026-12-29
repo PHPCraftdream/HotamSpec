@@ -70,7 +70,10 @@ func (text *LocalizedText) UnmarshalJSON(data []byte) error {
 
 // ConformanceConfig contains independently triggered conformance declarations.
 type ConformanceConfig struct {
-	RuleCases        bool              `json:"rule_cases,omitempty"`
+	RuleCases bool `json:"rule_cases,omitempty"`
+	// EvidencePages false keeps the evidence pages out of docs/gen; absent, a
+	// domain with rule cases publishes them.
+	EvidencePages    *bool             `json:"evidence_pages,omitempty"`
 	Clauses          []SourceClause    `json:"clauses,omitempty"`
 	Profiles         []Profile         `json:"profiles,omitempty"`
 	Compositions     []Composition     `json:"compositions,omitempty"`
@@ -80,6 +83,7 @@ type ConformanceConfig struct {
 func (c *ConformanceConfig) UnmarshalJSON(data []byte) error {
 	type wire struct {
 		RuleCases        bool              `json:"rule_cases,omitempty"`
+		EvidencePages    *bool             `json:"evidence_pages,omitempty"`
 		Clauses          []SourceClause    `json:"clauses,omitempty"`
 		Profiles         []Profile         `json:"profiles,omitempty"`
 		Compositions     []Composition     `json:"compositions,omitempty"`
@@ -87,11 +91,11 @@ func (c *ConformanceConfig) UnmarshalJSON(data []byte) error {
 	}
 	var decoded wire
 	if _, err := decodeStrictObject(data, "conformance", &decoded, nil,
-		[]string{"rule_cases", "clauses", "profiles", "compositions", "document_sections"}); err != nil {
+		[]string{"rule_cases", "evidence_pages", "clauses", "profiles", "compositions", "document_sections"}); err != nil {
 		return err
 	}
 	*c = ConformanceConfig{
-		RuleCases: decoded.RuleCases, Clauses: decoded.Clauses,
+		RuleCases: decoded.RuleCases, EvidencePages: decoded.EvidencePages, Clauses: decoded.Clauses,
 		Profiles: decoded.Profiles, Compositions: decoded.Compositions,
 		DocumentSections: decoded.DocumentSections,
 	}
@@ -101,12 +105,13 @@ func (c *ConformanceConfig) UnmarshalJSON(data []byte) error {
 func (c ConformanceConfig) MarshalJSON() ([]byte, error) {
 	type wire struct {
 		RuleCases        bool               `json:"rule_cases,omitempty"`
+		EvidencePages    *bool              `json:"evidence_pages,omitempty"`
 		Clauses          *[]SourceClause    `json:"clauses,omitempty"`
 		Profiles         *[]Profile         `json:"profiles,omitempty"`
 		Compositions     *[]Composition     `json:"compositions,omitempty"`
 		DocumentSections *[]DocumentSection `json:"document_sections,omitempty"`
 	}
-	out := wire{RuleCases: c.RuleCases}
+	out := wire{RuleCases: c.RuleCases, EvidencePages: c.EvidencePages}
 	if c.Clauses != nil {
 		clauses := c.Clauses
 		out.Clauses = &clauses

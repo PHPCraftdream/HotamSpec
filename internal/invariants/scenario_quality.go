@@ -193,7 +193,7 @@ func checkScenarioQuality(g *ontology.Graph) (out []Violation) {
 			if !e.ok || !strings.HasPrefix(e.symbol, "Test") {
 				continue
 			}
-			if ok, _ := gate.EntryWithinSpecScope(specRoot, e.file, g.SelfHosting); !ok {
+			if ok, _ := gate.EntryInScopeOf(g, e.file); !ok {
 				continue
 			}
 			result, err := resolveSpecTestForGraph(g, specRoot, e.file, e.symbol)
