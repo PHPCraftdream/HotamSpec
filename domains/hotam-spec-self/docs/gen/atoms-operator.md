@@ -198,6 +198,10 @@ The atomic requirements that constitute the operator's role, identity, and disci
 
 **Enforced by:** `TestTopAction_RealGraph`, `TestEmptyContentCalmBanner`
 
+**Implemented by:** `internal/diagnose/signal.go:TopAction`
+
+**Verified by:** `internal/proposal/closure_test.go:TestWhatNow_AnswersWithOrWithoutWork`
+
 **Last reviewed.** 2026-07-12
 
 **Review after.** 2026-08-12
@@ -213,6 +217,7 @@ The atomic requirements that constitute the operator's role, identity, and disci
 - 2026-12-25 — field EnforcedBy: ["TestTopAction_RealGraph"] -> ["TestTopAction_RealGraph","TestEmptyContentCalmBanner"]
 - 2026-12-28 — field Claim: The system shall let an agent dropped into the repo in any state, at any moment, deterministically derive the next correct action via `hotam what-now`. -> `hotam what-now` shall always answer with the next action, or with a calm 'graph clean' when nothing asks for one.; field Why: The centerpiece. Generalizes the predecessor project's 'drift is structurally impossible' to 'being lost is structurally impossible'. `hotam what-now` (internal/diagnose) composes the named REFLECTION predicates in priority order and derives the prioritized next action from any graph state, so an agent is never forced to guess. -> The centerpiece: being lost should be as impossible as drift. `hotam what-now` derives the next action from the graph, so an agent does not have to guess; the tests show it on the self domain and on an empty graph, not on every possible state.; field Topic:  -> attention
 - 2026-12-29 — field ClaimTexts: null -> {"en":"`hotam what-now` shall always answer with the next action, or with a calm 'graph clean' when nothing asks for one.","ru":"`hotam what-now` всегда отвечает следующим действием или спокойным «граф чист», когда делать нечего."}
+- 2026-12-29 — field ImplementedBy: null -> ["internal/diagnose/signal.go:TopAction"]; field VerifiedBy: null -> ["internal/proposal/closure_test.go:TestWhatNow_AnswersWithOrWithoutWork"]
 
 ## `R-agent-references-shared-docs` (PROSE)
 

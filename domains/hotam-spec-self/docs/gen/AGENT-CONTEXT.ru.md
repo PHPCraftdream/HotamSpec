@@ -8,8 +8,8 @@
 <!-- hotam-publication-date: 2026-12-29 -->
 
 - **приоритетное действие:** нет — граф без нарушений
-- **долг:** 244/332 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 0 устранимый долг (ENFORCEABLE, пока PROSE/STRUCTURAL) · 48 ждут отсутствующей возможности
-- **граф:** 417 узлов (req+conflict+assumption); бюджет OP-director 150000 символов (CRYSTAL_CHARS) — кристалл 23686 символов (запас 126314)
+- **долг:** 247/335 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 0 устранимый долг (ENFORCEABLE, пока PROSE/STRUCTURAL) · 48 ждут отсутствующей возможности
+- **граф:** 420 узлов (req+conflict+assumption); бюджет OP-director 150000 символов (CRYSTAL_CHARS) — кристалл 23980 символов (запас 126020)
 - **кристалл:** OK — ниже порога предупреждения 130000 символов (лимит хоста 150000)
 - контекст: UNMEASURED — измерение рабочего контекста требует взаимодействия с хостом, которого фреймворк не затрагивает (R-work-within-launch-dir); измерение проводится только если локальные данные stdin честно содержат ctx_pct — R-unmeasured-cipher-names-host-boundary
 
@@ -19,7 +19,7 @@
 
 ## Счётчики статусов
 
-SETTLED 332 · DRAFT 6 · REJECTED 54
+SETTLED 335 · DRAFT 6 · REJECTED 54
 
 ## Указатель Конституции (только ID и флаг — [E] ENFORCED · [S] STRUCTURAL · [P] PROSE)
 
@@ -47,7 +47,7 @@ SETTLED 332 · DRAFT 6 · REJECTED 54
 
 **Поэтапные просмотры** — R-acceptance-stage-outside-gate-order [E] · R-deferred-gate-names-a-real-conflict [E] · R-deferred-gate-names-its-reason [E] · R-gate-signoff-single-carrier [E] · R-signed-gate-carries-evidence [E] · R-signed-gate-keeps-the-words [E] · R-signed-gate-names-its-signer [E] · R-signed-gate-signer-is-known [E]
 
-**Изменение спецификации** — R-active-loop-protocol [E] (+2 related: R-active-loop-apply-tool[E], R-active-loop-playbook-doc[E]) · R-land-gate-tier-selector [E] (+6 related: R-commit-boundary-checkable[P], R-land-gate-tier-selector-fails-closed[E], R-land-tier-trace[P], R-land-tier-trace-best-effort[P], R-land-tier-trace-skips-dry-run[P], R-tiered-gate-not-a-commit-gate[S]) · R-land-is-transactional [E] · R-no-hand-edit-graph [E] · R-presented-pending-decision-type [E] · R-proposed-conflict-kind-exists [E] · R-proposed-stakeholder-kind-exists [E] · R-verify-closure-per-action [E] · R-write-carries-debt-it-did-not-introduce [E]
+**Изменение спецификации** — R-active-loop-protocol [E] (+2 related: R-active-loop-apply-tool[E], R-active-loop-playbook-doc[E]) · R-land-gate-tier-selector [E] (+6 related: R-commit-boundary-checkable[P], R-land-gate-tier-selector-fails-closed[E], R-land-tier-trace[P], R-land-tier-trace-best-effort[P], R-land-tier-trace-skips-dry-run[P], R-tiered-gate-not-a-commit-gate[S]) · R-land-is-transactional [E] · R-no-hand-edit-graph [E] · R-presented-pending-decision-type [E] · R-proposed-conflict-kind-exists [E] · R-proposed-stakeholder-kind-exists [E] · R-sync-writes-what-was-shown [E] · R-upgrade-keeps-authored-code [E] · R-verify-closure-per-action [E] · R-write-carries-debt-it-did-not-introduce [E]
 
 **Что требует внимания** — R-agent-never-lost [E] · R-attention-registry [P] (+2 related: R-attention-agent-agnostic-core[P], R-attention-superset-of-diagnose[P]) · R-closeable-debt-is-piled-up [E] · R-closeable-debt-tolerated [E] · R-draft-backlog-is-overhung [E] · R-reflection-predicates-first-class [E] · R-review-calendar-skips-guarded [E] · R-review-due-soon-window [E] · R-review-is-due-soon [E] · R-review-is-never-reviewed [E] · R-review-is-overdue [E] · R-review-mark-carries-evidence [E] · R-review-mark-requires-substantive-review [P] · R-status-single-command-summary [E]
 
@@ -59,7 +59,7 @@ SETTLED 332 · DRAFT 6 · REJECTED 54
 
 **Языки** — R-catalog-supported [E] · R-catalog-translated [E] · R-language-bundle-complete [E] · R-language-outputs-current [E] · R-missing-translation-message [E] · R-scenario-worded-whole [E]
 
-**Домены и проекты** — R-domain-founded-in-wave-order [P] · R-domain-self-hosting-flag [E] · R-project-root-not-hardcoded [E] · R-work-within-launch-dir [P]
+**Домены и проекты** — R-domain-founded-in-wave-order [P] · R-domain-self-hosting-flag [E] · R-project-root-not-hardcoded [E] · R-self-hosting-takes-the-consumer-path [E] · R-work-within-launch-dir [P]
 
 **Как работает агент** — R-agent-conduct-is-rules-not-tests [P] · R-boot-cite-in-first-sentence [P] · R-boot-reload-three-facts [P] · R-prefer-tool-over-hand [S] · R-speak-by-reference [P] · R-speak-domain-register-by-default [S]
 

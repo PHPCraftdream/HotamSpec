@@ -173,7 +173,7 @@ func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, toda
 			return nil, nil, fmt.Errorf("gen-spec: collect one atom execution snapshot: %w", err)
 		}
 	}
-	if err := projectAtoms(g, domainDir, today, atomSnapshot); err != nil {
+	if err := projectAtoms(g, domainDir, atomSnapshot); err != nil {
 		return nil, nil, err
 	}
 

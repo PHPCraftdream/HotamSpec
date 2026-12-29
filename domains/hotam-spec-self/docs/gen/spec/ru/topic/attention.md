@@ -216,9 +216,16 @@ CloseableDebt — число утверждённых требований, ко
 
 `hotam what-now` всегда отвечает следующим действием или спокойным «граф чист», когда делать нечего.
 
+**На вопрос «что делать дальше» всегда есть ответ**
+
+- Когда его задают домену, в котором ничего нет
+- Тогда ответ none — graph clean — **выполнено**
+- Когда его задают домену, где конфликт ждёт решения
+- Тогда ответ называет действие — **выполнено**
+
 **Зачем:** The centerpiece: being lost should be as impossible as drift. `hotam what-now` derives the next action from the graph, so an agent does not have to guess; the tests show it on the self domain and on an empty graph, not on every possible state.
 
-**Доказано:** `TestTopAction_RealGraph`, `TestEmptyContentCalmBanner`
+**Код:** [`TopAction`](../../../../../../../internal/diagnose/signal.go) · **Доказано:** [`TestWhatNow_AnswersWithOrWithoutWork`](../../../../../../../internal/proposal/closure_test.go), `TestTopAction_RealGraph`, `TestEmptyContentCalmBanner`
 
 <a id="rule-R-review-mark-requires-substantive-review"></a>
 

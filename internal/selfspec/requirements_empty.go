@@ -109,23 +109,14 @@ var _ = Requirements.MustRegister("R-empty-content-wellformed", ontology.Require
 })
 
 var _ = Requirements.MustRegister("R-open-states-question", ontology.Requirement{
-	ID:             "R-open-states-question",
-	Topic:          "requirement",
-	Owner:          "framework-author",
-	Status:         "SETTLED",
-	Why:            "An OPEN with no question is a hole no one can act on. The harness surfaces OPEN items by their question; emptiness defeats the point of marking the requirement open at all.",
-	Assumptions:    []string{"A-text-grounded-in-models"},
-	Relations:      []ontology.Relation{},
-	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_open_has_question"},
-	MTag:           "",
-	Enforceability: "ENFORCEABLE",
-	Summary:        "",
-	CreatedAt:      "2026-06-30",
-	SettledAt:      "2026-06-30",
-	SourceRefs:     []string{},
-	DeclOrder:      8,
-	ImplementedBy:  []string{"internal/rules/requirement.go:Question.IsStated"},
+	ID:            "R-open-states-question",
+	Topic:         "requirement",
+	Why:           "An OPEN with no question is a hole no one can act on. The harness surfaces OPEN items by their question; emptiness defeats the point of marking the requirement open at all.",
+	Assumptions:   []string{"A-text-grounded-in-models"},
+	EnforcedBy:    []string{"check_open_has_question"},
+	CreatedAt:     "2026-06-30",
+	SettledAt:     "2026-06-30",
+	ImplementedBy: []string{"internal/rules/requirement.go:Question.IsStated"},
 })
 
 var _ = Requirements.MustRegister("R-uncrystallizable-automated", ontology.Requirement{

@@ -8,6 +8,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/mirror"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 )
 
 // TestAcceptanceBatchBindsWordsToThePair proves what an acceptance records and
@@ -32,6 +33,10 @@ func TestAcceptanceBatchBindsWordsToThePair(t *testing.T) {
 			req("R-light", "p.go:Parcel.Light", "SETTLED"),
 			req("R-old", "p.go:Parcel.Light", "REJECTED"),
 		}}
+	s := hotamspec.NewScenario(t, "R-acceptance-recorded-against-the-pair", "An analyst accepts exactly the rule they were shown")
+	s.In("ru", "Аналитик принимает ровно то правило, которое ему показали")
+	s.Given("a rule in code and an analyst who is a stakeholder of the domain")
+	s.In("ru", "правило в коде и аналитик — заинтересованная сторона домена")
 	words := "Yes, that is right."
 	ok := acceptance{By: "analyst", Words: words, Instrument: "personal", Date: "2026-12-15"}
 
@@ -48,6 +53,14 @@ func TestAcceptanceBatchBindsWordsToThePair(t *testing.T) {
 		t.Fatalf("want one entry, got %+v", batch.Entries)
 	}
 	e := batch.Entries[0]
+	s.When("the analyst accepts the rule in their own words")
+	s.In("ru", "аналитик принимает правило своими словами")
+	s.Then("the acceptance is signed by the analyst", e.State == ontology.GateSignoffStateSigned && e.DecidedBy == "analyst")
+	s.In("ru", "приёмка подписана аналитиком")
+	s.Eq("the words are kept as said:", e.Verbatim, words)
+	s.In("ru", "слова сохранены дословно:")
+	s.Then("it names the very phrase, code and test that were shown", len(e.Evidence) == 1 && e.Evidence[0] == mirror.PairEvidencePrefix+heavy)
+	s.In("ru", "она называет именно те фразу, код и тест, которые показали")
 	if e.RequirementID != "R-heavy" || e.Stage != ontology.GateStageAcceptance || e.State != ontology.GateSignoffStateSigned ||
 		e.DecidedBy != "analyst" || e.Verbatim != words || e.Instrument != "personal" || e.Date != "2026-12-15" ||
 		e.PipelineRun != "acceptance-2026-12-15" || len(e.Evidence) != 1 || e.Evidence[0] != mirror.PairEvidencePrefix+heavy {
@@ -70,6 +83,18 @@ func TestAcceptanceBatchBindsWordsToThePair(t *testing.T) {
 			t.Errorf("want a refusal containing %q, got %v", want, err)
 		}
 	}
+	refusal := func(want string) bool {
+		_, err := acceptanceBatch(g, refused[want].id, refused[want].a)
+		return err != nil && strings.Contains(err.Error(), want)
+	}
+	s.When("the acceptance comes from someone else, without words or after the rule changed")
+	s.In("ru", "приёмку даёт посторонний, без слов или после изменения правила")
+	s.Then("a person who is not a stakeholder is refused", refusal("not a stakeholder"))
+	s.In("ru", "того, кто не является заинтересованной стороной, отвергают")
+	s.Then("an acceptance without words is refused", refusal("--words is required"))
+	s.In("ru", "приёмку без слов отвергают")
+	s.Then("an acceptance of a rule that changed since it was shown is refused", refusal("changed since it was shown"))
+	s.In("ru", "приёмку правила, изменившегося после показа, отвергают")
 }
 
 // TestAcceptanceLinesInTodoAndBand proves how acceptance reads: a domain with

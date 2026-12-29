@@ -85,7 +85,7 @@ type syncGateReport struct {
 	baseline          invariants.Baseline
 	AppendOnlyChecked bool `json:"append_only_checked"`
 	// One-way-door violations already on disk (domainRatchetViolations): a sync
-	// cannot clear them, so a write would be rolled back. Only sync-domain looks.
+	// cannot clear them, so a write would be rolled back.
 	RatchetViolations []invariants.Violation `json:"ratchet_violations,omitempty"`
 }
 
@@ -349,7 +349,6 @@ type syncRun struct {
 	diffHash  string
 	gates     *syncGateReport
 	gateErr   error
-	ratchets  bool // gate 10 applies
 	ack       landAckOptions
 	out       io.Writer // messages
 	jsonOut   io.Writer // the one JSON document, nil without --json
@@ -528,10 +527,7 @@ func countSyncKinds(report *selfspec.SyncReport) (added, changed int) {
 // renderDryRun writes the PRESENT artifact: one block per entry, what the gates
 // would say, and the diff-hash. Values are shortened for display only.
 func (r *syncRun) renderDryRun() {
-	out, last := r.out, 9
-	if r.ratchets {
-		last = 10
-	}
+	out := r.out
 	fmt.Fprintf(out, "hotam %s — DRY RUN (default mode; pass --confirm-hash <hex> to write)\n\n", r.cmd)
 	if r.empty() {
 		fmt.Fprintf(out, "no differences: %s already matches the on-disk graph\n", r.source)
@@ -552,7 +548,7 @@ func (r *syncRun) renderDryRun() {
 	if len(r.report.Reordered) > 0 {
 		fmt.Fprintln(out, reorderLine(r.report))
 	}
-	fmt.Fprintf(out, "\ngate preview (7-%d — what a real --confirm-hash run would enforce):\n", last)
+	fmt.Fprintf(out, "\ngate preview (7-10 — what a real --confirm-hash run would enforce):\n")
 	r.renderGates()
 	for _, n := range r.notes {
 		fmt.Fprintln(out, n)
@@ -579,9 +575,6 @@ func (r *syncRun) renderGates() {
 		fmt.Fprintf(out, "  [9 append-only] BLOCKED: %v\n", r.gateErr)
 	} else {
 		fmt.Fprintln(out, "  [9 append-only] clear")
-	}
-	if !r.ratchets {
-		return
 	}
 	if len(gates.RatchetViolations) == 0 {
 		fmt.Fprintln(out, "  [10 ratchets] clear — no one-way door is broken on disk")

@@ -58,6 +58,29 @@ hotam land оставляет graph.json домена и созданные до
 
 **Код:** [`landProposalValue`](../../../../../../../cmd/hotam/land.go), [`writeSnapshot.restore`](../../../../../../../cmd/hotam/write_tx.go) · **Доказано:** [`TestCmdLand_GenSpecFailure_RollsBackGraphJSON`](../../../../../../../cmd/hotam/land_test.go), `TestCmdLand_GenSpecFailure_RollsBackGraphJSON`, `TestRollbackLand_RestoresFilesAndRegeneratesDocs`, `TestCmdLand_SuccessPathDoesNotRollBack` · **Опирается на:** [`R-active-loop-apply-tool`](#rule-R-active-loop-apply-tool)
 
+<a id="rule-R-sync-writes-what-was-shown"></a>
+
+### `R-sync-writes-what-was-shown`
+
+`hotam sync-domain` и `hotam sync-self` переносят требования из кода в граф в два шага: первый показывает изменение и его хэш и ничего не записывает, второй записывает, только если ему дали хэш изменения в его нынешнем виде.
+
+**Синхронизация сначала показывает изменение и записывает только показанное**
+
+- Дано: требование написано в коде домена, но в графе его ещё нет
+- Когда синхронизацию запускают без подтверждения
+- Тогда она показывает новое требование — **выполнено**
+- Тогда граф не тронут — **выполнено**
+- Когда после этого код меняется, а подтверждают изменение, показанное раньше
+- Тогда запись отвергнута — **выполнено**
+- Тогда граф по-прежнему не тронут — **выполнено**
+- Когда изменение показывают снова и подтверждают именно его
+- Тогда требование есть в графе — **выполнено**
+- Тогда его история говорит, что его создала синхронизация — **выполнено**
+
+**Зачем:** The person who approves a change must have seen that very change: code edited between the look and the approval would otherwise land unseen.
+
+**Код:** [`computeSyncDiffHash`](../../../../../../../cmd/hotam/sync_common.go), [`syncDomain`](../../../../../../../cmd/hotam/sync_domain.go) · **Доказано:** [`TestSyncDomain_WritesOnlyWhatWasShown`](../../../../../../../cmd/hotam/sync_domain_test.go) · **Опирается на:** [`R-ai-presents-not-decides`](decision.md#rule-R-ai-presents-not-decides)
+
 <a id="rule-R-t1-selector-as-land-default"></a>
 
 ### `R-t1-selector-as-land-default`
@@ -70,11 +93,39 @@ _Ещё не принято: DRAFT._
 
 **Пока не доказано**
 
+<a id="rule-R-upgrade-keeps-authored-code"></a>
+
+### `R-upgrade-keeps-authored-code`
+
+`hotam upgrade` обновляет в проекте собственные файлы движка, не трогает файлы, которые автор написал или изменил, и называет изменённый файл движка, который не обновил; повторное обновление ничего не меняет.
+
+**Обновление заменяет в проекте файлы движка и не трогает файлы автора**
+
+- Дано: проект с устаревшей копией рекордера
+- Дано: модель, написанная автором, и файл движка, который автор изменил вручную
+- Когда проект обновляют
+- Тогда рекордер стал текущим рекордером движка — **выполнено**
+- Тогда оба файла автора остались прежними — **выполнено**
+- Тогда об изменённом файле движка сообщено — **выполнено**
+- Когда проект обновляют ещё раз
+- Тогда ничего не меняется — **выполнено**
+
+**Зачем:** A project follows the engine only if upgrading is safe to repeat and never costs its author their work.
+
+**Код:** [`runUpgradeSteps`](../../../../../../../cmd/hotam/upgrade.go) · **Доказано:** [`TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode`](../../../../../../../cmd/hotam/upgrade_test.go)
+
 <a id="rule-R-write-carries-debt-it-did-not-introduce"></a>
 
 ### `R-write-carries-debt-it-did-not-introduce`
 
 hotam land, hotam sync-domain и hotam sync-self откатывают запись только тогда, когда в пересозданном домене появилось нарушение, которого до записи граф не показывал. Прежнее нарушение переносится и перечисляется в выводе. Поэтому запись не обязана сначала закрыть посторонний долг и никогда его не увеличивает.
+
+**Запись не отвергают из-за долга, который уже был в домене**
+
+- Дано: домен с одним открытым нарушением: пункт источника, который пока не раскрывает ни одно правило
+- Когда через land проводят предложение, которое с ним не связано
+- Тогда прежнее нарушение перечислено как перенесённое — **выполнено**
+- Тогда предложение остаётся в графе — **выполнено**
 
 **Зачем:** Refusing any violation after a write rolls back valid work because of unrelated debt, for example linking atoms for some clauses while another clause is still open. So the result is compared with the pre-write baseline by check, node and message: a new breakage under an old key counts as new, a partly repaired list does not. Stale generated files still fail the write.
 
@@ -96,9 +147,16 @@ hotam land, hotam sync-domain и hotam sync-self откатывают запис
 
 `hotam apply-proposal` применяет одобренное JSON-предложение Proposed* к graph.json домена через internal/proposal.Apply.
 
+**Одобренные предложения попадают в граф через команду, а не вручную**
+
+- Дано: два одобренных предложения, каждое добавляет одно требование
+- Когда их вместе применяют к домену
+- Тогда оба требования есть в графе — **выполнено**
+- Тогда документы не пересозданы: это делает land — **выполнено**
+
 **Зачем:** An approved change reaches the graph only if a tool applies it: graph.json is plain data, so applying a proposal is a mechanical JSON write, never a hand-edit.
 
-**Доказано:** `TestApply_Requirement_UpdateAppendsHistory`, `TestCmdApplyProposal_Batch`
+**Код:** [`cmdApplyProposal`](../../../../../../../cmd/hotam/apply_proposal.go) · **Доказано:** [`TestCmdApplyProposal_Batch`](../../../../../../../cmd/hotam/batch_test.go), `TestApply_Requirement_UpdateAppendsHistory`, `TestCmdApplyProposal_Batch`
 
 <a id="rule-R-active-loop-playbook-doc"></a>
 
@@ -116,9 +174,17 @@ hotam land, hotam sync-domain и hotam sync-self откатывают запис
 
 Когда применённое предложение устраняет найденное диагностикой состояние, новая диагностика того же графа больше о нём не сообщает.
 
+**Действие исчезает из списка, когда решение его закрывает**
+
+- Дано: граф с конфликтом, который признан и всё ещё ждёт решения
+- Когда спрашивают о следующих действиях
+- Тогда среди них есть ждущий конфликт — **выполнено**
+- Когда применяют решение, подписанное человеком, и снова спрашивают о действиях
+- Тогда этого конфликта среди них больше нет — **выполнено**
+
 **Зачем:** Without per-action closure an apply can land green while the same diagnosis comes back, and the loop spins without advancing. No command compares the diagnosis before and after a write: the operator re-runs `hotam what-now`, and the test proves only that this re-run is meaningful.
 
-**Доказано:** `TestApply_ThenDiagnose_ClosesTriggeringAction`
+**Код:** [`DiagnoseSignals`](../../../../../../../internal/diagnose/signal.go) · **Доказано:** [`TestApply_ThenDiagnose_ClosesTriggeringAction`](../../../../../../../internal/proposal/closure_test.go), `TestApply_ThenDiagnose_ClosesTriggeringAction`
 
 <a id="rule-R-no-hand-edit-graph"></a>
 

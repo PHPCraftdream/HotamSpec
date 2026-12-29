@@ -163,6 +163,18 @@ Once a domain holds any acceptance, hotam mirror todo and the hotam what-now ban
 
 hotam mirror accept shall record a person's acceptance of a rule as a SIGNED gate_signoffs entry at the acceptance stage that carries their stakeholder id, their words verbatim and the rule's current mirror pair hash as evidence, landed through the transactional land path; it shall refuse a person who is not a stakeholder of the domain, empty words, a REJECTED or unknown requirement, a missing shown pair hash, and one that is no longer the current pair.
 
+**An analyst accepts exactly the rule they were shown**
+
+- Given a rule in code and an analyst who is a stakeholder of the domain
+- When the analyst accepts the rule in their own words
+- Then the acceptance is signed by the analyst — **held**
+- Then the words are kept as said: Yes, that is right. — **held**
+- Then it names the very phrase, code and test that were shown — **held**
+- When the acceptance comes from someone else, without words or after the rule changed
+- Then a person who is not a stakeholder is refused — **held**
+- Then an acceptance without words is refused — **held**
+- Then an acceptance of a rule that changed since it was shown is refused — **held**
+
 **Why:** The analyst accepts the rendered rule, not the source, so the acceptance names exactly what was shown: the pair hash covers phrase, code with helpers and tests. The shown hash is mandatory (delegation DG-7, 2026-12-25), else the engine could record a pair the person never saw. Acceptance is a person's decision, so it lives in the graph, not in the agent's mark store.
 
 **Code:** [`acceptanceBatch`](../../../../../../cmd/hotam/mirror_accept.go) · **Proven by:** [`TestAcceptanceBatchBindsWordsToThePair`](../../../../../../cmd/hotam/mirror_accept_test.go) · **Builds on:** [`R-decided-needs-human-signoff`](decision.md#rule-R-decided-needs-human-signoff), [`R-gate-signoff-single-carrier`](stage.md#rule-R-gate-signoff-single-carrier)
@@ -172,6 +184,16 @@ hotam mirror accept shall record a person's acceptance of a rule as a SIGNED gat
 ### `R-mirror-mark-goes-stale`
 
 A recorded mirror mark shall report STALE once the requirement's claim, its implemented_by source, the source of a helper that an atom among its implemented_by calls, or its verified_by source changes after the mark was recorded, and shall stay CURRENT when unrelated code changes.
+
+**A reading holds only while the rule and its code stay as they were read**
+
+- Given a rule whose phrase and code were read together and found to match
+- When nothing has changed
+- Then the reading is CURRENT — **held**
+- When the code of the rule changes
+- Then the reading is STALE — **held**
+- When a rule nobody has read is asked about
+- Then the reading is NONE — **held**
 
 **Why:** A reading is true only of the pair it read, so a later edit must visibly invalidate it; the engine says only that the pair changed, not whether it got better. An atom's logic often sits in a helper, so reached helpers are part of the pair, but not of implemented_by, adding no execution obligation. The walk stops at methods some requirement implements.
 

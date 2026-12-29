@@ -294,7 +294,7 @@ func BuildConstitutionBlock(g *ontology.Graph, domainName string, consumer bool)
 		serviceText(g, "> Full id+flag index: `%s`. Full claim + WHY + assumptions: `%s` (roster) ·", agentContextPath, rosterPath),
 		serviceText(g, "> one requirement: `hotam req show <id> --domain domains/%s`. enforcement detail: `%s`.", domainName, unenforcedPath),
 		serviceText(g, "> Flags: [E] ENFORCED · [S] STRUCTURAL · [P] PROSE."),
-		serviceText(g, "> Framework internals (%d atoms): `%s`.", nPlumbing, invariantsPath),
+		serviceText(g, "> Framework internals (%d requirements): `%s`.", nPlumbing, invariantsPath),
 		"",
 	}
 	if len(g.Topics) > 0 {

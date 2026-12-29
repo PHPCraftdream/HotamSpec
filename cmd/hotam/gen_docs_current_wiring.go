@@ -76,7 +76,7 @@ func committedDocuments(g *ontology.Graph) (projection, []projectedFile, error) 
 			view.Requirements[i].History = slices.Clip(view.Requirements[i].History)
 		}
 		// No date: the copy is thrown away.
-		if err := projectAtoms(view, view.DomainDir, "", snapshot); err != nil {
+		if err := projectAtoms(view, view.DomainDir, snapshot); err != nil {
 			return projection{}, nil, err
 		}
 		g = view

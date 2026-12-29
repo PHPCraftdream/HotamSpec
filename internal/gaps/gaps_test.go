@@ -3,12 +3,14 @@ package gaps
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 	recordervendor "github.com/PHPCraftdream/HotamSpec/internal/recorder/vendor"
 )
 
@@ -416,4 +418,27 @@ func (m Member) Close() (Member, error) {
 	if len(got) != 3 {
 		t.Errorf("Close has its refusal and Closed is set by it; want exactly 3 hints:\n%s", strings.Join(got, "\n"))
 	}
+}
+
+// The static map runs no test, so this story holds in a nested run as well.
+func TestModelMap_AsksForTheStateNoExampleShows(t *testing.T) {
+	s := hotamspec.NewScenario(t, "R-gaps-hints-what-examples-leave-out", "A state no example shows is asked about until one shows it")
+	s.In("ru", "О состоянии, которого нет в примерах, спрашивают, пока его не покажут")
+	asked := func(test string) bool {
+		mm, err := BuildModelMap(writeDemoDomain(t, demoModel, test))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.ContainsFunc(mm.Hints, func(h Hint) bool { return h.Code == CodeStateUnreached && strings.Contains(h.Text, "Held") })
+	}
+	s.Given("a member who can be open, held or closed, and examples that never show a held one")
+	s.In("ru", "читатель, который бывает открыт, приостановлен или закрыт, и примеры, где приостановленного нет")
+	s.When("the gaps of the model are listed")
+	s.In("ru", "перечисляют пробелы модели")
+	s.Then("the held state is named", asked(demoTest))
+	s.In("ru", "названо состояние «приостановлен»")
+	s.When("an example with a held member is added")
+	s.In("ru", "добавляют пример с приостановленным читателем")
+	s.Then("the held state is no longer named", !asked(demoTest+"\nvar onHold = Member{State: Held}\n"))
+	s.In("ru", "состояние «приостановлен» больше не названо")
 }

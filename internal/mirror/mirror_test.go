@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 )
 
 const src = `package p
@@ -63,18 +65,34 @@ func TestPairLoneCarriageReturnKeepsTheSymbol(t *testing.T) {
 }
 
 func TestMarkGoesStaleWhenCodeChanges(t *testing.T) {
+	s := hotamspec.NewScenario(t, "R-mirror-mark-goes-stale", "A reading holds only while the rule and its code stay as they were read")
+	s.In("ru", "Прочтение действует, только пока правило и его код такие, какими их прочли")
 	root := writeSrc(t, src)
 	marks := []Mark{{RequirementID: "R-x", PairHash: hashOf(t, root, "adds")}}
-	if st, _ := StateOf(marks, "R-x", hashOf(t, root, "adds")); st != StateCurrent {
-		t.Fatalf("same pair: got %s, want CURRENT", st)
+	s.Given("a rule whose phrase and code were read together and found to match")
+	s.In("ru", "правило, фразу и код которого прочли вместе и признали совпадающими")
+
+	same, _ := StateOf(marks, "R-x", hashOf(t, root, "adds"))
+	if same != StateCurrent {
+		t.Fatalf("same pair: got %s, want CURRENT", same)
 	}
+	s.When("nothing has changed")
+	s.In("ru", "ничего не изменилось")
+	s.Eq("the reading is", same, StateCurrent)
+	s.In("ru", "состояние прочтения")
+
 	changed := hashOf(t, writeSrc(t, strings.Replace(src, "a + b", "a * b", 1)), "adds")
-	if st, _ := StateOf(marks, "R-x", changed); st != StateStale {
-		t.Fatalf("changed code: got %s, want STALE", st)
-	}
-	if st, _ := StateOf(marks, "R-none", changed); st != StateNone {
-		t.Fatalf("unmarked requirement: got %s, want NONE", st)
-	}
+	stale, _ := StateOf(marks, "R-x", changed)
+	s.When("the code of the rule changes")
+	s.In("ru", "код правила меняется")
+	s.Eq("the reading is", stale, StateStale)
+	s.In("ru", "состояние прочтения")
+
+	none, _ := StateOf(marks, "R-none", changed)
+	s.When("a rule nobody has read is asked about")
+	s.In("ru", "спрашивают о правиле, которое никто не читал")
+	s.Eq("the reading is", none, StateNone)
+	s.In("ru", "состояние прочтения")
 }
 
 func TestLatestMarkSupersedesEarlierByPosition(t *testing.T) {

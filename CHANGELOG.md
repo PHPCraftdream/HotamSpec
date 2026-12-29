@@ -19,6 +19,8 @@ No version is released yet; everything below is on the default branch. In short,
 ### Added
 - The framework's own specification reads in English and Russian. The Russian documents carry the suffix `.ru.md`
   (`domains/hotam-spec-self/docs/gen/SPEC.ru.md`); reasons and history stay in English.
+- The framework's specification tells what its commands do as recorded stories in both languages: sync, apply-proposal, land,
+  mirror, upgrade, gaps and what-now join gen-spec.
 - `crystal_languages` in the manifest limits the languages `CLAUDE.md` is written in.
 - `Scenario.In("ru", "…")` words the title or the last step of a scenario in another language. A scenario translated only in
   part fails its test; one not translated at all is shown as written, and `gen-spec` names the requirement in a note.
@@ -28,6 +30,11 @@ No version is released yet; everything below is on the default branch. In short,
   with the topics, and each topic has a page with its rules, examples, reasons and links to the code and the tests.
 
 ### Changed
+- `CLAUDE.md` tells rules that execute themselves from other requirements, and its domain map shows three numbers instead of
+  one called atoms: accepted requirements, enforced ones and self-executing atoms.
+- The engine's own domain takes the path of a consumer: `gen-spec` no longer adds new atoms there by itself, `hotam gaps`
+  shows atoms that are not synced yet, and `sync-self` refuses to write over a broken one-way door, as `sync-domain` does.
+- An entry about an atom may leave out what discovery derives, and leaving out an empty list is no difference from the graph.
 - A second language renames nothing: the default language keeps `SPEC.md`, `spec/<package>.md` and the other plain names, the
   rest get a suffix or a directory. A bilingual domain that has `SPEC.en.md` and its like loses them at the next `gen-spec`,
   which writes the plain names instead.

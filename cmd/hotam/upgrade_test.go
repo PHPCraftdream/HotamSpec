@@ -3,12 +3,14 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	ontologyvendor "github.com/PHPCraftdream/HotamSpec/internal/ontology/vendor"
 	paths "github.com/PHPCraftdream/HotamSpec/internal/paths"
+	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 	recordervendor "github.com/PHPCraftdream/HotamSpec/internal/recorder/vendor"
 )
 
@@ -312,4 +314,62 @@ func listFilesWithBytes(t *testing.T, dir string) map[string][]byte {
 		t.Fatalf("walk %s: %v", dir, err)
 	}
 	return out
+}
+
+func TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode(t *testing.T) {
+	t.Parallel()
+	s := hotamspec.NewScenario(t, "R-upgrade-keeps-authored-code", "An upgrade renews the engine's files in a project and leaves the author's alone")
+	s.In("ru", "Обновление заменяет в проекте файлы движка и не трогает файлы автора")
+	domainDir, _, _ := upgradeFixture(t, "up-keeps")
+	specDir := filepath.Join(domainDir, "spec")
+	authored := map[string]string{
+		filepath.Join(specDir, "model", "order.go"):       "package model\n\n// Order is what a customer buys.\ntype Order struct{ Cents int }\n",
+		filepath.Join(specDir, "registrydump", "main.go"): "package main\n\n// changed by the author\nfunc main() {}\n",
+	}
+	for path, text := range authored {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	kept := func() bool {
+		for path, text := range authored {
+			if got, err := os.ReadFile(path); err != nil || string(got) != text {
+				return false
+			}
+		}
+		return true
+	}
+	s.Given("a project with an outdated copy of the recorder")
+	s.In("ru", "проект с устаревшей копией рекордера")
+	s.Given("a model written by the author and an engine file the author changed by hand")
+	s.In("ru", "модель, написанная автором, и файл движка, который автор изменил вручную")
+
+	lines, err := runUpgradeSteps(domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05")
+	if err != nil {
+		t.Fatalf("runUpgradeSteps: %v", err)
+	}
+	recorder, err := os.ReadFile(filepath.Join(specDir, "hotamspec", "hotamspec.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.When("the project is upgraded")
+	s.In("ru", "проект обновляют")
+	s.Then("the recorder is the engine's current one", string(recorder) == recordervendor.Source())
+	s.In("ru", "рекордер стал текущим рекордером движка")
+	s.Then("both files of the author are as they were", kept())
+	s.In("ru", "оба файла автора остались прежними")
+	s.Then("the changed engine file is reported", strings.Contains(strings.Join(lines, "\n"), "hand-modified"))
+	s.In("ru", "об изменённом файле движка сообщено")
+
+	before := listFilesWithBytes(t, domainDir)
+	if _, err := runUpgradeSteps(domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05"); err != nil {
+		t.Fatalf("second upgrade: %v", err)
+	}
+	s.When("the project is upgraded once more")
+	s.In("ru", "проект обновляют ещё раз")
+	s.Then("nothing changes", reflect.DeepEqual(before, listFilesWithBytes(t, domainDir)))
+	s.In("ru", "ничего не меняется")
 }

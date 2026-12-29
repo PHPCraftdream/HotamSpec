@@ -948,9 +948,20 @@
           "at": "2026-12-29",
           "summary": "field ClaimTexts: null -> {\"en\":\"`hotam apply-proposal` shall apply an approved Proposed* JSON proposal to the domain's graph.json through internal/proposal.Apply.\",\"ru\":\"`hotam apply-proposal` применяет одобренное JSON-предложение Proposed* к graph.json домена через internal/proposal.Apply.\"}",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-29",
+          "summary": "field ImplementedBy: null -> [\"cmd/hotam/apply_proposal.go:cmdApplyProposal\"]; field VerifiedBy: null -> [\"cmd/hotam/batch_test.go:TestCmdApplyProposal_Batch\"]",
+          "decided_by": ""
         }
       ],
       "decl_order": 20,
+      "implemented_by": [
+        "cmd/hotam/apply_proposal.go:cmdApplyProposal"
+      ],
+      "verified_by": [
+        "cmd/hotam/batch_test.go:TestCmdApplyProposal_Batch"
+      ],
       "topic": "change"
     },
     {
@@ -1841,9 +1852,20 @@
           "at": "2026-12-29",
           "summary": "field ClaimTexts: null -> {\"en\":\"`hotam what-now` shall always answer with the next action, or with a calm 'graph clean' when nothing asks for one.\",\"ru\":\"`hotam what-now` всегда отвечает следующим действием или спокойным «граф чист», когда делать нечего.\"}",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-29",
+          "summary": "field ImplementedBy: null -> [\"internal/diagnose/signal.go:TopAction\"]; field VerifiedBy: null -> [\"internal/proposal/closure_test.go:TestWhatNow_AnswersWithOrWithoutWork\"]",
+          "decided_by": ""
         }
       ],
       "decl_order": 0,
+      "implemented_by": [
+        "internal/diagnose/signal.go:TopAction"
+      ],
+      "verified_by": [
+        "internal/proposal/closure_test.go:TestWhatNow_AnswersWithOrWithoutWork"
+      ],
       "topic": "attention"
     },
     {
@@ -12928,14 +12950,14 @@
     },
     {
       "id": "R-domain-map-generated",
-      "claim": "The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/<name>/` with id, description, goals, director, path, atoms-count.",
+      "claim": "The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/<name>/` with id, description, goals, director, path and three counts: accepted requirements, enforced ones and self-executing atoms.",
       "claim_texts": {
-        "en": "The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/<name>/` with id, description, goals, director, path, atoms-count.",
-        "ru": "В корневом `CLAUDE.md` есть блок DOMAIN-MAP: он перечисляет каждый `domains/<name>/` с id, описанием, целями, директором, путём и числом атомов."
+        "en": "The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/<name>/` with id, description, goals, director, path and three counts: accepted requirements, enforced ones and self-executing atoms.",
+        "ru": "В корневом `CLAUDE.md` есть блок DOMAIN-MAP: он перечисляет каждый `domains/<name>/` с id, описанием, целями, директором, путём и тремя числами: принятых требований, обеспеченных и самоисполняемых атомов."
       },
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "The operator must be able to discover every domain without reading each graph, and generation keeps the block from drifting from the directory layout. The atom count gives a quick load-budget estimate.",
+      "why": "The operator must be able to discover every domain without reading each graph, and generation keeps the block from drifting from the directory layout. The counts are apart because one number called atoms used to stand for all accepted requirements and overstated how much of a specification executes itself.",
       "assumptions": [],
       "relations": [],
       "enforcement": "ENFORCED",
@@ -12993,6 +13015,11 @@
         {
           "at": "2026-12-29",
           "summary": "field ClaimTexts: null -> {\"en\":\"The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/\\u003cname\\u003e/` with id, description, goals, director, path, atoms-count.\",\"ru\":\"В корневом `CLAUDE.md` есть блок DOMAIN-MAP: он перечисляет каждый `domains/\\u003cname\\u003e/` с id, описанием, целями, директором, путём и числом атомов.\"}",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-29",
+          "summary": "field Claim: The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/<name>/` with id, description, goals, director, path, atoms-count. -> The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/<name>/` with id, description, goals, director, path and three counts: accepted requirements, enforced ones and self-executing atoms.; field Why: The operator must be able to discover every domain without reading each graph, and generation keeps the block from drifting from the directory layout. The atom count gives a quick load-budget estimate. -> The operator must be able to discover every domain without reading each graph, and generation keeps the block from drifting from the directory layout. The counts are apart because one number called atoms used to stand for all accepted requirements and overstated how much of a specification executes itself.; field ClaimTexts: {\"en\":\"The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/\\u003cname\\u003e/` with id, description, goals, director, path, atoms-count.\",\"ru\":\"В корневом `CLAUDE.md` есть блок DOMAIN-MAP: он перечисляет каждый `domains/\\u003cname\\u003e/` с id, описанием, целями, директором, путём и числом атомов.\"} -> {\"en\":\"The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/\\u003cname\\u003e/` with id, description, goals, director, path and three counts: accepted requirements, enforced ones and self-executing atoms.\",\"ru\":\"В корневом `CLAUDE.md` есть блок DOMAIN-MAP: он перечисляет каждый `domains/\\u003cname\\u003e/` с id, описанием, целями, директором, путём и тремя числами: принятых требований, обеспеченных и самоисполняемых атомов.\"}",
           "decided_by": ""
         }
       ],
@@ -16507,6 +16534,11 @@
           "at": "2026-12-29",
           "summary": "field ClaimTexts: null -> {\"en\":\"hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers.\",\"ru\":\"hotam gaps показывает каждый атом с его методом и записанными примерами и подсказывает, ничего не блокируя, чего примеры не показали; с --model он показывает, какие поля, состояния и операции модели не покрыты ни одним атомом.\"}",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-29",
+          "summary": "field VerifiedBy: [\"internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut\",\"internal/gaps/gaps_test.go:TestCollect_FullExamplesLeaveNoHint\",\"internal/gaps/gaps_test.go:TestCollect_SelectsByIDAndByChange\",\"internal/gaps/gaps_test.go:TestBuildModelMap\"] -> [\"internal/gaps/gaps_test.go:TestModelMap_AsksForTheStateNoExampleShows\",\"internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut\",\"internal/gaps/gaps_test.go:TestCollect_FullExamplesLeaveNoHint\",\"internal/gaps/gaps_test.go:TestCollect_SelectsByIDAndByChange\",\"internal/gaps/gaps_test.go:TestBuildModelMap\"]",
+          "decided_by": ""
         }
       ],
       "decl_order": 0,
@@ -16515,6 +16547,7 @@
         "internal/gaps/modelmap.go:BuildModelMap"
       ],
       "verified_by": [
+        "internal/gaps/gaps_test.go:TestModelMap_AsksForTheStateNoExampleShows",
         "internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut",
         "internal/gaps/gaps_test.go:TestCollect_FullExamplesLeaveNoHint",
         "internal/gaps/gaps_test.go:TestCollect_SelectsByIDAndByChange",
@@ -28638,6 +28671,47 @@
       "topic": "atom"
     },
     {
+      "id": "R-self-hosting-takes-the-consumer-path",
+      "claim": "The engine's own domain takes the path of a consumer domain: the same model gives both the same requirements, rule pages in every language and errors, and every place in the engine that treats its own domain differently is listed with the reason.",
+      "claim_texts": {
+        "en": "The engine's own domain takes the path of a consumer domain: the same model gives both the same requirements, rule pages in every language and errors, and every place in the engine that treats its own domain differently is listed with the reason.",
+        "ru": "Собственный домен движка идёт тем же путём, что и домен потребителя: одна и та же модель даёт обоим одинаковые требования, страницы правил на каждом языке и ошибки, а каждое место движка, где со своим доменом поступают иначе, перечислено с причиной."
+      },
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "A privilege of the engine's own domain hides from its authors what a consumer meets. gen-spec used to add new atoms by itself here and refuse them to a consumer, and gaps did not show unsynced atoms here.",
+      "assumptions": null,
+      "relations": null,
+      "enforcement": "ENFORCED",
+      "enforced_by": [
+        "TestSelfHostingGivesWhatAConsumerGets",
+        "TestSelfHostingBranchesHaveAReason",
+        "TestSelfHostingUnsyncedAtom"
+      ],
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-29",
+      "settled_at": "2026-12-29",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "internal/selfspec/self_hosting_parity_test.go",
+        "internal/selfcheck/self_hosting_branches_test.go",
+        "cmd/hotam/gen_spec_atoms.go"
+      ],
+      "history": [
+        {
+          "at": "2026-12-29",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "topic": "domain"
+    },
+    {
       "id": "R-sensorium-committed",
       "claim": "The universal sensorium hooks (SessionStart/PostCompact gen_spec, UserPromptSubmit emit_cipher+claude_md_diff_watch+attention_hook, PreToolUse graph-guard, Stop context_producer) shall live in a committed project settings.json generated by a setup tool with commands portable via $CLAUDE_PROJECT_DIR, never only in the personal git-ignored settings.local.json.",
       "owner": "framework-author",
@@ -32850,6 +32924,51 @@
       "topic": "delegation"
     },
     {
+      "id": "R-sync-writes-what-was-shown",
+      "claim": "`hotam sync-domain` and `hotam sync-self` write requirements from the code to the graph in two steps: the first shows the change and its hash and writes nothing, the second writes only when it is given the hash of the change as it is now.",
+      "claim_texts": {
+        "en": "`hotam sync-domain` and `hotam sync-self` write requirements from the code to the graph in two steps: the first shows the change and its hash and writes nothing, the second writes only when it is given the hash of the change as it is now.",
+        "ru": "`hotam sync-domain` и `hotam sync-self` переносят требования из кода в граф в два шага: первый показывает изменение и его хэш и ничего не записывает, второй записывает, только если ему дали хэш изменения в его нынешнем виде."
+      },
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "The person who approves a change must have seen that very change: code edited between the look and the approval would otherwise land unseen.",
+      "assumptions": null,
+      "relations": [
+        {
+          "kind": "refines",
+          "target": "R-ai-presents-not-decides"
+        }
+      ],
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-29",
+      "settled_at": "2026-12-29",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": null,
+      "history": [
+        {
+          "at": "2026-12-29",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "implemented_by": [
+        "cmd/hotam/sync_common.go:computeSyncDiffHash",
+        "cmd/hotam/sync_domain.go:syncDomain"
+      ],
+      "verified_by": [
+        "cmd/hotam/sync_domain_test.go:TestSyncDomain_WritesOnlyWhatWasShown"
+      ],
+      "topic": "change"
+    },
+    {
       "id": "R-t1-selector-as-land-default",
       "claim": "hotam land shall, by default, invoke internal/gate.SelectTier1 for its target anchor and run only the resolved T1 enforcer subset (falling back to the full suite on any selector uncertainty, per R-land-gate-tier-selector-fails-closed's contract) instead of relying solely on all-violations, so each proposal apply pays only the verification cost its own enforced_by tuple demands.",
       "claim_texts": {
@@ -35323,6 +35442,45 @@
       "decl_order": 216
     },
     {
+      "id": "R-upgrade-keeps-authored-code",
+      "claim": "`hotam upgrade` renews the engine's own files in a project, leaves the files an author wrote or changed as they are and names a changed engine file it did not renew; a second upgrade changes nothing.",
+      "claim_texts": {
+        "en": "`hotam upgrade` renews the engine's own files in a project, leaves the files an author wrote or changed as they are and names a changed engine file it did not renew; a second upgrade changes nothing.",
+        "ru": "`hotam upgrade` обновляет в проекте собственные файлы движка, не трогает файлы, которые автор написал или изменил, и называет изменённый файл движка, который не обновил; повторное обновление ничего не меняет."
+      },
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "A project follows the engine only if upgrading is safe to repeat and never costs its author their work.",
+      "assumptions": null,
+      "relations": null,
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-29",
+      "settled_at": "2026-12-29",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": null,
+      "history": [
+        {
+          "at": "2026-12-29",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "implemented_by": [
+        "cmd/hotam/upgrade.go:runUpgradeSteps"
+      ],
+      "verified_by": [
+        "cmd/hotam/upgrade_test.go:TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode"
+      ],
+      "topic": "change"
+    },
+    {
       "id": "R-user-request-decomposed-to-tickets",
       "claim": "The operator shall, immediately on receiving a user request, decompose it into tickets in the dialogue and ask the addressee -- session tasks or the ticket engine -- before beginning any work.",
       "claim_texts": {
@@ -35598,9 +35756,20 @@
           "at": "2026-12-29",
           "summary": "field ClaimTexts: null -> {\"en\":\"Once an applied proposal resolves a diagnosed condition, a fresh diagnosis of the same graph shall no longer report it.\",\"ru\":\"Когда применённое предложение устраняет найденное диагностикой состояние, новая диагностика того же графа больше о нём не сообщает.\"}",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-29",
+          "summary": "field ImplementedBy: null -> [\"internal/diagnose/signal.go:DiagnoseSignals\"]; field VerifiedBy: null -> [\"internal/proposal/closure_test.go:TestApply_ThenDiagnose_ClosesTriggeringAction\"]",
+          "decided_by": ""
         }
       ],
       "decl_order": 50,
+      "implemented_by": [
+        "internal/diagnose/signal.go:DiagnoseSignals"
+      ],
+      "verified_by": [
+        "internal/proposal/closure_test.go:TestApply_ThenDiagnose_ClosesTriggeringAction"
+      ],
       "topic": "change"
     },
     {

@@ -22,7 +22,7 @@ func repoMapFrameworkBodyContentForLanguage(language string) string {
 		localization.Text(language, "- `internal/ontology/lifecycle.go` — the generic state-machine value-type (framework keystone)."),
 		localization.Text(language, "- `internal/ontology/operator.go` — the acting facet of a Stakeholder (M20: NEW TYPE)."),
 		localization.Text(language, "- `internal/ontology/process.go` — opt-in behavioral aspect (M12)."),
-		localization.Text(language, "- `internal/ontology/requirement.go` — a requirement: an atomic object with a method whose scenario generates its text."),
+		localization.Text(language, "- `internal/ontology/requirement.go` — a requirement: a claim the system shall satisfy; as an atom, an object's method whose test generates the text."),
 		localization.Text(language, "- `internal/ontology/signoff.go` — the frozen provenance record of a human resolver decision."),
 		localization.Text(language, "- `internal/ontology/stakeholder.go` — who owns requirements and resolvers conflicts."),
 		localization.Text(language, "- `internal/invariants/` — structural rules over the requirement store (the check_* layer)."),

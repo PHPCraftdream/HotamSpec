@@ -163,6 +163,18 @@ Acceptance — последняя запись о приёмке требова�
 
 hotam mirror accept записывает приёмку правила человеком: запись SIGNED в gate_signoffs на этапе acceptance с id этой заинтересованной стороны, её словами дословно и текущим хэшем пары правила как подтверждением; запись проходит через транзакционный land. Команда отвергает человека, который не является заинтересованной стороной домена, пустые слова, отклонённое или неизвестное требование, отсутствующий хэш показанной пары и хэш, который уже не текущий.
 
+**Аналитик принимает ровно то правило, которое ему показали**
+
+- Дано: правило в коде и аналитик — заинтересованная сторона домена
+- Когда аналитик принимает правило своими словами
+- Тогда приёмка подписана аналитиком — **выполнено**
+- Тогда слова сохранены дословно: Yes, that is right. — **выполнено**
+- Тогда она называет именно те фразу, код и тест, которые показали — **выполнено**
+- Когда приёмку даёт посторонний, без слов или после изменения правила
+- Тогда того, кто не является заинтересованной стороной, отвергают — **выполнено**
+- Тогда приёмку без слов отвергают — **выполнено**
+- Тогда приёмку правила, изменившегося после показа, отвергают — **выполнено**
+
 **Зачем:** The analyst accepts the rendered rule, not the source, so the acceptance names exactly what was shown: the pair hash covers phrase, code with helpers and tests. The shown hash is mandatory (delegation DG-7, 2026-12-25), else the engine could record a pair the person never saw. Acceptance is a person's decision, so it lives in the graph, not in the agent's mark store.
 
 **Код:** [`acceptanceBatch`](../../../../../../../cmd/hotam/mirror_accept.go) · **Доказано:** [`TestAcceptanceBatchBindsWordsToThePair`](../../../../../../../cmd/hotam/mirror_accept_test.go) · **Опирается на:** [`R-decided-needs-human-signoff`](decision.md#rule-R-decided-needs-human-signoff), [`R-gate-signoff-single-carrier`](stage.md#rule-R-gate-signoff-single-carrier)
@@ -172,6 +184,16 @@ hotam mirror accept записывает приёмку правила чело�
 ### `R-mirror-mark-goes-stale`
 
 Записанное прочтение показывается как STALE, если после записи изменились формулировка требования, исходник из implemented_by, исходник помощника, который вызывает атом из implemented_by, или исходник из verified_by; пока меняется посторонний код, оно остаётся CURRENT.
+
+**Прочтение действует, только пока правило и его код такие, какими их прочли**
+
+- Дано: правило, фразу и код которого прочли вместе и признали совпадающими
+- Когда ничего не изменилось
+- Тогда состояние прочтения CURRENT — **выполнено**
+- Когда код правила меняется
+- Тогда состояние прочтения STALE — **выполнено**
+- Когда спрашивают о правиле, которое никто не читал
+- Тогда состояние прочтения NONE — **выполнено**
 
 **Зачем:** A reading is true only of the pair it read, so a later edit must visibly invalidate it; the engine says only that the pair changed, not whether it got better. An atom's logic often sits in a helper, so reached helpers are part of the pair, but not of implemented_by, adding no execution obligation. The walk stops at methods some requirement implements.
 

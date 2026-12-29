@@ -5,7 +5,7 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API: the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**1 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 0 carry no `verified_by` yet (no code carrier, honest gap).**
+**1 requirement(s) carry `verified_by`; 1 have at least one recorded scenario narrative; 0 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
@@ -16,6 +16,16 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 **Claim:** hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers.
 
 **Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `internal/gaps/gaps_test.go:TestModelMap_AsksForTheStateNoExampleShows`
+
+**A state no example shows is asked about until one shows it**
+
+- Given a member who can be open, held or closed, and examples that never show a held one
+- When the gaps of the model are listed
+- Then the held state is named — **held**
+- When an example with a held member is added
+- Then the held state is no longer named — **held**
 
 ### `internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut`
 

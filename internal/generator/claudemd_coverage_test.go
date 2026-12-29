@@ -289,9 +289,9 @@ func TestRenderDomainMapBlock_PopulatedKnown(t *testing.T) {
 	if !strings.Contains(out, "- **director** — director") {
 		t.Errorf("manifest director not embedded for hotam-dev, got: %s", out)
 	}
-	// the fixture has 3 SETTLED requirements → atoms-count line
+	// the fixture has 3 SETTLED requirements → requirements line
 	if !strings.Contains(out, "3 SETTLED") {
-		t.Errorf("atoms-count should reflect the fixture's 3 SETTLED reqs, got: %s", out)
+		t.Errorf("the requirements line should reflect the fixture's 3 SETTLED reqs, got: %s", out)
 	}
 	// No local CLAUDE.md was placed in the domain dir → no crystal link
 	// (honest "no committed file = no lie", task A2 router).
@@ -838,7 +838,7 @@ func TestRenderRecentlyRejectedBlock_SurfacesEveryMarkerCarrier(t *testing.T) {
 // TestRenderDomainMapBlock_KnownDomainCarriesAllSixFields enforces
 // R-domain-map-generated: each DOMAIN-MAP entry for a known domain must carry
 // all six presentation fields — id, purpose/description, goals, director, path,
-// atoms-count. The existing DomainMap tests assert only purpose + atoms-count;
+// the requirement counts. The existing DomainMap tests assert only purpose + counts;
 // this completes the goals/director/path coverage against the fixture graph.
 func TestRenderDomainMapBlock_KnownDomainCarriesAllSixFields(t *testing.T) {
 	t.Parallel()
@@ -854,7 +854,7 @@ func TestRenderDomainMapBlock_KnownDomainCarriesAllSixFields(t *testing.T) {
 		"- **goals** — ",                    // goals
 		"- **director** — ",                 // director
 		"- **path** — `domains/hotam-dev/`", // path
-		"- **atoms-count** — 3 SETTLED",     // atoms-count (fixture has 3 SETTLED)
+		"- **requirements** — 3 SETTLED · ", // counts (fixture has 3 SETTLED)
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("DOMAIN-MAP hotam-dev entry missing field %q:\n%s", want, out)
@@ -1016,7 +1016,7 @@ func TestRenderClaudeMDFromTemplate_SubstitutesPlaceholdersPreservesRest(t *test
 	// every other template line preserved verbatim
 	for _, want := range []string{
 		"# CLAUDE.md — Hotam-Spec framework",
-		"**Hotam-Spec** — requirements as executable code: each requirement is an atomic object with a method, and the test that runs it is also the generator of its text — one run proves the behavior and emits a minimal sentence that mirrors back into the same code. License: MIT OR Apache-2.0.",
+		"**Hotam-Spec** — requirements as executable code: a rule is an atomic object with a method, and the test that runs it is also the generator of its text — one run proves the behavior and emits a minimal sentence that mirrors back into the same code. What is not a rule of one object is held by checks, scenarios and tests, and what only a person can judge says so. License: MIT OR Apache-2.0.",
 		"<!-- Anything you write below this line survives every regeneration verbatim. Use this space for durable notes, reminders, or context that the generator should never touch. -->",
 	} {
 		if !strings.Contains(out, want) {
@@ -1233,5 +1233,28 @@ func TestRenderRepoMapToolsSection_ListsEveryImplementedAndPlannedTool(t *testin
 		if strings.Contains(out, badBullet) {
 			t.Errorf("Planned tool %q should NOT have an Implemented-style bullet (drift: invented command):\n%s", tl.Command, out)
 		}
+	}
+}
+
+func TestAcceptedCountsAreShownApart(t *testing.T) {
+	t.Parallel()
+	settled := func(id, enforcement string, atom bool) ontology.Requirement {
+		return ontology.Requirement{ID: id, Status: ontology.StatusSETTLED, Enforcement: enforcement, AtomDiscovered: atom}
+	}
+	g := &ontology.Graph{Requirements: []ontology.Requirement{
+		settled("R-atom", ontology.EnforcementENFORCED, true),
+		settled("R-checked", ontology.EnforcementENFORCED, false),
+		settled("R-conduct", ontology.EnforcementPROSE, false),
+		{ID: "R-draft", Status: ontology.StatusDRAFT, AtomDiscovered: true},
+	}}
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "domains", "shop"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if out := RenderDomainMapBlock(root, map[string]*ontology.Graph{"shop": g}, "2026-07-12"); !strings.Contains(out, "- **requirements** — 3 SETTLED · 2 ENFORCED · 1 self-executing atoms") {
+		t.Errorf("domain map: %s", out)
+	}
+	if out := RenderOperatorRoleBlock(g, "shop"); !strings.Contains(out, "(3 SETTLED: 2 ENFORCED, 1 self-executing atoms)") {
+		t.Errorf("role: %s", out)
 	}
 }

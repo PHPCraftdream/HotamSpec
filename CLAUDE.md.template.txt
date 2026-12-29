@@ -1,6 +1,6 @@
 # CLAUDE.md — Hotam-Spec framework
 
-**Hotam-Spec** — requirements as executable code: each requirement is an atomic object with a method, and the test that runs it is also the generator of its text — one run proves the behavior and emits a minimal sentence that mirrors back into the same code. License: MIT OR Apache-2.0.
+**Hotam-Spec** — requirements as executable code: a rule is an atomic object with a method, and the test that runs it is also the generator of its text — one run proves the behavior and emits a minimal sentence that mirrors back into the same code. What is not a rule of one object is held by checks, scenarios and tests, and what only a person can judge says so. License: MIT OR Apache-2.0.
 
 Boot: Role + Mediation-loop blocks below = operating seed. Deep-dives: `spec/docs/thinking/`.
 

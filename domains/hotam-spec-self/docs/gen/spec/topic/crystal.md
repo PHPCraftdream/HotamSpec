@@ -204,9 +204,9 @@ Once agent scaffolding exists, the AGENT-MAP block of CLAUDE.md shall list every
 
 ### `R-domain-map-generated`
 
-The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/<name>/` with id, description, goals, director, path, atoms-count.
+The root `CLAUDE.md` shall contain a DOMAIN-MAP block listing every `domains/<name>/` with id, description, goals, director, path and three counts: accepted requirements, enforced ones and self-executing atoms.
 
-**Why:** The operator must be able to discover every domain without reading each graph, and generation keeps the block from drifting from the directory layout. The atom count gives a quick load-budget estimate.
+**Why:** The operator must be able to discover every domain without reading each graph, and generation keeps the block from drifting from the directory layout. The counts are apart because one number called atoms used to stand for all accepted requirements and overstated how much of a specification executes itself.
 
 **Proven by:** `TestRenderDomainMapBlock_KnownDomainCarriesAllSixFields`
 

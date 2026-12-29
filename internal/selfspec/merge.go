@@ -70,7 +70,7 @@ func MergeIntoGraph(g *ontology.Graph, reg *registry.Registry[ontology.Requireme
 			return fmt.Errorf("selfspec: MergeIntoGraph: registered requirement %q not found in graph — this package never creates graph nodes, only mirrors existing ones", id)
 		}
 		existing := g.Requirements[idx]
-		merged := ontology.CloneRequirementMetadata(Worded(WithDerivedFields(*entry, existing), existing, g))
+		merged := ontology.CloneRequirementMetadata(Fitted(WithDerivedFields(*entry, existing), existing, g))
 		// Event fields pass through untouched from the graph's existing node.
 		merged.LastReviewedAt = existing.LastReviewedAt
 		merged.ReviewAfter = existing.ReviewAfter
@@ -97,6 +97,41 @@ func registeredIDsSorted(reg *registry.Registry[ontology.Requirement]) []string 
 	return ids
 }
 
+// withAtomDefaults takes from node what an entry about an atom may leave to
+// discovery: atom_defaults of the manifest and the standing of an executed rule.
+func withAtomDefaults(entry, node ontology.Requirement) ontology.Requirement {
+	for _, f := range []struct {
+		value *string
+		node  string
+	}{
+		{&entry.Owner, node.Owner}, {&entry.Status, node.Status},
+		{&entry.Enforcement, node.Enforcement}, {&entry.Enforceability, node.Enforceability},
+	} {
+		if *f.value == "" {
+			*f.value = f.node
+		}
+	}
+	return entry
+}
+
+// withEmptyListsOf keeps the graph's spelling of an empty list, [] or null, so
+// leaving a list out of an entry is no change.
+func withEmptyListsOf(entry, node ontology.Requirement) ontology.Requirement {
+	if len(entry.Assumptions)+len(node.Assumptions) == 0 {
+		entry.Assumptions = node.Assumptions
+	}
+	if len(entry.Relations)+len(node.Relations) == 0 {
+		entry.Relations = node.Relations
+	}
+	if len(entry.EnforcedBy)+len(node.EnforcedBy) == 0 {
+		entry.EnforcedBy = node.EnforcedBy
+	}
+	if len(entry.SourceRefs)+len(node.SourceRefs) == 0 {
+		entry.SourceRefs = node.SourceRefs
+	}
+	return entry
+}
+
 // WithDerivedFields completes a registry entry that only overrides an atom: what
 // discovery derives from the code (the claim, the links, the order, the kind)
 // is taken from node, the discovered requirement in the graph, wherever the
@@ -108,6 +143,7 @@ func WithDerivedFields(entry, node ontology.Requirement) ontology.Requirement {
 	}
 	entry.AtomDiscovered = true
 	entry.ImplementedBy, entry.VerifiedBy, entry.DeclOrder = node.ImplementedBy, node.VerifiedBy, node.DeclOrder
+	entry = withAtomDefaults(entry, node)
 	if entry.Claim == "" {
 		entry.Claim = node.Claim
 	}

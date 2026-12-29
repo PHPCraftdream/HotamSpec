@@ -19,23 +19,15 @@ package selfspec
 import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
 
 var _ = Requirements.MustRegister("R-anchor-everything", ontology.Requirement{
-	ID:             "R-anchor-everything",
-	Topic:          "requirement",
-	Owner:          "framework-author",
-	Status:         "SETTLED",
-	Why:            "SETTLED: structurally enforced via independent checks in internal/invariants. check_typed_anchors_* (typed_anchors.go) fire when any R-/A-/C-/OP-/GOAL-/PR-/entity id lacks its typed prefix; check_section_anchors_known (self_reference.go) fires when any §-token in framework docstrings is absent from the glossary. An id stays short and stable for life: a rename keeps it through the registry. Together these make the anchor discipline machine-checkable at every invariant run.",
-	Assumptions:    []string{"A-bootstrap-self-applies"},
-	Relations:      []ontology.Relation{},
-	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_typed_anchors_requirement", "check_typed_anchors_assumption", "check_typed_anchors_conflict", "check_typed_anchors_operator", "check_typed_anchors_process", "check_typed_anchors_goal", "check_typed_anchors_entity", "check_section_anchors_known"},
-	MTag:           "",
-	Enforceability: "ENFORCEABLE",
-	Summary:        "",
-	CreatedAt:      "2026-06-30",
-	SettledAt:      "2026-07-12",
-	SourceRefs:     []string{"internal/invariants/typed_anchors.go", "internal/invariants/self_reference.go"},
-	DeclOrder:      51,
-	ImplementedBy:  []string{"internal/rules/node.go:Anchor.NamesItsKind"},
+	ID:            "R-anchor-everything",
+	Topic:         "requirement",
+	Why:           "SETTLED: structurally enforced via independent checks in internal/invariants. check_typed_anchors_* (typed_anchors.go) fire when any R-/A-/C-/OP-/GOAL-/PR-/entity id lacks its typed prefix; check_section_anchors_known (self_reference.go) fires when any §-token in framework docstrings is absent from the glossary. An id stays short and stable for life: a rename keeps it through the registry. Together these make the anchor discipline machine-checkable at every invariant run.",
+	Assumptions:   []string{"A-bootstrap-self-applies"},
+	EnforcedBy:    []string{"check_typed_anchors_requirement", "check_typed_anchors_assumption", "check_typed_anchors_conflict", "check_typed_anchors_operator", "check_typed_anchors_process", "check_typed_anchors_goal", "check_typed_anchors_entity", "check_section_anchors_known"},
+	CreatedAt:     "2026-06-30",
+	SettledAt:     "2026-07-12",
+	SourceRefs:    []string{"internal/invariants/typed_anchors.go", "internal/invariants/self_reference.go"},
+	ImplementedBy: []string{"internal/rules/node.go:Anchor.NamesItsKind"},
 })
 
 var _ = Requirements.MustRegister("R-anchor-taxonomy", ontology.Requirement{
@@ -62,23 +54,15 @@ var _ = Requirements.MustRegister("R-anchor-taxonomy", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-assumption-implements-state", ontology.Requirement{
-	ID:             "R-assumption-implements-state",
-	Topic:          "assumption",
-	Owner:          "framework-author",
-	Status:         "SETTLED",
-	Why:            "Resolver verdict 2026-07-03: a status is needed for what we are trying and want to make true. HOLDS, UNCERTAIN and DEAD answer \"is this true?\"; IMPLEMENTS answers \"do we want it true and work toward it?\". So it is not unresolved doubt or a broken premise, and every change into or out of it needs a human signature, except a move to UNCERTAIN.",
-	Assumptions:    []string{},
-	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-conflict-is-connector-node"}},
-	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_assumption_status_valid"},
-	MTag:           "",
-	Enforceability: "ENFORCEABLE",
-	Summary:        "",
-	CreatedAt:      "2026-07-03",
-	SettledAt:      "2026-07-12",
-	SourceRefs:     []string{"internal/ontology/assumption.go", "internal/invariants/dangling.go", "internal/proposal/validate.go"},
-	DeclOrder:      245,
-	ImplementedBy:  []string{"internal/rules/node.go:Belief.IsKnown"},
+	ID:            "R-assumption-implements-state",
+	Topic:         "assumption",
+	Why:           "Resolver verdict 2026-07-03: a status is needed for what we are trying and want to make true. HOLDS, UNCERTAIN and DEAD answer \"is this true?\"; IMPLEMENTS answers \"do we want it true and work toward it?\". So it is not unresolved doubt or a broken premise, and every change into or out of it needs a human signature, except a move to UNCERTAIN.",
+	Relations:     []ontology.Relation{{Kind: "refines", Target: "R-conflict-is-connector-node"}},
+	EnforcedBy:    []string{"check_assumption_status_valid"},
+	CreatedAt:     "2026-07-03",
+	SettledAt:     "2026-07-12",
+	SourceRefs:    []string{"internal/ontology/assumption.go", "internal/invariants/dangling.go", "internal/proposal/validate.go"},
+	ImplementedBy: []string{"internal/rules/node.go:Belief.IsKnown"},
 })
 
 var _ = Requirements.MustRegister("R-assumption-transition-kind-exists", ontology.Requirement{
@@ -105,21 +89,12 @@ var _ = Requirements.MustRegister("R-assumption-transition-kind-exists", ontolog
 })
 
 var _ = Requirements.MustRegister("R-uncertain-assumptions-surface", ontology.Requirement{
-	ID:             "R-uncertain-assumptions-surface",
-	Topic:          "assumption",
-	Owner:          "framework-author",
-	Status:         "SETTLED",
-	Why:            "A dead assumption raises drift fallout and a holding one is calm, but an uncertain one aged unnoticed even with dozens of requirements resting on it. The threshold of 5 dependents keeps low-impact doubt quiet and points the resolver to kill or re-affirm the assumption.",
-	Assumptions:    []string{},
-	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-agent-never-lost"}},
-	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestDiagnoseSignals_P4UncertainAgingHighFanOut"},
-	MTag:           "",
-	Enforceability: "ENFORCEABLE",
-	Summary:        "",
-	CreatedAt:      "2026-07-03",
-	SettledAt:      "2026-07-12",
-	SourceRefs:     []string{},
-	DeclOrder:      242,
-	ImplementedBy:  []string{"internal/rules/attention.go:Doubt.NeedsResolver"},
+	ID:            "R-uncertain-assumptions-surface",
+	Topic:         "assumption",
+	Why:           "A dead assumption raises drift fallout and a holding one is calm, but an uncertain one aged unnoticed even with dozens of requirements resting on it. The threshold of 5 dependents keeps low-impact doubt quiet and points the resolver to kill or re-affirm the assumption.",
+	Relations:     []ontology.Relation{{Kind: "refines", Target: "R-agent-never-lost"}},
+	EnforcedBy:    []string{"TestDiagnoseSignals_P4UncertainAgingHighFanOut"},
+	CreatedAt:     "2026-07-03",
+	SettledAt:     "2026-07-12",
+	ImplementedBy: []string{"internal/rules/attention.go:Doubt.NeedsResolver"},
 })

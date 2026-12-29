@@ -107,6 +107,16 @@ A new domain MUST be founded general before specific, in this order: purpose and
 
 **Not proven yet, waits for:** feature:domain-founding-wave-sequencer · **Builds on:** [`R-domain-overview-projection`](document.md#rule-R-domain-overview-projection)
 
+<a id="rule-R-self-hosting-takes-the-consumer-path"></a>
+
+### `R-self-hosting-takes-the-consumer-path`
+
+The engine's own domain takes the path of a consumer domain: the same model gives both the same requirements, rule pages in every language and errors, and every place in the engine that treats its own domain differently is listed with the reason.
+
+**Why:** A privilege of the engine's own domain hides from its authors what a consumer meets. gen-spec used to add new atoms by itself here and refuse them to a consumer, and gaps did not show unsynced atoms here.
+
+**Proven by:** `TestSelfHostingGivesWhatAConsumerGets`, `TestSelfHostingBranchesHaveAReason`, `TestSelfHostingUnsyncedAtom`
+
 <a id="rule-R-empty-content-wellformed"></a>
 
 ### `R-empty-content-wellformed`

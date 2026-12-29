@@ -124,9 +124,17 @@ An EntityType MAY declare model_symbol naming the Go type in the domain's author
 
 hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers.
 
+**A state no example shows is asked about until one shows it**
+
+- Given a member who can be open, held or closed, and examples that never show a held one
+- When the gaps of the model are listed
+- Then the held state is named — **held**
+- When an example with a held member is added
+- Then the held state is no longer named — **held**
+
 **Why:** An analyst accepts requirements generated from atoms, so the agent writing them must see while writing what the examples have not shown. The command only advises: a gap the business has not decided is a question for the analyst, never a violation or a value to invent. A helper line counts as reached if any atom using it reaches it, to avoid false gaps.
 
-**Code:** [`Collect`](../../../../../../internal/gaps/gaps.go), [`BuildModelMap`](../../../../../../internal/gaps/modelmap.go) · **Proven by:** [`TestCollect_HintsWhatTheExamplesLeaveOut`](../../../../../../internal/gaps/gaps_test.go), [`TestCollect_FullExamplesLeaveNoHint`](../../../../../../internal/gaps/gaps_test.go), [`TestCollect_SelectsByIDAndByChange`](../../../../../../internal/gaps/gaps_test.go), [`TestBuildModelMap`](../../../../../../internal/gaps/gaps_test.go) · **Builds on:** [`R-structural-floor-vs-mirror-audit`](proof.md#rule-R-structural-floor-vs-mirror-audit)
+**Code:** [`Collect`](../../../../../../internal/gaps/gaps.go), [`BuildModelMap`](../../../../../../internal/gaps/modelmap.go) · **Proven by:** [`TestModelMap_AsksForTheStateNoExampleShows`](../../../../../../internal/gaps/gaps_test.go), [`TestCollect_HintsWhatTheExamplesLeaveOut`](../../../../../../internal/gaps/gaps_test.go), [`TestCollect_FullExamplesLeaveNoHint`](../../../../../../internal/gaps/gaps_test.go), [`TestCollect_SelectsByIDAndByChange`](../../../../../../internal/gaps/gaps_test.go), [`TestBuildModelMap`](../../../../../../internal/gaps/gaps_test.go) · **Builds on:** [`R-structural-floor-vs-mirror-audit`](proof.md#rule-R-structural-floor-vs-mirror-audit)
 
 <a id="rule-R-recorder-fact-tolerance-and-wrapped-errors"></a>
 

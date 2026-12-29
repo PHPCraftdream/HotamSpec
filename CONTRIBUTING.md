@@ -97,6 +97,13 @@ hotam sync-self --domain domains/hotam-spec-self
 hotam sync-self --domain domains/hotam-spec-self --today <YYYY-MM-DD> --confirm-hash <hex>
 ```
 
+`gen-spec` does not add requirements by itself: it refuses while the code is ahead of the graph and names the command to
+run, as it does for a consumer.
+
+When the requirement is an atom, its entry says only what the code does not: `ID`, `Topic`, `Why`, the dates, `EnforcedBy`,
+real `Assumptions`, `Relations` and `SourceRefs`, and the method in `ImplementedBy`. The text, the test, the order and the
+values of `atom_defaults` are derived; an entry that repeats them fails a test.
+
 Before writing a claim by hand, ask what kind of rule it is:
 
 - A rule one object can answer about itself ("a conflict stands between at least two different requirements") is an

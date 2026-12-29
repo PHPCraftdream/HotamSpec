@@ -107,6 +107,16 @@ Introduction — что домен говорит о себе в манифес�
 
 **Пока не доказано, ждёт:** feature:domain-founding-wave-sequencer · **Опирается на:** [`R-domain-overview-projection`](document.md#rule-R-domain-overview-projection)
 
+<a id="rule-R-self-hosting-takes-the-consumer-path"></a>
+
+### `R-self-hosting-takes-the-consumer-path`
+
+Собственный домен движка идёт тем же путём, что и домен потребителя: одна и та же модель даёт обоим одинаковые требования, страницы правил на каждом языке и ошибки, а каждое место движка, где со своим доменом поступают иначе, перечислено с причиной.
+
+**Зачем:** A privilege of the engine's own domain hides from its authors what a consumer meets. gen-spec used to add new atoms by itself here and refuse them to a consumer, and gaps did not show unsynced atoms here.
+
+**Доказано:** `TestSelfHostingGivesWhatAConsumerGets`, `TestSelfHostingBranchesHaveAReason`, `TestSelfHostingUnsyncedAtom`
+
 <a id="rule-R-empty-content-wellformed"></a>
 
 ### `R-empty-content-wellformed`

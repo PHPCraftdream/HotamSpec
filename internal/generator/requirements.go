@@ -253,7 +253,7 @@ func consumerClosingSection(g *ontology.Graph) []string {
 	return []string{
 		serviceText(g, "## About Hotam-Spec"),
 		"",
-		serviceText(g, "**Hotam-Spec** is a framework for writing requirements as executable code: each requirement is an atomic object with a method, and the test that runs it is also the generator of its text — one run proves the behavior and emits a minimal sentence that mirrors back into the same code."),
+		serviceText(g, "**Hotam-Spec** is a framework for writing requirements as executable code: a rule is an atomic object with a method, and the test that runs it is also the generator of its text — one run proves the behavior and emits a minimal sentence that mirrors back into the same code. What is not a rule of one object is held by checks, scenarios and tests, and what only a person can judge says so."),
 		"",
 		serviceText(g, "This file covers this domain's own requirement roster only. For the framework itself:"),
 		"",

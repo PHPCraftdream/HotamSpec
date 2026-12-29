@@ -207,7 +207,7 @@ func syncDomain(args []string, stdout, stderr io.Writer) (finalErr error) {
 		cmd: "sync-domain", source: "the domain's spec/requirements.go registry",
 		session: session, domainDir: domainDir, graphPath: gp, after: after, report: report,
 		addedStk: addedStk, notes: claimNotes, diffHash: diffHash,
-		gates: gateReport, gateErr: gateErr, ratchets: true, ack: ackOpts, out: stdout,
+		gates: gateReport, gateErr: gateErr, ack: ackOpts, out: stdout,
 	}
 	if *asJSON {
 		run.out, run.jsonOut = stderr, stdout
