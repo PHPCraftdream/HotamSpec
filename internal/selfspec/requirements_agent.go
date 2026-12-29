@@ -267,6 +267,8 @@ var _ = Requirements.MustRegister("R-agent-never-lost", ontology.Requirement{
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"cmd/hotam/what_now.go", "internal/diagnose"},
 	DeclOrder:      0,
+	ImplementedBy:  []string{"internal/diagnose/signal.go:TopAction"},
+	VerifiedBy:     []string{"internal/proposal/closure_test.go:TestWhatNow_AnswersWithOrWithoutWork"},
 })
 
 var _ = Requirements.MustRegister("R-agent-references-shared-docs", ontology.Requirement{

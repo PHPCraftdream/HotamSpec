@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
+	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 )
 
 // declareUndecomposedClause gives a fixture domain an analyst's task as a
@@ -64,8 +65,12 @@ func TestCmdLand_CarriesDebtItDidNotIntroduce(t *testing.T) {
 	if testing.Short() {
 		t.Skip("land runs the domain's full all-violations and genSpec; skipped in -short")
 	}
+	s := hotamspec.NewScenario(t, "R-write-carries-debt-it-did-not-introduce", "A write is not refused for a debt the domain already had")
+	s.In("ru", "Запись не отвергают из-за долга, который уже был в домене")
 	domainDir := copyNonSelfHostingDomain(t)
 	declareUndecomposedClause(t, domainDir)
+	s.Given("a domain with one open violation: a clause of the source that no rule covers yet")
+	s.In("ru", "домен с одним открытым нарушением: пункт источника, который пока не раскрывает ни одно правило")
 
 	proposalPath := filepath.Join(t.TempDir(), "proposal.json")
 	if err := os.WriteFile(proposalPath, []byte(`{
@@ -83,6 +88,10 @@ func TestCmdLand_CarriesDebtItDidNotIntroduce(t *testing.T) {
 			t.Fatalf("land over pre-existing debt must land, got: %v", err)
 		}
 	})
+	s.When("an unrelated proposal is landed")
+	s.In("ru", "через land проводят предложение, которое с ним не связано")
+	s.Then("the old violation is listed as carried over", strings.Contains(out, "[carried] [check_conformance_audit] clause_missing_decomposition:free-shipping"))
+	s.In("ru", "прежнее нарушение перечислено как перенесённое")
 	if !strings.Contains(out, "[carried] [check_conformance_audit] clause_missing_decomposition:free-shipping") ||
 		!strings.Contains(out, "1 violation(s) carried over from before this write") {
 		t.Fatalf("land must name the debt it carried over, got:\n%s", out)
@@ -91,6 +100,8 @@ func TestCmdLand_CarriesDebtItDidNotIntroduce(t *testing.T) {
 	if err != nil || !strings.Contains(string(graph), "R-land-over-debt") {
 		t.Fatalf("the proposal must stay landed (err=%v)", err)
 	}
+	s.Then("the proposal stays in the graph", strings.Contains(string(graph), "R-land-over-debt"))
+	s.In("ru", "предложение остаётся в графе")
 }
 
 // TestSplitCarried proves the split itself: a violation keyed in the baseline

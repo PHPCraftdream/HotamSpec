@@ -74,7 +74,7 @@ func TestUnprovenRequirementsDoNotGrow(t *testing.T) {
 // readableFloor is how many accepted requirements a reader learns from executed
 // code: atoms and recorded scenarios. Raise it with each new one; lower it only
 // when such a requirement is retired, and say here which.
-const readableFloor = 102
+const readableFloor = 111
 
 func TestExecutedDescriptionDoesNotShrink(t *testing.T) {
 	t.Parallel()

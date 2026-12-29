@@ -39,6 +39,45 @@ var _ = Requirements.MustRegister("R-active-loop-apply-tool", ontology.Requireme
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"cmd/hotam/apply_proposal.go", "cmd/hotam/land.go", "internal/proposal/apply.go"},
 	DeclOrder:      20,
+	ImplementedBy:  []string{"cmd/hotam/apply_proposal.go:cmdApplyProposal"},
+	VerifiedBy:     []string{"cmd/hotam/batch_test.go:TestCmdApplyProposal_Batch"},
+})
+
+var _ = Requirements.MustRegister("R-sync-writes-what-was-shown", ontology.Requirement{
+	ID:    "R-sync-writes-what-was-shown",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "`hotam sync-domain` and `hotam sync-self` write requirements from the code to the graph in two steps: the first shows the change and its hash and writes nothing, the second writes only when it is given the hash of the change as it is now.",
+		"ru": "`hotam sync-domain` и `hotam sync-self` переносят требования из кода в граф в два шага: первый показывает изменение и его хэш и ничего не записывает, второй записывает, только если ему дали хэш изменения в его нынешнем виде.",
+	},
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "The person who approves a change must have seen that very change: code edited between the look and the approval would otherwise land unseen.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-ai-presents-not-decides"}},
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	CreatedAt:      "2026-12-29",
+	SettledAt:      "2026-12-29",
+	ImplementedBy:  []string{"cmd/hotam/sync_common.go:computeSyncDiffHash", "cmd/hotam/sync_domain.go:syncDomain"},
+	VerifiedBy:     []string{"cmd/hotam/sync_domain_test.go:TestSyncDomain_WritesOnlyWhatWasShown"},
+})
+
+var _ = Requirements.MustRegister("R-upgrade-keeps-authored-code", ontology.Requirement{
+	ID:    "R-upgrade-keeps-authored-code",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "`hotam upgrade` renews the engine's own files in a project, leaves the files an author wrote or changed as they are and names a changed engine file it did not renew; a second upgrade changes nothing.",
+		"ru": "`hotam upgrade` обновляет в проекте собственные файлы движка, не трогает файлы, которые автор написал или изменил, и называет изменённый файл движка, который не обновил; повторное обновление ничего не меняет.",
+	},
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A project follows the engine only if upgrading is safe to repeat and never costs its author their work.",
+	Enforcement:    "ENFORCED",
+	Enforceability: "ENFORCEABLE",
+	CreatedAt:      "2026-12-29",
+	SettledAt:      "2026-12-29",
+	ImplementedBy:  []string{"cmd/hotam/upgrade.go:runUpgradeSteps"},
+	VerifiedBy:     []string{"cmd/hotam/upgrade_test.go:TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode"},
 })
 
 var _ = Requirements.MustRegister("R-active-loop-playbook-doc", ontology.Requirement{
@@ -192,4 +231,6 @@ var _ = Requirements.MustRegister("R-verify-closure-per-action", ontology.Requir
 	SettledAt:      "2026-07-12",
 	SourceRefs:     []string{"internal/diagnose/finding.go", "cmd/hotam/land.go"},
 	DeclOrder:      50,
+	ImplementedBy:  []string{"internal/diagnose/signal.go:DiagnoseSignals"},
+	VerifiedBy:     []string{"internal/proposal/closure_test.go:TestApply_ThenDiagnose_ClosesTriggeringAction"},
 })

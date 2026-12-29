@@ -610,7 +610,7 @@ var _ = Requirements.MustRegister("R-gaps-hints-what-examples-leave-out", ontolo
 	Enforcement:    "ENFORCED",
 	Enforceability: "ENFORCEABLE",
 	ImplementedBy:  []string{"internal/gaps/gaps.go:Collect", "internal/gaps/modelmap.go:BuildModelMap"},
-	VerifiedBy:     []string{"internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut", "internal/gaps/gaps_test.go:TestCollect_FullExamplesLeaveNoHint", "internal/gaps/gaps_test.go:TestCollect_SelectsByIDAndByChange", "internal/gaps/gaps_test.go:TestBuildModelMap"},
+	VerifiedBy:     []string{"internal/gaps/gaps_test.go:TestModelMap_AsksForTheStateNoExampleShows", "internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut", "internal/gaps/gaps_test.go:TestCollect_FullExamplesLeaveNoHint", "internal/gaps/gaps_test.go:TestCollect_SelectsByIDAndByChange", "internal/gaps/gaps_test.go:TestBuildModelMap"},
 	MTag:           "",
 	Summary:        "",
 	CreatedAt:      "2026-12-15",

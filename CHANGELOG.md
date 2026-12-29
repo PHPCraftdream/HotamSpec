@@ -19,6 +19,8 @@ No version is released yet; everything below is on the default branch. In short,
 ### Added
 - The framework's own specification reads in English and Russian. The Russian documents carry the suffix `.ru.md`
   (`domains/hotam-spec-self/docs/gen/SPEC.ru.md`); reasons and history stay in English.
+- The framework's specification tells what its commands do as recorded stories in both languages: sync, apply-proposal, land,
+  mirror, upgrade, gaps and what-now join gen-spec.
 - `crystal_languages` in the manifest limits the languages `CLAUDE.md` is written in.
 - `Scenario.In("ru", "…")` words the title or the last step of a scenario in another language. A scenario translated only in
   part fails its test; one not translated at all is shown as written, and `gen-spec` names the requirement in a note.
