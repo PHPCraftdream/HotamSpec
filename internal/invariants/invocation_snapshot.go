@@ -2,6 +2,7 @@ package invariants
 
 import (
 	"errors"
+	"slices"
 	"sync"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
@@ -16,6 +17,18 @@ type graphInvocation struct {
 	evidenceSnapshot *gate.AtomExecutionSnapshot
 	evidence         evidence.Report
 	evidenceErr      error
+	coverageOnce     sync.Once
+	coverage         func(testFile string) []string
+}
+
+// linkedRun runs one linked test on its own. Every check of the invocation reads
+// the same run, made with the binary of the shared snapshot. also names code to
+// measure besides what the graph links to the test's package. g is the view
+// invocationSession returned.
+func linkedRun(g *ontology.Graph, specRoot, file, test string, also ...string) gate.RecordingResult {
+	invocation := g.InvocationState.(*graphInvocation)
+	invocation.coverageOnce.Do(func() { invocation.coverage = gate.LinkedCoverage(g) })
+	return invocation.session.RunLinkedTest(specRoot, file, test, append(slices.Clip(invocation.coverage(file)), also...))
 }
 
 func (invocation *graphInvocation) ExecutionSession() *gate.ExecutionSession {

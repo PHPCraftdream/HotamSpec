@@ -3,8 +3,12 @@
 // stopped recording a story or examples. A new description needs nothing.
 //
 // Both sides are read from the generated COVERAGE.md, so no list is kept by
-// hand. A loss on purpose is accepted when CHANGELOG.md names the requirement
-// among its unreleased changes; a rejected requirement is no loss.
+// hand. A loss on purpose is accepted when the change itself adds a line to
+// CHANGELOG.md, one per requirement:
+//
+//   - No longer described by executed code: `R-example` — the reason.
+//
+// A rejected requirement is no loss.
 //
 // Usage: go run ./scripts/described -base REF
 package main
@@ -36,9 +40,13 @@ func main() {
 }
 
 func run(base string) error {
-	before, err := exec.Command("git", "show", base+":"+coverage).Output()
-	if err != nil {
-		return fmt.Errorf("read %s of %s: %w", coverage, base, err)
+	var before [2]string
+	for i, path := range []string{coverage, changelog} {
+		data, err := exec.Command("git", "show", base+":"+path).Output()
+		if err != nil {
+			return fmt.Errorf("read %s of %s: %w", path, base, err)
+		}
+		before[i] = string(data)
 	}
 	var now [3]string
 	for i, path := range []string{coverage, graph, changelog} {
@@ -48,7 +56,14 @@ func run(base string) error {
 		}
 		now[i] = string(data)
 	}
-	was, is := described(string(before)), described(now[0])
+	was, err := described(before[0])
+	if err != nil {
+		return fmt.Errorf("%s of %s: %w", coverage, base, err)
+	}
+	is, err := described(now[0])
+	if err != nil {
+		return fmt.Errorf("%s: %w", coverage, err)
+	}
 	if len(was) == 0 {
 		return fmt.Errorf("%s of %s names no described requirement: the format changed, or the comparison is broken", coverage, base)
 	}
@@ -56,35 +71,65 @@ func run(base string) error {
 	if err != nil {
 		return err
 	}
-	if lost := lostDescriptions(was, is, rejected, unreleased(now[2])); len(lost) > 0 {
-		return fmt.Errorf("executed code no longer describes %s: restore the atom, story or examples, or name each in %s with the reason", strings.Join(lost, ", "), changelog)
+	if lost := lostDescriptions(was, is, append(rejected, retired(before[1], now[2])...)); len(lost) > 0 {
+		return fmt.Errorf("executed code no longer describes %s: restore the atom, story or examples, or add to %s a line for each:\n%s`%s` — the reason", strings.Join(lost, ", "), changelog, retiredPrefix, lost[0])
 	}
 	fmt.Printf("described by executed code: %d, in %s %d; none lost\n", len(is), base, len(was))
 	return nil
 }
 
-var row = regexp.MustCompile("(?m)^\\| `(R-[a-z0-9-]+)` \\|.*· scenario")
+const recorded = "· scenario"
 
-// described lists the requirements whose linked test records a story or examples.
-func described(text string) []string {
+var row = regexp.MustCompile("^\\| `(R-[a-z0-9-]+)` \\|.*" + recorded)
+
+// described lists the requirements whose linked test records a story or
+// examples. A table row that says so and cannot be read is an error, so a new
+// format never hides a requirement.
+func described(text string) ([]string, error) {
 	var ids []string
-	for _, m := range row.FindAllStringSubmatch(text, -1) {
+	for line := range strings.Lines(text) {
+		if !strings.HasPrefix(line, "|") || !strings.Contains(line, recorded) {
+			continue
+		}
+		m := row.FindStringSubmatch(line)
+		if m == nil {
+			return nil, fmt.Errorf("cannot read the requirement of the row %q", strings.TrimSpace(line))
+		}
 		if !slices.Contains(ids, m[1]) {
 			ids = append(ids, m[1])
 		}
 	}
-	return ids
+	return ids, nil
 }
 
-func lostDescriptions(was, is, rejected []string, notes string) []string {
+func lostDescriptions(was, is, accepted []string) []string {
 	var lost []string
 	for _, id := range was {
-		named := regexp.MustCompile(regexp.QuoteMeta(id) + `([^a-z0-9-]|$)`).MatchString(notes)
-		if !slices.Contains(is, id) && !slices.Contains(rejected, id) && !named {
+		if !slices.Contains(is, id) && !slices.Contains(accepted, id) {
 			lost = append(lost, id)
 		}
 	}
 	return lost
+}
+
+const retiredPrefix = "- No longer described by executed code: "
+
+var retiredLine = regexp.MustCompile("^" + retiredPrefix + "`(R-[a-z0-9-]+)` — \\S")
+
+// retired lists the requirements given up in the lines the changelog gained
+// since before: an older line, about another change, accepts nothing.
+func retired(before, now string) []string {
+	old := map[string]bool{}
+	for line := range strings.Lines(before) {
+		old[strings.TrimSpace(line)] = true
+	}
+	var ids []string
+	for line := range strings.Lines(now) {
+		if m := retiredLine.FindStringSubmatch(line); m != nil && !old[strings.TrimSpace(line)] {
+			ids = append(ids, m[1])
+		}
+	}
+	return ids
 }
 
 func rejectedIDs(graphJSON string) ([]string, error) {
@@ -101,14 +146,4 @@ func rejectedIDs(graphJSON string) ([]string, error) {
 		}
 	}
 	return ids, nil
-}
-
-// unreleased is the part of the changelog about changes not released yet.
-func unreleased(text string) string {
-	_, rest, found := strings.Cut(text, "\n## [Unreleased]")
-	if !found {
-		return ""
-	}
-	notes, _, _ := strings.Cut(rest, "\n## [")
-	return notes
 }

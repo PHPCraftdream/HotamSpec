@@ -51,6 +51,8 @@ No version is released yet; everything below is on the default branch. In short,
 - A requirement's `why` holds only today's reason; its history stays in git.
 - `COVERAGE.md` shows how each accepted requirement is proven (atom, recorded scenario, plain test, check, or why nothing
   proves it) and no longer calls a plain test a debt.
+- `gen-spec`, `sync-domain`, `all-violations` and `land` run a linked test once on its own instead of once per check and per
+  implemented package, and compile each test package once.
 - Checks of a package with many atoms are faster: a requirement decodes only the artifacts of its own tests, not those of
   the whole package, and test binaries are linked without debug information (your own `-ldflags` in `GOFLAGS` are kept).
 - The framework states the rules of a well-formed graph as self-executing atoms (`internal/rules`): conflicts, requirements,

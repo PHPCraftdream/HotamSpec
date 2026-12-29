@@ -88,25 +88,11 @@ import (
 // leaves at least one implemented_by entry with zero covering test, which
 // fires.
 //
-// COST: real, per requirement in scope, this check runs EVERY verified_by
-// test of that requirement in RunVerifiedByTestRecording's record-mode
-// (a real `go test -coverprofile` subprocess) at least once -- there is no
-// cheaper AST-only substitute for "did this run touch these lines", by
-// construction (that is the whole point of a coverage PROOF over an AST
-// guess). This mirrors checkVerifiedByTestPasses's own already-accepted cost
-// (authored_links.go's PERFORMANCE doc comment): that check already pays for
-// one real `go test` subprocess per verified_by entry in EVERY all-violations
-// call. This check does NOT reuse checkVerifiedByTestPasses's run, because
-// that run uses PLAIN RunVerifiedByTest (no -coverprofile, no -coverpkg --
-// adding coverage flags to every verified_by run unconditionally would
-// slow down the always-on pass/fail gate for domains that never ask for
-// coverage-proof at all); instead it pays its OWN, separate recording-mode
-// subprocess cost, bounded by the SAME worker pool shape
-// (runVerifiedByTestJobs/runExecWorkers) and de-duplicated within one
-// AllViolations call via the local coverage map so a verified_by test cited
-// by several implemented_by symbols (or several requirements, per
-// checkVerifiedByNoUnrelatedReuse's own reuse-detector) is only actually
-// RUN once, not once per symbol it happens to be checked against.
+// COST: one real run of each linked test on its own, since a run of the whole
+// package cannot tell which test reached a line. There is no cheaper AST-only
+// substitute. checkVerifiedByTestPasses reads the same run (linkedRun), so one
+// command executes a linked test once on its own, however many symbols and
+// requirements cite it.
 func checkScenarioExecutesImpl(g *ontology.Graph) (out []Violation) {
 	specRoot := gate.SpecRootForGraph(g)
 	g, session, owned := invocationSession(g)
@@ -117,7 +103,6 @@ func checkScenarioExecutesImpl(g *ontology.Graph) (out []Violation) {
 			}
 		}()
 	}
-	var coverageCache sync.Map
 
 	type job struct {
 		reqID   string
@@ -332,7 +317,7 @@ func checkScenarioExecutesImpl(g *ontology.Graph) (out []Violation) {
 		go func(j job) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			v := scenarioExecutesImplViolation(session, &coverageCache, specRoot, j.reqID, j.implRaw, j.symRng, j.imports, j.tests)
+			v := scenarioExecutesImplViolation(g, specRoot, j.reqID, j.implRaw, j.symRng, j.imports, j.tests)
 			if v != nil {
 				mu.Lock()
 				out = append(out, *v)
@@ -389,64 +374,8 @@ func eligibleVerifiedByEntries(g *ontology.Graph, specRoot string, verifiedBy []
 	return out
 }
 
-type coverageRunKey struct {
-	testFile     string
-	testName     string
-	coverPkgFile string
-}
-
-// coverageRunEntry is a memoized RecordingResult plus the content-hash it was
-// computed under -- a cache HIT requires both the key AND the hash to match,
-// mirroring gate.cacheEntry's shape exactly. once collapses concurrent
-// in-process callers requesting the SAME key onto a single subprocess run
-// (single-flight), the same anti-stampede property gate.singleflightRun
-// gives RunVerifiedByTest; scoped per-entry (not per-key across hash
-// changes) because a hash mismatch always allocates a fresh entry (see
-// runOrReuseCoverage below), so a stale entry's Once is never reused for a
-// post-invalidation run.
-type coverageRunEntry struct {
-	once   sync.Once
-	hash   string
-	result gate.RecordingResult
-}
-
-// runOrReuseCoverage shares recording only among jobs in this invocation.
-func runOrReuseCoverage(cache *sync.Map, key coverageRunKey, hash string, runFn func() gate.RecordingResult) gate.RecordingResult {
-	for {
-		actual, _ := cache.LoadOrStore(key, &coverageRunEntry{hash: hash})
-		entry := actual.(*coverageRunEntry)
-
-		entry.once.Do(func() {
-			entry.result = runFn()
-		})
-
-		if entry.hash == hash {
-			return entry.result
-		}
-
-		// Hash mismatch: either (a) this entry was stored by an earlier call
-		// under a now-stale hash (content changed since), or (b) we just lost
-		// a race with a concurrent goroutine that stored an entry for an
-		// older hash a moment before we read the current one. Either way the
-		// entry we found does not speak for the CURRENT content -- replace it
-		// with a fresh entry for the CURRENT hash and retry. CompareAndSwap
-		// only succeeds if no one else has replaced it in the meantime,
-		// keeping this race-free under -race without holding a lock across
-		// the (potentially slow, subprocess-spawning) runFn call.
-		fresh := &coverageRunEntry{hash: hash}
-		if cache.CompareAndSwap(key, actual, fresh) {
-			fresh.once.Do(func() {
-				fresh.result = runFn()
-			})
-			return fresh.result
-		}
-		// Someone else won the swap race -- loop and re-read whatever is
-		// there now (could be their fresh entry, already usable).
-	}
-}
-
 // scenarioExecutesImplViolation proves coverage from this invocation's real runs.
-func scenarioExecutesImplViolation(session *gate.ExecutionSession, cache *sync.Map, specRoot, reqID, implRaw string, symRng gate.SymbolRange, importPath string, tests []specFileEntry) *Violation {
+func scenarioExecutesImplViolation(g *ontology.Graph, specRoot, reqID, implRaw string, symRng gate.SymbolRange, importPath string, tests []specFileEntry) *Violation {
 	relImplFile, err := filepathRelSlash(specRoot, symRng.File)
 	if err != nil {
 		return &Violation{
@@ -461,47 +390,7 @@ func scenarioExecutesImplViolation(session *gate.ExecutionSession, cache *sync.M
 	var tried []string
 	var infra []string
 	for _, te := range tests {
-		var result gate.RecordingResult
-		key := coverageRunKey{testFile: te.file, testName: te.symbol, coverPkgFile: relImplFile}
-
-		// Content hash for cache invalidation: derive the SAME (absPkgDir,
-		// moduleRoot) RunVerifiedByTestRecording itself resolves from
-		// (specRoot, te.file) below -- gate.ModuleRoot walks up from the
-		// test's own package directory to the nearest go.mod, exactly the
-		// recipe RunVerifiedByTestRecording/RunVerifiedByTest already use
-		// (test_exec.go), so the hash covers precisely the module `go test`
-		// would actually recompile from if te.file's package changed.
-		// hashPackageInputs itself hashes the WHOLE module (NEW-2's own doc
-		// comment on that function), so absPkgDir only needs to be A file
-		// inside the right module, not the coverPkgFile's own directory --
-		// using the TEST's package directory here (rather than the impl
-		// symbol's) matches what RunVerifiedByTestRecording will actually
-		// execute `go test` against.
-		var hash string
-		testPath := filepath.Join(specRoot, filepath.FromSlash(te.file))
-		absTestPkgDir, absErr := filepath.Abs(filepath.Dir(testPath))
-		if absErr != nil {
-			infra = append(infra, fmt.Sprintf("%s: could not resolve package directory for content-hash: %v", te.raw, absErr))
-			tried = append(tried, te.raw)
-			continue
-		}
-		moduleRoot, mrOK := gate.ModuleRoot(absTestPkgDir)
-		if !mrOK {
-			infra = append(infra, fmt.Sprintf("%s: no go.mod found walking up from %s -- cannot compute a content hash for cache invalidation", te.raw, absTestPkgDir))
-			tried = append(tried, te.raw)
-			continue
-		}
-		fingerprint, err := gate.FingerprintModule(moduleRoot)
-		if err != nil {
-			infra = append(infra, fmt.Sprintf("%s: could not hash package inputs for %s: %v", te.raw, absTestPkgDir, err))
-			tried = append(tried, te.raw)
-			continue
-		}
-		hash = fingerprint.Hash()
-
-		result = runOrReuseCoverage(cache, key, hash, func() gate.RecordingResult {
-			return session.RunVerifiedByTestRecordingWith(fingerprint, specRoot, te.file, te.symbol, relImplFile)
-		})
+		result := linkedRun(g, specRoot, te.file, te.symbol, relImplFile)
 		tried = append(tried, te.raw)
 
 		if result.Skipped {

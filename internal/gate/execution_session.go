@@ -246,22 +246,29 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 		snapshot.DiscoveryErr = discoverSnapshotAtomTests(root, g.SelfExecutingAtomPackages, snapshot)
 	}
 	if snapshot.SourceErr == nil && snapshot.DiscoveryErr == nil {
-		coverageFiles := snapshotCoverageFiles(g)
+		covered := LinkedCoverage(g)
+		var mu sync.Mutex
+		var running sync.WaitGroup
+		workers := make(chan struct{}, cap(globalExecSlots))
 		for _, dir := range sortedSnapshotDirs(snapshot.PackageFiles) {
 			testPattern, admitted := snapshotTestPattern(snapshot.TestFiles[dir])
 			if len(admitted) == 0 {
+				mu.Lock()
 				snapshot.PackageRuns[dir] = RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("package %q has no admitted test functions", dir)}}
+				mu.Unlock()
 				continue
 			}
-			covered := coverageFiles[dir]
-			if len(covered) == 0 && g.SelfExecutingAtoms {
-				// An atom the graph does not know yet lives in its test's package:
-				// the binary is then the one the synced graph will ask for.
-				covered = []string{snapshot.PackageFiles[dir]}
-			}
-			run := s.runAtomRecording(root, snapshot.PackageFiles[dir], testPattern, covered, true, knownInputs{})
-			snapshot.PackageRuns[dir] = markVerdictGaps(run, admitted)
+			workers <- struct{}{}
+			running.Go(func() {
+				defer func() { <-workers }()
+				file := snapshot.PackageFiles[dir]
+				run := markVerdictGaps(s.runAtomRecording(root, file, testPattern, covered(file), knownInputs{}), admitted)
+				mu.Lock()
+				defer mu.Unlock()
+				snapshot.PackageRuns[dir] = run
+			})
 		}
+		running.Wait()
 	}
 	currentHash, err := hashExecutionInputs(g)
 	if err != nil {

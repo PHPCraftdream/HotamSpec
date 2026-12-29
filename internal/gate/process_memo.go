@@ -22,7 +22,6 @@ var processMemo struct {
 
 type processMemoKey struct {
 	kind, root, pattern, testPattern, coverPattern string
-	recording                                      bool
 	inputs, profile                                string
 }
 
@@ -92,7 +91,7 @@ func ProcessMemoRunCount() int64 { return atomic.LoadInt64(&processMemoRuns) }
 //
 // kind names the way the run executes, so two ways of running the same test
 // never answer for each other.
-func (s *ExecutionSession) rememberedRun(kind, root, pattern, testPattern, coverPattern string, recording bool, known knownInputs, run func() RecordingResult) RecordingResult {
+func (s *ExecutionSession) rememberedRun(kind, root, pattern, testPattern, coverPattern string, known knownInputs, run func() RecordingResult) RecordingResult {
 	if !processMemo.enabled.Load() || freshHolds.Load() > 0 {
 		return run()
 	}
@@ -100,7 +99,7 @@ func (s *ExecutionSession) rememberedRun(kind, root, pattern, testPattern, cover
 	if err != nil {
 		return run()
 	}
-	key := processMemoKey{kind, root, pattern, testPattern, coverPattern, recording, inputs, executionProfile()}
+	key := processMemoKey{kind, root, pattern, testPattern, coverPattern, inputs, executionProfile()}
 	for {
 		processMemo.mu.Lock()
 		if !processMemo.enabled.Load() || freshHolds.Load() > 0 {

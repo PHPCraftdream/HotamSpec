@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"unicode/utf8"
 
@@ -64,14 +65,61 @@ func copySelfDomainUnderRoot(t *testing.T) (projectRoot, domainDir string) {
 	t.Helper()
 	projectRoot = t.TempDir()
 	domainDir = filepath.Join(projectRoot, "domains", "hotam-spec-self")
+	writeSelfDomainFixture(t, domainDir)
+	return projectRoot, domainDir
+}
+
+// preparedDomain is a domain fixture prepared once per test process: the real
+// graph is megabytes of JSON. Tests share only its bytes; each writes its own copy.
+type preparedDomain struct {
+	once  sync.Once
+	files map[string][]byte
+}
+
+var selfDomainFixture, nonSelfHostingFixture preparedDomain
+
+func (p *preparedDomain) write(t *testing.T, domainDir string, prepare func(dir string)) {
+	t.Helper()
+	p.once.Do(func() {
+		dir := filepath.Join(t.TempDir(), "domains", "hotam-spec-self")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatalf("mkdir fixture: %v", err)
+		}
+		prepare(dir)
+		p.files = listFilesWithBytes(t, dir)
+	})
+	if len(p.files) == 0 {
+		t.Fatal("the shared fixture was not prepared: see the failure of the test that prepared it")
+	}
 	if err := os.MkdirAll(domainDir, 0o755); err != nil {
 		t.Fatalf("mkdir domain: %v", err)
 	}
-	copyFile(t, selfDomainGraph, filepath.Join(domainDir, "graph.json"))
-	copySelfDomainManifestSansLocalOptIns(t, filepath.Join(domainDir, "manifest.json"))
-	stripSelfAtomRequirements(t, domainDir)
-	lockFixture(t, graphPathForDomain(domainDir))
-	return projectRoot, domainDir
+	for name, data := range p.files {
+		if err := os.WriteFile(filepath.Join(domainDir, name), data, 0o644); err != nil {
+			t.Fatalf("write fixture %s: %v", name, err)
+		}
+	}
+}
+
+// writeSelfDomainFixture writes the fixture copySelfDomainUnderRoot describes
+// into domainDir, whatever the domain is called there.
+func writeSelfDomainFixture(t *testing.T, domainDir string) {
+	t.Helper()
+	selfDomainFixture.write(t, domainDir, func(dir string) {
+		copyFile(t, selfDomainGraph, filepath.Join(dir, "graph.json"))
+		copySelfDomainManifestSansLocalOptIns(t, filepath.Join(dir, "manifest.json"))
+		stripSelfAtomRequirements(t, dir)
+		lockFixture(t, graphPathForDomain(dir))
+	})
+}
+
+// writeNonSelfHostingFixture writes the same fixture after makeNonSelfHosting.
+func writeNonSelfHostingFixture(t *testing.T, domainDir string) {
+	t.Helper()
+	nonSelfHostingFixture.write(t, domainDir, func(dir string) {
+		writeSelfDomainFixture(t, dir)
+		makeNonSelfHosting(t, dir)
+	})
 }
 
 // initDomainUnderRoot scaffolds a FRESH (init-created) domain under
@@ -102,8 +150,9 @@ func initDomainUnderRoot(t *testing.T, name, today string) (projectRoot, domainD
 // lock (task #350/RAC-B3) does not block.
 func copyNonSelfHostingDomainUnderRoot(t *testing.T) (projectRoot, domainDir string) {
 	t.Helper()
-	projectRoot, domainDir = copySelfDomainUnderRoot(t)
-	makeNonSelfHosting(t, domainDir)
+	projectRoot = t.TempDir()
+	domainDir = filepath.Join(projectRoot, "domains", "hotam-spec-self")
+	writeNonSelfHostingFixture(t, domainDir)
 	return projectRoot, domainDir
 }
 
@@ -127,8 +176,7 @@ func copyNonSelfHostingDomainUnderRoot(t *testing.T) (projectRoot, domainDir str
 // built on copySelfDomain (which stays self_hosting: true, unmodified).
 func copyNonSelfHostingDomain(t *testing.T) string {
 	t.Helper()
-	domainDir := copySelfDomain(t)
-	makeNonSelfHosting(t, domainDir)
+	_, domainDir := copyNonSelfHostingDomainUnderRoot(t)
 	return domainDir
 }
 

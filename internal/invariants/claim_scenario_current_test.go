@@ -282,7 +282,9 @@ func TestCheckClaimMatchesScenario_MUTATION_StaleAfterTitleEditWithoutResync(t *
 			t.Error(err)
 		}
 	}()
-	fresh, ok := freshDerivedClaim(session, root, r.VerifiedBy)
+	view := &ontology.Graph{}
+	UseSession(view, session)
+	fresh, ok := freshDerivedClaim(view, root, r.VerifiedBy)
 	if !ok {
 		t.Fatalf("re-derivation: expected ok=true, got false")
 	}
@@ -315,7 +317,9 @@ func TestCheckClaimMatchesScenario_MatchesSelfspecDerivation(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	viaCheck, ok := freshDerivedClaim(session, root, verifiedBy)
+	view := &ontology.Graph{}
+	UseSession(view, session)
+	viaCheck, ok := freshDerivedClaim(view, root, verifiedBy)
 	if !ok {
 		t.Fatalf("freshDerivedClaim: expected ok=true")
 	}

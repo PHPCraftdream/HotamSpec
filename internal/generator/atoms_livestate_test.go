@@ -8,7 +8,7 @@ import (
 )
 
 // TestBuildAtoms_* are covered by TestGenSpec_DeterministicOnRealDomain and
-// TestGenSpec_SmokeOnRealDomain (byteidentical_test.go): BuildAtomsOperator/
+// TestSmoke_EveryBuildTemplateOnRealDomainNoPanicNoEmpty (byteidentical_test.go): BuildAtomsOperator/
 // Substrate/Discipline/Check select SETTLED requirements by hardcoded
 // real-domain ID prefixes (R-operator-, R-claude-md-, R-anchor-, R-check-,
 // etc. — see atoms.go), so the small synthetic fixture (whose ids are all

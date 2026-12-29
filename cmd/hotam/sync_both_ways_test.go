@@ -358,14 +358,19 @@ func TestSelfHostingGoesThroughTheSameCommands(t *testing.T) {
 			if a, b := modelSection(mine[name]), modelSection(text); a == "" || a != b {
 				t.Errorf("%s differs\nengine's own:\n%s\nconsumer:\n%s", name, a, b)
 			}
-		} else if slices.Contains(mixedPages, name) {
-			for _, claim := range bothWaysClaims {
-				if strings.Contains(text, claim) != strings.Contains(mine[name], claim) {
-					t.Errorf("%s: only one of the two shows %q", name, claim)
+		} else if claims, mixed := mixedPages[name]; mixed {
+			for _, claim := range claims {
+				if !strings.Contains(mine[name], claim) || !strings.Contains(text, claim) {
+					t.Errorf("%s must show %q both ways: engine's own %t, consumer %t", name, claim, strings.Contains(mine[name], claim), strings.Contains(text, claim))
 				}
 			}
 		} else if text != mine[name] {
 			t.Errorf("%s differs\nengine's own:\n%s\nconsumer:\n%s", name, mine[name], text)
+		}
+	}
+	for name := range mixedPages {
+		if !slices.Contains(names, name) {
+			t.Errorf("no page %s to compare", name)
 		}
 	}
 	if len(names) < 12 || !strings.Contains(mine["spec/ru/model.md"], "Посылку тяжелее 30 килограммов отправить нельзя") {
@@ -382,12 +387,12 @@ func modelSection(text string) string {
 
 // mixedPages hold hand-written requirements beside atoms. Their layout is the one
 // intended difference between the documents (R-atom-rule-page-reads-for-analyst),
-// so they are compared by the claims they show.
-var mixedPages = []string{"SPEC.md", "SPEC.ru.md", "spec/root.md", "spec/ru/root.md"}
-
-var bothWaysClaims = []string{
-	"A parcel heavier than 30 kilograms cannot be shipped", "Shipping price in cents", "The engine's checks are in force",
-	"Посылку тяжелее 30 килограммов отправить нельзя", "Цена отправки в центах", "Проверки движка действуют",
+// so each is checked for the claims it has to show.
+var mixedPages = map[string][]string{
+	"SPEC.md":         {"A parcel heavier than 30 kilograms cannot be shipped", "Shipping price in cents", "The engine's checks are in force"},
+	"SPEC.ru.md":      {"Посылку тяжелее 30 килограммов отправить нельзя", "Цена отправки в центах", "Проверки движка действуют"},
+	"spec/root.md":    {"The engine's checks are in force"},
+	"spec/ru/root.md": {"Проверки движка действуют"},
 }
 
 var (

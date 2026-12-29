@@ -223,7 +223,7 @@ func checkScenarioQuality(g *ontology.Graph) (out []Violation) {
 					result.TestRunResult = result.ForTest(e.symbol)
 				}
 			} else {
-				result = session.RunVerifiedByTestRecording(specRoot, e.file, e.symbol, "")
+				result = linkedRun(g, specRoot, e.file, e.symbol)
 			}
 			if result.Skipped || result.Err != nil || result.CompileFailed || !result.Passed {
 				diagnostics = append(diagnostics, fmt.Sprintf(

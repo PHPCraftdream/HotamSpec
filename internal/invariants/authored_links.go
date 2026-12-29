@@ -545,7 +545,7 @@ func runVerifiedByTestJobs(g *ontology.Graph) (results []verifiedByTestJobResult
 		go func(idx int, j verifiedByTestJob) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			violation, skipWarning := verifiedByTestPassesViolation(session, specRoot, j.reqID, j.entry)
+			violation, skipWarning := verifiedByTestPassesViolation(g, specRoot, j.reqID, j.entry)
 			results[idx] = verifiedByTestJobResult{reqID: j.reqID, violation: violation, skipWarning: skipWarning}
 		}(ij.idx, ij.job)
 	}
@@ -640,9 +640,8 @@ const runExecWorkers = 2
 // return values is ever non-nil. Split out from checkVerifiedByTestPasses so
 // the worker goroutine body is a plain function call, not an inline closure
 // duplicating this logic per call site.
-func verifiedByTestPassesViolation(session *gate.ExecutionSession, specRoot, reqID string, e specFileEntry) (violation, skipWarning *Violation) {
-	run := session.RunVerifiedByTest(specRoot, e.file, e.symbol)
-	return verifiedByTestRunViolation(reqID, e, run)
+func verifiedByTestPassesViolation(g *ontology.Graph, specRoot, reqID string, e specFileEntry) (violation, skipWarning *Violation) {
+	return verifiedByTestRunViolation(reqID, e, linkedRun(g, specRoot, e.file, e.symbol).TestRunResult)
 }
 
 func verifiedByTestRunViolation(reqID string, e specFileEntry, run gate.TestRunResult) (violation, skipWarning *Violation) {
