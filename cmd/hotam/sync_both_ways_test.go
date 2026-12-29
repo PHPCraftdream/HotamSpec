@@ -376,7 +376,7 @@ var bothWaysClaims = []string{
 
 var (
 	bothWaysUpwards = regexp.MustCompile(`(\.\./)+`)
-	sourceHash      = regexp.MustCompile(`"source_sha256":"[0-9a-f]+"`) // covers the import path of the code
+	hashes          = regexp.MustCompile(`"\w+_sha256":"[0-9a-f]+"`) // they cover the import path of the code
 )
 
 // publishedByWay reads the graph and every generated document of w, with the
@@ -388,7 +388,7 @@ func publishedByWay(t *testing.T, w syncWay) map[string]string {
 		"example.test/root/internal/model", "MODEL", "post-spec/model", "MODEL",
 		"domains/post/spec/model", "CODE", "internal/model", "CODE", "spec/model", "CODE", "sync-self", "sync-domain")
 	normal := func(text string) string {
-		return sourceHash.ReplaceAllString(bothWaysUpwards.ReplaceAllString(same.Replace(text), "../"), "SOURCE")
+		return hashes.ReplaceAllString(bothWaysUpwards.ReplaceAllString(same.Replace(text), "../"), "HASH")
 	}
 	out := map[string]string{"graph.json": normal(w.graphText(t))}
 	for path, data := range listFilesWithBytes(t, filepath.Join(w.domainDir, "docs", "gen")) {
