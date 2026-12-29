@@ -5,7 +5,7 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API: the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**8 requirement(s) carry `verified_by`; 5 have at least one recorded scenario narrative; 1 carry no `verified_by` yet (no code carrier, honest gap).**
+**11 requirement(s) carry `verified_by`; 10 have at least one recorded scenario narrative; 1 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
@@ -19,7 +19,17 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ### `cmd/hotam/mirror_accept_test.go:TestAcceptanceBatchBindsWordsToThePair`
 
-_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+**An analyst accepts exactly the rule they were shown**
+
+- Given a rule in code and an analyst who is a stakeholder of the domain
+- When the analyst accepts the rule in their own words
+- Then the acceptance is signed by the analyst — **held**
+- Then the words are kept as said: Yes, that is right. — **held**
+- Then it names the very phrase, code and test that were shown — **held**
+- When the acceptance comes from someone else, without words or after the rule changed
+- Then a person who is not a stakeholder is refused — **held**
+- Then an acceptance without words is refused — **held**
+- Then an acceptance of a rule that changed since it was shown is refused — **held**
 
 ## `R-land-is-transactional`
 
@@ -58,6 +68,46 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
+## `R-sync-writes-what-was-shown`
+
+**Claim:** `hotam sync-domain` and `hotam sync-self` write requirements from the code to the graph in two steps: the first shows the change and its hash and writes nothing, the second writes only when it is given the hash of the change as it is now.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `cmd/hotam/sync_domain_test.go:TestSyncDomain_WritesOnlyWhatWasShown`
+
+**A sync shows a change first and writes only the change that was shown**
+
+- Given a requirement written in the domain's code and not yet in its graph
+- When the sync is run without a confirmation
+- Then it shows the new requirement — **held**
+- Then the graph is untouched — **held**
+- When the code changes after that, and the change shown earlier is confirmed
+- Then the write is refused — **held**
+- Then the graph is still untouched — **held**
+- When the change is shown again and that one is confirmed
+- Then the requirement is in the graph — **held**
+- Then its history says that the sync created it — **held**
+
+## `R-upgrade-keeps-authored-code`
+
+**Claim:** `hotam upgrade` renews the engine's own files in a project, leaves the files an author wrote or changed as they are and names a changed engine file it did not renew; a second upgrade changes nothing.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `cmd/hotam/upgrade_test.go:TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode`
+
+**An upgrade renews the engine's files in a project and leaves the author's alone**
+
+- Given a project with an outdated copy of the recorder
+- Given a model written by the author and an engine file the author changed by hand
+- When the project is upgraded
+- Then the recorder is the engine's current one — **held**
+- Then both files of the author are as they were — **held**
+- Then the changed engine file is reported — **held**
+- When the project is upgraded once more
+- Then nothing changes — **held**
+
 ## `R-write-carries-debt-it-did-not-introduce`
 
 **Claim:** hotam land, hotam sync-domain and hotam sync-self shall roll back a write only when the regenerated domain shows an invariant violation that the graph did not show before the write; a violation the domain already had is carried over and listed in the write's output, so a write never has to clear unrelated debt first and never adds to it.
@@ -70,7 +120,12 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 ### `cmd/hotam/carried_violations_test.go:TestCmdLand_CarriesDebtItDidNotIntroduce`
 
-_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+**A write is not refused for a debt the domain already had**
+
+- Given a domain with one open violation: a clause of the source that no rule covers yet
+- When an unrelated proposal is landed
+- Then the old violation is listed as carried over — **held**
+- Then the proposal stays in the graph — **held**
 
 ## `R-drift-structurally-impossible`
 
@@ -134,6 +189,21 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 - Then it is marked rejected and keeps its wording — **held**
 - When a later sync no longer mentions it at all
 - Then the rejected requirement is still not deleted — **held**
+
+## `R-active-loop-apply-tool`
+
+**Claim:** `hotam apply-proposal` shall apply an approved Proposed* JSON proposal to the domain's graph.json through internal/proposal.Apply.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `cmd/hotam/batch_test.go:TestCmdApplyProposal_Batch`
+
+**Approved proposals reach the graph through the command, not by hand**
+
+- Given two approved proposals, each adding one requirement
+- When they are applied to the domain together
+- Then both requirements are in the graph — **held**
+- Then the documents are not rebuilt: that is the work of land — **held**
 
 ## `R-empty-content-gen-notice`
 

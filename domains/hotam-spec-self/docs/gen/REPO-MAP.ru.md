@@ -16,7 +16,7 @@
 - `internal/ontology/lifecycle.go` — обобщённый тип-значение конечного автомата (ключевой компонент фреймворка).
 - `internal/ontology/operator.go` — действующая сторона Stakeholder (M20: НОВЫЙ ТИП).
 - `internal/ontology/process.go` — подключаемый аспект поведения (M12).
-- `internal/ontology/requirement.go` — требование: атомарный объект с методом, чей сценарий создаёт его текст.
+- `internal/ontology/requirement.go` — требование: утверждение, которому система обязана соответствовать; если это атом — метод объекта, чей тест создаёт текст.
 - `internal/ontology/signoff.go` — неизменяемая запись происхождения решения человека-resolver.
 - `internal/ontology/stakeholder.go` — ответственный за требования и разрешение конфликтов.
 - `internal/invariants/` — структурные правила хранилища требований (уровень check_*).
@@ -80,6 +80,7 @@
 - `domains/hotam-spec-self/docs/gen/TRACEABILITY.ru.md` — требование -> implemented_by -> verified_by
 - `domains/hotam-spec-self/docs/gen/UNENFORCED.ru.md` — Показатель долга обеспечения
 - `domains/hotam-spec-self/docs/gen/spec/ru/cmd/hotam.md` — сгенерированный нормативный текст
+- `domains/hotam-spec-self/docs/gen/spec/ru/internal/diagnose.md` — сгенерированный нормативный текст
 - `domains/hotam-spec-self/docs/gen/spec/ru/internal/freshness.md` — Спецификация предметной области
 - `domains/hotam-spec-self/docs/gen/spec/ru/internal/gaps.md` — сгенерированный нормативный текст
 - `domains/hotam-spec-self/docs/gen/spec/ru/internal/gate.md` — сгенерированный нормативный текст

@@ -5,7 +5,7 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API: the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**3 requirement(s) carry `verified_by`; 0 have at least one recorded scenario narrative; 0 carry no `verified_by` yet (no code carrier, honest gap).**
+**3 requirement(s) carry `verified_by`; 1 have at least one recorded scenario narrative; 0 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
@@ -33,7 +33,15 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 ### `internal/mirror/mirror_test.go:TestMarkGoesStaleWhenCodeChanges`
 
-_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+**A reading holds only while the rule and its code stay as they were read**
+
+- Given a rule whose phrase and code were read together and found to match
+- When nothing has changed
+- Then the reading is CURRENT — **held**
+- When the code of the rule changes
+- Then the reading is STALE — **held**
+- When a rule nobody has read is asked about
+- Then the reading is NONE — **held**
 
 ### `internal/mirror/mirror_test.go:TestPairIgnoresUnrelatedCodeAndLineEndings`
 

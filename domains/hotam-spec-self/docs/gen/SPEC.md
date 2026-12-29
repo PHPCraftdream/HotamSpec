@@ -20,13 +20,13 @@ Start here: open the topic you need. Each page can be read on its own.
 | [Stricter rules a domain can take on](spec/topic/opt-in.md) | 1 | 6 |
 | [Sources and coverage](spec/topic/source.md) | 4 | 4 |
 | [Staged reviews](spec/topic/stage.md) | 8 | 1 |
-| [Changing the specification](spec/topic/change.md) | 1 | 17 |
+| [Changing the specification](spec/topic/change.md) | 1 | 19 |
 | [What needs attention](spec/topic/attention.md) | 9 | 8 |
 | [History and rejected ideas](spec/topic/history.md) | 6 | 1 |
 | [Generated documents](spec/topic/document.md) | 0 | 23 |
 | [CLAUDE.md, what the agent reads first](spec/topic/crystal.md) | 3 | 24 |
 | [Languages](spec/topic/language.md) | 3 | 3 |
-| [Domains and projects](spec/topic/domain.md) | 4 | 12 |
+| [Domains and projects](spec/topic/domain.md) | 4 | 13 |
 | [How the agent works](spec/topic/conduct.md) | 0 | 6 |
 | [Agents and delegation](spec/topic/delegation.md) | 0 | 16 |
 | [Tickets and tasks](spec/topic/ticket.md) | 0 | 6 |
@@ -37,7 +37,8 @@ Start here: open the topic you need. Each page can be read on its own.
 
 | Package | Requirements |
 |---|---:|
-| [cmd/hotam](spec/cmd/hotam.md) | 9 |
+| [cmd/hotam](spec/cmd/hotam.md) | 12 |
+| [internal/diagnose](spec/internal/diagnose.md) | 2 |
 | [internal/freshness](spec/internal/freshness.md) | 5 |
 | [internal/gaps](spec/internal/gaps.md) | 1 |
 | [internal/gate](spec/internal/gate.md) | 1 |

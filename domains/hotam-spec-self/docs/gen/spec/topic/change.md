@@ -58,6 +58,29 @@ hotam land shall leave a domain's graph.json and generated docs mutually consist
 
 **Code:** [`landProposalValue`](../../../../../../cmd/hotam/land.go), [`writeSnapshot.restore`](../../../../../../cmd/hotam/write_tx.go) · **Proven by:** [`TestCmdLand_GenSpecFailure_RollsBackGraphJSON`](../../../../../../cmd/hotam/land_test.go), `TestCmdLand_GenSpecFailure_RollsBackGraphJSON`, `TestRollbackLand_RestoresFilesAndRegeneratesDocs`, `TestCmdLand_SuccessPathDoesNotRollBack` · **Builds on:** [`R-active-loop-apply-tool`](#rule-R-active-loop-apply-tool)
 
+<a id="rule-R-sync-writes-what-was-shown"></a>
+
+### `R-sync-writes-what-was-shown`
+
+`hotam sync-domain` and `hotam sync-self` write requirements from the code to the graph in two steps: the first shows the change and its hash and writes nothing, the second writes only when it is given the hash of the change as it is now.
+
+**A sync shows a change first and writes only the change that was shown**
+
+- Given a requirement written in the domain's code and not yet in its graph
+- When the sync is run without a confirmation
+- Then it shows the new requirement — **held**
+- Then the graph is untouched — **held**
+- When the code changes after that, and the change shown earlier is confirmed
+- Then the write is refused — **held**
+- Then the graph is still untouched — **held**
+- When the change is shown again and that one is confirmed
+- Then the requirement is in the graph — **held**
+- Then its history says that the sync created it — **held**
+
+**Why:** The person who approves a change must have seen that very change: code edited between the look and the approval would otherwise land unseen.
+
+**Code:** [`computeSyncDiffHash`](../../../../../../cmd/hotam/sync_common.go), [`syncDomain`](../../../../../../cmd/hotam/sync_domain.go) · **Proven by:** [`TestSyncDomain_WritesOnlyWhatWasShown`](../../../../../../cmd/hotam/sync_domain_test.go) · **Builds on:** [`R-ai-presents-not-decides`](decision.md#rule-R-ai-presents-not-decides)
+
 <a id="rule-R-t1-selector-as-land-default"></a>
 
 ### `R-t1-selector-as-land-default`
@@ -70,11 +93,39 @@ _Not accepted yet: DRAFT._
 
 **Not proven yet**
 
+<a id="rule-R-upgrade-keeps-authored-code"></a>
+
+### `R-upgrade-keeps-authored-code`
+
+`hotam upgrade` renews the engine's own files in a project, leaves the files an author wrote or changed as they are and names a changed engine file it did not renew; a second upgrade changes nothing.
+
+**An upgrade renews the engine's files in a project and leaves the author's alone**
+
+- Given a project with an outdated copy of the recorder
+- Given a model written by the author and an engine file the author changed by hand
+- When the project is upgraded
+- Then the recorder is the engine's current one — **held**
+- Then both files of the author are as they were — **held**
+- Then the changed engine file is reported — **held**
+- When the project is upgraded once more
+- Then nothing changes — **held**
+
+**Why:** A project follows the engine only if upgrading is safe to repeat and never costs its author their work.
+
+**Code:** [`runUpgradeSteps`](../../../../../../cmd/hotam/upgrade.go) · **Proven by:** [`TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode`](../../../../../../cmd/hotam/upgrade_test.go)
+
 <a id="rule-R-write-carries-debt-it-did-not-introduce"></a>
 
 ### `R-write-carries-debt-it-did-not-introduce`
 
 hotam land, hotam sync-domain and hotam sync-self shall roll back a write only when the regenerated domain shows an invariant violation that the graph did not show before the write; a violation the domain already had is carried over and listed in the write's output, so a write never has to clear unrelated debt first and never adds to it.
+
+**A write is not refused for a debt the domain already had**
+
+- Given a domain with one open violation: a clause of the source that no rule covers yet
+- When an unrelated proposal is landed
+- Then the old violation is listed as carried over — **held**
+- Then the proposal stays in the graph — **held**
 
 **Why:** Refusing any violation after a write rolls back valid work because of unrelated debt, for example linking atoms for some clauses while another clause is still open. So the result is compared with the pre-write baseline by check, node and message: a new breakage under an old key counts as new, a partly repaired list does not. Stale generated files still fail the write.
 
@@ -96,9 +147,16 @@ A set of Proposed* struct kinds (ProposedRequirement, ProposedConflictTransition
 
 `hotam apply-proposal` shall apply an approved Proposed* JSON proposal to the domain's graph.json through internal/proposal.Apply.
 
+**Approved proposals reach the graph through the command, not by hand**
+
+- Given two approved proposals, each adding one requirement
+- When they are applied to the domain together
+- Then both requirements are in the graph — **held**
+- Then the documents are not rebuilt: that is the work of land — **held**
+
 **Why:** An approved change reaches the graph only if a tool applies it: graph.json is plain data, so applying a proposal is a mechanical JSON write, never a hand-edit.
 
-**Proven by:** `TestApply_Requirement_UpdateAppendsHistory`, `TestCmdApplyProposal_Batch`
+**Code:** [`cmdApplyProposal`](../../../../../../cmd/hotam/apply_proposal.go) · **Proven by:** [`TestCmdApplyProposal_Batch`](../../../../../../cmd/hotam/batch_test.go), `TestApply_Requirement_UpdateAppendsHistory`, `TestCmdApplyProposal_Batch`
 
 <a id="rule-R-active-loop-playbook-doc"></a>
 
@@ -116,9 +174,17 @@ At least one band-specific playbook shall exist under docs/playbooks/ describing
 
 Once an applied proposal resolves a diagnosed condition, a fresh diagnosis of the same graph shall no longer report it.
 
+**An action disappears from the list once a decision settles it**
+
+- Given a graph with a conflict that is acknowledged and still waits for a decision
+- When the next actions are asked for
+- Then the waiting conflict is among them — **held**
+- When a decision signed by a person is applied and the actions are asked for again
+- Then the conflict is no longer among them — **held**
+
 **Why:** Without per-action closure an apply can land green while the same diagnosis comes back, and the loop spins without advancing. No command compares the diagnosis before and after a write: the operator re-runs `hotam what-now`, and the test proves only that this re-run is meaningful.
 
-**Proven by:** `TestApply_ThenDiagnose_ClosesTriggeringAction`
+**Code:** [`DiagnoseSignals`](../../../../../../internal/diagnose/signal.go) · **Proven by:** [`TestApply_ThenDiagnose_ClosesTriggeringAction`](../../../../../../internal/proposal/closure_test.go), `TestApply_ThenDiagnose_ClosesTriggeringAction`
 
 <a id="rule-R-no-hand-edit-graph"></a>
 

@@ -12,7 +12,7 @@
 ## Разделы (якоря §)
 | slug | определение |
 |---|---|
-| `§Requirement` | The requirement — an atomic object with a method whose scenario generates its text; a claim the system shall satisfy. |
+| `§Requirement` | The requirement — a claim the system shall satisfy, written as code; at its best an atom: an object's method whose test generates the text. |
 | `§Conflict` | The first-class connector NODE between requirements, carrying axis+context+resolver. |
 | `§Assumption` | A belief with its own lifecycle (HOLDS/UNCERTAIN/DEAD). |
 | `§Axis` | A controlled-vocabulary entry naming a tension dimension. |

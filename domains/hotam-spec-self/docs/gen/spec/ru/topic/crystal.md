@@ -204,9 +204,9 @@ _Ещё не принято: DRAFT._
 
 ### `R-domain-map-generated`
 
-В корневом `CLAUDE.md` есть блок DOMAIN-MAP: он перечисляет каждый `domains/<name>/` с id, описанием, целями, директором, путём и числом атомов.
+В корневом `CLAUDE.md` есть блок DOMAIN-MAP: он перечисляет каждый `domains/<name>/` с id, описанием, целями, директором, путём и тремя числами: принятых требований, обеспеченных и самоисполняемых атомов.
 
-**Зачем:** The operator must be able to discover every domain without reading each graph, and generation keeps the block from drifting from the directory layout. The atom count gives a quick load-budget estimate.
+**Зачем:** The operator must be able to discover every domain without reading each graph, and generation keeps the block from drifting from the directory layout. The counts are apart because one number called atoms used to stand for all accepted requirements and overstated how much of a specification executes itself.
 
 **Доказано:** `TestRenderDomainMapBlock_KnownDomainCarriesAllSixFields`
 

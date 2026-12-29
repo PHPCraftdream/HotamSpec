@@ -5,9 +5,34 @@
 
 Создано разбором авторского дерева `spec/` домена через `go/ast`: объекты (struct/type), поля, методы и типизированные sentinel-ошибки в порядке от общего к частному. Это обзор только для чтения: он не запускает и не проверяет типы исходного кода, а лишь перечисляет объявления.
 
-**Просканировано файлов: 103; объектов: 124; функций верхнего уровня: 502; типизированных ошибок: 0.**
+**Просканировано файлов: 112; объектов: 125; функций верхнего уровня: 539; типизированных ошибок: 0.**
 
 ---
+
+## `cmd/hotam/apply_proposal.go`
+
+пакет `main`
+
+_В этом файле нет экспортируемых объектов, функций, констант или типизированных ошибок._
+
+## `cmd/hotam/batch_test.go`
+
+пакет `main`
+
+**Функции:**
+
+- `func TestCmdApplyProposal_Batch(t *testing.T)`
+  TestCmdApplyProposal_Batch proves the low-level apply-proposal command also supports --batch (applies the graph without regenerating docs).
+- `func TestCmdLand_Batch_AppliesRegeneratesAndVerifies(t *testing.T)`
+  TestCmdLand_Batch_AppliesRegeneratesAndVerifies is the e2e test for `hotam land --batch <dir>` (TaskList P0-1): a directory of 3 valid proposals must (1) exit 0, (2) leave graph.json containing all 3 new nodes, and (3) regenerate docs/gen exactly once so the rendered docs reflect the post-batch graph.
+- `func TestCmdLand_Batch_EmptyDirFails(t *testing.T)`
+  TestCmdLand_Batch_EmptyDirFails — a batch dir with no *.json files is a caller mistake; land must report it and change nothing.
+- `func TestCmdLand_Batch_InvalidNth_AppliesNothing(t *testing.T)`
+  TestCmdLand_Batch_InvalidNth_AppliesNothing proves batch atomicity at the CLI level: when proposal N (N>1) in the directory references a nonexistent anchor, land must exit non-zero, leave graph.json byte-identical to its pre-batch state, and NOT regenerate docs/gen (nothing landed).
+- `func TestCmdLand_Batch_UnparseableNth_AppliesNothing(t *testing.T)`
+  TestCmdLand_Batch_UnparseableNth_AppliesNothing covers the other atomicity failure mode: a structurally invalid JSON file. loadBatchDir parses ALL files before any graph I/O, so a bad-JSON file fails the batch before the graph is even loaded.
+- `func TestCmdLand_SingleRegression(t *testing.T)`
+  TestCmdLand_SingleRegression confirms single-proposal mode still works unchanged after the --batch branch was added to cmdLand. (The existing TestCmdLand_AppliesRegeneratesAndVerifies already covers this; this is a focused regression guard for the flag-parsing path specifically.)
 
 ## `cmd/hotam/carried_violations.go`
 
@@ -213,6 +238,54 @@ StatusReport is the JSON/text-rendered shape of `hotam status`'s output. Field n
 - `func TestStatusReport_JSONRoundTrips(t *testing.T)`
   TestStatusReport_JSONRoundTrips verifies the JSON encoding uses the exact flat field names an agent is told to expect (top_action, settled_count, enforced_count, closeable_debt_count, overdue_count, never_reviewed_count, violation_count, node_count) and that a round trip preserves values.
 
+## `cmd/hotam/sync_common.go`
+
+пакет `main`
+
+_В этом файле нет экспортируемых объектов, функций, констант или типизированных ошибок._
+
+## `cmd/hotam/sync_domain.go`
+
+пакет `main`
+
+_В этом файле нет экспортируемых объектов, функций, констант или типизированных ошибок._
+
+## `cmd/hotam/sync_domain_test.go`
+
+пакет `main`
+
+**Функции:**
+
+- `func TestCmdSyncDomain_BrokenRegistrydumpSubprocessSurfacesRealError(t *testing.T)`
+  TestCmdSyncDomain_BrokenRegistrydumpSubprocessSurfacesRealError proves a registrydump program that fails to compile/run surfaces a specific, diagnosable error — not a silent empty merge. The fixture's spec/requirements.go is corrupted with a syntax error AFTER the fixture was otherwise fully scaffolded (compilable), so runRegistryDump's `go run` subprocess genuinely fails.
+- `func TestCmdSyncDomain_DryRunNeverWrites(t *testing.T)`
+  TestCmdSyncDomain_DryRunNeverWrites proves a dry-run against a fresh consumer-domain fixture (registry entry ADDED, graph starts with none of it) prints the SyncReport + diff-hash and leaves graph.json byte-identical to what was on disk before the call.
+- `func TestCmdSyncDomain_FullRoundTrip(t *testing.T)`
+  TestCmdSyncDomain_FullRoundTrip is the primary e2e scenario: dry-run -> extract hash -> confirm-hash -> the graph is really written with the expected ADDED entry, docs regenerated, and all-violations clean afterward — proving the full registrydump subprocess bridge (a REAL `go run ./registrydump` inside the fixture's own spec/ module) end to end.
+- `func TestCmdSyncDomain_HashMismatchRefusesAndDoesNotWrite(t *testing.T)`
+  TestCmdSyncDomain_HashMismatchRefusesAndDoesNotWrite mirrors TestCmdSyncSelf_HashMismatchRefusesAndDoesNotWrite: a stale/incorrect --confirm-hash must refuse and leave the graph untouched.
+- `func TestCmdSyncDomain_MissingRegistrydumpIsClearError(t *testing.T)`
+  TestCmdSyncDomain_MissingRegistrydumpIsClearError proves gate 0's second failure mode: a spec/ module that exists but has no registrydump/ program yet (vendor-ontology ran, scaffold-registrydump did not) gets a specific error naming the missing scaffold step.
+- `func TestCmdSyncDomain_MissingSpecDirIsClearError(t *testing.T)`
+  TestCmdSyncDomain_MissingSpecDirIsClearError proves gate 0's first failure mode: a domain with no spec/ tree at all gets a specific, actionable error naming what's missing — never a silent empty-registry "nothing to sync".
+- `func TestCmdSyncDomain_SubprocessSmoke(t *testing.T)`
+  TestCmdSyncDomain_SubprocessSmoke is a light real-binary smoke test, mirroring TestCmdSyncSelf_SubprocessSmoke: builds the shared hotam binary and runs a dry-run against the fixture as a real child process, proving the "sync-domain" wiring in main.go is correct end-to-end.
+- `func TestCmdSyncDomain_WhyRoundTripSurvivesChangedSync(t *testing.T)`
+  TestCmdSyncDomain_WhyRoundTripSurvivesChangedSync is task #390's (W0.3) dedicated regression test: it reproduces exactly the data-loss scenario the resolver flagged. Before this task's fix, internal/ontology/canon/requirement.go (the vendored Requirement mirror a consumer domain's spec/ module actually compiles against) had NO Why field at all, so a domain that had a hand-written Why on a requirement BEFORE adopting requirements_authority:"code" could never express that Why in spec/requirements.go — the type simply had no such field — and the very first `hotam sync-domain` would silently overwrite the graph's Why with the zero value "" (Why is a STRUCTURAL field per internal/selfspec/merge.go's MergeIntoGraph/SyncGraph, wholesale-replaced from the registry on every sync, so there was no way for the old hand-written value to survive).  This test proves the fixed round trip end to end, through the REAL module-boundary bridge (registrydump subprocess, not an in-process shortcut): sync-domain CREATES R-fixture-one with an explicit, non-empty Why (simulating a domain author who, now that the field compiles, writes a real rationale from day one); a second sync-domain pass — after the fixture's spec/requirements.go is rewritten with a DIFFERENT Why, the same way a domain author would edit their own authored rationale — must carry that NEW Why into the already-existing graph node (the CHANGED path, StructuralFieldDiffs/SyncGraph), never falling back to "" and never silently keeping the stale first value.
+- `func TestDomainRegistryFromSubprocess_DuplicateIDIsClearError(t *testing.T)`
+  TestDomainRegistryFromSubprocess_DuplicateIDIsClearError proves a registrydump program that (incorrectly) emits two entries with the same ID surfaces MustRegister's panic as a normal error path, not a crash — this exercises domainRegistryFromSubprocess's own reg.MustRegister loop directly via a hand-crafted duplicate-ID JSON array (a real registrydump built from a real hotamontology.Registry can never itself emit a duplicate, since MustRegister panics at REGISTRATION time inside the subprocess — so this simulates a hypothetically malformed dump instead of depending on an unreachable subprocess state).
+- `func TestDomainRegistryFromSubprocess_EmptyRegistryStillSucceeds(t *testing.T)`
+  TestDomainRegistryFromSubprocess_EmptyRegistryStillSucceeds proves an EMPTY (but well-formed, valid JSON "[]") registrydump output is not confused with a subprocess FAILURE — json.Marshal(nil slice) legitimately prints "null", and both "null" and "[]" must decode to a zero-entry registry without error, distinctly from the actual-failure paths (missing spec/, missing registrydump/, non-zero exit, invalid JSON) covered above.
+- `func TestDomainRegistryFromSubprocess_InvalidJSONIsClearError(t *testing.T)`
+  TestDomainRegistryFromSubprocess_InvalidJSONIsClearError proves a registrydump program that runs successfully (exit 0) but prints non-JSON garbage is a clear, specific error, not a silent empty merge.
+- `func TestDomainRegistryFromSubprocess_RealFixture(t *testing.T)`
+  TestDomainRegistryFromSubprocess_RealFixture proves gate 0's happy path directly: given a fully scaffolded fixture, domainRegistryFromSubprocess returns a registry containing exactly the fixture's one entry, with the exact structural field values the fixture's spec/requirements.go declared.
+- `func TestDomainRegistryFromSubprocess_SubprocessExitFailureIsClearError(t *testing.T)`
+  TestDomainRegistryFromSubprocess_SubprocessExitFailureIsClearError proves a registrydump program that exits non-zero surfaces a specific, diagnosable error naming the failure — not an empty registry.
+- `func TestSyncDomainResult_JSONShape(t *testing.T)`
+  TestSyncDomainResult_JSONShape is a light structural check that newSyncResult's JSON envelope round-trips through encoding/json — primarily a compile-time/shape guard for the --json flag.
+- `func TestSyncDomain_WritesOnlyWhatWasShown(t *testing.T)`
+
 ## `cmd/hotam/sync_lost.go`
 
 пакет `main`
@@ -232,6 +305,32 @@ _В этом файле нет экспортируемых объектов, ф
 - `func TestSync_LostRequirementIsRefusedThenKeptRejected(t *testing.T)`
   TestSync_LostRequirementIsRefusedThenKeptRejected enforces R-rejected-preserved-not-deleted.
 
+## `cmd/hotam/upgrade.go`
+
+пакет `main`
+
+_В этом файле нет экспортируемых объектов, функций, констант или типизированных ошибок._
+
+## `cmd/hotam/upgrade_test.go`
+
+пакет `main`
+
+**Функции:**
+
+- `func TestCmdUpgrade_EndToEnd(t *testing.T)`
+  TestCmdUpgrade_EndToEnd drives the full command (flag parsing + final all-violations print) against the stale fixture: it must return nil (the violation count is printed output, never an error) and print the summary plus the violation ledger.
+- `func TestUpgrade_DisciplineFull_ConvergesInOnePass(t *testing.T)`
+  TestUpgrade_DisciplineFull_ConvergesInOnePass reproduces the live upgrade defect on a discipline:"full" consumer domain that has adopted the crystal convention: check_spec_md_current fires for such a domain even when docs/gen/SPEC.md is simply absent (spec_md_current.go's F3 branch), and the resident crystal's LIVE-STATE embeds the violation snapshot of the render that produced it. upgrade used to call genSpec with includeSpec=false, so ONE pass left SPEC.md missing (and a crystal disagreeing with a fresh render); only a SECOND run converged. The fix passes specRenderNeeded — the same gate `hotam land` uses — so the first upgrade must leave the domain at ZERO violations, and a second run must be a byte-level no-op.
+- `func TestUpgrade_Idempotent(t *testing.T)`
+  TestUpgrade_Idempotent proves a second upgrade run changes nothing: the upgrade-owned files keep their mtimes (write-if-changed) and the whole domain tree stays byte-identical. (docs/gen mtimes DO move — genSpec, the shared generator `hotam gen-spec` uses, rewrites unconditionally — which is why idempotency is asserted on bytes for the full tree and on mtime only for upgrade's own writes.)
+- `func TestUpgrade_KeepsHandModifiedRegistrydump(t *testing.T)`
+  TestUpgrade_KeepsHandModifiedRegistrydump proves a registrydump whose engine banner was stripped (hand-modified) is left byte-identical and reported as kept — the upgrade must not silently discard hand edits.
+- `func TestUpgrade_NoSpecTree(t *testing.T)`
+  TestUpgrade_NoSpecTree proves a domain with no spec/ tree at all upgrades cleanly: vendoring is skipped (not an error) and docs are still regenerated.
+- `func TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode(t *testing.T)`
+- `func TestUpgrade_RefreshesStaleVendoredCopies(t *testing.T)`
+  TestUpgrade_RefreshesStaleVendoredCopies proves the happy path: a domain with stale vendored recorder/ontology copies and a stale engine-generated registrydump comes out byte-identical to canon again after one upgrade.
+
 ## `cmd/hotam/what_now.go`
 
 пакет `main`
@@ -243,6 +342,60 @@ _В этом файле нет экспортируемых объектов, ф
 пакет `main`
 
 _В этом файле нет экспортируемых объектов, функций, констант или типизированных ошибок._
+
+## `internal/diagnose/signal.go`
+
+пакет `diagnose`
+
+### `Signal` (struct)
+
+Signal is one actionable item produced by DiagnoseSignals.  Check names the predicate/source that produced this signal (e.g. an invariant check name, a reflection condition, or a fixed producer label). It is the grouping key the what-now renderer uses to collapse several identical-kind signals affecting different nodes into one line, so every producer MUST set it.
+
+**Поля:**
+
+| field | type | tag | описание |
+|---|---|---|---|
+| `Source` | `string` | `json:"source"` |  |
+| `Priority` | `int` | `json:"priority"` |  |
+| `Check` | `string` | `json:"check"` |  |
+| `Target` | `string` | `json:"target"` |  |
+| `Message` | `string` | `json:"message"` |  |
+| `phrase` | `phrase` |  |  |
+
+**Методы:**
+
+- `func (s Signal) Say(text func(template string, args ...any)) string`
+  Say renders the message with text, a translator of Sprintf templates.
+- `func (s Signal) saying(template string, args ...any) Signal`
+
+**Функции:**
+
+- `func Actions(signals []Signal) []Signal`
+  Actions leaves out the roadmap note: a requirement waiting for a feature that does not exist is worth listing, but there is nothing to do about it now.
+- `func DiagnoseSignals(g *ontology.Graph, today string) []Signal`
+  DiagnoseSignals derives the full prioritized signal list for a graph as of today (YYYY-MM-DD). today is threaded through explicitly (rather than computed internally via time.Now()) so callers — and ultimately the generated docs/gen/*.md + root CLAUDE.md/AGENTS.md/GEMINI.md crystals that embed FreshnessSignals' OVERDUE/NEVER-REVIEWED messages — are reproducible and byte-identical when regenerated twice with the same today (R-... idempotency; see gen-spec's --today flag). Every caller not itself exposing a --today flag defaults to time.Now().Format("2006-01-02").  This is a thin wrapper over DiagnoseSignalsWithViolations, computing its own invariants.AllViolations(g) pass — the right default for every existing caller (hotam what-now/status, internal/generator's doc projections), all of which want signals derived from a FRESH violation scan of g. See DiagnoseSignalsWithViolations's own doc comment for the one caller that must NOT take this path (check_domain_claude_md_current, internal/invariants/claude_md_current.go), which supplies an already-computed violation set instead to avoid re-entering invariants.AllViolations while it is itself still running.
+- `func DiagnoseSignalsExcludingDiskProjection(g *ontology.Graph, today string) []Signal`
+  DiagnoseSignalsExcludingDiskProjection is DiagnoseSignals' EXCLUDING-variant sibling: it computes signals from invariants.AllViolationsExcludingDiskProjection(g) instead of the full invariants.AllViolations(g) — i.e. every ComparesOnDiskProjection check (check_spec_md_current, check_domain_claude_md_current) is left out of the violation set feeding this signal list.  The ONLY caller is internal/generator's domainPulse, for a SIBLING domain's pulse line inside a DOMAIN-MAP block render (see invariants.AllViolationsExcludingDiskProjection's own doc comment for the full rationale: a sibling pulse line has never needed check_spec_md_current/check_domain_claude_md_current's byte-comparison staleness signal, and calling the FULL AllViolations there created real, observed mutual recursion between sibling domains once check_domain_claude_md_current existed — confirmed via a captured goroutine stack trace). The ACTIVE domain's own LIVE-STATE block (this function's sibling, DiagnoseSignalsWithViolations via BuildLiveState) is unaffected — it always receives the full, precise violation set, either computed fresh (BuildLiveState's own plain path) or supplied via ViolationsOverride when check_domain_claude_md_current itself is the caller.
+- `func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations []invariants.Violation) []Signal`
+  DiagnoseSignalsWithViolations is DiagnoseSignals' core, parameterized over an already-computed violations slice instead of calling invariants.AllViolations(g) itself. It exists for exactly one reason: internal/invariants/claude_md_current.go's check_domain_claude_md_current needs a fresh render of the domain's CLAUDE.md (via internal/generator.RenderClaudeMDFromTemplate, which embeds this same signal list in its LIVE-STATE block and, when the active domain also appears in its own DOMAIN-MAP, in that domain's pulse line too) to compare against the committed file — but that check itself runs FROM INSIDE invariants.AllViolations(g)'s own fan-out. If the render path called plain DiagnoseSignals (which calls invariants.AllViolations(g) again, for the SAME g), the result would be unbounded same-process recursion: AllViolations -> check_domain_claude_md_current -> render -> DiagnoseSignals -> AllViolations -> check_domain_claude_md_current -> ... (a genuinely different, harder problem than check_spec_md_current's own recursion concern, which is bounded by a subprocess boundary — see internal/gate/test_exec.go's recursionGuardEnv doc comment — because go test spawns a NEW process, whereas this is all in-process).  Passing the ALREADY-COMPUTED violations list (the very set invariants.AllViolations(g) is in the middle of assembling when this check's own Check func runs) breaks the cycle: the render this check verifies against is computed from the same violation snapshot every OTHER check in the same AllViolations pass sees, so the comparison stays meaningful (not a stale or partial view) while never calling back into AllViolations for g itself.
+- `func NextAction(signals []Signal) (Signal, bool)`
+  NextAction is the first of Actions, false when there is nothing to do.
+- `func TopAction(g *ontology.Graph, today string) string`
+
+**Константы:**
+
+| имя | тип | значение | описание |
+|---|---|---|---|
+| `PReflection` |  | `0` |  |
+| `PStructure` |  | `1` |  |
+| `PDriftFallout` |  | `2` |  |
+| `PConflictStalled` |  | `3` |  |
+| `POpenItem` |  | `4` |  |
+| `PLatentConnector` |  | `5` |  |
+| `PRuntime` |  | `6` |  |
+| `PAdvisory` |  | `7` |  |
+| `UncertainAgingMinDependents` |  | `rules.DoubtThreshold` |  |
+| `NoCalendar` |  | `""` | NoCalendar is the `today` every committed projection passes: date-dependent signals (overdue review, aspiration decay) are left to the live commands, so an unchanged graph renders the same bytes on any day. |
 
 ## `internal/freshness/atoms_test.go`
 
@@ -404,6 +557,8 @@ Report is the result of one Collect call.
 - `func TestCollect_NonAtomDomainIsANote(t *testing.T)`
 - `func TestCollect_SelectsByIDAndByChange(t *testing.T)`
 - `func TestInvariantMarker(t *testing.T)`
+- `func TestModelMap_AsksForTheStateNoExampleShows(t *testing.T)`
+  The static map runs no test, so this story holds in a nested run as well.
 
 ## `internal/gaps/modelmap.go`
 
@@ -1445,6 +1600,16 @@ ProvenanceChecker is injected by the caller (cmd/hotam) so ApplyBatch can enforc
   ApplyBatchWithBaseline is ApplyBatch that also returns the Baseline of the graph before the first proposal of the batch.
 - `func ApplyWithBaseline(graphPath string, today string, p Proposal) (Baseline, error)`
   ApplyWithBaseline is Apply that also returns the violations the graph showed before the proposal (its Baseline), so a caller's post-write check can tell what the write introduced from what it found.
+
+## `internal/proposal/closure_test.go`
+
+пакет `proposal`
+
+**Функции:**
+
+- `func TestApply_ThenDiagnose_ClosesTriggeringAction(t *testing.T)`
+  TestApply_ThenDiagnose_ClosesTriggeringAction enforces R-verify-closure-per-action COMPOSITIONALLY: a diagnosable condition flagged by diagnose.DiagnoseSignals (an ACKNOWLEDGED conflict stalled for a decision) is resolved by an applied ConflictTransition, and re-running the diagnosis confirms the triggering action is GONE. This proves the apply->re-diagnose loop actually closes the loop — not merely that apply does not crash.  If apply ever landed a transition yet the same (Check, Target) action re-surfaced in the post-apply diagnosis, this test fails: the feedback edge that makes the active loop safe to automate (per the requirement's WHY) would be broken. The pre-apply Fatal guards against the fixture silently losing the triggering condition (which would make the post-apply assertion vacuous).
+- `func TestWhatNow_AnswersWithOrWithoutWork(t *testing.T)`
 
 ## `internal/proposal/history_signoff_test.go`
 
@@ -3606,11 +3771,11 @@ SyncReportEntry is one requirement SyncGraph actually created or changed. FieldD
 
 **Функции:**
 
+- `func Fitted(entry, existing ontology.Requirement, g *ontology.Graph) ontology.Requirement`
+  Fitted returns a registry entry as g would hold it, worded for its languages; existing is its node in the graph, zero when there is none. An entry written in several languages carries no Claim of its own: it takes the one of the default language. In a graph that declares no languages it keeps the wording the graph already shows, so the texts of other languages are no difference. The wording of a REJECTED entry is left as it is. What an entry leaves out (an empty list, the defaults of an atom) is no difference from the graph either. The registry entry is never changed.
 - `func FormatSyncValue(v any) string`
   FormatSyncValue renders one FieldDiff value as a pure function of its data. A History line is written into graph.json for good, so it must never embed what %v prints for a struct that holds pointers (heap addresses that differ on every run). Text stays as written; anything else is rendered as JSON, which follows pointers, sorts map keys and keeps field order stable.
 - `func SyncGraph(g *ontology.Graph, reg *registry.Registry[ontology.Requirement], today string) (*SyncReport, error)`
   SyncGraph is Phase B's authority-flip primitive (task #346/RAC-B, this step's task #348/RAC-B1): unlike MergeIntoGraph (merge.go), which errors on a registered ID absent from g, SyncGraph CREATES a node for it instead.  reg is an explicit parameter (task #366/RAC2 Phase B), for the identical reason MergeIntoGraph takes one — see that function's doc comment. Every existing caller inside this package/cmd/hotam passes the package-global Requirements explicitly (cmd/hotam/sync_self.go is a thin wrapper); this refactor changes zero behavior for that caller.  For every ID in reg.All():    - Absent from g.Requirements: SyncGraph APPENDS a new node built from     the registry's structural fields, with every EVENT field empty except     a single seed HistoryEntry (At: today, Summary: "created via     sync-self") recording the creation itself — an empty History would     leave the node's own origin unrecorded, breaking the append-only     History discipline internal/proposal/mutate.go already upholds for     ordinary proposal-landed nodes (see that package's history.go). The     entry carries no DecidedBy/Signoff — CREATE via sync-self is a     mechanical mirroring action, not a human decision to attribute.    - Present in both: the SAME structural-field replacement MergeIntoGraph     performs (event fields pass through untouched), but ADDITIONALLY: if     StructuralFieldDiffs(reg, existing) is non-empty, SyncGraph APPENDS one     HistoryEntry summarizing exactly what changed ("field Claim: \<old> ->     \<new>; field Owner: \<old> -> \<new>; ..."), because MergeIntoGraph     itself deliberately never writes History (it is a read-mostly mirror     check's engine, not a landing path) — SyncGraph IS a landing path, so     it must uphold the same history-on-mutation discipline     internal/proposal/mutate.go's ProposedRequirement.mutate already does     for ordinary proposals.    - Present in graph only (no matching registry ID): left COMPLETELY     untouched. Deletion is out of scope for this phase — such a node is     drift a future boot invariant (task #351/RAC-B4) will catch, not     something this function acts on.  A requirement that already matches the registry on every structural field is touched not at all (no field replacement — a no-op replacement is still observably a no-op since it copies identical values back — and, importantly, no History entry) and does not appear in the returned SyncReport.  SyncGraph mutates g IN PLACE and returns a report of every requirement it actually created or changed. It never touches disk — writing the result through internal/loader.WriteGraph is the caller's job (`hotam sync-self`, task #349, and `hotam sync-domain`, task #366).
 - `func SyncGraphFrom(g *ontology.Graph, reg *registry.Registry[ontology.Requirement], today, origin string) (*SyncReport, error)`
   SyncGraphFrom is SyncGraph with the name of the command that is projecting the registry, recorded in the seed History entry of every node it creates ("created via \<origin>"), so a consumer domain's history does not claim a framework-only command.
-- `func Worded(entry, existing ontology.Requirement, g *ontology.Graph) ontology.Requirement`
-  Worded returns a registry entry worded for the languages of g; existing is its node in the graph, zero when there is none. An entry written in several languages carries no Claim of its own: it takes the one of the default language. In a graph that declares no languages it keeps the wording the graph already shows, so the texts of other languages are no difference. A REJECTED entry is left as it is. The registry entry is never changed.

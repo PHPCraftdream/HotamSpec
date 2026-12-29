@@ -223,9 +223,16 @@ CloseableDebt counts the settled requirements a test could prove today and none 
 
 `hotam what-now` shall always answer with the next action, or with a calm 'graph clean' when nothing asks for one.
 
+**The question what to do now always has an answer**
+
+- When it is asked of a domain with nothing in it
+- Then the answer is none — graph clean — **held**
+- When it is asked of a domain with a conflict that waits for a decision
+- Then the answer names an action — **held**
+
 **Why:** The centerpiece: being lost should be as impossible as drift. `hotam what-now` derives the next action from the graph, so an agent does not have to guess; the tests show it on the self domain and on an empty graph, not on every possible state.
 
-**Proven by:** `TestTopAction_RealGraph`, `TestEmptyContentCalmBanner`
+**Code:** [`TopAction`](../../../../../../internal/diagnose/signal.go) · **Proven by:** [`TestWhatNow_AnswersWithOrWithoutWork`](../../../../../../internal/proposal/closure_test.go), `TestTopAction_RealGraph`, `TestEmptyContentCalmBanner`
 
 <a id="rule-R-review-mark-requires-substantive-review"></a>
 

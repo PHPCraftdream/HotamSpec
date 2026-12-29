@@ -20,13 +20,13 @@
 | [Более строгие правила, которые домен может принять](spec/ru/topic/opt-in.md) | 1 | 6 |
 | [Источники и покрытие](spec/ru/topic/source.md) | 4 | 4 |
 | [Поэтапные просмотры](spec/ru/topic/stage.md) | 8 | 1 |
-| [Изменение спецификации](spec/ru/topic/change.md) | 1 | 17 |
+| [Изменение спецификации](spec/ru/topic/change.md) | 1 | 19 |
 | [Что требует внимания](spec/ru/topic/attention.md) | 9 | 8 |
 | [История и отклонённые идеи](spec/ru/topic/history.md) | 6 | 1 |
 | [Создаваемые документы](spec/ru/topic/document.md) | 0 | 23 |
 | [CLAUDE.md — то, что агент читает первым](spec/ru/topic/crystal.md) | 3 | 24 |
 | [Языки](spec/ru/topic/language.md) | 3 | 3 |
-| [Домены и проекты](spec/ru/topic/domain.md) | 4 | 12 |
+| [Домены и проекты](spec/ru/topic/domain.md) | 4 | 13 |
 | [Как работает агент](spec/ru/topic/conduct.md) | 0 | 6 |
 | [Агенты и делегирование](spec/ru/topic/delegation.md) | 0 | 16 |
 | [Тикеты и задачи](spec/ru/topic/ticket.md) | 0 | 6 |
@@ -37,7 +37,8 @@
 
 | Пакет | Требования |
 |---|---:|
-| [cmd/hotam](spec/ru/cmd/hotam.md) | 9 |
+| [cmd/hotam](spec/ru/cmd/hotam.md) | 12 |
+| [internal/diagnose](spec/ru/internal/diagnose.md) | 2 |
 | [internal/freshness](spec/ru/internal/freshness.md) | 5 |
 | [internal/gaps](spec/ru/internal/gaps.md) | 1 |
 | [internal/gate](spec/ru/internal/gate.md) | 1 |

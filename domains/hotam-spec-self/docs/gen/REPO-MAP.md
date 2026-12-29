@@ -16,7 +16,7 @@ reader: ai-agent
 - `internal/ontology/lifecycle.go` — the generic state-machine value-type (framework keystone).
 - `internal/ontology/operator.go` — the acting facet of a Stakeholder (M20: NEW TYPE).
 - `internal/ontology/process.go` — opt-in behavioral aspect (M12).
-- `internal/ontology/requirement.go` — a requirement: an atomic object with a method whose scenario generates its text.
+- `internal/ontology/requirement.go` — a requirement: a claim the system shall satisfy; as an atom, an object's method whose test generates the text.
 - `internal/ontology/signoff.go` — the frozen provenance record of a human resolver decision.
 - `internal/ontology/stakeholder.go` — who owns requirements and resolvers conflicts.
 - `internal/invariants/` — structural rules over the requirement store (the check_* layer).
@@ -80,6 +80,7 @@ Registered in the methodology but not yet implemented as `hotam` subcommands: at
 - `domains/hotam-spec-self/docs/gen/TRACEABILITY.md` — requirement -> implemented_by -> verified_by
 - `domains/hotam-spec-self/docs/gen/UNENFORCED.md` — Burn-down meter
 - `domains/hotam-spec-self/docs/gen/spec/cmd/hotam.md` — generated normative text
+- `domains/hotam-spec-self/docs/gen/spec/internal/diagnose.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/internal/freshness.md` — Domain specification
 - `domains/hotam-spec-self/docs/gen/spec/internal/gaps.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/internal/gate.md` — generated normative text
