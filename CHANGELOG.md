@@ -17,6 +17,8 @@ No version is released yet; everything below is on the default branch. In short,
 ## [Unreleased]
 
 ### Added
+- A pattern for operations that can be refused (fact, rule, decision, action, result) in `docs/DESCRIBING-ANY-SPEC.md`, with
+  a working example, `cmd/hotam/testdata/corpus/worklog`.
 - A table of contents for a domain: list `topics` in the manifest and give a requirement its `topic`. `SPEC.md` then opens
   with the topics, and each topic has a page with its rules, examples, reasons and links to the code and the tests.
 
@@ -39,6 +41,8 @@ No version is released yet; everything below is on the default branch. In short,
   evidence are only spaces.
 
 ### Fixed
+- `hotam gaps` sees the objects a test keeps in package variables: it used to report their states and values as shown by no
+  example.
 - In a domain of atom packages with its own recorder, `check_scenario_executes_impl` skipped every atom, and `COVERAGE.md`,
   `TRACEABILITY.md` and `hotam brief` treated the tests of atoms as empty.
 - The framework's own lifecycles are checked for an event that leads two ways and for a state nothing leads to; two

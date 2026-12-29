@@ -7,6 +7,7 @@ with the current engine. Read the model and its test side by side.
 | To describe | Look at |
 |---|---|
 | objects with fields, yes/no rules with a "no" case, a capped fee | [library](../../cmd/hotam/testdata/corpus/library/spec/model/library.go) · [test](../../cmd/hotam/testdata/corpus/library/spec/model/library_test.go) |
+| **start here for behaviour**: facts, rules, a decision with a named reason, the action, its result | [worklog](../../cmd/hotam/testdata/corpus/worklog/spec/model/work.go) · [test](../../cmd/hotam/testdata/corpus/worklog/spec/model/work_test.go) · [the pattern](../DESCRIBING-ANY-SPEC.md#behaviour-fact-rule-decision-action-result) |
 | an order life cycle, refused transitions, a story of several steps | [shop](../../cmd/hotam/testdata/corpus/shop/spec/model/order.go) · [test](../../cmd/hotam/testdata/corpus/shop/spec/model/order_test.go) · [scenarios](../../cmd/hotam/testdata/corpus/shop/spec/model/scenario_test.go) |
 | money, rounding, rate tables, parsing and validation errors | [pricing](../../cmd/hotam/testdata/corpus/pricing/spec/model/tax.go) · [test](../../cmd/hotam/testdata/corpus/pricing/spec/model/model_test.go) |
 | who may do what | [access](../../cmd/hotam/testdata/corpus/access/spec/model/access.go) · [test](../../cmd/hotam/testdata/corpus/access/spec/model/access_test.go) |

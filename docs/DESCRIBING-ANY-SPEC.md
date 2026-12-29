@@ -24,7 +24,8 @@ into such a method.
 | a computed value | `func (x T) Value() V` + `hotamspec.Fact(t, T{...}.Value, want)` |
 | a yes/no relation | `func (x T) Is…() bool` + `hotamspec.Holds(t, T{...}.Is…)`; for a false case add `hotamspec.Expect(false)` |
 | a function of several inputs | put the inputs in a struct (the **operand object**) and make the function its method |
-| something that changes state | a **journey object** holding the state before, with one query method per fact about the result |
+| an operation that can be refused | **fact, rule, decision, action, result**, one small method each |
+| a story of several operations | a **journey object** holding the state before, with one query method per fact about the result |
 | a table of cases | one atom, many `WithCase` calls |
 | a rule that cannot be run | a prose requirement in `spec/requirements.go` |
 | something you decided *not* to do | a `REJECTED` requirement that `replaces` its successor |
@@ -65,6 +66,65 @@ func (c Country) VATError() error { return lookupVAT(c).Err }
 
 Errors are compared by message, so two different errors with the same text are
 not told apart: give distinct failures distinct messages.
+
+## Behaviour: fact, rule, decision, action, result
+
+Most operations are "may this happen, and what happens then". Build them from
+small methods, each calling the ones before it, and make every one an atom. The
+whole example is [worklog](../cmd/hotam/testdata/corpus/worklog/spec/model/work.go),
+taking a task into work:
+
+| Step | Answers | In the example | Form |
+|---|---|---|---|
+| fact | what is true now | `Task.IsCompleted`, `Task.IsInProgress` | `Holds`, yes and no |
+| rule | what is allowed, over the facts | `Task.IsOpen`, `Work.HasFreeHands` | `Holds`, yes and no |
+| decision | which rule refuses, by name | `Work.Refusal() Refusal` | `Fact`, a case per reason and one for "not refused" |
+| action | does what the decision allows | `Work.Start() Work` | `Fact` on the whole object after |
+| result | what the action left behind | `Work.ChangedByStart() bool` | `Holds`: changed when allowed, unchanged when refused |
+
+```go
+// A refused start names the first reason that applies: the task is completed, then a task is in progress
+func (w Work) Refusal() Refusal {
+	if !w.Next.IsOpen() {
+		return TaskCompleted
+	}
+	if !w.HasFreeHands() {
+		return WorkInProgress
+	}
+	return NotRefused
+}
+
+// Starting the next task puts it in progress unless the start is refused
+func (w Work) Start() Work {
+	if w.Refusal() == NotRefused {
+		w.Next.State = InProgress
+	}
+	return w
+}
+```
+
+- The action asks the decision and repeats no condition, so the sentence about a
+  rule and the behaviour of the action cannot drift apart.
+- The receiver is a value: the action returns the object after it and the
+  caller keeps the one before, which is how the result is checked.
+- A reason is a constant of its own type. `hotam gaps` asks for an example of
+  every reason. When two reasons apply at once, the phrase says which is named.
+- The production code calls the same methods: `Refusal` for the message to the
+  user, `Start` for the change.
+
+A fact and a rule over that one fact are two atoms: "the task is completed" says
+what is, "a completed task cannot be started" says what is allowed, and only the
+second changes when the business changes its mind. Leave out a step whose
+sentence would repeat its neighbour's.
+
+Limits of the pattern today:
+
+- An atom has one result, so the action does not return the reason beside the new
+  object. Ask `Refusal` first, or give the result a struct that holds both.
+- A slice inside the object is shared by the object before and after. An action
+  that changes an element copies the slice first (`slices.Clone`), or the
+  "before" changes too.
+- The rule page groups atoms by object, not by step.
 
 ## State that changes: the journey object
 

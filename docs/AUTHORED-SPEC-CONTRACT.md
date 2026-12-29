@@ -1021,6 +1021,8 @@ semantic review decisions, not claims of structural conformance.
      A method that joins them is an atom only when the working code calls it as a whole.
    - **The working code calls the atom.** A check that asks every node the same question calls the method and never repeats
      its condition; the atom names that check in `enforced_by`.
+   - **Behaviour is built from atoms.** Fact, rule, decision, action, result, each calling the ones before it:
+     [the pattern and its example](DESCRIBING-ANY-SPEC.md#behaviour-fact-rule-decision-action-result).
    - **No wrappers for the count.** An atom exists because something decides by it. A method written only so that a
      requirement has one proves nothing: leave the requirement in the form it has.
    - **A requirement that promises more than its atom keeps its own proof.** Extract the decision inside it as a new atom;

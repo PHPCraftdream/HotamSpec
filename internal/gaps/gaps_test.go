@@ -217,9 +217,15 @@ func c(id string) hotamspec.Evidence {
 	return hotamspec.WithCase(hotamspec.CaseContext{ID: id})
 }
 
+// Objects kept in package variables are examples like any other.
+var (
+	atLimit = Member{Loans: 3}
+	closed  = Member{State: Closed}
+)
+
 func TestMayBorrow(t *testing.T) {
 	hotamspec.Fact(t, Member{Loans: 2}.MayBorrow, true, c("under"), hotamspec.WithInput(2))
-	hotamspec.Fact(t, Member{Loans: 3}.MayBorrow, false, c("at-limit"), hotamspec.WithInput(3))
+	hotamspec.Fact(t, atLimit.MayBorrow, false, c("at-limit"), hotamspec.WithInput(3))
 }
 
 // A narrated Given states the condition just as cases do.
@@ -228,7 +234,7 @@ func TestActive(t *testing.T) {
 	for _, s := range []State{Open, Held} {
 		hotamspec.Holds(t, Member{State: s}.Active)
 	}
-	hotamspec.Holds(t, Member{State: Closed}.Active, hotamspec.Expect(false))
+	hotamspec.Holds(t, closed.Active, hotamspec.Expect(false))
 }
 
 func TestBorrowError(t *testing.T) {

@@ -201,24 +201,24 @@ func intValue(expr ast.Expr, consts map[string]int64) (int64, bool) {
 	return 0, false
 }
 
-// testBody is the body of one verifying test function, or of a function of
-// its test files that the test calls (a fixture builder, a case helper).
+// testBody is the body of one verifying test function, or of a function or a
+// package variable of its test files that the test uses (a fixture, a helper).
 type testBody struct {
 	ref  testRef
-	body *ast.BlockStmt
+	body ast.Node
 }
 
 func testBodies(specRoot string, tests []testRef) ([]testBody, error) {
 	fset := token.NewFileSet()
-	dirs := map[string]map[string]*ast.FuncDecl{} // test dir -> top-level test-file funcs
+	dirs := map[string]map[string]ast.Node{} // test dir -> its top-level functions and variables
 	var out []testBody
-	seen := map[*ast.FuncDecl]bool{}
+	seen := map[ast.Node]bool{}
 	for _, t := range tests {
 		dir := filepath.Dir(filepath.Join(specRoot, filepath.FromSlash(t.file)))
 		funcs, ok := dirs[dir]
 		if !ok {
 			var err error
-			if funcs, err = testFileFuncs(fset, dir); err != nil {
+			if funcs, err = testFileNames(fset, dir); err != nil {
 				return nil, err
 			}
 			dirs[dir] = funcs
@@ -227,20 +227,18 @@ func testBodies(specRoot string, tests []testRef) ([]testBody, error) {
 		if i := strings.IndexByte(top, '/'); i >= 0 {
 			top = top[:i]
 		}
-		queue := []*ast.FuncDecl{funcs[top]}
+		queue := []ast.Node{funcs[top]}
 		for len(queue) > 0 {
-			fn := queue[0]
+			body := queue[0]
 			queue = queue[1:]
-			if fn == nil || seen[fn] {
+			if body == nil || seen[body] {
 				continue
 			}
-			seen[fn] = true
-			out = append(out, testBody{ref: t, body: fn.Body})
-			ast.Inspect(fn.Body, func(n ast.Node) bool {
-				if call, ok := n.(*ast.CallExpr); ok {
-					if id, ok := call.Fun.(*ast.Ident); ok && funcs[id.Name] != nil {
-						queue = append(queue, funcs[id.Name])
-					}
+			seen[body] = true
+			out = append(out, testBody{ref: t, body: body})
+			ast.Inspect(body, func(n ast.Node) bool {
+				if id, ok := n.(*ast.Ident); ok && funcs[id.Name] != nil {
+					queue = append(queue, funcs[id.Name])
 				}
 				return true
 			})
@@ -249,25 +247,38 @@ func testBodies(specRoot string, tests []testRef) ([]testBody, error) {
 	return out, nil
 }
 
-func testFileFuncs(fset *token.FileSet, dir string) (map[string]*ast.FuncDecl, error) {
+// testFileNames maps each top-level function of the test files to its body and
+// each package variable to its value.
+func testFileNames(fset *token.FileSet, dir string) (map[string]ast.Node, error) {
 	paths, err := filepath.Glob(filepath.Join(dir, "*_test.go"))
 	if err != nil {
 		return nil, err
 	}
 	sort.Strings(paths)
-	funcs := map[string]*ast.FuncDecl{}
+	names := map[string]ast.Node{}
 	for _, path := range paths {
 		f, err := parser.ParseFile(fset, path, nil, 0)
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", path, err)
 		}
 		for _, decl := range f.Decls {
-			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Body != nil {
-				funcs[fn.Name.Name] = fn
+			switch d := decl.(type) {
+			case *ast.FuncDecl:
+				if d.Recv == nil && d.Body != nil {
+					names[d.Name.Name] = d.Body
+				}
+			case *ast.GenDecl:
+				for _, spec := range d.Specs {
+					if v, ok := spec.(*ast.ValueSpec); ok && d.Tok == token.VAR && len(v.Values) == len(v.Names) {
+						for i, name := range v.Names {
+							names[name.Name] = v.Values[i]
+						}
+					}
+				}
 			}
 		}
 	}
-	return funcs, nil
+	return names, nil
 }
 
 // readBodies returns the bodies the atom's logic lives in: the atom's own and
