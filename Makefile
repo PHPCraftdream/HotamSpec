@@ -1,4 +1,4 @@
-.PHONY: check-gen build test test-affected test-race test-fast test-cmd-hotam test-cmd-inner test-cmd-docs test-cmd-external test-race-scoped test-other vet fmt fmt-check check gen
+.PHONY: check-gen build test test-affected test-race test-fast test-cmd-hotam test-cmd-inner test-cmd-docs test-cmd-sync test-cmd-external test-race-scoped test-other vet fmt fmt-check check gen
 
 build:
 	go build -o bin/hotam ./cmd/hotam
@@ -54,16 +54,21 @@ test-race-scoped:
 test-cmd-hotam:
 	go test -count=1 -timeout 30m $(CMD_PKGS)
 
-# The same package in three parts for three CI machines: consumer projects, the
-# documents and checks of the framework's own domain, and the rest, which skips
-# the patterns of the other two, so no test falls between them.
+# The same package in four parts for four CI machines: consumer projects, the
+# documents and checks of the framework's own domain, the sync and status
+# commands, and the rest, which skips the patterns of the other three, so no test
+# falls between them.
 CMD_EXTERNAL = ^TestExternal_
 CMD_DOCS = ^Test(All|Build|Check|Crystal|Gen|What)
+CMD_SYNC = ^Test(CmdSync|CmdStatus|CmdMirror|Sync)
 test-cmd-inner:
-	go test -count=1 -timeout 30m -skip '$(CMD_EXTERNAL)|$(CMD_DOCS)' $(CMD_PKGS)
+	go test -count=1 -timeout 30m -skip '$(CMD_EXTERNAL)|$(CMD_DOCS)|$(CMD_SYNC)' $(CMD_PKGS)
 
 test-cmd-docs:
 	go test -count=1 -timeout 30m -run '$(CMD_DOCS)' $(CMD_PKGS)
+
+test-cmd-sync:
+	go test -count=1 -timeout 30m -run '$(CMD_SYNC)' $(CMD_PKGS)
 
 test-cmd-external:
 	go test -count=1 -timeout 30m -run '$(CMD_EXTERNAL)' $(CMD_PKGS)
