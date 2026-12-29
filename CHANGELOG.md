@@ -17,12 +17,21 @@ No version is released yet; everything below is on the default branch. In short,
 ## [Unreleased]
 
 ### Added
+- The framework's own specification reads in English and Russian. The Russian documents carry the suffix `.ru.md`
+  (`domains/hotam-spec-self/docs/gen/SPEC.ru.md`); reasons and history stay in English.
+- `Scenario.In("ru", "…")` words the title or the last step of a scenario in another language. A step without it is shown as
+  written, and `gen-spec` names the requirement in a note.
 - A pattern for operations that can be refused (fact, rule, decision, action, result) in `docs/DESCRIBING-ANY-SPEC.md`, with
   a working example, `cmd/hotam/testdata/corpus/worklog`.
 - A table of contents for a domain: list `topics` in the manifest and give a requirement its `topic`. `SPEC.md` then opens
   with the topics, and each topic has a page with its rules, examples, reasons and links to the code and the tests.
 
 ### Changed
+- A second language renames nothing: the default language keeps `SPEC.md`, `spec/<package>.md` and the other plain names, the
+  rest get a suffix or a directory. A bilingual domain that has `SPEC.en.md` and its like loses them at the next `gen-spec`,
+  which writes the plain names instead.
+- In a domain with several languages a reading (`hotam mirror`) covers the claim in all of them, so readings made before go
+  stale and are asked for again. The plain `title` of a topic is its title in the default language.
 - The framework's atoms are one decision each: ten that joined several are split, and a test fails when production code does
   not call an atom's method.
 - Checks refuse more empty answers: a name, words, date or summary of only spaces counts as missing, an ENFORCED

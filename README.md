@@ -71,7 +71,8 @@ Beyond the first requirement:
   see [Multi-step scenarios](docs/QUICKSTART-CONSUMER.md#multi-step-scenarios).
 - Multilingual atoms via `>>>>> lang=` doc blocks (`en`/`ru`/`zh`) — see the
   quickstart's
-  [Multilingual atoms](docs/QUICKSTART-CONSUMER.md#multilingual-atoms).
+  [Multilingual atoms](docs/QUICKSTART-CONSUMER.md#multilingual-atoms). The framework's own rules are the
+  worked example: [English](domains/hotam-spec-self/docs/gen/SPEC.md), [Russian](domains/hotam-spec-self/docs/gen/SPEC.ru.md).
 - Rule/case atoms via `hotamspec.WithCase` (requires `conformance.rule_cases`
   in the manifest) — see
   [Rule/case atoms (WithCase)](docs/QUICKSTART-CONSUMER.md#rulecase-atoms-withcase).
