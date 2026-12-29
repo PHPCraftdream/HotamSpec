@@ -2,46 +2,60 @@ package gate
 
 import (
 	"fmt"
+	"maps"
+	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
-// Coverage instrumentation is the union of the authored implementation targets
-// applicable to each recorded test package, from the same fresh execution.
-func snapshotCoverageFiles(g *ontology.Graph) map[string][]string {
+// LinkedCoverage tells, for a linked test's file, the code its package is
+// measured over: every implemented_by file the graph links to a test of that
+// package. The shared snapshot and a single run then use the same binary. A file
+// that does not exist is left out: it is its own violation, not its neighbours'.
+func LinkedCoverage(g *ontology.Graph) func(testFile string) []string {
+	root := SpecRootForGraph(g)
+	directory := func(file string) string { return filepath.ToSlash(filepath.Dir(filepath.FromSlash(file))) }
 	byPackage := make(map[string]map[string]bool)
 	for _, requirement := range g.Requirements {
 		if requirement.Status == ontology.StatusREJECTED {
 			continue
+		}
+		var targets []string
+		for _, implemented := range requirement.ImplementedBy {
+			file, _, ok := ParseFileColonSymbol(strings.TrimSpace(implemented))
+			if !ok {
+				continue
+			}
+			if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(file))); err == nil {
+				targets = append(targets, file)
+			}
 		}
 		for _, reference := range specTestReferences(requirement) {
 			file, _, ok := ParseFileColonSymbol(strings.TrimSpace(reference))
 			if !ok {
 				continue
 			}
-			dir := filepath.ToSlash(filepath.Dir(filepath.FromSlash(file)))
+			dir := directory(file)
 			if byPackage[dir] == nil {
 				byPackage[dir] = make(map[string]bool)
 			}
-			for _, implemented := range requirement.ImplementedBy {
-				file, _, ok := ParseFileColonSymbol(strings.TrimSpace(implemented))
-				if ok {
-					byPackage[dir][file] = true
-				}
+			for _, target := range targets {
+				byPackage[dir][target] = true
 			}
 		}
 	}
-	files := make(map[string][]string, len(byPackage))
-	for dir, targets := range byPackage {
-		for file := range targets {
-			files[dir] = append(files[dir], file)
+	return func(testFile string) []string {
+		files := slices.Sorted(maps.Keys(byPackage[directory(testFile)]))
+		if len(files) == 0 && g.SelfExecutingAtoms {
+			// An atom the graph does not know yet lives in its test's package:
+			// the binary is then the one the synced graph will ask for.
+			return []string{testFile}
 		}
-		sort.Strings(files[dir])
+		return files
 	}
-	return files
 }
 
 // ForTest projects an individual terminal test/subtest verdict. Package-level

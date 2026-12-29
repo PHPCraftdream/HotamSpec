@@ -122,57 +122,11 @@ func TestBuildTensions_ByteIdenticalToFixture(t *testing.T) {
 	diffReport(t, "TENSIONS.md", got, string(want))
 }
 
-// TestGenSpec_SmokeOnRealDomain asserts every template produces non-empty
-// output when run against the real hotam-spec-self domain graph and does not
-// panic. It is the "does not fall over on real data" complement to the
-// byte-identity contract, which now lives on the small fixture graph.
-func TestGenSpec_SmokeOnRealDomain(t *testing.T) {
-	if testing.Short() {
-		t.Skip("renders every generated doc against the real hotam-spec-self domain; skipped in -short")
-	}
-
-	t.Parallel()
-	g := loadDomainGraph(t)
-
-	type build struct {
-		name string
-		fn   func(*ontology.Graph) string
-	}
-	builds := []build{
-		{"REQUIREMENTS.md", func(g *ontology.Graph) string { return BuildRequirements(g, "hotam-spec-self", false) }},
-		{"TENSIONS.md", BuildTensions},
-		{"OPEN.md", BuildOpen},
-		{"UNENFORCED.md", BuildUnenforced},
-		{"GLOSSARY.md", func(g *ontology.Graph) string { return BuildGlossary(g, false) }},
-		{"HISTORY.md", BuildHistory},
-		{"DECISIONS.md", BuildDecisions},
-		{"CONSTITUTION.md", func(g *ontology.Graph) string { return BuildConstitution(g, "hotam-spec-self", false) }},
-		{"ENTITIES.md", func(g *ontology.Graph) string { return BuildEntities(g, "hotam-spec-self") }},
-		{"FRAMEWORK-INVARIANTS.md", func(g *ontology.Graph) string { return BuildFrameworkInvariants(g, "hotam-spec-self") }},
-		{"PIPELINE.md", func(g *ontology.Graph) string { return BuildPipeline(g, "hotam-spec-self", nil) }},
-		{"TRACEABILITY.md", func(g *ontology.Graph) string { return BuildTraceability(g) }},
-		{"MODELS.md", BuildModels},
-		{"COVERAGE.md", func(g *ontology.Graph) string { return BuildCoverage(g) }},
-		{"REPO-MAP.md", func(g *ontology.Graph) string {
-			return BuildRepoMap(g, "hotam-spec-self", hotamSpecSelfFixtureGenDocs(), fixtureFrameworkDocs(), false, false, true, true, true, false)
-		}},
-		{"live-state.md", func(g *ontology.Graph) string { return BuildLiveState(g, "hotam-spec-self", 27646, "2026-07-12") }},
-	}
-	for _, b := range builds {
-		got := b.fn(g)
-		if strings.TrimSpace(got) == "" {
-			t.Errorf("%s: empty output against real domain graph", b.name)
-		}
-	}
-
-}
-
 // TestSmoke_EveryBuildTemplateOnRealDomainNoPanicNoEmpty enforces R-smoke-test:
 // load the REAL hotam-spec-self domain graph (not the small fixture) and run
 // every graph-dependent Build* template — including the atoms builders, the
-// root-CLAUDE.md and AGENT-CONTEXT renderers, and the tool-derived section that
-// the existing smoke test omits — asserting each returns non-empty output and
-// none panics. The explicit per-call recover guard turns a panic (the framework
+// root-CLAUDE.md and AGENT-CONTEXT renderers, and the tool-derived section —
+// asserting each returns non-empty output and none panics. The explicit per-call recover guard turns a panic (the framework
 // "falling over on real data") into a named failure rather than a bare crash.
 func TestSmoke_EveryBuildTemplateOnRealDomainNoPanicNoEmpty(t *testing.T) {
 	if testing.Short() {

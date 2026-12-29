@@ -108,7 +108,8 @@ real `Assumptions`, `Relations` and `SourceRefs`, and the method in `Implemented
 values of `atom_defaults` are derived; an entry that repeats them fails a test.
 
 CI compares every pull request with its base: a requirement that executed code described (an atom, a recorded story or
-examples) and no longer does is named, and the loss is accepted when `CHANGELOG.md` says why.
+examples) and no longer does is named. A loss on purpose is accepted when the pull request itself adds a line to
+`CHANGELOG.md` for it: ``- No longer described by executed code: `R-example` — the reason.`` An older mention does not count.
 
 Before writing a claim by hand, ask what kind of rule it is:
 

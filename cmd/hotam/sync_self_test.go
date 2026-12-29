@@ -59,40 +59,40 @@ type syncSelfFixture struct {
 // cmdSyncSelf's mergeSelfAtoms is an honest no-op and no atom-pipeline
 // invariant (check_self_requirements_match_registry, check_verified_by_test_has_teeth
 // via the declared recorder path) ever fires against it. mutateGraph is
-// applied to the map BEFORE the graph is written and stripSelfAtomRequirements
-// rewrites graph.json afterwards, so the two compose (mutators target manual
-// registry IDs, never the atom IDs).
+// applied to the prepared fixture graph, so mutators target manual registry
+// IDs, never the atom IDs.
 func newSyncSelfFixture(t *testing.T, mutateGraph func(m map[string]any)) *syncSelfFixture {
 	t.Helper()
 	root := t.TempDir()
 	domainDir := filepath.Join(root, "domains", "hotam-spec-self")
-	if err := os.MkdirAll(domainDir, 0o755); err != nil {
-		t.Fatalf("mkdir domain: %v", err)
-	}
-
-	graphData, err := os.ReadFile(selfDomainGraph)
-	if err != nil {
-		t.Fatalf("read %s: %v", selfDomainGraph, err)
-	}
-	var m map[string]any
-	if err := json.Unmarshal(graphData, &m); err != nil {
-		t.Fatalf("unmarshal fixture graph: %v", err)
-	}
+	writeSelfDomainFixture(t, domainDir)
+	graphPath := graphPathForDomain(domainDir)
 	if mutateGraph != nil {
+		data, err := os.ReadFile(graphPath)
+		if err != nil {
+			t.Fatalf("read %s: %v", graphPath, err)
+		}
+		var m map[string]any
+		if err := json.Unmarshal(data, &m); err != nil {
+			t.Fatalf("unmarshal fixture graph: %v", err)
+		}
 		mutateGraph(m)
+		if data, err = json.MarshalIndent(m, "", "  "); err != nil {
+			t.Fatalf("marshal mutated graph: %v", err)
+		}
+		if err := os.WriteFile(graphPath, data, 0o644); err != nil {
+			t.Fatalf("write graph.json: %v", err)
+		}
+		lockFixture(t, graphPath)
+		g, err := loader.LoadGraph(graphPath)
+		if err != nil {
+			t.Fatalf("load mutated graph: %v", err)
+		}
+		if err := loader.WriteGraph(graphPath, g); err != nil {
+			t.Fatalf("write mutated graph: %v", err)
+		}
+		lockFixture(t, graphPath)
 	}
-	out, err := json.MarshalIndent(m, "", "  ")
-	if err != nil {
-		t.Fatalf("marshal mutated graph: %v", err)
-	}
-	graphPath := filepath.Join(domainDir, "graph.json")
-	if err := os.WriteFile(graphPath, out, 0o644); err != nil {
-		t.Fatalf("write graph.json: %v", err)
-	}
-
-	copySelfDomainManifestSansLocalOptIns(t, filepath.Join(domainDir, "manifest.json"))
-	stripSelfAtomRequirements(t, domainDir)
-	lockFixture(t, graphPath)
 
 	// Mirror the real internal/selfspec/*.go sources so the stale-binary
 	// guard (checkSelfspecBinaryFresh) finds byte-identical files.

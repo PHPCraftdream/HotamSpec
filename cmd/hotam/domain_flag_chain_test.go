@@ -129,13 +129,7 @@ func TestCmdLand_OmittedDomainUsesMarkerTier3(t *testing.T) {
 	// Not t.Parallel(): t.Setenv must not race with other env-mutating tests.
 	projectRoot := t.TempDir()
 	domainDir := filepath.Join(projectRoot, "domains", "marked-domain")
-	if err := os.MkdirAll(domainDir, 0o755); err != nil {
-		t.Fatalf("mkdir domain: %v", err)
-	}
-	copyFile(t, selfDomainGraph, filepath.Join(domainDir, "graph.json"))
-	copySelfDomainManifestSansLocalOptIns(t, filepath.Join(domainDir, "manifest.json"))
-	stripSelfAtomRequirements(t, domainDir)
-	makeNonSelfHosting(t, domainDir)
+	writeNonSelfHostingFixture(t, domainDir)
 
 	markerPath := filepath.Join(projectRoot, paths.MarkerFilename)
 	if err := paths.WriteActiveDomain(markerPath, "marked-domain"); err != nil {

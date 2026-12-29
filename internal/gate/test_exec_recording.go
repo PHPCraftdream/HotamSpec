@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -106,108 +107,93 @@ type RecordingResult struct {
 	CoverProfile []byte
 }
 
-// RunVerifiedByTestRecording is the RECORD-MODE sibling of RunVerifiedByTest
-// (task W1.2): ONE `go test`
-// invocation that simultaneously (a) asserts normally (Then still calls
-// t.Errorf exactly as plain mode), (b) writes a canonical hotamspec.Scenario
-// JSON artifact per the scenario-spec design (via internal/recorder/canon's env-gated
-// t.Cleanup -- see that package's RecordDirEnv), and (c) collects a Go
-// coverage profile over coverPkgFile's OWN package (the implemented_by
-// symbol's package -- the scenario-spec design's coverage-proof input, consumed by a later
-// gate, W2.2, but the profile is captured here because it can only ever be
-// produced by actually re-running the test, and re-running it a SECOND time
-// just to add -coverprofile would defeat the whole "one run proves
-// everything" point of this task).
-//
-// specRoot/file/testName identify the verified_by test exactly as
-// RunVerifiedByTest's own parameters do. coverPkgFile is a file living in the
-// PACKAGE coverage should be measured over -- ordinarily the implemented_by
-// entry's own file (e.g. "model/brd_package.go") -- so -coverpkg targets
-// exactly that package's import path; pass "" to skip coverage collection
-// entirely (a plain record-mode run with no coverprofile).
-//
-// Recording always executes a real test process. Only compilation is shared;
-// artifacts and verdicts are not replayed from Go's native result cache.
+// RunVerifiedByTestRecording runs the named verified_by test in one real
+// process that asserts, records its scenario artifacts and, unless coverPkgFile
+// is "", measures coverage of the package coverPkgFile lives in. Only
+// compilation is shared: every call executes the test again.
 func (s *ExecutionSession) RunVerifiedByTestRecording(specRoot, file, testName, coverPkgFile string) (result RecordingResult) {
-	return s.RunVerifiedByTestRecordingWith(ModuleFingerprint{}, specRoot, file, testName, coverPkgFile)
+	return s.recordLinkedTest(specRoot, file, testName, []string{coverPkgFile}, false)
 }
 
-// ModuleFingerprint is the fingerprint of a module's inputs taken at one
-// moment, for a caller that needs it and then runs a test of that module.
-type ModuleFingerprint struct{ known knownInputs }
-
-// FingerprintModule takes the fingerprint of the module rooted at moduleRoot.
-func FingerprintModule(moduleRoot string) (ModuleFingerprint, error) {
-	hash, err := hashPackageInputs(moduleRoot, moduleRoot)
-	if err != nil {
-		return ModuleFingerprint{}, err
-	}
-	return ModuleFingerprint{knownInputs{root: moduleRoot, hash: hash}}, nil
+// RunLinkedTest runs one verified_by test on its own, recorded and measured over
+// the packages of coverFiles. A session runs it once while the module and the
+// environment are unchanged, so every check of one command reads the same run.
+// A run that ended in an infrastructure error is tried again.
+func (s *ExecutionSession) RunLinkedTest(specRoot, file, testName string, coverFiles []string) RecordingResult {
+	return s.recordLinkedTest(specRoot, file, testName, coverFiles, true)
 }
 
-// Hash is the fingerprint itself.
-func (f ModuleFingerprint) Hash() string { return f.known.hash }
-
-// RunVerifiedByTestRecordingWith is RunVerifiedByTestRecording for a caller
-// that already fingerprinted the test's module: the fingerprint is used when
-// it was taken for the module the test belongs to, and taken afresh otherwise.
-func (s *ExecutionSession) RunVerifiedByTestRecordingWith(fingerprint ModuleFingerprint, specRoot, file, testName, coverPkgFile string) (result RecordingResult) {
+func (s *ExecutionSession) recordLinkedTest(specRoot, file, testName string, coverFiles []string, shared bool) RecordingResult {
 	if err := s.begin(); err != nil {
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
 	defer s.users.Done()
 	if inRecursionGuard() {
+		// The outer process that set the guard proves this test; running it here
+		// again would nest without bound. The warning keeps the skip visible.
 		return RecordingResult{TestRunResult: TestRunResult{
 			Skipped: true,
 			InfraWarning: fmt.Sprintf(
-				"%s recursion guard honored -- this process did not execute %s itself (record-mode); it is skipped at this nesting level and must be proven PASSING by the outer, non-nested process that set this guard",
+				"%s recursion guard honored -- this process did not execute %s itself; it is skipped at this nesting level and must be proven PASSING by the outer, non-nested process that set this guard",
 				recursionGuardEnv, testName),
 		}}
 	}
 
 	path := filepath.Join(specRoot, filepath.FromSlash(file))
-	pkgDir := filepath.Dir(path)
-	absPkgDir, err := filepath.Abs(pkgDir)
+	absPkgDir, err := filepath.Abs(filepath.Dir(path))
 	if err != nil {
 		return RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("could not resolve package directory for %s: %w", path, err)}}
 	}
-
 	moduleRoot, ok := ModuleRoot(absPkgDir)
 	if !ok {
 		return RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("no go.mod found walking up from %s -- cannot determine which Go module owns %s", absPkgDir, path)}}
 	}
-
-	// The recording path has no verdict cache, so without this sync the
-	// shared compile cache would never invalidate here; hash errors are
-	// infrastructure failures, same classification as RunVerifiedByTest's
-	// identical step. See syncCompileCacheToHash.
-	hash, err := fingerprint.known.inputsOf(moduleRoot)
+	hash, err := hashPackageInputs(moduleRoot, absPkgDir)
 	if err != nil {
 		return RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("could not hash package inputs for %s: %w", absPkgDir, err)}}
 	}
 	s.syncCompileCacheToHash(moduleRoot, hash)
-
 	pattern, err := relativePackagePattern(moduleRoot, path)
 	if err != nil {
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
-
-	var coverPkgPattern string
-	if coverPkgFile != "" {
-		coverAbs, err := filepath.Abs(filepath.Join(specRoot, filepath.FromSlash(coverPkgFile)))
-		if err != nil {
-			return RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("could not resolve coverage package file %s: %w", coverPkgFile, err)}}
-		}
-		coverPkgPattern, err = relativePackagePattern(moduleRoot, coverAbs)
-		if err != nil {
-			return RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("could not compute -coverpkg pattern for %s: %w", coverPkgFile, err)}}
-		}
+	coverPattern, err := coveragePattern(specRoot, moduleRoot, coverFiles)
+	if err != nil {
+		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
 
 	known := knownInputs{root: moduleRoot, hash: hash}
-	return s.rememberedRun("verified-by-recording", moduleRoot, pattern, "^"+testName+"$", coverPkgPattern, true, known, func() RecordingResult {
-		return s.recordVerifiedByTest(moduleRoot, pattern, testName, coverPkgPattern, known)
-	})
+	run := func() RecordingResult {
+		return s.rememberedRun("verified-by-recording", moduleRoot, pattern, "^"+testName+"$", coverPattern, known, func() RecordingResult {
+			return s.recordVerifiedByTest(moduleRoot, pattern, testName, coverPattern, known)
+		})
+	}
+	if !shared {
+		return run()
+	}
+	return s.singleflightRun(cacheKey{pkgDir: absPkgDir, testName: testName, coverPattern: coverPattern}, hash+executionProfile(), run)
+}
+
+// coveragePattern is the -coverpkg value for the packages of files: each once,
+// in order, so equal sets share one compiled binary.
+func coveragePattern(specRoot, moduleRoot string, files []string) (string, error) {
+	var patterns []string
+	for _, file := range files {
+		if file == "" {
+			continue
+		}
+		path, err := filepath.Abs(filepath.Join(specRoot, filepath.FromSlash(file)))
+		if err != nil {
+			return "", fmt.Errorf("could not resolve coverage package file %s: %w", file, err)
+		}
+		pattern, err := relativePackagePattern(moduleRoot, path)
+		if err != nil {
+			return "", fmt.Errorf("could not compute -coverpkg pattern for %s: %w", file, err)
+		}
+		patterns = append(patterns, pattern)
+	}
+	slices.Sort(patterns)
+	return strings.Join(slices.Compact(patterns), ","), nil
 }
 
 // recordVerifiedByTest executes one record-mode run of the named test.
@@ -243,7 +229,7 @@ func (s *ExecutionSession) RunAtomPackageRecording(specRoot, file string) Record
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
 	defer s.users.Done()
-	return s.runAtomRecording(specRoot, file, "", nil, true, knownInputs{})
+	return s.runAtomRecording(specRoot, file, "", nil, knownInputs{})
 }
 
 func (s *ExecutionSession) RunAtomTestRecording(specRoot, file, testName, coverPkgFile string) RecordingResult {
@@ -251,10 +237,10 @@ func (s *ExecutionSession) RunAtomTestRecording(specRoot, file, testName, coverP
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
 	defer s.users.Done()
-	return s.runAtomRecording(specRoot, file, exactTestPattern(testName), []string{coverPkgFile}, true, knownInputs{})
+	return s.runAtomRecording(specRoot, file, exactTestPattern(testName), []string{coverPkgFile}, knownInputs{})
 }
 
-func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, coverPkgFiles []string, recording bool, known knownInputs) (result RecordingResult) {
+func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, coverPkgFiles []string, known knownInputs) (result RecordingResult) {
 	if inRecursionGuard() {
 		return RecordingResult{TestRunResult: TestRunResult{Skipped: true, InfraWarning: "recursion guard honored; execution is unproven at this nesting level"}}
 	}
@@ -270,33 +256,16 @@ func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, 
 	if err != nil {
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
-	coveragePatterns := make(map[string]bool)
-	for _, coverPkgFile := range coverPkgFiles {
-		if coverPkgFile == "" {
-			continue
-		}
-		coverPath, err := filepath.Abs(filepath.Join(specRoot, filepath.FromSlash(coverPkgFile)))
-		if err != nil {
-			return RecordingResult{TestRunResult: TestRunResult{Err: err}}
-		}
-		coverPattern, err := relativePackagePattern(root, coverPath)
-		if err != nil {
-			return RecordingResult{TestRunResult: TestRunResult{Err: err}}
-		}
-		coveragePatterns[coverPattern] = true
+	coverPattern, err := coveragePattern(specRoot, root, coverPkgFiles)
+	if err != nil {
+		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
-	patterns := make([]string, 0, len(coveragePatterns))
-	for pattern := range coveragePatterns {
-		patterns = append(patterns, pattern)
-	}
-	sort.Strings(patterns)
-	coverPattern := strings.Join(patterns, ",")
-	return s.rememberedRun("atom", root, pattern, testPattern, coverPattern, recording, known, func() RecordingResult {
-		return s.runResolvedAtomRecording(root, pattern, testPattern, coverPattern, recording, known)
+	return s.rememberedRun("atom", root, pattern, testPattern, coverPattern, known, func() RecordingResult {
+		return s.runResolvedAtomRecording(root, pattern, testPattern, coverPattern, known)
 	})
 }
 
-func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, coverPattern string, recording bool, known knownInputs) (result RecordingResult) {
+func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, coverPattern string, known knownInputs) (result RecordingResult) {
 	// No deadline on the waits: compilation has its own, and every slot holder
 	// is bounded by the execution limit.
 	bin := s.compileTestBinaryFor(context.Background(), root, pattern, coverPattern, known)
@@ -333,11 +302,7 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 	defer cancel()
 	cmd := exec.CommandContext(execCtx, bin.path, args...)
 	cmd.Dir = packageDirFromPattern(root, pattern)
-	recordStdout := "0"
-	if recording {
-		recordStdout = "1"
-	}
-	cmd.Env = append(os.Environ(), recursionGuardEnv+"="+guardNonce(), "HOTAM_RECORD_STDOUT="+recordStdout, recordDirEnvName+"=")
+	cmd.Env = append(os.Environ(), recursionGuardEnv+"="+guardNonce(), "HOTAM_RECORD_STDOUT=1", recordDirEnvName+"=")
 	var data limitedExecutionBuffer
 	cmd.Stdout, cmd.Stderr = &data, &data
 	runErr := RunBounded(cmd)

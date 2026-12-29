@@ -5,24 +5,25 @@ package gate
 var globalExecSlots = make(chan struct{}, 2)
 
 type cacheKey struct {
-	pkgDir   string
-	testName string
+	pkgDir       string
+	testName     string
+	coverPattern string
 }
 
 type cacheEntry struct {
 	hash   string
-	result TestRunResult
+	result RecordingResult
 }
 
 type inFlightCall struct {
 	hash   string
 	done   chan struct{}
-	result TestRunResult
+	result RecordingResult
 }
 
 // A changed hash never shares an older run's verdict, even if it arrived while
 // that run was in flight. There is no disk PASS cache or cross-session reuse.
-func (s *ExecutionSession) singleflightRun(key cacheKey, hash string, run func() TestRunResult) TestRunResult {
+func (s *ExecutionSession) singleflightRun(key cacheKey, hash string, run func() RecordingResult) RecordingResult {
 	for {
 		s.inFlightMu.Lock()
 		if cached, ok := s.runCache.Load(key); ok && cached.(cacheEntry).hash == hash {

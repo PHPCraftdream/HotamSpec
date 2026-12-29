@@ -825,12 +825,6 @@ func TestCmdLand_AutoCrystal_IdempotentAcrossGenspec(t *testing.T) {
 func addSecondDomain(t *testing.T, projectRoot, domainName string) string {
 	t.Helper()
 	domainDir := filepath.Join(projectRoot, "domains", domainName)
-	if err := os.MkdirAll(domainDir, 0o755); err != nil {
-		t.Fatalf("mkdir second domain: %v", err)
-	}
-	copyFile(t, selfDomainGraph, filepath.Join(domainDir, "graph.json"))
-	copySelfDomainManifestSansLocalOptIns(t, filepath.Join(domainDir, "manifest.json"))
-	stripSelfAtomRequirements(t, domainDir)
 	// task #350/RAC-B3: applyToGraph now refuses ProposedRequirement/
 	// ProposedRejection when the target graph's manifest says
 	// self_hosting: true — this fixture is a copy of the real hotam-spec-
@@ -843,7 +837,7 @@ func addSecondDomain(t *testing.T, projectRoot, domainName string) string {
 	// self_hosting: true, see that helper's doc comment), which a bare
 	// manifest-flag flip alone would leave broken the moment `hotam land`
 	// re-runs all-violations after gen-spec.
-	makeNonSelfHosting(t, domainDir)
+	writeNonSelfHostingFixture(t, domainDir)
 	return domainDir
 }
 
