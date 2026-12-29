@@ -555,8 +555,10 @@ s.Eq("cents charged", order.ChargedCents, 300)
 s.In("ru", "списано центов") // the label only; the value comes from execution
 ```
 
-A step without a translation is shown as written, and `gen-spec` names the requirement in
-a note. Case ids, keys and recorded values are data and stay as they are.
+A scenario that uses `In` for a language words its title and every step in it, or its test
+fails and names what is missing. A scenario without `In` for a declared language is shown as
+written, and `gen-spec` names the requirement in a note. The default step of `WithWhen` cannot
+be worded; call `When` instead. Case ids, keys and recorded values are data and stay as they are.
 
 Rule methods may follow their first, short claim paragraph with a detailed
 normative body. SPEC preserves its paragraphs, Markdown tables and fenced

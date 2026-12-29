@@ -68,3 +68,41 @@ func TestWorkChangedByStart(t *testing.T) {
 	hotamspec.Holds(t, busy.ChangedByStart, no("busy-start-changes-nothing", busy)...)
 	hotamspec.Holds(t, finished.ChangedByStart, no("completed-start-changes-nothing", finished)...)
 }
+
+func TestWorkRestKeptByStart(t *testing.T) {
+	hotamspec.Holds(t, free.RestKeptByStart, example("allowed-start-keeps-others", free)...)
+	hotamspec.Holds(t, busy.RestKeptByStart, example("refused-start-keeps-others", busy)...)
+}
+
+func TestWorkFinish(t *testing.T) {
+	hotamspec.Fact(t, again.Finish, finished, example("finish-completes-started", again)...)
+	hotamspec.Fact(t, alone.Finish, alone, example("finish-keeps-planned", alone)...)
+}
+
+func TestWorkPostpone(t *testing.T) {
+	hotamspec.Fact(t, busy.Postpone, Work{Next: completed, Rest: []Task{started, planned}}, example("postponed-goes-last", busy)...)
+	hotamspec.Fact(t, alone.Postpone, alone, example("only-task-stays-next", alone)...)
+}
+
+func TestTwoTasksInTurn(t *testing.T) {
+	day := TwoTasks{First: planned, Second: planned}
+	hotamspec.Fact(t, day.InTurn, Work{Next: started, Rest: []Task{completed}}, example("second-waits-for-first", day)...)
+
+	s := hotamspec.NewScenario(t, "R-two-tasks-in-turn", "The second task waits until the first is completed")
+	work := Work{Next: day.First, Rest: []Task{day.Second}}
+	s.Given("two planned tasks")
+	s.When("the person starts the first task")
+	work = work.Start()
+	s.Eq("state of the first task", work.Next.State, InProgress)
+	s.When("they turn to the second task and try to start it")
+	work = work.Postpone()
+	s.Eq("reason of the refusal", work.Refusal(), WorkInProgress)
+	work = work.Start()
+	s.Eq("state of the second task", work.Next.State, Planned)
+	s.When("they go back to the first task and finish it")
+	work = work.Postpone().Finish()
+	s.Eq("state of the first task", work.Next.State, Completed)
+	s.When("they start the second task again")
+	work = work.Postpone().Start()
+	s.Eq("state of the second task", work.Next.State, InProgress)
+}

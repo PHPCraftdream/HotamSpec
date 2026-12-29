@@ -25,7 +25,7 @@
 | [История и отклонённые идеи](spec/ru/topic/history.md) | 6 | 1 |
 | [Создаваемые документы](spec/ru/topic/document.md) | 0 | 23 |
 | [CLAUDE.md — то, что агент читает первым](spec/ru/topic/crystal.md) | 3 | 24 |
-| [Языки](spec/ru/topic/language.md) | 3 | 2 |
+| [Языки](spec/ru/topic/language.md) | 3 | 3 |
 | [Домены и проекты](spec/ru/topic/domain.md) | 4 | 12 |
 | [Как работает агент](spec/ru/topic/conduct.md) | 0 | 6 |
 | [Агенты и делегирование](spec/ru/topic/delegation.md) | 0 | 16 |
@@ -48,5 +48,5 @@
 | [internal/mirror](spec/ru/internal/mirror.md) | 3 |
 | [internal/ontology](spec/ru/internal/ontology.md) | 3 |
 | [internal/proposal](spec/ru/internal/proposal.md) | 3 |
-| [internal/recorder/canon](spec/ru/internal/recorder/canon.md) | 2 |
+| [internal/recorder/canon](spec/ru/internal/recorder/canon.md) | 3 |
 | [internal/rules](spec/ru/internal/rules.md) | 86 |

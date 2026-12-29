@@ -8,8 +8,8 @@ This file is the compact entry point for an agent session — target < 15KB. It 
 <!-- hotam-publication-date: 2026-12-29 -->
 
 - **top action:** none — graph clean
-- **debt:** 243/331 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 0 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL) · 48 waiting for a missing feature
-- **graph:** 416 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 23424 chars (headroom 126576)
+- **debt:** 244/332 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 0 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL) · 48 waiting for a missing feature
+- **graph:** 417 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 23424 chars (headroom 126576)
 - **crystal:** OK — under 130000 char warn threshold (host cap 150000)
 - context: UNMEASURED — measuring working-context requires host cooperation the framework will not touch (R-work-within-launch-dir); it measures only if the local stdin payload honestly carries ctx_pct — R-unmeasured-cipher-names-host-boundary
 
@@ -19,7 +19,7 @@ This file is the compact entry point for an agent session — target < 15KB. It 
 
 ## Status counters
 
-SETTLED 331 · DRAFT 6 · REJECTED 54
+SETTLED 332 · DRAFT 6 · REJECTED 54
 
 ## Constitution index (id + flag only — [E] ENFORCED · [S] STRUCTURAL · [P] PROSE)
 
@@ -57,7 +57,7 @@ SETTLED 331 · DRAFT 6 · REJECTED 54
 
 **CLAUDE.md, what the agent reads first** — R-agent-context-md-current [E] · R-claude-md-current [E] · R-crystal-carries-short-form [E] · R-domain-map-shows-pulse [E] · R-live-state-md-current [E] · R-operator-prompt-from-substrate [E] · R-orientation-faq-answerable [E] · R-placement-is-framework-invariant [E] · R-unmeasured-cipher-names-host-boundary [E]
 
-**Languages** — R-catalog-supported [E] · R-catalog-translated [E] · R-language-bundle-complete [E] · R-language-outputs-current [E] · R-missing-translation-message [E]
+**Languages** — R-catalog-supported [E] · R-catalog-translated [E] · R-language-bundle-complete [E] · R-language-outputs-current [E] · R-missing-translation-message [E] · R-scenario-worded-whole [E]
 
 **Domains and projects** — R-domain-founded-in-wave-order [P] · R-domain-self-hosting-flag [E] · R-project-root-not-hardcoded [E] · R-work-within-launch-dir [P]
 

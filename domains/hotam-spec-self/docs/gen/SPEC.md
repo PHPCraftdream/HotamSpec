@@ -25,7 +25,7 @@ Start here: open the topic you need. Each page can be read on its own.
 | [History and rejected ideas](spec/topic/history.md) | 6 | 1 |
 | [Generated documents](spec/topic/document.md) | 0 | 23 |
 | [CLAUDE.md, what the agent reads first](spec/topic/crystal.md) | 3 | 24 |
-| [Languages](spec/topic/language.md) | 3 | 2 |
+| [Languages](spec/topic/language.md) | 3 | 3 |
 | [Domains and projects](spec/topic/domain.md) | 4 | 12 |
 | [How the agent works](spec/topic/conduct.md) | 0 | 6 |
 | [Agents and delegation](spec/topic/delegation.md) | 0 | 16 |
@@ -48,5 +48,5 @@ Start here: open the topic you need. Each page can be read on its own.
 | [internal/mirror](spec/internal/mirror.md) | 3 |
 | [internal/ontology](spec/internal/ontology.md) | 3 |
 | [internal/proposal](spec/internal/proposal.md) | 3 |
-| [internal/recorder/canon](spec/internal/recorder/canon.md) | 2 |
+| [internal/recorder/canon](spec/internal/recorder/canon.md) | 3 |
 | [internal/rules](spec/internal/rules.md) | 86 |

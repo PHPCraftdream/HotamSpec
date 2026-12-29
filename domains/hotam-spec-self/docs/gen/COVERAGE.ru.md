@@ -8,7 +8,7 @@
 Все сигналы сценариев ниже получены чтением исходника теста: есть ли вызовы `NewScenario`, `Fact` и `Holds`. Тесты для этого не запускаются, поэтому документ не зависит от режима.
 РЕАЛЬНОЕ исполненное повествование находится только в `docs/gen/SPEC.md`, создаваемом `hotam gen-spec --spec`; его свежесть отдельно проверяет `check_spec_md_current`.
 
-**Требований SETTLED: 331; с авторским носителем: 118; с носителем движка: 125; долг плана: 48; постоянная дисциплина: 40.**
+**Требований SETTLED: 332; с авторским носителем: 119; с носителем движка: 125; долг плана: 48; постоянная дисциплина: 40.**
 
 ---
 
@@ -18,13 +18,13 @@
 |---|---:|
 | самоисполняемый атом: текст берётся из метода, тест выполняет его на примерах | 94 |
 | тест, который записывает сценарий или примеры | 8 |
-| связанный тест без записи | 16 |
+| связанный тест без записи | 17 |
 | проверка движка (`check_*`) | 60 |
 | названный тест движка (`Test*`) | 65 |
 | пока ничем: ждёт возможности, названной в `blocked_on` | 48 |
 | ничем: судить может только человек | 40 |
 
-**Связано с кодом: 120. Проверяется: 243. Текст взят из кода: 94.** Кто сверил правило с кодом, показывает `hotam mirror todo`.
+**Связано с кодом: 121. Проверяется: 244. Текст взят из кода: 94.** Кто сверил правило с кодом, показывает `hotam mirror todo`.
 
 ## Уровень — текущее состояние дерева authored spec/ домена
 
@@ -32,7 +32,7 @@
 
 | файлов просмотрено | объектов (моделей) | полей | методов | типизированных ошибок | сценариев |
 |---|---|---|---|---|---|
-| 102 | 124 | 468 | 176 | 0 | 102 |
+| 103 | 124 | 469 | 177 | 0 | 102 |
 
 **Уровень 5 в работе — часть связанных тестов записывает сценарий или примеры; раздел ниже называет требования, тесты которых этого не делают.**
 
@@ -40,7 +40,7 @@
 
 Требования с тестом в `verified_by`, который не записывает ни сценарий (`NewScenario`), ни примеры (`Fact`, `Holds`), поэтому SPEC.md показывает только их текст. Обычный тест — полноценное доказательство, а не долг; записанный тест требует только `discipline: "full"` (`check_settled_requires_scenario`). Требования без `verified_by` перечислены в таблицах ниже.
 
-**Записывают сценарий или примеры: 102 из 118 требований со связанным тестом; не записывают: 16.**
+**Записывают сценарий или примеры: 102 из 119 требований со связанным тестом; не записывают: 17.**
 
 | id | verified_by | формулировка |
 |---|---|---|
@@ -53,6 +53,7 @@
 | `R-mirror-owed-readings-listed` | internal/mirror/survey_test.go:TestTakeListsWhereReadingIsOwed, cmd/hotam/mirror_test.go:TestReadingLinesInTodoAndBand | hotam mirror todo и полоса под hotam what-now перечисляют для домена требования, у которых implemented_by называет атом, а прочтения нет; требования, пара которых изменилась после последнего прочтения; и текущие прочтения с вердиктом не matches (partial, mismatch или cannot_judge) — как вопросы аналитику. Список вычисляется вживую из написанного вручную кода и хранилища прочтений, вне диагностики и создаваемых документов, а сам движок вердиктов не выносит. |
 | `R-recorder-fact-tolerance-and-wrapped-errors` | internal/recorder/canon/display_test.go:TestFact_WithTolerance, internal/recorder/canon/display_test.go:TestFact_ErrorMatchesWrappedSentinel | hotamspec.Fact принимает результат с плавающей точкой, который отличается от want не больше чем на объявленный WithTolerance, и записывает ожидаемое значение как "want ± tolerance"; он отвергает эту опцию вместе с WithCase, с Holds, с результатом не с плавающей точкой и с отрицательным или не конечным допуском. Ненулевая ошибка в want совпадает с любой полученной ошибкой, которая её оборачивает (errors.Is); в остальном ошибки сравниваются по типу и сообщению. |
 | `R-recorder-renders-struct-by-field` | internal/recorder/canon/display_test.go:TestRenderValue_StructByField, internal/recorder/canon/display_test.go:TestTypedValue_StructIsAnObject, internal/recorder/canon/display_test.go:TestWithInput_StructShowsWhatWentIn, internal/recorder/canon/display_test.go:TestStructEqualityStaysFieldStrict, internal/recorder/canon/display_test.go:TestTypedValue_ErrorIsItsMessage | Рекордер hotamspec показывает структуру, у которой все поля экспортируемые и нет методов String, Error и Format, по полям в порядке объявления, как {Name:value Other:value}, а её типизированное значение записывает объектом с именами полей, поэтому ввод вроде WithInput(Transfer{From: 1, To: 2}) показывает, что было подано. Структура с неэкспортируемым полем или собственным текстом сохраняет вид из fmt, а типизированное значение ошибки — её сообщение. |
+| `R-scenario-worded-whole` | internal/recorder/canon/hotamspec_test.go:TestScenario_In_WordsTheWholeStoryOrFails, internal/recorder/canon/hotamspec_test.go:TestScenario_In_PartialTranslationIsRecordedAsFailed | Если сценарий даёт заголовок или шаг на другом языке, он даёт на этом языке заголовок и все шаги; иначе его тест падает и называет недостающее. Сценарий без таких переводов не получает обязанностей и показывается как написан. |
 | `R-spec-link-embodied-vs-proven` | internal/proposal/proposal_test.go:TestApply_Requirement_ImplementedByAndVerifiedByAreOrthogonal | Связь требования с написанным вручную кодом состоит из двух НЕЗАВИСИМЫХ полей, которые никогда не сливаются в одно. implemented_by называет, ГДЕ требование ВОПЛОЩЕНО (ссылка file:symbol с путём в дереве spec/ домена, модель или метод, который осуществляет формулировку), а verified_by — ГДЕ оно ДОКАЗАНО (ссылка file:test с путём, исполняемый тест, который показывает, что формулировка верна). Символ без доказывающего теста и тест без символа, который он проверяет, — неполная связь: для ENFORCED нужны обе половины (см. R-enforced-requires-enforcer-or-authored-link). Но поля отвечают на два РАЗНЫХ вопроса, их никогда не объединяют и не считают синонимами. |
 | `R-status-single-command-summary` | cmd/hotam/status_test.go:TestBuildStatusReport_MatchesWhatNowDueAllViolations, cmd/hotam/status_test.go:TestStatusReport_JSONRoundTrips | `hotam status` одной сводкой сообщает то же верхнее действие, долг, свежесть, число нарушений и узлов, что вычисляют what-now, due и all-violations; с --json — плоскими полями с явными именами. |
 | `R-structural-floor-vs-mirror-audit` | internal/invariants/authored_links_test.go:TestStructuralFloorDoesNotCatchSemanticMismatch | Движок удостоверяет только, что названные символ и тест существуют, выполняются и не пусты. Что тест доказывает именно сказанное в формулировке, удостоверяет читатель, и эвристика по ключевым словам НИКОГДА его не заменяет. |
@@ -79,6 +80,7 @@
 | `R-mirror-owed-readings-listed` | `internal/mirror/survey.go:Take` — разрешается<br>`cmd/hotam/mirror.go:formatMirrorTodo` — разрешается<br>`cmd/hotam/what_now.go:readingBand` — разрешается | `internal/mirror/survey_test.go:TestTakeListsWhereReadingIsOwed` — разрешается<br>`cmd/hotam/mirror_test.go:TestReadingLinesInTodoAndBand` — разрешается | hotam mirror todo и полоса под hotam what-now перечисляют для домена требования, у которых implemented_by называет атом, а прочтения нет; требования, пара которых изменилась после последнего прочтения; и текущие прочтения с вердиктом не matches (partial, mismatch или cannot_judge) — как вопросы аналитику. Список вычисляется вживую из написанного вручную кода и хранилища прочтений, вне диагностики и создаваемых документов, а сам движок вердиктов не выносит. |
 | `R-recorder-fact-tolerance-and-wrapped-errors` | `internal/recorder/canon/hotamspec.go:WithTolerance` — разрешается<br>`internal/recorder/canon/hotamspec.go:errorMatches` — разрешается | `internal/recorder/canon/display_test.go:TestFact_WithTolerance` — разрешается<br>`internal/recorder/canon/display_test.go:TestFact_ErrorMatchesWrappedSentinel` — разрешается | hotamspec.Fact принимает результат с плавающей точкой, который отличается от want не больше чем на объявленный WithTolerance, и записывает ожидаемое значение как "want ± tolerance"; он отвергает эту опцию вместе с WithCase, с Holds, с результатом не с плавающей точкой и с отрицательным или не конечным допуском. Ненулевая ошибка в want совпадает с любой полученной ошибкой, которая её оборачивает (errors.Is); в остальном ошибки сравниваются по типу и сообщению. |
 | `R-recorder-renders-struct-by-field` | `internal/recorder/canon/hotamspec.go:renderValue` — разрешается<br>`internal/recorder/canon/hotamspec.go:typedValue` — разрешается | `internal/recorder/canon/display_test.go:TestRenderValue_StructByField` — разрешается<br>`internal/recorder/canon/display_test.go:TestTypedValue_StructIsAnObject` — разрешается<br>`internal/recorder/canon/display_test.go:TestWithInput_StructShowsWhatWentIn` — разрешается<br>`internal/recorder/canon/display_test.go:TestStructEqualityStaysFieldStrict` — разрешается<br>`internal/recorder/canon/display_test.go:TestTypedValue_ErrorIsItsMessage` — разрешается | Рекордер hotamspec показывает структуру, у которой все поля экспортируемые и нет методов String, Error и Format, по полям в порядке объявления, как {Name:value Other:value}, а её типизированное значение записывает объектом с именами полей, поэтому ввод вроде WithInput(Transfer{From: 1, To: 2}) показывает, что было подано. Структура с неэкспортируемым полем или собственным текстом сохраняет вид из fmt, а типизированное значение ошибки — её сообщение. |
+| `R-scenario-worded-whole` | `internal/recorder/canon/hotamspec.go:requireWholeTranslation` — разрешается | `internal/recorder/canon/hotamspec_test.go:TestScenario_In_WordsTheWholeStoryOrFails` — разрешается<br>`internal/recorder/canon/hotamspec_test.go:TestScenario_In_PartialTranslationIsRecordedAsFailed` — разрешается | Если сценарий даёт заголовок или шаг на другом языке, он даёт на этом языке заголовок и все шаги; иначе его тест падает и называет недостающее. Сценарий без таких переводов не получает обязанностей и показывается как написан. |
 | `R-spec-link-embodied-vs-proven` | `internal/proposal/mutate.go:resolveImplementedBy` — разрешается<br>`internal/proposal/mutate.go:resolveVerifiedBy` — разрешается | `internal/proposal/proposal_test.go:TestApply_Requirement_ImplementedByAndVerifiedByAreOrthogonal` — разрешается | Связь требования с написанным вручную кодом состоит из двух НЕЗАВИСИМЫХ полей, которые никогда не сливаются в одно. implemented_by называет, ГДЕ требование ВОПЛОЩЕНО (ссылка file:symbol с путём в дереве spec/ домена, модель или метод, который осуществляет формулировку), а verified_by — ГДЕ оно ДОКАЗАНО (ссылка file:test с путём, исполняемый тест, который показывает, что формулировка верна). Символ без доказывающего теста и тест без символа, который он проверяет, — неполная связь: для ENFORCED нужны обе половины (см. R-enforced-requires-enforcer-or-authored-link). Но поля отвечают на два РАЗНЫХ вопроса, их никогда не объединяют и не считают синонимами. |
 | `R-status-single-command-summary` | `cmd/hotam/status.go:buildStatusReport` — разрешается | `cmd/hotam/status_test.go:TestBuildStatusReport_MatchesWhatNowDueAllViolations` — разрешается<br>`cmd/hotam/status_test.go:TestStatusReport_JSONRoundTrips` — разрешается | `hotam status` одной сводкой сообщает то же верхнее действие, долг, свежесть, число нарушений и узлов, что вычисляют what-now, due и all-violations; с --json — плоскими полями с явными именами. |
 | `R-structural-floor-vs-mirror-audit` | `internal/invariants/authored_links.go:checkVerifiedByTestHasTeeth` — разрешается | `internal/invariants/authored_links_test.go:TestStructuralFloorDoesNotCatchSemanticMismatch` — разрешается | Движок удостоверяет только, что названные символ и тест существуют, выполняются и не пусты. Что тест доказывает именно сказанное в формулировке, удостоверяет читатель, и эвристика по ключевым словам НИКОГДА его не заменяет. |

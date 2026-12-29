@@ -28349,6 +28349,54 @@
       "topic": "opt-in"
     },
     {
+      "id": "R-scenario-worded-whole",
+      "claim": "A scenario that words its title or a step in another language words the title and every step in that language, or its test fails and names what is missing; a scenario without such wording acquires no obligation and is shown as written.",
+      "claim_texts": {
+        "en": "A scenario that words its title or a step in another language words the title and every step in that language, or its test fails and names what is missing; a scenario without such wording acquires no obligation and is shown as written.",
+        "ru": "Если сценарий даёт заголовок или шаг на другом языке, он даёт на этом языке заголовок и все шаги; иначе его тест падает и называет недостающее. Сценарий без таких переводов не получает обязанностей и показывается как написан."
+      },
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "A story translated in part reads as a page in two languages at once. Scenario.In is its own consent: declaring a second language alone must not make existing scenarios fail.",
+      "assumptions": null,
+      "relations": [
+        {
+          "kind": "refines",
+          "target": "R-opt-in-trigger-owns-its-own-obligations"
+        }
+      ],
+      "enforcement": "ENFORCED",
+      "enforced_by": null,
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-29",
+      "settled_at": "2026-12-29",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "docs/AUTHORED-SPEC-CONTRACT.md",
+        "internal/recorder/canon/hotamspec.go"
+      ],
+      "history": [
+        {
+          "at": "2026-12-29",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "implemented_by": [
+        "internal/recorder/canon/hotamspec.go:requireWholeTranslation"
+      ],
+      "verified_by": [
+        "internal/recorder/canon/hotamspec_test.go:TestScenario_In_WordsTheWholeStoryOrFails",
+        "internal/recorder/canon/hotamspec_test.go:TestScenario_In_PartialTranslationIsRecordedAsFailed"
+      ],
+      "topic": "language"
+    },
+    {
       "id": "R-scope-is-projection",
       "claim": "An operator's sub-domain shall be a computed PROJECTION (an id-set view derived by prefix match over the shared graph), never a copy of any node.",
       "claim_texts": {

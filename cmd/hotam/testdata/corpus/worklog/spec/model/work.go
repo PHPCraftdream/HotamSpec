@@ -26,7 +26,7 @@ const (
 // Task is one piece of work.
 type Task struct{ State State }
 
-// Work is the tasks of one person: the one to start next and the rest.
+// Work is the tasks of one person: the next one, which they act on, and the rest.
 type Work struct {
 	Next Task
 	Rest []Task
@@ -67,7 +67,7 @@ func (w Work) Refusal() Refusal {
 	return NotRefused
 }
 
-// Action: does what the decision allows, and nothing else.
+// Actions: each does what is allowed, and nothing else.
 
 // Starting the next task puts it in progress unless the start is refused
 func (w Work) Start() Work {
@@ -77,8 +77,45 @@ func (w Work) Start() Work {
 	return w
 }
 
-// Result: what the action left behind.
+// Finishing the next task completes it only if it is in progress
+func (w Work) Finish() Work {
+	if w.Next.IsInProgress() {
+		w.Next.State = Completed
+	}
+	return w
+}
+
+// Postponing the next task puts it behind the others; the only task stays next
+func (w Work) Postpone() Work {
+	if len(w.Rest) == 0 {
+		return w
+	}
+	return Work{Next: w.Rest[0], Rest: append(slices.Clone(w.Rest[1:]), w.Next)}
+}
+
+// Results: what the action changed and what it left alone.
 
 // A start changes the work only when it is not refused
 // not: A refused start changes nothing
 func (w Work) ChangedByStart() bool { return !reflect.DeepEqual(w.Start(), w) }
+
+// A start never changes the other tasks
+// not: A start changed another task
+//
+//hotam:invariant
+func (w Work) RestKeptByStart() bool {
+	before := slices.Clone(w.Rest)
+	return slices.Equal(w.Start().Rest, before)
+}
+
+// Journey: several actions in a row on one object.
+
+// TwoTasks is a day with two tasks, of which the second waits for the first.
+type TwoTasks struct{ First, Second Task }
+
+// A second task refused while the first is in progress is started once the first is completed
+func (d TwoTasks) InTurn() Work {
+	early := Work{Next: d.First, Rest: []Task{d.Second}}.Start().Postpone()
+	refused := early.Start()
+	return refused.Postpone().Finish().Postpone().Start()
+}

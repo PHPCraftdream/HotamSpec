@@ -104,3 +104,13 @@ Catalog — служебный текст и язык, на котором он 
 **Зачем:** Freshness must cover the complete expected output inventory rather than only the legacy SPEC.md; explicit single-language locales also change service-rendered content and have their own freshness trigger.
 
 **Код:** [`checkLanguageOutputsCurrentReal`](../../../../../../../cmd/hotam/language_freshness_wiring.go) · **Доказано:** `check_language_outputs_current` · **Опирается на:** [`R-opt-in-trigger-owns-its-own-obligations`](opt-in.md#rule-R-opt-in-trigger-owns-its-own-obligations)
+
+<a id="rule-R-scenario-worded-whole"></a>
+
+### `R-scenario-worded-whole`
+
+Если сценарий даёт заголовок или шаг на другом языке, он даёт на этом языке заголовок и все шаги; иначе его тест падает и называет недостающее. Сценарий без таких переводов не получает обязанностей и показывается как написан.
+
+**Зачем:** A story translated in part reads as a page in two languages at once. Scenario.In is its own consent: declaring a second language alone must not make existing scenarios fail.
+
+**Код:** [`requireWholeTranslation`](../../../../../../../internal/recorder/canon/hotamspec.go) · **Доказано:** [`TestScenario_In_WordsTheWholeStoryOrFails`](../../../../../../../internal/recorder/canon/hotamspec_test.go), [`TestScenario_In_PartialTranslationIsRecordedAsFailed`](../../../../../../../internal/recorder/canon/hotamspec_test.go) · **Опирается на:** [`R-opt-in-trigger-owns-its-own-obligations`](opt-in.md#rule-R-opt-in-trigger-owns-its-own-obligations)
