@@ -21,6 +21,7 @@ import (
 	"os/exec"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -80,11 +81,14 @@ func run(base string) error {
 
 const recorded = "· scenario"
 
+var total = regexp.MustCompile(`(?m)^\*\*(\d+) of \d+ requirements with a linked test record a scenario or examples`)
+
 var row = regexp.MustCompile("^\\| `(R-[a-z0-9-]+)` \\|.*" + recorded)
 
 // described lists the requirements whose linked test records a story or
-// examples. A table row that says so and cannot be read is an error, so a new
-// format never hides a requirement.
+// examples. A row that says so and cannot be read, or a number other than the
+// one the document counts from the graph, is an error, so a new format never
+// hides a requirement.
 func described(text string) ([]string, error) {
 	var ids []string
 	for line := range strings.Lines(text) {
@@ -98,6 +102,9 @@ func described(text string) ([]string, error) {
 		if !slices.Contains(ids, m[1]) {
 			ids = append(ids, m[1])
 		}
+	}
+	if m := total.FindStringSubmatch(text); m == nil || m[1] != strconv.Itoa(len(ids)) {
+		return nil, fmt.Errorf("the table names %d described requirements and the summary %q: the format changed", len(ids), m)
 	}
 	return ids, nil
 }

@@ -68,7 +68,7 @@ func (s *ExecutionSession) compileTestBinary(ctx context.Context, moduleRoot, pk
 // compileTestBinaryFor compiles against the inputs the request already
 // fingerprinted, if it did.
 func (s *ExecutionSession) compileTestBinaryFor(ctx context.Context, moduleRoot, pkgPattern, coverPkgPattern string, known knownInputs) *compiledBinary {
-	hash, err := known.inputsOf(moduleRoot)
+	hash, err := s.inputsFor(known, moduleRoot)
 	if err != nil {
 		return &compiledBinary{err: fmt.Errorf("hash compilation inputs: %w", err)}
 	}

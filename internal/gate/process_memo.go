@@ -30,12 +30,12 @@ type processMemoKey struct {
 // the module again. The zero value means none was taken.
 type knownInputs struct{ root, hash string }
 
-// inputsOf returns the request's fingerprint for root, or takes one.
-func (known knownInputs) inputsOf(root string) (string, error) {
+// inputsFor returns the request's fingerprint for root, or takes one.
+func (s *ExecutionSession) inputsFor(known knownInputs, root string) (string, error) {
 	if known.hash != "" && known.root == root {
 		return known.hash, nil
 	}
-	return hashPackageInputs(root, root)
+	return s.inputsOf(root)
 }
 
 type processMemoEntry struct {
@@ -95,7 +95,7 @@ func (s *ExecutionSession) rememberedRun(kind, root, pattern, testPattern, cover
 	if !processMemo.enabled.Load() || freshHolds.Load() > 0 {
 		return run()
 	}
-	inputs, err := known.inputsOf(root)
+	inputs, err := s.inputsFor(known, root)
 	if err != nil {
 		return run()
 	}

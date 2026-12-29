@@ -190,7 +190,20 @@ func PriorToPostProcessViolations(g *ontology.Graph) []Violation {
 // AllViolationsForProposalGate: candidates is the already-filtered
 // (IsDelegator/frameworkScoped/ComparesOnDiskProjection as applicable)
 // invariant list to run against g.
-func runViolations(g *ontology.Graph, candidates []Invariant, today string) []Violation {
+//
+// The checks of one run read one state of the code: the session takes a module's
+// fingerprint once for them all and repeats the run if the code changed under it.
+func runViolations(g *ontology.Graph, candidates []Invariant, today string) (out []Violation) {
+	run := func() { out = runChecks(g, candidates, today) }
+	if session := graphExecutionSession(g); session != nil {
+		session.WithSteadyInputs(run)
+	} else {
+		run()
+	}
+	return out
+}
+
+func runChecks(g *ontology.Graph, candidates []Invariant, today string) []Violation {
 	var ordinary, postProcess []Invariant
 	for _, inv := range candidates {
 		if inv.IsDelegator {

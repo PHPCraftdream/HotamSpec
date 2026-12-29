@@ -18,7 +18,7 @@ func (s *ExecutionSession) SourceIndexForGraph(g *ontology.Graph) (*AtomSourceIn
 	if g == nil {
 		return nil, errors.New("source snapshot graph is nil")
 	}
-	hash, err := hashExecutionInputs(g)
+	hash, err := hashExecutionInputs(g, s.inputsOf)
 	if err != nil {
 		return nil, fmt.Errorf("hash source snapshot inputs: %w", err)
 	}
