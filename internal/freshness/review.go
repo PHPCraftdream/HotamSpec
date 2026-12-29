@@ -36,7 +36,7 @@ func reviewOf(r ontology.Requirement, today string) Review {
 // A review is due soon when fewer days than this are left to its date
 //
 // >>>>> lang=ru
-// Просмотр скоро, когда до его даты осталось меньше стольких дней
+// Просмотр считается скорым, когда до его даты осталось меньше стольких дней
 func (r Review) DueSoonWindow() int { return DueSoonWindowDays }
 
 // >>>>> lang=en
@@ -79,7 +79,7 @@ func (r Review) IsOverdue() bool {
 // not: A review is not due soon once overdue, beyond the window, or without a date
 //
 // >>>>> lang=ru
-// Просмотр скоро — в день его даты и пока до неё остаётся меньше дней, чем в окне
+// Просмотр считается скорым в день его даты и пока до неё остаётся меньше дней, чем в окне
 // not: Просроченный просмотр, просмотр за пределами окна и просмотр без даты скорым не считается
 func (r Review) IsDueSoon() bool {
 	return !r.IsOverdue() && r.ReviewAfter != "" && r.ReviewAfter < addDays(r.Today, r.DueSoonWindow())

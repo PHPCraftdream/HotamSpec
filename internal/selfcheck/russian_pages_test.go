@@ -10,7 +10,7 @@ import (
 
 var (
 	cyrillic  = regexp.MustCompile(`\p{Cyrillic}`)
-	narration = regexp.MustCompile(`^(\*\*Сценарий:\*\*|- (Дано|Когда|Тогда)) `)
+	narration = regexp.MustCompile(`^(\*\*Сценарий:\*\*|- (Дано:|Когда|Тогда)) `)
 )
 
 // The Russian pages of the self specification read in Russian: every heading,
