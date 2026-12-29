@@ -349,6 +349,12 @@ func TestSelfHostingGoesThroughTheSameCommands(t *testing.T) {
 		text, both := theirs[name]
 		if !both {
 			t.Errorf("only the engine's own domain gets %s", name)
+		} else if slices.Contains(mixedPages, name) {
+			for _, claim := range bothWaysClaims {
+				if strings.Contains(text, claim) != strings.Contains(mine[name], claim) {
+					t.Errorf("%s: only one of the two shows %q", name, claim)
+				}
+			}
 		} else if text != mine[name] {
 			t.Errorf("%s differs\nengine's own:\n%s\nconsumer:\n%s", name, mine[name], text)
 		}
@@ -358,7 +364,20 @@ func TestSelfHostingGoesThroughTheSameCommands(t *testing.T) {
 	}
 }
 
-var bothWaysUpwards = regexp.MustCompile(`(\.\./)+`)
+// mixedPages hold hand-written requirements beside atoms. Their layout is the one
+// intended difference between the documents (R-atom-rule-page-reads-for-analyst),
+// so they are compared by the claims they show.
+var mixedPages = []string{"SPEC.md", "SPEC.ru.md", "spec/root.md", "spec/ru/root.md"}
+
+var bothWaysClaims = []string{
+	"A parcel heavier than 30 kilograms cannot be shipped", "Shipping price in cents", "The engine's checks are in force",
+	"Посылку тяжелее 30 килограммов отправить нельзя", "Цена отправки в центах", "Проверки движка действуют",
+}
+
+var (
+	bothWaysUpwards = regexp.MustCompile(`(\.\./)+`)
+	sourceHash      = regexp.MustCompile(`"source_sha256":"[0-9a-f]+"`) // covers the import path of the code
+)
 
 // publishedByWay reads the graph and every generated document of w, with the
 // place of the code and the name of the command made equal. Documents about the
@@ -368,7 +387,9 @@ func publishedByWay(t *testing.T, w syncWay) map[string]string {
 	same := strings.NewReplacer(
 		"example.test/root/internal/model", "MODEL", "post-spec/model", "MODEL",
 		"domains/post/spec/model", "CODE", "internal/model", "CODE", "spec/model", "CODE", "sync-self", "sync-domain")
-	normal := func(text string) string { return bothWaysUpwards.ReplaceAllString(same.Replace(text), "../") }
+	normal := func(text string) string {
+		return sourceHash.ReplaceAllString(bothWaysUpwards.ReplaceAllString(same.Replace(text), "../"), "SOURCE")
+	}
 	out := map[string]string{"graph.json": normal(w.graphText(t))}
 	for path, data := range listFilesWithBytes(t, filepath.Join(w.domainDir, "docs", "gen")) {
 		name := strings.Replace(path, "internal/", "", 1)

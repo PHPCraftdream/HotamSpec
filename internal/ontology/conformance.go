@@ -105,12 +105,13 @@ func (c *ConformanceConfig) UnmarshalJSON(data []byte) error {
 func (c ConformanceConfig) MarshalJSON() ([]byte, error) {
 	type wire struct {
 		RuleCases        bool               `json:"rule_cases,omitempty"`
+		EvidencePages    *bool              `json:"evidence_pages,omitempty"`
 		Clauses          *[]SourceClause    `json:"clauses,omitempty"`
 		Profiles         *[]Profile         `json:"profiles,omitempty"`
 		Compositions     *[]Composition     `json:"compositions,omitempty"`
 		DocumentSections *[]DocumentSection `json:"document_sections,omitempty"`
 	}
-	out := wire{RuleCases: c.RuleCases}
+	out := wire{RuleCases: c.RuleCases, EvidencePages: c.EvidencePages}
 	if c.Clauses != nil {
 		clauses := c.Clauses
 		out.Clauses = &clauses

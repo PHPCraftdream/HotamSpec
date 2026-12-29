@@ -5,7 +5,7 @@
 
 Создано разбором авторского дерева `spec/` домена через `go/ast`: объекты (struct/type), поля, методы и типизированные sentinel-ошибки в порядке от общего к частному. Это обзор только для чтения: он не запускает и не проверяет типы исходного кода, а лишь перечисляет объявления.
 
-**Просканировано файлов: 112; объектов: 125; функций верхнего уровня: 539; типизированных ошибок: 0.**
+**Просканировано файлов: 113; объектов: 125; функций верхнего уровня: 526; типизированных ошибок: 0.**
 
 ---
 
@@ -238,6 +238,17 @@ StatusReport is the JSON/text-rendered shape of `hotam status`'s output. Field n
 - `func TestStatusReport_JSONRoundTrips(t *testing.T)`
   TestStatusReport_JSONRoundTrips verifies the JSON encoding uses the exact flat field names an agent is told to expect (top_action, settled_count, enforced_count, closeable_debt_count, overdue_count, never_reviewed_count, violation_count, node_count) and that a round trip preserves values.
 
+## `cmd/hotam/sync_both_ways_test.go`
+
+пакет `main`
+
+**Функции:**
+
+- `func TestSelfHostingGoesThroughTheSameCommands(t *testing.T)`
+  One model goes through the real commands of both ways: the sync that shows, the sync that writes, a sync with nothing to do and gen-spec --spec. Not parallel: the engine's registry is one variable of the program.
+- `func TestSync_WritesOnlyWhatWasShown(t *testing.T)`
+  Not parallel: the engine's registry is one variable of the program.
+
 ## `cmd/hotam/sync_common.go`
 
 пакет `main`
@@ -249,42 +260,6 @@ _В этом файле нет экспортируемых объектов, ф
 пакет `main`
 
 _В этом файле нет экспортируемых объектов, функций, констант или типизированных ошибок._
-
-## `cmd/hotam/sync_domain_test.go`
-
-пакет `main`
-
-**Функции:**
-
-- `func TestCmdSyncDomain_BrokenRegistrydumpSubprocessSurfacesRealError(t *testing.T)`
-  TestCmdSyncDomain_BrokenRegistrydumpSubprocessSurfacesRealError proves a registrydump program that fails to compile/run surfaces a specific, diagnosable error — not a silent empty merge. The fixture's spec/requirements.go is corrupted with a syntax error AFTER the fixture was otherwise fully scaffolded (compilable), so runRegistryDump's `go run` subprocess genuinely fails.
-- `func TestCmdSyncDomain_DryRunNeverWrites(t *testing.T)`
-  TestCmdSyncDomain_DryRunNeverWrites proves a dry-run against a fresh consumer-domain fixture (registry entry ADDED, graph starts with none of it) prints the SyncReport + diff-hash and leaves graph.json byte-identical to what was on disk before the call.
-- `func TestCmdSyncDomain_FullRoundTrip(t *testing.T)`
-  TestCmdSyncDomain_FullRoundTrip is the primary e2e scenario: dry-run -> extract hash -> confirm-hash -> the graph is really written with the expected ADDED entry, docs regenerated, and all-violations clean afterward — proving the full registrydump subprocess bridge (a REAL `go run ./registrydump` inside the fixture's own spec/ module) end to end.
-- `func TestCmdSyncDomain_HashMismatchRefusesAndDoesNotWrite(t *testing.T)`
-  TestCmdSyncDomain_HashMismatchRefusesAndDoesNotWrite mirrors TestCmdSyncSelf_HashMismatchRefusesAndDoesNotWrite: a stale/incorrect --confirm-hash must refuse and leave the graph untouched.
-- `func TestCmdSyncDomain_MissingRegistrydumpIsClearError(t *testing.T)`
-  TestCmdSyncDomain_MissingRegistrydumpIsClearError proves gate 0's second failure mode: a spec/ module that exists but has no registrydump/ program yet (vendor-ontology ran, scaffold-registrydump did not) gets a specific error naming the missing scaffold step.
-- `func TestCmdSyncDomain_MissingSpecDirIsClearError(t *testing.T)`
-  TestCmdSyncDomain_MissingSpecDirIsClearError proves gate 0's first failure mode: a domain with no spec/ tree at all gets a specific, actionable error naming what's missing — never a silent empty-registry "nothing to sync".
-- `func TestCmdSyncDomain_SubprocessSmoke(t *testing.T)`
-  TestCmdSyncDomain_SubprocessSmoke is a light real-binary smoke test, mirroring TestCmdSyncSelf_SubprocessSmoke: builds the shared hotam binary and runs a dry-run against the fixture as a real child process, proving the "sync-domain" wiring in main.go is correct end-to-end.
-- `func TestCmdSyncDomain_WhyRoundTripSurvivesChangedSync(t *testing.T)`
-  TestCmdSyncDomain_WhyRoundTripSurvivesChangedSync is task #390's (W0.3) dedicated regression test: it reproduces exactly the data-loss scenario the resolver flagged. Before this task's fix, internal/ontology/canon/requirement.go (the vendored Requirement mirror a consumer domain's spec/ module actually compiles against) had NO Why field at all, so a domain that had a hand-written Why on a requirement BEFORE adopting requirements_authority:"code" could never express that Why in spec/requirements.go — the type simply had no such field — and the very first `hotam sync-domain` would silently overwrite the graph's Why with the zero value "" (Why is a STRUCTURAL field per internal/selfspec/merge.go's MergeIntoGraph/SyncGraph, wholesale-replaced from the registry on every sync, so there was no way for the old hand-written value to survive).  This test proves the fixed round trip end to end, through the REAL module-boundary bridge (registrydump subprocess, not an in-process shortcut): sync-domain CREATES R-fixture-one with an explicit, non-empty Why (simulating a domain author who, now that the field compiles, writes a real rationale from day one); a second sync-domain pass — after the fixture's spec/requirements.go is rewritten with a DIFFERENT Why, the same way a domain author would edit their own authored rationale — must carry that NEW Why into the already-existing graph node (the CHANGED path, StructuralFieldDiffs/SyncGraph), never falling back to "" and never silently keeping the stale first value.
-- `func TestDomainRegistryFromSubprocess_DuplicateIDIsClearError(t *testing.T)`
-  TestDomainRegistryFromSubprocess_DuplicateIDIsClearError proves a registrydump program that (incorrectly) emits two entries with the same ID surfaces MustRegister's panic as a normal error path, not a crash — this exercises domainRegistryFromSubprocess's own reg.MustRegister loop directly via a hand-crafted duplicate-ID JSON array (a real registrydump built from a real hotamontology.Registry can never itself emit a duplicate, since MustRegister panics at REGISTRATION time inside the subprocess — so this simulates a hypothetically malformed dump instead of depending on an unreachable subprocess state).
-- `func TestDomainRegistryFromSubprocess_EmptyRegistryStillSucceeds(t *testing.T)`
-  TestDomainRegistryFromSubprocess_EmptyRegistryStillSucceeds proves an EMPTY (but well-formed, valid JSON "[]") registrydump output is not confused with a subprocess FAILURE — json.Marshal(nil slice) legitimately prints "null", and both "null" and "[]" must decode to a zero-entry registry without error, distinctly from the actual-failure paths (missing spec/, missing registrydump/, non-zero exit, invalid JSON) covered above.
-- `func TestDomainRegistryFromSubprocess_InvalidJSONIsClearError(t *testing.T)`
-  TestDomainRegistryFromSubprocess_InvalidJSONIsClearError proves a registrydump program that runs successfully (exit 0) but prints non-JSON garbage is a clear, specific error, not a silent empty merge.
-- `func TestDomainRegistryFromSubprocess_RealFixture(t *testing.T)`
-  TestDomainRegistryFromSubprocess_RealFixture proves gate 0's happy path directly: given a fully scaffolded fixture, domainRegistryFromSubprocess returns a registry containing exactly the fixture's one entry, with the exact structural field values the fixture's spec/requirements.go declared.
-- `func TestDomainRegistryFromSubprocess_SubprocessExitFailureIsClearError(t *testing.T)`
-  TestDomainRegistryFromSubprocess_SubprocessExitFailureIsClearError proves a registrydump program that exits non-zero surfaces a specific, diagnosable error naming the failure — not an empty registry.
-- `func TestSyncDomainResult_JSONShape(t *testing.T)`
-  TestSyncDomainResult_JSONShape is a light structural check that newSyncResult's JSON envelope round-trips through encoding/json — primarily a compile-time/shape guard for the --json flag.
-- `func TestSyncDomain_WritesOnlyWhatWasShown(t *testing.T)`
 
 ## `cmd/hotam/sync_lost.go`
 
@@ -304,6 +279,12 @@ _В этом файле нет экспортируемых объектов, ф
 - `func TestSuccessorIsNotGuessed(t *testing.T)`
 - `func TestSync_LostRequirementIsRefusedThenKeptRejected(t *testing.T)`
   TestSync_LostRequirementIsRefusedThenKeptRejected enforces R-rejected-preserved-not-deleted.
+
+## `cmd/hotam/sync_self.go`
+
+пакет `main`
+
+_В этом файле нет экспортируемых объектов, функций, констант или типизированных ошибок._
 
 ## `cmd/hotam/upgrade.go`
 
@@ -328,6 +309,7 @@ _В этом файле нет экспортируемых объектов, ф
 - `func TestUpgrade_NoSpecTree(t *testing.T)`
   TestUpgrade_NoSpecTree proves a domain with no spec/ tree at all upgrades cleanly: vendoring is skipped (not an error) and docs are still regenerated.
 - `func TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode(t *testing.T)`
+  Each of the three kinds of file the requirement names is changed by hand first.
 - `func TestUpgrade_RefreshesStaleVendoredCopies(t *testing.T)`
   TestUpgrade_RefreshesStaleVendoredCopies proves the happy path: a domain with stale vendored recorder/ontology copies and a stale engine-generated registrydump comes out byte-identical to canon again after one upgrade.
 
