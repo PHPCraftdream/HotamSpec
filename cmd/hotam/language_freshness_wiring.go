@@ -75,6 +75,7 @@ func checkLanguageOutputsCurrentStaged(g *ontology.Graph, prior []invariants.Vio
 	if err != nil {
 		return []invariants.Violation{{Check: "check_language_outputs_current", ID: filepath.Join(genDir, "evidence.json"), Message: fmt.Sprintf("inspect shared evidence report store: %v", err)}}
 	}
+	reportPresent = reportPresent && !g.EvidencePagesOff()
 	shareEvidenceSnapshot := reportPresent || invariants.ConformanceAuditRequired(g)
 	needExecutionSnapshot := g.SelfExecutingAtoms || shareEvidenceSnapshot || includeSpec
 	graphView := g
@@ -173,7 +174,7 @@ func checkLanguageOutputsCurrentStaged(g *ontology.Graph, prior []invariants.Vio
 		}
 	}
 	violations = append(violations, compareLanguageOutputs(expected)...)
-	violations = append(violations, obsoleteLanguageOutputs(genDir, expected, layout)...)
+	violations = append(violations, obsoleteLanguageOutputs(genDir, expected, layout, g.EvidencePagesOff())...)
 	violations = append(violations, checkLocalizedCrystalsCurrent(pr)...)
 	if !projectHasOtherFullProfile(repoRoot, g.DomainDir) {
 		violations = append(violations, obsoleteProjectLanguageOutputs(filepath.Join(repoRoot, "framework"), expected, layout)...)
@@ -293,7 +294,7 @@ func compareLanguageOutputs(expected map[string]string) []invariants.Violation {
 	return violations
 }
 
-func obsoleteLanguageOutputs(genDir string, expected map[string]string, layout docbundle.Layout) []invariants.Violation {
+func obsoleteLanguageOutputs(genDir string, expected map[string]string, layout docbundle.Layout, evidenceOff bool) []invariants.Violation {
 	current := make([]string, 0, len(expected))
 	for path := range expected {
 		current = append(current, path)
@@ -301,7 +302,7 @@ func obsoleteLanguageOutputs(genDir string, expected map[string]string, layout d
 	stale, err := staleGenFiles(genDir, current, []string{"graph.json", "evidence.json"}, layout)
 	var views []string
 	if err == nil {
-		views, err = staleEvidenceLocaleViews(genDir, layout, current)
+		views, err = staleEvidenceLocaleViews(genDir, layout, current, evidenceOff)
 	}
 	if err != nil {
 		return []invariants.Violation{{Check: "check_language_outputs_current", ID: genDir, Message: fmt.Sprintf("inspect owned localized output inventory: %v", err)}}

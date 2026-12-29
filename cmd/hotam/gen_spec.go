@@ -163,6 +163,7 @@ func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, toda
 	if err != nil {
 		return nil, nil, fmt.Errorf("gen-spec: inspect evidence report bundle: %w", err)
 	}
+	reportPresent = reportPresent && !g.EvidencePagesOff()
 	refreshReportViews := reportPresent
 	shareEvidenceSnapshot := refreshReportViews || invariants.ConformanceAuditRequired(g)
 	needExecutionSnapshot := g.SelfExecutingAtoms || shareEvidenceSnapshot || includeSpec
@@ -336,7 +337,7 @@ func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, toda
 		}
 	}
 	// Default publication owns compact report views; the full JSON packet is opt-in.
-	if reportPresent || g.PublishesEvidence() {
+	if reportPresent || g.PublishesEvidence() || g.EvidencePagesOff() {
 		if err := removeGeneratedEvidenceJSON(genDir); err != nil {
 			return written, nil, err
 		}
@@ -416,7 +417,7 @@ func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, toda
 			return written, nil, err
 		}
 	}
-	removedEvidence, err := cleanupStaleEvidenceLocaleViews(genDir, layout, written)
+	removedEvidence, err := cleanupStaleEvidenceLocaleViews(genDir, layout, written, g.EvidencePagesOff())
 	if err != nil {
 		return written, nil, err
 	}

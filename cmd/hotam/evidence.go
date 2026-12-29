@@ -41,6 +41,9 @@ func cmdEvidence(args []string) error {
 	if err != nil {
 		return fmt.Errorf("load domain graph: %w", err)
 	}
+	if *write && graph.EvidencePagesOff() {
+		return errors.New("the manifest switches evidence pages off (conformance.evidence_pages is false), so the next gen-spec would remove them: run without --write to print the report, or remove the setting")
+	}
 
 	if _, err := docbundle.NewLayout(graph.Languages, graph.DefaultLanguage); err != nil {
 		return fmt.Errorf("invalid evidence language configuration: %w", err)

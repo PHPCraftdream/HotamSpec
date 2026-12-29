@@ -266,18 +266,22 @@ func validateSpecOutputTargets(genDir string, documents map[string]string) error
 	return nil
 }
 
-func cleanupStaleEvidenceLocaleViews(genDir string, layout docbundle.Layout, written []string) ([]string, error) {
-	stale, err := staleEvidenceLocaleViews(genDir, layout, written)
+func cleanupStaleEvidenceLocaleViews(genDir string, layout docbundle.Layout, written []string, off bool) ([]string, error) {
+	stale, err := staleEvidenceLocaleViews(genDir, layout, written, off)
 	if err != nil {
 		return nil, err
 	}
 	return removeFiles(stale, "obsolete evidence locale view")
 }
 
-// staleEvidenceLocaleViews lists the generated report views that must disappear.
-func staleEvidenceLocaleViews(genDir string, layout docbundle.Layout, written []string) ([]string, error) {
+// staleEvidenceLocaleViews lists the generated report views that must disappear:
+// all of them when the domain switched the pages off.
+func staleEvidenceLocaleViews(genDir string, layout docbundle.Layout, written []string, off bool) ([]string, error) {
 	current := append([]string(nil), written...)
 	for _, language := range layout.LanguagesForViews() {
+		if off {
+			break
+		}
 		for _, base := range []string{"docs/gen/EVIDENCE.md", "docs/gen/FINDINGS.md"} {
 			relative, err := layout.DocumentPath(base, language)
 			if err != nil {

@@ -273,29 +273,24 @@ func engineChecks() ontology.Requirement {
 	return r
 }
 
-// One model goes through the real commands of both ways: the sync that shows,
-// the sync that writes, a sync with nothing to do and gen-spec --spec. Not
-// parallel: the engine's registry is one variable of the program.
-func TestSelfHostingGoesThroughTheSameCommands(t *testing.T) {
-	if testing.Short() {
-		t.Skip("runs both sync commands and gen-spec on fixture projects; skipped in -short")
+func bothWaysSettings() map[string]any {
+	return map[string]any{
+		"self_executing_atoms": true, "languages": []string{"en", "ru"}, "default_language": "en",
+		"conformance": map[string]any{"rule_cases": true}, "atom_defaults": map[string]any{"owner": "sender", "status": "SETTLED"},
 	}
-	settings := func() map[string]any {
-		return map[string]any{
-			"self_executing_atoms": true, "languages": []string{"en", "ru"}, "default_language": "en",
-			"conformance": map[string]any{"rule_cases": true}, "atom_defaults": map[string]any{"owner": "sender", "status": "SETTLED"},
-		}
-	}
-	test := func(recorder string) string { return strings.Replace(bothWaysTest, "RECORDER", recorder, 1) }
+}
 
+// newConsumerWay is a consumer's project with the parcel model, set up by the
+// commands a consumer runs.
+func newConsumerWay(t *testing.T, manifest map[string]any) syncWay {
+	t.Helper()
 	root, domainDir := initDomainUnderRoot(t, "post", bothWaysToday)
-	consumerManifest := settings()
-	consumerManifest["requirements_authority"] = loader.RequirementsAuthorityCode // as init-project sets it
-	finishWay(t, root, domainDir, consumerManifest, "sender", map[string]string{
+	manifest["requirements_authority"] = loader.RequirementsAuthorityCode // as init-project sets it
+	finishWay(t, root, domainDir, manifest, "sender", map[string]string{
 		"domains/post/spec/go.mod":               "module post-spec\n\ngo 1.25\n",
 		"domains/post/spec/requirements.go":      strings.Replace(bothWaysRegistry, "CHECKS", fmt.Sprintf("%#v", engineChecks().EnforcedBy), 1),
 		"domains/post/spec/model/parcel.go":      bothWaysModel,
-		"domains/post/spec/model/parcel_test.go": test("post-spec/hotamspec"),
+		"domains/post/spec/model/parcel_test.go": strings.Replace(bothWaysTest, "RECORDER", "post-spec/hotamspec", 1),
 	})
 	_, recorderErr := vendorRecorder(domainDir)
 	_, ontologyErr := vendorOntology(domainDir)
@@ -303,18 +298,27 @@ func TestSelfHostingGoesThroughTheSameCommands(t *testing.T) {
 	if err := errors.Join(recorderErr, ontologyErr, dumpErr); err != nil {
 		t.Fatal(err)
 	}
-	consumer := syncWay{command: "sync-domain", root: root, domainDir: domainDir, run: runSyncDomain}
+	return syncWay{command: "sync-domain", root: root, domainDir: domainDir, run: runSyncDomain}
+}
 
+// One model goes through the real commands of both ways: the sync that shows,
+// the sync that writes, a sync with nothing to do and gen-spec --spec. Not
+// parallel: the engine's registry is one variable of the program.
+func TestSelfHostingGoesThroughTheSameCommands(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs both sync commands and gen-spec on fixture projects; skipped in -short")
+	}
+	consumer := newConsumerWay(t, bothWaysSettings())
 	swapSelfRegistry(t, ontology.Requirement{
 		ID: "R-shipping-price", Why: "The tariff of the carrier.", ImplementedBy: []string{"internal/model/parcel.go:Parcel.Price"},
 	}, engineChecks())
-	manifest := settings()
+	manifest := bothWaysSettings()
 	manifest["self_executing_atom_packages"] = []string{"internal/model"}
 	manifest["atom_recorder_import_path"] = "example.test/root/internal/recorder/canon"
 	self := newSelfHostingWay(t, manifest, "sender", map[string]string{
 		"internal/recorder/canon/hotamspec.go": recordervendor.Source(),
 		"internal/model/parcel.go":             bothWaysModel,
-		"internal/model/parcel_test.go":        test("example.test/root/internal/recorder/canon"),
+		"internal/model/parcel_test.go":        strings.Replace(bothWaysTest, "RECORDER", "example.test/root/internal/recorder/canon", 1),
 	})
 
 	got := map[string]map[string]string{}
@@ -380,8 +384,7 @@ var (
 )
 
 // publishedByWay reads the graph and every generated document of w, with the
-// place of the code and the name of the command made equal. Documents about the
-// state of the engine's own checks are compared by name only.
+// place of the code and the name of the command made equal.
 func publishedByWay(t *testing.T, w syncWay) map[string]string {
 	t.Helper()
 	same := strings.NewReplacer(
@@ -393,13 +396,7 @@ func publishedByWay(t *testing.T, w syncWay) map[string]string {
 	out := map[string]string{"graph.json": normal(w.graphText(t))}
 	for path, data := range listFilesWithBytes(t, filepath.Join(w.domainDir, "docs", "gen")) {
 		name := strings.Replace(path, "internal/", "", 1)
-		text := normal(string(data))
-		for _, state := range []string{"live-state", "AGENT-CONTEXT", "UNENFORCED", "MODELS", "REPO-MAP", "COVERAGE"} {
-			if strings.HasPrefix(name, state) {
-				text = "by name only"
-			}
-		}
-		out[name] = text
+		out[name] = normal(string(data))
 	}
 	return out
 }

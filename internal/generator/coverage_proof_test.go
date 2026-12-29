@@ -1,7 +1,6 @@
 package generator
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
@@ -69,63 +68,6 @@ func TestUnprovenRequirementsDoNotGrow(t *testing.T) {
 	}
 	if unproven > unprovenLimit {
 		t.Errorf("%d accepted requirements are unproven, the limit is %d", unproven, unprovenLimit)
-	}
-}
-
-// plainTested names the requirements whose linked tests record nothing, so their
-// page shows only the claim. A requirement that loses its story or examples
-// appears here by name; do not add one without a reason a story would not help.
-var plainTested = []string{
-	"R-acceptance-changed-since-is-shown",
-	"R-atom-rule-page-reads-for-analyst",
-	"R-authored-spec-projections-are-derived",
-	"R-conflict-is-connector-node",
-	"R-lifecycle-type-exists",
-	"R-mirror-owed-readings-listed",
-	"R-recorder-fact-tolerance-and-wrapped-errors",
-	"R-recorder-renders-struct-by-field",
-	"R-requirement-freshness-fields",
-	"R-scenario-worded-whole",
-	"R-spec-link-embodied-vs-proven",
-	"R-status-single-command-summary",
-	"R-structural-floor-vs-mirror-audit",
-}
-
-// describedCount is how many accepted requirements executed code describes:
-// atoms and recorded stories or examples. It changes with every one gained or
-// retired, so that the change is looked at.
-const describedCount = 111
-
-func TestExecutedDescriptionIsNotLost(t *testing.T) {
-	t.Parallel()
-	g := loadDomainGraph(t)
-	specRoot := gate.SpecRootForGraph(g)
-	described := 0
-	var plain []string
-	for _, r := range g.Requirements {
-		if r.Status != ontology.StatusSETTLED {
-			continue
-		}
-		switch proofWay(g, specRoot, r) {
-		case provenByAtom, provenByScenario:
-			described++
-		case provenByTest:
-			plain = append(plain, r.ID)
-		}
-	}
-	slices.Sort(plain)
-	for _, id := range plain {
-		if !slices.Contains(plainTested, id) {
-			t.Errorf("%s: its linked tests no longer record a story or examples", id)
-		}
-	}
-	for _, id := range plainTested {
-		if !slices.Contains(plain, id) {
-			t.Errorf("%s records a story now or is gone: remove it from plainTested", id)
-		}
-	}
-	if described != describedCount {
-		t.Errorf("%d accepted requirements are described by executed code, describedCount says %d", described, describedCount)
 	}
 }
 

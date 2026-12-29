@@ -144,6 +144,12 @@ jobs:
           path: ${{ runner.temp }}/regen.patch
           if-no-files-found: ignore
 
+      - name: No requirement loses its executed description
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: git fetch --quiet --depth=1 origin "$BASE" && go run ./scripts/described -base "$BASE"
+
       - name: all-violations (hotam-spec-self)
         if: ${{ !cancelled() }}
         run: go run ./cmd/hotam all-violations --domain domains/hotam-spec-self
