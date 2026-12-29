@@ -3,8 +3,8 @@ package methodology
 var Requirement = Sections.MustRegister("§Requirement", Section{
 	Slug:  "§Requirement",
 	Kind:  ONTOLOGY,
-	Canon: "A requirement as executable code — an atomic object with a method, whose scenario test generates its text; a claim the system shall satisfy.",
-	Narrative: "A Requirement is an atomic object with a method that does exactly what it says; the scenario test that runs the method (the hotamspec recorder) is also the generator of its text, so one run proves the behavior and emits a minimal sentence that mirrors back into the same code. As a graph node it is a claim the system shall satisfy, written machine-checkable where possible and otherwise " +
+	Canon: "A claim the system shall satisfy, written as executable code; at its best an atom: a method of an object whose test generates the text.",
+	Narrative: "A Requirement that is a rule of one object is an atom: a method that does exactly what it says, and the test that runs it (the hotamspec recorder) is also the generator of its text, so one run proves the behavior and emits a minimal sentence that mirrors back into the same code. Any other requirement is worded by hand and proven by a check, a scenario or a test; one that only a person can judge says so. As a graph node it is a claim the system shall satisfy, written machine-checkable where possible and otherwise " +
 		"EARS-style ('the system shall ...'). It is NOT a truth: it changes, it contradicts its siblings, and it rests on " +
 		"assumptions that can die. The contradiction itself never lives here; it lives on the Conflict connector node (§Conflict).",
 	Why: "Relations are typed links by id (not a generic graph): refines and depends_on are the SUPPORTIVE " +

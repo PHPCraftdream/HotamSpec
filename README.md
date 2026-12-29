@@ -1,7 +1,8 @@
 # HotamSpec
 
-HotamSpec keeps requirements as executable code. A requirement is an object with a method; the test that runs the
-method also generates the requirement's text, so the values in the text always come from executed code.
+HotamSpec keeps requirements as executable code. A rule is a method of an object; the test that runs the method also
+generates the rule's text, so the values in the text always come from executed code. What is not a rule of one object is
+held by checks, scenarios and tests, and what only a person can judge is marked as such.
 
 ```go
 // Birth year
@@ -24,8 +25,8 @@ person or model that read them.
 ## Status
 
 Early release: while the version is 0.x, commands and file formats may change between minor versions; see
-[CHANGELOG.md](CHANGELOG.md). The project describes itself with its own tool; how much
-of its own spec is enforced, what is still debt and what awaits a human
+[CHANGELOG.md](CHANGELOG.md). The project describes itself, in English and Russian, with the tools
+its users get; how many of its requirements execute themselves, how much is enforced, what is still debt and what awaits a human
 decision is generated, not written here: run `hotam status` and read
 `domains/hotam-spec-self/docs/gen/UNENFORCED.md` and `docs/gen/TENSIONS.md`.
 

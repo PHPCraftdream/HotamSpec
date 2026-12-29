@@ -78,9 +78,9 @@ func pendingDomainSync(g *ontology.Graph) (*selfspec.SyncReport, error) {
 	return report, err
 }
 
-// projectDomainSync is pendingDomainSync with the graph sync-domain would write.
+// projectDomainSync is pendingDomainSync with the graph the sync would write.
 func projectDomainSync(g *ontology.Graph) (*ontology.Graph, *selfspec.SyncReport, error) {
-	reg, err := domainRegistryFromSubprocess(g.DomainDir)
+	reg, err := atomOverrides(g, g.DomainDir)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -99,7 +99,7 @@ func projectDomainSync(g *ontology.Graph) (*ontology.Graph, *selfspec.SyncReport
 			for i, l := range lost {
 				ids[i] = l.req.ID
 			}
-			return nil, nil, fmt.Errorf("%d requirement(s) no longer have an executed atom: %s; `hotam sync-domain` prints the registry entries that settle them", len(ids), shortIDList(ids))
+			return nil, nil, fmt.Errorf("%d requirement(s) no longer have an executed atom: %s; `hotam %s` prints the registry entries that settle them", len(ids), shortIDList(ids), syncCommand(g))
 		}
 	} else if g.Discipline == loader.DisciplineFull {
 		// sync-domain derives the claim from the scenario title. An empty

@@ -1,8 +1,10 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/registry"
 	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
@@ -68,5 +70,34 @@ func TestRequiresAtomDiscovered(t *testing.T) {
 	}
 	if requiresAtomDiscovered(ontology.Requirement{ImplementedBy: []string{"internal/localization-other/x.go:Y"}}, pkgs) {
 		t.Error("prefix collision must not match (package boundary required)")
+	}
+}
+
+// A rule written in code but not synced yet is met by the engine's own domain
+// as by a consumer: gen-spec refuses it, gaps shows it, both name the command.
+func TestSelfHostingUnsyncedAtom(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs the tests of a fixture module; skipped in -short")
+	}
+	swapSelfspecRegistry(t)
+	g := selfAtomMergeGraph(selfAtomMergeFixture(t))
+	g.SelfExecutingAtomPackages = []string{"internal/dogfood"}
+	g.AtomRecorderImportPath = "example.test/root/internal/recorder/canon"
+	g.Requirements = []ontology.Requirement{{ID: "R-test-marker-atom", Status: ontology.StatusDRAFT}}
+
+	snapshot, err := gate.CollectAtomExecutionSnapshot(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := projectAtoms(g, g.DomainDir, snapshot); err == nil || !strings.Contains(err.Error(), "R-speaker-speak") || !strings.Contains(err.Error(), "hotam sync-self") {
+		t.Errorf("gen-spec must refuse the new rule and name sync-self, got: %v", err)
+	}
+
+	seen, notes := withUnsyncedAtoms(g)
+	if len(seen.Requirements) != 2 || seen.Requirements[1].ID != "R-speaker-speak" {
+		t.Errorf("gaps must read the new rule, got %+v", seen.Requirements)
+	}
+	if len(notes) != 1 || !strings.Contains(notes[0].Text, "hotam sync-self") {
+		t.Errorf("gaps must name sync-self, got %+v", notes)
 	}
 }

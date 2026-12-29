@@ -335,7 +335,8 @@ The default ID is `R-<receiver-kebab>-<method-kebab>`; an explicit override in t
 `implemented_by`. The other links are derived: `implemented_by` is the union of the subjects, `verified_by` the test
 that executed them. The manifest's `atom_defaults` sets owner, status, why, created_at and settled_at; the default owner
 comes from director, the default status is SETTLED. The registry holds only REJECTED entries,
-overrides and requirements no test can run (PROSE). A rename
+overrides and requirements no test can run (PROSE). An override says only what differs from the derived values: a field left
+out, or an empty list, is no change. A rename
 that derives a new ID needs one of two entries: an override that keeps the old ID and names the new method in
 `implemented_by` (the rule is the same, its history and acceptances stay), or an explicit REJECTED for the old
 requirement and `replaces` on the new one. `sync-domain` lists all lost requirements at once and prints both. A handwritten
@@ -1011,7 +1012,9 @@ semantic review decisions, not claims of structural conformance.
      (`check_fact_method_has_phrase` and others) reuse the same `AtomSourceIndex`.
    - `hotam sync-self` (`cmd/hotam/sync_self.go`) merges the registry of handwritten literals `selfspec.Requirements`
      with the result of `selfspec.DiscoverAtoms` (`mergeSelfAtoms`) before `SyncGraph`: atoms are added, overrides are
-     matched by `implemented_by[0]`, as in `sync-domain`. To replace a handwritten requirement with an atom, move the old
+     matched by `implemented_by[0]`, as in `sync-domain`. `gen-spec` adds no atom that is not in the graph yet, and
+     `hotam gaps` shows such atoms, in both layouts. The places where the engine treats its own domain differently are listed
+     with their reasons in `internal/selfcheck/self_hosting_branches_test.go`. To replace a handwritten requirement with an atom, move the old
      one to REJECTED and give the atom `replaces` (the graph is append-only).
 
 3. **The atoms today:** `internal/rules` holds the rules of a well-formed graph as methods of small objects (a conflict's

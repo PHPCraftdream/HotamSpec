@@ -42,23 +42,14 @@ var _ = Requirements.MustRegister("R-budget-measure", ontology.Requirement{
 })
 
 var _ = Requirements.MustRegister("R-context-budget-rule", ontology.Requirement{
-	ID:             "R-context-budget-rule",
-	Topic:          "operator",
-	Owner:          "framework-author",
-	Status:         "SETTLED",
-	Why:            "An operator must be told when what it holds in context outgrows its limit. The metered thing is the resident crystal, not the graph node count, which would penalize the very act of crystallizing or keeping rejected history. Only a limit in crystal characters or in nodes is measured; one in tokens or complexity is recorded, and nothing compares it.",
-	Assumptions:    []string{"A-finite-context-operators"},
-	Relations:      []ontology.Relation{},
-	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"check_operator_within_budget"},
-	MTag:           "",
-	Enforceability: "ENFORCEABLE",
-	Summary:        "",
-	CreatedAt:      "2026-06-30",
-	SettledAt:      "2026-07-12",
-	SourceRefs:     []string{},
-	DeclOrder:      34,
-	ImplementedBy:  []string{"internal/rules/operator.go:Load.IsWithinLimit"},
+	ID:            "R-context-budget-rule",
+	Topic:         "operator",
+	Why:           "An operator must be told when what it holds in context outgrows its limit. The metered thing is the resident crystal, not the graph node count, which would penalize the very act of crystallizing or keeping rejected history. Only a limit in crystal characters or in nodes is measured; one in tokens or complexity is recorded, and nothing compares it.",
+	Assumptions:   []string{"A-finite-context-operators"},
+	EnforcedBy:    []string{"check_operator_within_budget"},
+	CreatedAt:     "2026-06-30",
+	SettledAt:     "2026-07-12",
+	ImplementedBy: []string{"internal/rules/operator.go:Load.IsWithinLimit"},
 })
 
 var _ = Requirements.MustRegister("R-context-hook-piggybacks-cah-stamp", ontology.Requirement{

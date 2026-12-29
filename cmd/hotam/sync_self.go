@@ -37,7 +37,7 @@ import (
 // Two modes:
 //
 //   - dry-run (DEFAULT, no --confirm-hash): computes the SyncReport a real
-//     run would produce, renders it human-readably, runs every gate (7-9)
+//     run would produce, renders it human-readably, runs every gate (7-10)
 //     as PREVIEW diagnostics, prints "diff-hash: <hex>", and writes NOTHING.
 //   - confirm (--confirm-hash <hex>): recomputes the SyncReport + hash from
 //     the CURRENT on-disk state (which may have moved since the dry-run),
@@ -151,9 +151,13 @@ func syncSelf(args []string, stdout, stderr io.Writer) (finalErr error) {
 		return fmt.Errorf("sync-self: compute diff hash: %w", err)
 	}
 
-	// --- Gates 7-9, run as PREVIEW diagnostics in dry-run, for real otherwise. ---
+	// --- Gates 7-10, run as PREVIEW diagnostics in dry-run, for real otherwise. ---
 	ackOpts := landAckOptions{AckConflict: *ackConflict, DecisionRef: *decisionRef}
 	gateReport, gateErr := runSyncGates(domainDir, before, after, report, ackOpts)
+	gateReport.RatchetViolations, err = domainRatchetViolations(domainDir, syncToday)
+	if err != nil {
+		return fmt.Errorf("sync-self: check ratchets: %w", err)
+	}
 
 	run := &syncRun{
 		cmd: "sync-self", source: "internal/selfspec.Requirements",

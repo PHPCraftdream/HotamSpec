@@ -7,7 +7,7 @@ type glossaryTerm struct {
 }
 
 var glossaryTerms = []glossaryTerm{
-	{Slug: "§Requirement", Kind: "SECTION", Definition: "The requirement — an atomic object with a method whose scenario generates its text; a claim the system shall satisfy."},
+	{Slug: "§Requirement", Kind: "SECTION", Definition: "The requirement — a claim the system shall satisfy, written as code; at its best an atom: an object's method whose test generates the text."},
 	{Slug: "§Conflict", Kind: "SECTION", Definition: "The first-class connector NODE between requirements, carrying axis+context+resolver."},
 	{Slug: "§Assumption", Kind: "SECTION", Definition: "A belief with its own lifecycle (HOLDS/UNCERTAIN/DEAD)."},
 	{Slug: "§Axis", Kind: "SECTION", Definition: "A controlled-vocabulary entry naming a tension dimension."},

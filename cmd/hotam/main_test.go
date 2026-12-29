@@ -353,6 +353,7 @@ func stripSelfAtomRequirements(t *testing.T, domainDir string) {
 		} else if hand, ok := selfspec.Requirements.Get(r.ID); ok {
 			// Without atoms the registry entry is all there is.
 			plain := ontology.CloneRequirementMetadata(*hand)
+			plain.Owner, plain.Status, plain.Enforcement, plain.Enforceability = r.Owner, r.Status, r.Enforcement, r.Enforceability
 			plain.History = r.History
 			kept = append(kept, plain)
 		}

@@ -71,6 +71,26 @@ func TestUnprovenRequirementsDoNotGrow(t *testing.T) {
 	}
 }
 
+// readableFloor is how many accepted requirements a reader learns from executed
+// code: atoms and recorded scenarios. Raise it with each new one; lower it only
+// when such a requirement is retired, and say here which.
+const readableFloor = 102
+
+func TestExecutedDescriptionDoesNotShrink(t *testing.T) {
+	t.Parallel()
+	g := loadDomainGraph(t)
+	specRoot := gate.SpecRootForGraph(g)
+	readable := 0
+	for _, r := range g.Requirements {
+		if way := proofWay(g, specRoot, r); r.Status == ontology.StatusSETTLED && (way == provenByAtom || way == provenByScenario) {
+			readable++
+		}
+	}
+	if readable != readableFloor {
+		t.Errorf("%d accepted requirements are described by executed code, readableFloor says %d", readable, readableFloor)
+	}
+}
+
 func TestProofWayNamesOneReason(t *testing.T) {
 	t.Parallel()
 	g := &ontology.Graph{DomainDir: t.TempDir()}

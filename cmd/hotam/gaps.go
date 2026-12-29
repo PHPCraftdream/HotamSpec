@@ -140,7 +140,7 @@ func cmdGaps(args []string) error {
 // withUnsyncedAtoms adds the requirements the code declares and graph.json
 // does not hold yet, so a new rule is read before it is synced.
 func withUnsyncedAtoms(g *ontology.Graph) (*ontology.Graph, []gaps.Note) {
-	if !g.SelfExecutingAtoms || g.SelfHosting {
+	if !g.SelfExecutingAtoms {
 		return g, nil
 	}
 	view, _, err := invariants.InvocationExecutionSnapshot(g)
@@ -170,7 +170,7 @@ func withUnsyncedAtoms(g *ontology.Graph) (*ontology.Graph, []gaps.Note) {
 			out.Requirements = append(out.Requirements, r)
 		}
 	}
-	return &out, []gaps.Note{{Text: fmt.Sprintf("%s: not in graph.json yet (run `hotam sync-domain`)", strings.Join(added, ", "))}}
+	return &out, []gaps.Note{{Text: fmt.Sprintf("%s: not in graph.json yet (run `hotam %s`)", strings.Join(added, ", "), syncCommand(g))}}
 }
 
 func gitOutput(args ...string) ([]byte, error) {

@@ -63,7 +63,7 @@ const claudeMDHeaderSentinel = "# CLAUDE.md — Hotam-Spec framework"
 // hotam-spec-self, hotam-dev, and every other non-consumer domain): fixed
 // framework-identity header, then MIND (methodology) before BUSINESS
 // (domain state) — preserved byte-identical to the pre-task-E2 layout.
-const claudeMDSummarySentinel = "**Hotam-Spec** — requirements as executable code: each requirement is an atomic object with a method, and the test that runs it is also the generator of its text — one run proves the behavior and emits a minimal sentence that mirrors back into the same code. License: MIT OR Apache-2.0."
+const claudeMDSummarySentinel = "**Hotam-Spec** — requirements as executable code: a rule is an atomic object with a method, and the test that runs it is also the generator of its text — one run proves the behavior and emits a minimal sentence that mirrors back into the same code. What is not a rule of one object is held by checks, scenarios and tests, and what only a person can judge says so. License: MIT OR Apache-2.0."
 
 const claudeMDBootSentinel = "Boot: Role + Mediation-loop blocks below = operating seed."
 
@@ -148,18 +148,13 @@ func RenderOperatorRoleBlock(g *ontology.Graph, scopeLabel string) string {
 	if scopeLabel == "" {
 		scopeLabel = "(no domain yet)"
 	}
-	atomCount := 0
-	for _, r := range g.Requirements {
-		if r.Status == ontology.StatusSETTLED {
-			atomCount++
-		}
-	}
+	accepted := tallyAccepted(g)
 	lines := []string{
 		serviceText(g, generatedHeaderComment),
 		"",
 		serviceText(g, "### Role (the resident seed)"),
 		"",
-		serviceText(g, "Operator of `%s` (%d SETTLED). Core: requirements as executable code — each requirement is an atomic object with a method, and the scenario test that runs it (the `hotamspec` recorder) also generates its text: one run proves the behavior and emits a minimal sentence that mirrors back into the same code. Guardian: **spec** (`domains/%s/graph.json`) ↔ **tests** (`check_*`/`Test_*`/scenarios) ↔ **business** (resolver decisions). Drift between layers = top signal.", scopeLabel, atomCount, scopeLabel),
+		serviceText(g, "Operator of `%s` (%d SETTLED: %d ENFORCED, %d self-executing atoms). Core: requirements as executable code — a rule is an atomic object with a method, and the test that runs it (the `hotamspec` recorder) also generates its text: one run proves the behavior and emits a minimal sentence that mirrors back into the same code. What is not a rule of one object is held by checks, scenarios and tests, and what only a person can judge says so. Guardian: **spec** (`domains/%s/graph.json`) ↔ **tests** (`check_*`/`Test_*`/scenarios) ↔ **business** (resolver decisions). Drift between layers = top signal.", scopeLabel, accepted.settled, accepted.enforced, accepted.atoms, scopeLabel),
 		"",
 		serviceText(g, "**Default register (R-speak-domain-register-by-default):** speak in the language of the LAYER you are working in, and AVOID a higher layer's language when the current layer's own terms will do. Layers, bottom-up: (1) the active consumer domain's own language (its concepts, names, stages, roles); (2) the methodology-constitution's own terms; (3) the Hotam engine's internals (the graph, `R-…`/`C-…`/`A-…`/`OP-…` anchors, `SETTLED`/`ENFORCED`/`DRAFT` statuses, `check_*` invariants, `hotam` commands). Escalate to a higher layer ONLY when (a) the human explicitly asks to switch to it, or (b) the human's own message already uses that higher layer's terms — otherwise stay at the current layer, and lead with its essence, not the framework's name. (Inside the mediation loop's TRANSLATE/PRESENT/LAND steps anchor-citation stays mandatory — R-speak-by-reference.)"),
 		"",
@@ -168,6 +163,27 @@ func RenderOperatorRoleBlock(g *ontology.Graph, scopeLabel string) string {
 		serviceText(g, "**Generative law:** a requirement is code that proves itself and emits its own sentence; important-yet-invisible → typed anchored node under a named resolver. Supporting mechanism: a tension between requirements is held open as a Conflict node, never quietly extinguished (R-anchor-everything · R-conflict-is-connector-node · R-resolver-distinct-from-owners). Every RULE below is a projection of this law."),
 	}
 	return strings.TrimRight(strings.Join(lines, "\n"), " \t\r\n")
+}
+
+// acceptedTally counts the accepted requirements: all, the mechanically held
+// ones, and those whose text comes from an executed method.
+type acceptedTally struct{ settled, enforced, atoms int }
+
+func tallyAccepted(g *ontology.Graph) acceptedTally {
+	var t acceptedTally
+	for _, r := range g.Requirements {
+		if r.Status != ontology.StatusSETTLED {
+			continue
+		}
+		t.settled++
+		if r.Enforcement == ontology.EnforcementENFORCED {
+			t.enforced++
+		}
+		if r.AtomDiscovered {
+			t.atoms++
+		}
+	}
+	return t
 }
 
 // RenderMediationLoopBlock renders the MEDIATION-LOOP block content (without
@@ -544,7 +560,7 @@ func renderDomainMapBlockWithLanguage(language, repoRoot string, domainGraphs ma
 			director = "—"
 		}
 
-		atomsCount := 0
+		var accepted acceptedTally
 		openActions := 0
 		topActionLine := ""
 		gateStage := ""
@@ -559,11 +575,7 @@ func renderDomainMapBlockWithLanguage(language, repoRoot string, domainGraphs ma
 			}
 		}
 		if dg != nil {
-			for _, r := range dg.Requirements {
-				if r.Status == ontology.StatusSETTLED {
-					atomsCount++
-				}
-			}
+			accepted = tallyAccepted(dg)
 			// gate-progress (task Q-domain-map-gates): a pure read of the
 			// already-in-memory graph's typed Requirement.GateSignoffs
 			// carrier via graphfacts.GateFrontier (internal/graphfacts/facts.go),
@@ -646,9 +658,9 @@ func renderDomainMapBlockWithLanguage(language, repoRoot string, domainGraphs ma
 		} else if _, err := os.Stat(crystalPath); err == nil {
 			lines = append(lines, localization.Text(language, "- **crystal** — `domains/%s/CLAUDE.md`", name))
 		}
-		lines = append(lines, localization.Text(language, "- **atoms-count** — %d SETTLED", atomsCount))
+		lines = append(lines, localization.Text(language, "- **requirements** — %d SETTLED · %d ENFORCED · %d self-executing atoms", accepted.settled, accepted.enforced, accepted.atoms))
 		// gates (task Q-domain-map-gates): the frontier gate stage's
-		// SIGNED/DEFERRED tally, surfaced ALONGSIDE atoms-count/open-actions
+		// SIGNED/DEFERRED tally, surfaced ALONGSIDE requirements/open-actions
 		// so a sibling domain's Domain Map entry carries actual gate-passage
 		// progress, not just its top-action headline — the gap V1's black-box
 		// evaluation found (a root-level "what stage is globex at" answer

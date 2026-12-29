@@ -10,8 +10,17 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
 )
 
-// projectAtoms merges the atoms discovered in code into g, as sync would.
-func projectAtoms(g *ontology.Graph, domainDir, today string, atomSnapshot *gate.AtomExecutionSnapshot) error {
+// syncCommand is the command that writes the requirements in g's code to its graph.
+func syncCommand(g *ontology.Graph) string {
+	if g.SelfHosting {
+		return "sync-self"
+	}
+	return "sync-domain"
+}
+
+// projectAtoms refreshes in g the atoms discovered in code. It adds none: a new
+// one is written by the sync command first.
+func projectAtoms(g *ontology.Graph, domainDir string, atomSnapshot *gate.AtomExecutionSnapshot) error {
 	if g.SelfExecutingAtoms && len(g.Requirements) > 0 {
 		overrides, err := atomOverrides(g, domainDir)
 		if err != nil {
@@ -26,19 +35,12 @@ func projectAtoms(g *ontology.Graph, domainDir, today string, atomSnapshot *gate
 				continue
 			}
 			if _, ok := discovered.Get(req.ID); !ok {
-				return fmt.Errorf("gen-spec: atom %s vanished; run sync-domain to resolve lifecycle changes", req.ID)
+				return fmt.Errorf("gen-spec: atom %s vanished; run %s to resolve lifecycle changes", req.ID, syncCommand(g))
 			}
 		}
-		// Self-hosting mirrors sync-self's projection (SyncGraph: appends
-		// atom-derived requirements the on-disk graph does not have yet);
-		// consumer domains keep the mirror-only merge.
-		if g.SelfHosting {
-			if _, err := selfspec.SyncGraph(g, discovered, today); err != nil {
-				return fmt.Errorf("gen-spec: merge atoms: %w", err)
-			}
-		} else if err := selfspec.MergeIntoGraph(g, discovered); err != nil {
+		if err := selfspec.MergeIntoGraph(g, discovered); err != nil {
 			if strings.Contains(err.Error(), "not found in graph") {
-				return fmt.Errorf("gen-spec: merge atoms: %w\n  the spec in code is ahead of graph.json (a new atom or registry entry was authored but not projected yet): run `hotam sync-domain --domain %s` (dry run first, then --confirm-hash), then gen-spec again", err, domainDir)
+				return fmt.Errorf("gen-spec: merge atoms: %w\n  the spec in code is ahead of graph.json (a new atom or registry entry was authored but not projected yet): run `hotam %s --domain %s` (dry run first, then --confirm-hash), then gen-spec again", err, syncCommand(g), domainDir)
 			}
 			return fmt.Errorf("gen-spec: merge atoms: %w", err)
 		}

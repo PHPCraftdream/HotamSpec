@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/registry"
 )
@@ -150,8 +151,8 @@ func SyncGraphFrom(g *ontology.Graph, reg *registry.Registry[ontology.Requiremen
 		if found {
 			existing = g.Requirements[idx]
 		}
-		worded := Worded(*entry, existing, g)
-		entry = &worded
+		fitted := Fitted(*entry, existing, g)
+		entry = &fitted
 
 		if !found {
 			created := *entry // structural fields from the registry
@@ -206,13 +207,21 @@ func SyncGraphFrom(g *ontology.Graph, reg *registry.Registry[ontology.Requiremen
 	return report, nil
 }
 
-// Worded returns a registry entry worded for the languages of g; existing is its
+// Fitted returns a registry entry as g would hold it, worded for its languages; existing is its
 // node in the graph, zero when there is none. An entry written in several
 // languages carries no Claim of its own: it takes the one of the default
 // language. In a graph that declares no languages it keeps the wording the
 // graph already shows, so the texts of other languages are no difference.
-// A REJECTED entry is left as it is. The registry entry is never changed.
-func Worded(entry, existing ontology.Requirement, g *ontology.Graph) ontology.Requirement {
+// The wording of a REJECTED entry is left as it is. What an entry leaves out
+// (an empty list, the defaults of an atom) is no difference from the graph
+// either. The registry entry is never changed.
+func Fitted(entry, existing ontology.Requirement, g *ontology.Graph) ontology.Requirement {
+	if existing.ID != "" {
+		entry = withEmptyListsOf(entry, existing)
+		if entry.Claim == "" && len(entry.ClaimTexts) == 0 && gate.AtomLinkShaped(entry.ImplementedBy) {
+			entry = withAtomDefaults(entry, existing)
+		}
+	}
 	if entry.Claim != "" || entry.Status == ontology.StatusREJECTED {
 		return entry
 	}

@@ -28,6 +28,11 @@ No version is released yet; everything below is on the default branch. In short,
   with the topics, and each topic has a page with its rules, examples, reasons and links to the code and the tests.
 
 ### Changed
+- `CLAUDE.md` tells rules that execute themselves from other requirements, and its domain map shows three numbers instead of
+  one called atoms: accepted requirements, enforced ones and self-executing atoms.
+- The engine's own domain takes the path of a consumer: `gen-spec` no longer adds new atoms there by itself, `hotam gaps`
+  shows atoms that are not synced yet, and `sync-self` refuses to write over a broken one-way door, as `sync-domain` does.
+- An entry about an atom may leave out what discovery derives, and leaving out an empty list is no difference from the graph.
 - A second language renames nothing: the default language keeps `SPEC.md`, `spec/<package>.md` and the other plain names, the
   rest get a suffix or a directory. A bilingual domain that has `SPEC.en.md` and its like loses them at the next `gen-spec`,
   which writes the plain names instead.

@@ -268,23 +268,14 @@ var _ = Requirements.MustRegister("R-crystal-carries-role-seed", ontology.Requir
 })
 
 var _ = Requirements.MustRegister("R-crystal-carries-short-form", ontology.Requirement{
-	ID:             "R-crystal-carries-short-form",
-	Topic:          "crystal",
-	Owner:          "framework-author",
-	Status:         "SETTLED",
-	Why:            "Resolver verdict 2026-07-05: what gets truncated must instead have a short version. A mid-word cut looks like knowledge but is an illusion. This governs crystal rendering, not CLI previews. The end is plain when a capital letter or a new line follows it, or when the mark is a full-width one; it is not after a known abbreviation, a word of one or two letters or a number that opens the text.",
-	Assumptions:    []string{},
-	Relations:      []ontology.Relation{},
-	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestShortForm_SummaryPriority", "TestFirstWholeSentence_SentenceBoundary", "TestShortForm_NoMidWordEllipsis", "TestSummaryForTarget", "TestDomainPulse_SummaryPreferredWhenTargetResolves", "TestDomainPulse_LongMessageUsesFirstSentence"},
-	ImplementedBy:  []string{"internal/rules/text.go:Abridged.Short"},
-	MTag:           "",
-	Enforceability: "ENFORCEABLE",
-	Summary:        "",
-	CreatedAt:      "2026-07-05",
-	SettledAt:      "2026-07-12",
-	SourceRefs:     []string{"internal/generator/claudemd.go", "internal/ontology/requirement.go"},
-	DeclOrder:      262,
+	ID:            "R-crystal-carries-short-form",
+	Topic:         "crystal",
+	Why:           "Resolver verdict 2026-07-05: what gets truncated must instead have a short version. A mid-word cut looks like knowledge but is an illusion. This governs crystal rendering, not CLI previews. The end is plain when a capital letter or a new line follows it, or when the mark is a full-width one; it is not after a known abbreviation, a word of one or two letters or a number that opens the text.",
+	EnforcedBy:    []string{"TestShortForm_SummaryPriority", "TestFirstWholeSentence_SentenceBoundary", "TestShortForm_NoMidWordEllipsis", "TestSummaryForTarget", "TestDomainPulse_SummaryPreferredWhenTargetResolves", "TestDomainPulse_LongMessageUsesFirstSentence"},
+	ImplementedBy: []string{"internal/rules/text.go:Abridged.Short"},
+	CreatedAt:     "2026-07-05",
+	SettledAt:     "2026-07-12",
+	SourceRefs:    []string{"internal/generator/claudemd.go", "internal/ontology/requirement.go"},
 })
 
 var _ = Requirements.MustRegister("R-crystal-is-claude-md", ontology.Requirement{
