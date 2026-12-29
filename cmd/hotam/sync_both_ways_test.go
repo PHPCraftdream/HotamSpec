@@ -268,7 +268,9 @@ func TestSelfHostingGoesThroughTheSameCommands(t *testing.T) {
 	test := func(recorder string) string { return strings.Replace(bothWaysTest, "RECORDER", recorder, 1) }
 
 	root, domainDir := initDomainUnderRoot(t, "post", bothWaysToday)
-	finishWay(t, root, domainDir, settings(), "sender", map[string]string{
+	consumerManifest := settings()
+	consumerManifest["requirements_authority"] = loader.RequirementsAuthorityCode // as init-project sets it
+	finishWay(t, root, domainDir, consumerManifest, "sender", map[string]string{
 		"domains/post/spec/go.mod":               "module post-spec\n\ngo 1.25\n",
 		"domains/post/spec/requirements.go":      bothWaysRegistry,
 		"domains/post/spec/model/parcel.go":      bothWaysModel,
