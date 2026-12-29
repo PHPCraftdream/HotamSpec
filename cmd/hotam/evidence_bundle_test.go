@@ -115,7 +115,7 @@ func TestCleanupStaleEvidenceLocaleViewsUsesGeneratedOwnership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	removed, err := cleanupStaleEvidenceLocaleViews(genDir, layout, nil)
+	removed, err := cleanupStaleEvidenceLocaleViews(genDir, layout, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}

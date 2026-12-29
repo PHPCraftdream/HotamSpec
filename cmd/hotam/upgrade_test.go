@@ -354,6 +354,7 @@ func TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode(t *testing.T) {
 	}
 	s.Given("a project whose copies of the recorder and of the ontology were changed by hand")
 	s.In("ru", "проект, где копии рекордера и онтологии исправлены вручную")
+	marked, _, currentDump := upgradeFixture(t, "up-marked") // its registrydump keeps the banner over a changed body
 	s.Given("a model written by the author, and a registrydump from which the author removed the engine's banner")
 	s.In("ru", "модель, написанная автором, и registrydump, из которого автор убрал пометку движка")
 
@@ -367,21 +368,32 @@ func TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode(t *testing.T) {
 			replaced = false
 		}
 	}
-	s.When("the project is upgraded")
-	s.In("ru", "проект обновляют")
+	if _, err := runUpgradeSteps(marked, resolveClaudeMDPath(marked, ""), "2026-10-05"); err != nil {
+		t.Fatalf("runUpgradeSteps: %v", err)
+	}
+	dump, err := os.ReadFile(filepath.Join(marked, "spec", "registrydump", "main.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Given("a second project, where the changed registrydump still carries the banner")
+	s.In("ru", "второй проект, где изменённый registrydump сохранил пометку")
+	s.When("both projects are upgraded")
+	s.In("ru", "оба проекта обновляют")
 	s.Then("both copies are the engine's current ones, without the changes", replaced)
 	s.In("ru", "обе копии стали текущими файлами движка, без исправлений")
 	s.Then("the model and the registrydump are as they were", kept())
 	s.In("ru", "модель и registrydump остались прежними")
 	s.Then("the registrydump that was kept is named", strings.Contains(strings.Join(lines, "\n"), "hand-modified"))
 	s.In("ru", "сохранённый registrydump назван")
+	s.Then("the registrydump with the banner is the engine's current one", string(dump) == currentDump)
+	s.In("ru", "registrydump с пометкой стал текущим файлом движка")
 
 	before := listFilesWithBytes(t, domainDir)
 	if _, err := runUpgradeSteps(domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05"); err != nil {
 		t.Fatalf("second upgrade: %v", err)
 	}
-	s.When("the project is upgraded once more")
-	s.In("ru", "проект обновляют ещё раз")
+	s.When("the first project is upgraded once more")
+	s.In("ru", "первый проект обновляют ещё раз")
 	s.Then("nothing changes", reflect.DeepEqual(before, listFilesWithBytes(t, domainDir)))
 	s.In("ru", "ничего не меняется")
 }

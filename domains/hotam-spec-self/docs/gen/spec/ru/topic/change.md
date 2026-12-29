@@ -105,11 +105,13 @@ _Ещё не принято: DRAFT._
 
 - Дано: проект, где копии рекордера и онтологии исправлены вручную
 - Дано: модель, написанная автором, и registrydump, из которого автор убрал пометку движка
-- Когда проект обновляют
+- Дано: второй проект, где изменённый registrydump сохранил пометку
+- Когда оба проекта обновляют
 - Тогда обе копии стали текущими файлами движка, без исправлений — **выполнено**
 - Тогда модель и registrydump остались прежними — **выполнено**
 - Тогда сохранённый registrydump назван — **выполнено**
-- Когда проект обновляют ещё раз
+- Тогда registrydump с пометкой стал текущим файлом движка — **выполнено**
+- Когда первый проект обновляют ещё раз
 - Тогда ничего не меняется — **выполнено**
 
 **Зачем:** A project follows the engine only if upgrading is safe to repeat and never touches the author's own model. The copies are marked do-not-edit and must equal the engine's, so an edit there is not kept; removing the banner from registrydump is how an author takes that file over.

@@ -21,8 +21,8 @@ No version is released yet; everything below is on the default branch. In short,
   (`domains/hotam-spec-self/docs/gen/SPEC.ru.md`); reasons and history stay in English.
 - The framework's specification tells what its commands do as recorded stories in both languages: sync, apply-proposal, land,
   mirror, upgrade, gaps and what-now join gen-spec.
-- `"evidence_pages": false` in the manifest's `conformance` keeps the pages of evidence per rule and case out of `docs/gen`;
-  `hotam evidence` prints the same on demand.
+- `"evidence_pages": false` in the manifest's `conformance` keeps the pages of evidence per rule and case out of `docs/gen`
+  and removes the ones written before; `hotam evidence` prints the same on demand.
 - `crystal_languages` in the manifest limits the languages `CLAUDE.md` is written in.
 - `Scenario.In("ru", "…")` words the title or the last step of a scenario in another language. A scenario translated only in
   part fails its test; one not translated at all is shown as written, and `gen-spec` names the requirement in a note.
@@ -60,6 +60,8 @@ No version is released yet; everything below is on the default branch. In short,
   evidence are only spaces.
 
 ### Fixed
+- `gen-spec` removes the evidence pages of rules, cases and languages that are gone. They stayed under `docs/gen/evidence/`
+  for good, and no check reported them.
 - In a domain with several languages a package in a directory named like a supported language (`spec/zh/`) got a page that the
   next `gen-spec` without `--spec` deleted. Such a package is now refused with a request to rename it; a one-language domain
   keeps it.

@@ -223,12 +223,13 @@ func renderNormativeRequirementAt(g *ontology.Graph, row SpecRow, language strin
 }
 
 // evidencePagesGenerated mirrors gen-spec: evidence pages are written for a
-// conformance domain, or one that already holds a report bundle.
+// conformance domain, or one that already holds a report bundle, unless they are
+// switched off.
 func evidencePagesGenerated(g *ontology.Graph) bool {
 	if g.PublishesEvidence() {
 		return true
 	}
-	if g.DomainDir == "" {
+	if g.DomainDir == "" || g.EvidencePagesOff() {
 		return false
 	}
 	candidates, err := docbundle.ReportCandidates(filepath.Join(g.DomainDir, "docs", "gen"))
