@@ -1165,3 +1165,49 @@ func TestWithCaseSharesOracleAcrossDifferentPropertyAtoms(t *testing.T) {
 		t.Fatalf("artifacts did not retain both local expectations: bytes=%v length=%v", seenBytes, seenLength)
 	}
 }
+
+func TestScenario_In_WordsTitleAndLastStep(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv(RecordDirEnv, dir)
+	ft := &fakeRecordT{name: "TestStory"}
+	s := NewScenario(ft, "R-story", "An order is paid")
+	s.In("ru", "Заказ оплачен")
+	s.When("the customer pays")
+	s.In("ru", "покупатель платит")
+	s.Eq("cents charged", 300, 300)
+	s.In("ru", "списано центов")
+	s.Then("the order is closed", true)
+	ft.runCleanups()
+
+	data, err := os.ReadFile(filepath.Join(dir, "R-story__TestStory.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var art Artifact
+	if err := json.Unmarshal(data, &art); err != nil {
+		t.Fatal(err)
+	}
+	got := []string{art.TitleIn["ru"], art.Steps[0].In["ru"], art.Steps[1].In["ru"], art.Steps[2].In["ru"]}
+	want := []string{"Заказ оплачен", "покупатель платит", "списано центов 300", ""}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("translations = %q, want %q", got, want)
+	}
+	if art.Title != "An order is paid" || art.Steps[1].Desc != "cents charged 300" {
+		t.Errorf("a translation changed the text as written: %+v", art)
+	}
+}
+
+func TestScenario_In_RefusesWhatHasNoPlace(t *testing.T) {
+	for name, story := range map[string]func(s *Scenario){
+		"no language":    func(s *Scenario) { s.In(" ", "текст") },
+		"no text":        func(s *Scenario) { s.In("ru", "") },
+		"after a value":  func(s *Scenario) { s.Value("cents", 1); s.In("ru", "центы") },
+		"language twice": func(s *Scenario) { s.When("x"); s.In("ru", "а"); s.In("ru", "б") },
+	} {
+		ft := &fakeT{}
+		story(NewScenario(ft, "R-story", "title"))
+		if !ft.fatal_ {
+			t.Errorf("%s: In must refuse", name)
+		}
+	}
+}

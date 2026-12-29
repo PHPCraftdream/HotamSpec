@@ -323,6 +323,10 @@ one marker syntax, no aliases:
 func (h Human) HasValidBirthYear() bool { return h.Born >= 1 }
 ```
 
+The default language keeps the file names (`SPEC.md`); the others get a suffix (`SPEC.ru.md`), so a second
+language breaks no link. A hand-written requirement gives `ClaimTexts: {"en": …, "ru": …}` instead of
+`Claim`, and a scenario step is worded in another language by `s.In("ru", "…")` after it.
+
 The same atom ID, method, graph and test executions supply every locale
 view. Unknown, duplicate, empty or missing blocks are errors, not a reason
 to guess a language. Changing `default_language` changes the primary

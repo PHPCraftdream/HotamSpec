@@ -543,6 +543,21 @@ block; malformed markers, text outside blocks, unknown/duplicate codes,
 empty blocks or a missing declared language are errors with file/method/line/
 language context. A plain unmarked phrase is not a multilingual fallback.
 
+A scenario is worded in another language by `In` right after the title or the step it
+translates:
+
+```go
+s := hotamspec.NewScenario(t, "R-order-paid", "An order is paid")
+s.In("ru", "Заказ оплачен")
+s.When("the customer pays")
+s.In("ru", "покупатель платит")
+s.Eq("cents charged", order.ChargedCents, 300)
+s.In("ru", "списано центов") // the label only; the value comes from execution
+```
+
+A step without a translation is shown as written, and `gen-spec` names the requirement in
+a note. Case ids, keys and recorded values are data and stay as they are.
+
 Rule methods may follow their first, short claim paragraph with a detailed
 normative body. SPEC preserves its paragraphs, Markdown tables and fenced
 grammar; graph claims retain only the short phrase. A body line

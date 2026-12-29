@@ -630,7 +630,7 @@ func renderAnalystScenarios(row SpecRow, language string) ([]string, error) {
 			if artifact.Mode != "" {
 				continue
 			}
-			if title := strings.TrimSpace(artifact.Title); title != "" {
+			if title := strings.TrimSpace(translated(artifact.TitleIn, artifact.Title, language)); title != "" {
 				label, err := specText(language, "**Scenario:** %s", specCell(title))
 				if err != nil {
 					return nil, err
@@ -646,4 +646,39 @@ func renderAnalystScenarios(row SpecRow, language string) ([]string, error) {
 		}
 	}
 	return lines, nil
+}
+
+// UntranslatedScenarios lists, as "id (language)", the requirements whose
+// scenario has a title or a step without the author's text in a declared
+// language: the page of that language shows it as written.
+func UntranslatedScenarios(g *ontology.Graph, rows map[string]SpecRow) []string {
+	var missing []string
+	for id, row := range rows {
+		for _, language := range g.Languages {
+			if language != g.DefaultLanguage && len(g.Languages) > 1 && !row.narratedIn(language) {
+				missing = append(missing, id+" ("+language+")")
+			}
+		}
+	}
+	sort.Strings(missing)
+	return missing
+}
+
+func (row SpecRow) narratedIn(language string) bool {
+	for _, outcome := range row.outcomes {
+		for _, artifact := range outcome.artifacts {
+			if artifact.Mode != "" {
+				continue
+			}
+			if artifact.TitleIn[language] == "" {
+				return false
+			}
+			for _, step := range artifact.Steps {
+				if step.Desc != "" && step.In[language] == "" {
+					return false
+				}
+			}
+		}
+	}
+	return true
 }
