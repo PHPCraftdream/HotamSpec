@@ -14,7 +14,7 @@
 
 | Операция | Требование | О чём история |
 |---|---|---|
-| `sync-domain`, `sync-self` | `R-sync-writes-what-was-shown` (новое) | показали, код изменился, старое подтверждение отвергнуто, новое записано |
+| `sync-domain`, `sync-self` | `R-sync-writes-what-was-shown` (новое) | обе команды: показали, код изменился, старое подтверждение отвергнуто, новое записано |
 | `sync-domain`, `sync-self` | `R-rejected-preserved-not-deleted` | правило потеряло код и осталось в графе отклонённым |
 | `apply-proposal` | `R-active-loop-apply-tool` | одобренные предложения попали в граф, документы не тронуты |
 | `land` | `R-land-is-transactional` | сорвавшаяся запись откатилась целиком |
@@ -22,7 +22,7 @@
 | `gen-spec` | `R-deterministic-generation`, `R-empty-content-gen-notice`, `R-drift-structurally-impossible` | повтор ничего не меняет; пустой домен; ручная правка замечена |
 | `mirror` | `R-mirror-mark-goes-stale` | прочтение устарело вместе с кодом |
 | `mirror accept` | `R-acceptance-recorded-against-the-pair` | аналитик принял именно показанное; три отказа |
-| `upgrade` | `R-upgrade-keeps-authored-code` (новое) | файлы движка обновлены, файлы автора целы, повтор ничего не меняет |
+| `upgrade` | `R-upgrade-keeps-authored-code` (новое) | копии файлов движка заменены, даже исправленные вручную; файлы автора целы; повтор ничего не меняет |
 | `gaps` | `R-gaps-hints-what-examples-leave-out` | о состоянии спрашивают, пока его не покажет пример |
 | `what-now` | `R-agent-never-lost`, `R-verify-closure-per-action` | ответ есть всегда; решённое исчезает из списка |
 
@@ -41,8 +41,8 @@
 
 ## 4. Свой домен и домен потребителя
 
-Каждое место, где движок поступает со своим доменом иначе, перечислено с причиной в `internal/selfcheck/self_hosting_branches_test.go`. Убраны различия, которых не было за что оправдать: `gen-spec` сам добавлял новые атомы, `gaps` их не показывал, `sync-self` не смотрел на односторонние режимы. Одинаковость результата проверяет `TestSelfHostingGivesWhatAConsumerGets`.
+Каждое место, где движок поступает со своим доменом иначе, перечислено с причиной в `internal/selfcheck/self_hosting_branches_test.go`. Убраны различия, которых не было за что оправдать: `gen-spec` сам добавлял новые атомы, `gaps` их не показывал, `sync-self` не смотрел на односторонние режимы. Считается каждое обращение к признаку, а не только функция. Общее ядро на семи вариантах модели сверяет `TestSelfHostingGivesWhatAConsumerGets`, полный путь через настоящие команды и все документы — `TestSelfHostingGoesThroughTheSameCommands`. Страницы свидетельств выключены настройкой `conformance.evidence_pages`, доступной любому домену: на двух языках их было бы больше тысячи.
 
 ## 5. Чтобы не откатилось
 
-Число требований, описанных исполненным кодом, записано в `readableFloor` (`internal/generator/coverage_proof_test.go`). Тест падает, когда оно меняется, и просит назвать причину.
+Требования, чьи тесты ничего не записывают, перечислены поимённо в `plainTested` (`internal/generator/coverage_proof_test.go`): потерявшее историю появляется там по имени. Пропавший атом не пропускает синхронизация. Общее число хранит `describedCount`.
