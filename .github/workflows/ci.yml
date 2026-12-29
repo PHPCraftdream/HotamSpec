@@ -15,13 +15,8 @@ permissions:
   contents: read
 
 jobs:
-  # Fast shared gate: build + gofmt + vet. Kept as its own job (not folded
-  # into the test jobs below) so a broken build/format/vet fails in ~15-20s
-  # instead of waiting on the much longer test jobs to discover the same
-  # thing. GitHub Actions jobs run in parallel by default (no `needs:`
-  # between siblings) -- this job has no `needs:` itself, and every job
-  # below `needs: lint-and-build` so they don't burn CI minutes running the
-  # full test suite against code that doesn't even build.
+  # Every job starts at once: waiting for this one cost each of them ~25 s, and
+  # a broken build fails them just as well.
   lint-and-build:
     runs-on: ubuntu-latest
     steps:
@@ -51,25 +46,33 @@ jobs:
   # checks it against an AST scan of internal/ and cmd/hotam/.
   test-race:
     runs-on: ubuntu-latest
-    needs: lint-and-build
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [heavy, rest]
+    env:
+      RACE_PART: ${{ matrix.part }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Go
         uses: ./.github/actions/setup-go
+        with:
+          cache: test-race-${{ matrix.part }}
 
       - name: go test -race (concurrency-bearing packages)
         run: make test-race-scoped
 
       - uses: ./.github/actions/tree-untouched
 
+      - uses: ./.github/actions/trim-go-cache
+
   # cmd/hotam without -race: its e2e tests spawn a built `hotam` binary, which
-  # -race on the parent does not instrument. Two jobs because it dominates the
-  # suite's wall-clock: the tests of separate consumer projects, and the rest.
+  # -race on the parent does not instrument. Three jobs because it dominates the
+  # suite's wall-clock; the Makefile splits it by test name.
   test-cmd-hotam:
     runs-on: ubuntu-latest
-    needs: lint-and-build
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -77,14 +80,31 @@ jobs:
       - name: Setup Go
         uses: ./.github/actions/setup-go
 
-      - name: go test (cmd/hotam, all but consumer projects)
+      - name: go test (cmd/hotam, commands)
         run: make test-cmd-inner
 
       - uses: ./.github/actions/tree-untouched
 
+      - uses: ./.github/actions/trim-go-cache
+
+  test-cmd-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: ./.github/actions/setup-go
+
+      - name: go test (cmd/hotam, documents and checks of the own domain)
+        run: make test-cmd-docs
+
+      - uses: ./.github/actions/tree-untouched
+
+      - uses: ./.github/actions/trim-go-cache
+
   test-cmd-external:
     runs-on: ubuntu-latest
-    needs: lint-and-build
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -97,10 +117,11 @@ jobs:
 
       - uses: ./.github/actions/tree-untouched
 
+      - uses: ./.github/actions/trim-go-cache
+
   # Every package the jobs above do not run.
   test-other:
     runs-on: ubuntu-latest
-    needs: lint-and-build
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -113,10 +134,11 @@ jobs:
 
       - uses: ./.github/actions/tree-untouched
 
+      - uses: ./.github/actions/trim-go-cache
+
   # Freshness of every committed projection plus zero violations.
   gen-spec-idempotency:
     runs-on: ubuntu-latest
-    needs: lint-and-build
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -148,10 +170,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: go run ./cmd/hotam all-violations --domain domains/hotam-spec-self
 
+      - uses: ./.github/actions/trim-go-cache
+
   # The owner's working platform: build, vet, the -short tests and the consumer path.
   windows:
     runs-on: windows-latest
-    needs: lint-and-build
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -171,10 +194,11 @@ jobs:
       - name: consumer path end to end
         run: go test -count=1 -timeout 15m -run "^TestExternal_(Quickstart|RenamedType)" ./cmd/hotam
 
+      - uses: ./.github/actions/trim-go-cache
+
   # The release publishes macOS binaries: build, process handling and the consumer path.
   macos:
     runs-on: macos-latest
-    needs: lint-and-build
     steps:
       - name: Checkout
         uses: actions/checkout@v4

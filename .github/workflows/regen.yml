@@ -1,0 +1,35 @@
+name: Regenerate
+
+# The patch for a branch whose requirements or atoms changed, without a full CI
+# run: gh workflow run regen.yml --ref <branch>, then
+# gh run download <run-id> -n regen-patch -D <new dir> && git apply <dir>/regen.patch
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: ./.github/actions/setup-go
+        with:
+          cache: gen-spec-idempotency
+
+      - name: Regenerate
+        env:
+          PATCH_OUT: ${{ runner.temp }}/regen.patch
+        run: |
+          bash scripts/check-gen.sh || [ -s "$PATCH_OUT" ]
+
+      - name: Upload regen.patch
+        uses: actions/upload-artifact@v4
+        with:
+          name: regen-patch
+          path: ${{ runner.temp }}/regen.patch
+          if-no-files-found: ignore

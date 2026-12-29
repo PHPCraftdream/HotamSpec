@@ -1,5 +1,9 @@
 name: Setup Go with build cache
 description: setup-go plus a rolling per-job build cache (the module has no go.sum, so setup-go's own cache never saves)
+inputs:
+  cache:
+    description: name of the cache; the job's own by default, needed where jobs of a matrix build different things
+    default: ''
 runs:
   using: composite
   steps:
@@ -16,8 +20,17 @@ runs:
     - id: gocache
       shell: bash
       run: echo "dir=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@v4
+    # Only master saves: a branch restores what master left, and the caches of
+    # branches would push it out of the repository's quota.
+    - if: github.ref != 'refs/heads/master'
+      uses: actions/cache/restore@v4
       with:
         path: ${{ steps.gocache.outputs.dir }}
-        key: gobuild-${{ runner.os }}-${{ github.job }}-${{ hashFiles('go.mod') }}-${{ github.sha }}
-        restore-keys: gobuild-${{ runner.os }}-${{ github.job }}-${{ hashFiles('go.mod') }}-
+        key: gobuild-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('go.mod') }}-${{ github.sha }}
+        restore-keys: gobuild-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('go.mod') }}-
+    - if: github.ref == 'refs/heads/master'
+      uses: actions/cache@v4
+      with:
+        path: ${{ steps.gocache.outputs.dir }}
+        key: gobuild-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('go.mod') }}-${{ github.sha }}
+        restore-keys: gobuild-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('go.mod') }}-
