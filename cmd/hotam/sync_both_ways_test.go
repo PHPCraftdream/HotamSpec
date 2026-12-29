@@ -227,10 +227,14 @@ import (
 	hotamspec "RECORDER"
 )
 
-func TestParcel(t *testing.T) {
-	heavy, light := Parcel{Grams: 40000}, Parcel{Grams: 500}
+var heavy, light = Parcel{Grams: 40000}, Parcel{Grams: 500}
+
+func TestParcelIsTooHeavy(t *testing.T) {
 	hotamspec.Holds(t, heavy.IsTooHeavy, hotamspec.WithCase(hotamspec.CaseContext{ID: "heavy"}), hotamspec.WithInput(heavy))
 	hotamspec.Holds(t, light.IsTooHeavy, hotamspec.WithCase(hotamspec.CaseContext{ID: "light"}), hotamspec.WithInput(light), hotamspec.Expect(false))
+}
+
+func TestParcelPrice(t *testing.T) {
 	hotamspec.Fact(t, light.Price, 105, hotamspec.WithCase(hotamspec.CaseContext{ID: "price"}), hotamspec.WithInput(light))
 }
 `
