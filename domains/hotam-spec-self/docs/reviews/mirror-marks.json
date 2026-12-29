@@ -950,6 +950,956 @@
       "date": "2026-12-28",
       "rationale": "Only status unreachable requires a non-blank profile; other statuses pass. Examples cover profiled, not applicable and blank profile.",
       "pair_version": 2
+    },
+    {
+      "requirement_id": "R-acceptance-stage-outside-gate-order",
+      "pair_hash": "356bfedf80ed04542ca6cf6716ebd6b3095eb408a859988a1dfa5c5a2f7bfd36",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-acceptance-standing",
+      "pair_hash": "7e4f19c74ab17dfb7301ec6b5e4b2548ce604e69af71bdcca48f004e4f91efcf",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-anchor-everything",
+      "pair_hash": "45a539e293ab055dba699a0e40ef5125dabb397f780de6089a5245cf057ced24",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-aspiration-decay-days",
+      "pair_hash": "7ec05515ac5d6be740610eff5b23bfba6466ce21ad5a2eb61d158b1549e616f6",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-aspiration-is-decayed",
+      "pair_hash": "3f4a1325ecf39d80887ffef07fa2c14a6f5598f293bf3f45eb56196deffe3eaa",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-assumption-implements-state",
+      "pair_hash": "9fbb25cd05a2ed876b03a2e8b7f2da36d31629401131aeb9ce325c728874b3bf",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-axis-controlled-vocab",
+      "pair_hash": "e309d87af98017b63a9e508b7d218626f224b709b1956508531de8f422a09523",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-body-fits-branch-depth",
+      "pair_hash": "f5004e6f48067807644395e152ebd5e1cc7350f219b4a7a30bd417dbd1c936ce",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-body-fits-statement-limit",
+      "pair_hash": "28499ea74a512649280849414bf60c3e7b8a1a973b1490f80463ddad7ac1053f",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-catalog-supported",
+      "pair_hash": "0461da3ce55ca374be1bd75c56cfd2f59876b36d50eb2a994619756555c3c8bd",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-catalog-translated",
+      "pair_hash": "e3d40ab1e2a15b642716a50ba00bf638401925435dcd8670bd4aedef6f18a89f",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-chosen-way-is-on-record",
+      "pair_hash": "79209033de4448967e94c0c1149f241426539fbbef2f6931d6388ddd1c3a5855",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-citation-has-runnable-code",
+      "pair_hash": "fd4dc11f0e040a02a78e4e2bcf95f2998fa3bb9aa068e5d750150cb8b4d8f9a6",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-claim-authority-is-binding",
+      "pair_hash": "07a22f1be771397ef0d69a01d94307fab9d966084f7e01bbc24c972820ad4bc7",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-closeable-debt-is-piled-up",
+      "pair_hash": "69cfc5461dcd0ce53a856354436ba45aa1555a17556f5e64ea59b618e083daa7",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-closeable-debt-tolerated",
+      "pair_hash": "b8ef666f289b6087b9363dc8ae99985314790aab985cffd3237a0243ffc5be8b",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-conflict-min-two-members",
+      "pair_hash": "5566b6b433927297c3981e71424598883d178d81e843d46171084e709ab20923",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-conflict-names-its-axis",
+      "pair_hash": "d6ebfcd9dc6a167be62f115bd06e1759e682a6b539e0f8d099d211715e54ccba",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-conflict-names-its-context",
+      "pair_hash": "e9c6c4f5883745a25de75ea0db2389362c5fb69272f81011499a47aebdbcadaf",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-conflict-names-its-resolver",
+      "pair_hash": "12e5abcc9540660187c66c09c1032bb6b6a6c16ebb3225b6116395b15e8c2c54",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-constituting-requirements-converge",
+      "pair_hash": "10ae5650c96f3c566a600501cf8d1e57468d94a507988e3cecd0f94c4f885075",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-constitution-separates-plumbing",
+      "pair_hash": "c799b05e005c7083da4d607cdc533bcd7eed29d99167769515452d439fe04777",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-context-budget-rule",
+      "pair_hash": "9f04bc5bdb51d3f6f90ee1d588c28ac0ac7fd5a3f64cc0f9d30b5410d368a600",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-coverage-qualification-gives-its-reason",
+      "pair_hash": "4d3305328b16b5d0020e6144eea3e42b5cc6490d9bfed4b477e57f0c99b6a8c3",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-coverage-qualification-is-authored",
+      "pair_hash": "5b3992c548b2170b6485b49240d533a6d849113e5f083d0d8053afec5fd9ca97",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-coverage-qualification-names-its-source",
+      "pair_hash": "ed6c753ff5c88489656aff4f93299295ce56826cf50a4afa1b34d72322f2f469",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-crystal-carries-short-form",
+      "pair_hash": "60ed60e9181cdef6a511d2db9f638300ba26c207e9fd86825804f2e8a6bdbaae",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-decided-conflict-justifies-itself",
+      "pair_hash": "d03932739f0bb061ad5e898d73c45a94e6020682fe67ac82ca71313cc4c60200",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-decided-needs-human-signoff",
+      "pair_hash": "09b569eafc60b6cc5d966273cf9a7135f6019ec1bf73462a945387b9539da029",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-deferred-gate-names-a-real-conflict",
+      "pair_hash": "545ebcc0648e6573a467bab635a0f55cb50b68444609fef31af5976e9c4cd6cb",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-deferred-gate-names-its-reason",
+      "pair_hash": "d16c812bdadad8d620532b4a9eade6e07a08e0963e8ce1f178345e79ca782ea2",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-domain-manifest-names-its-director",
+      "pair_hash": "b529c6aa5a188b0ec835069c67a093502941836258f765c8da9b3f98c8a1643f",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-domain-manifest-states-a-goal",
+      "pair_hash": "5c2b4684c38913a96e3175dd25cc958e8571cdc2a1cd571373179fc2d9856dc3",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-domain-manifest-states-purpose",
+      "pair_hash": "f9a627a2bd380e70a1830c07251ce0539afe60730db067dfd76bad0811d20a79",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-domain-self-hosting-flag",
+      "pair_hash": "9c179bb619daa62c1ba8c9410efb06f6e5b90d51499a9cdf0b6607cf9a28fb39",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-door-stays-open",
+      "pair_hash": "1df77fb7fed8a323ecfbb71314e062848512e2329a43828c32d5d4f143bc5b5e",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-doubt-threshold",
+      "pair_hash": "cf4b74b036501f0183fe6d66ee22ffb776a408f94748aa9084a73cfe9cb663a7",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-draft-backlog-is-overhung",
+      "pair_hash": "3370cbdc065b2fffe7585e3496e873667841d4d0fbc86fd24027740234f889a2",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-enforceability-kind-declared",
+      "pair_hash": "3a3de127c6ebc80aaeb911f0aafdebf43c4e6f1cd53f32171cb8a2b211042e1f",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-enforced-requires-enforcer-or-authored-link",
+      "pair_hash": "6f31a9b0cea1e063015de31e9c1ef0022e400708724fca96ce36014f29010f92",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-enforcement-levels-declared",
+      "pair_hash": "0f96e1a27e4a3baaa4379e6f5b3407048410bd7ea6456ed33cb44b0a138ef50e",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-gate-signoff-single-carrier",
+      "pair_hash": "a83699e266caab9bc1b8cb68f8996a0335e1eccceee278646335af861a674f5e",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-held-carries-variants",
+      "pair_hash": "eaff8bc56efd1a73bfb73d0953dfe447bbbefdf9dfe9b3044dfaacf343aff20e",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-history-generated-from-decided",
+      "pair_hash": "01d27dccc7fdc042df624fe9606dba700b8960450e7fdc16ee45c58e6d3fd3d8",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-history-generated-from-rejected",
+      "pair_hash": "3170c9f6bcdbe12ce7a1965ead95a4b4d4720249a89b31730668ef26327c1bc4",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-land-gate-tier-selector-fails-closed",
+      "pair_hash": "b67680dec1600f13ea7cd7ae6ffeb32f702a24e4c2512f20b80d4b12a743bf87",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-land-is-transactional",
+      "pair_hash": "f830d425bb365c94dc059555745babbfa867e8528b91d739ee7e52144007f87d",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-lifecycle-validates-conflict",
+      "pair_hash": "cfd43b85a9ce5a49077dccb103403e300f7d952c637f6b441bafb6d2e8e8a301",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-lifecycle-validates-goal",
+      "pair_hash": "eca640a1f1aeb38cdfe528e9ec8bfe1c2cd5229eda218411ae61151e4b1f6721",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-lifecycle-validates-operator",
+      "pair_hash": "e19cd9dbab26b905a1d96b96fdc36ba2860d7bd774360e7c9e85f9dc17e6bbb8",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-lifecycle-validates-requirement",
+      "pair_hash": "fbaffb6c0e0376098e24d9654b06e56ed4bfdebca87100fd482fefe8b7252f8a",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-m-tag-format-valid",
+      "pair_hash": "6d436bb59fc7fe6f070c58e0170dbc71123bf156670bf29975988016ba59c713",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-m-tag-only-on-open",
+      "pair_hash": "bc8582368a2db3d3237ac1965efb544efa715a67d6f185e6d40868e6b36a9c3a",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-m-tag-unique",
+      "pair_hash": "9b05410540e0532647d15203cc21c7d94ea54a117d498743a51b1ea8c2695dae",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-machine-check-syntactic",
+      "pair_hash": "d97bcf43177a44b3d002e77a3a7000278a40041f6d150e7199fbb82accafcf74",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-marked-pair-state",
+      "pair_hash": "0158bb476ec3c0de0be988cd3c6c8b98f4e427067e50af04d2579823acc5ac2d",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-missing-translation-message",
+      "pair_hash": "5ccdbe543f4c41ce344d3087ef1f1c059b4d9592902bdf76b76b8a5ec457a9d6",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-open-states-question",
+      "pair_hash": "706baeccf3c0d4805d56d64f714e1430903c878e30fd5ccfa4e2b1f9e91416de",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-operator-may-have-parent",
+      "pair_hash": "6414ffffa926a4f6970190bba5b1d4dba3d72fa55e1241528731b12ef91fa56e",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-operator-not-self-approve",
+      "pair_hash": "7b4ca3839c7284f5d1b748a46b06beb3d26b3d5f210d901963e562e97696b637",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-operator-references-stakeholder",
+      "pair_hash": "74fdf1d94d1e247644fd79a992caa102362dcc0c740d553489bcc46d95bb1245",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-placement-is-framework-invariant",
+      "pair_hash": "c1e09153ca400e9a18bffe46ffe0a00e519d852e6722c79539b6d4c9a7fb032e",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-reading-by-person-or-model",
+      "pair_hash": "41c5b647b30bc89331dc6ef4f759ac9b6a8e02eda3a38af06ef3cb37e416265e",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-reading-gives-its-reason",
+      "pair_hash": "e62c43bfa66e4ead8153b9a545aad294492620cc6f42a688d75c8887927001cd",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-reading-gives-known-verdict",
+      "pair_hash": "a83b3a2e0b324c9bbf6fc7068f153beddfab6c50ba87368a8c5a4b2ed7a91b4b",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-reading-names-its-reader",
+      "pair_hash": "01decaf9503b30d3e8171ffbe4f33e2d0074fd41884100079105db8964caa4de",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-recently-rejected-surfaced",
+      "pair_hash": "283b1cd7233781f36851fa251f56ca5ff340dbbef64be3d9840c8ef8f2bc513a",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-resolver-distinct-from-owners",
+      "pair_hash": "3373775c25d91752861939ae07f03c85f5b623b4be1ea198486224ea7b417164",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-review-calendar-skips-guarded",
+      "pair_hash": "bb36411b73d76e115cc8c04628932d343b1a2b40353ed24ccd173301d68a6aa8",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-review-due-soon-window",
+      "pair_hash": "ca7f180a8d987bffc06fe5671d6ec327f1e50fe77c6d1f7a3a6151eba1e98f8a",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-review-is-due-soon",
+      "pair_hash": "2be4562fdf3314be1090529950f34e2885d0e113a76225404e8c1d48188e1d90",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-review-is-never-reviewed",
+      "pair_hash": "73b1821ce88f9711665947225a427cc90ef1efc3e7be18c0f28f56662a651478",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-review-is-overdue",
+      "pair_hash": "c2f34d08c02266ae5c995d69713a87c929bad16c4b755861810a2dc199975e88",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-review-mark-carries-evidence",
+      "pair_hash": "1d076a22537618278831c97bad5fdf537357c74acccf8634adef2489a0857b0c",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-revision-is-dated",
+      "pair_hash": "dabae29ad106b6d0d673223f50b0dbc5c387119559ac39ffbe8941a13b7e4473",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-revision-is-not-backdated",
+      "pair_hash": "51dcfb45e6a8caabd023c3a8d85168654256a0aea970c8a470dffdbcab184475",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-revision-says-what-changed",
+      "pair_hash": "34fa9786fa4b19033b5ae11ecbc14390cbbe3b8cbd203ab8dcc90800a1d68089",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-shelf-is-in-contents",
+      "pair_hash": "10f487a535e51ab2db8558c6ccf8d50e70168edb2af73b98d8b2a778ba30545d",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-signed-decision-is-consistent",
+      "pair_hash": "058a4ca5eadb6a5549d29d4d93cd2feb3f691d334c8b70b3be0e4d7351bb1311",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-signed-gate-carries-evidence",
+      "pair_hash": "9dad97e5f32461163cd00e2a8112cb285a3f5b376e113271290d348343f1682a",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-signed-gate-keeps-the-words",
+      "pair_hash": "7db480e2d6e90bf3815ad1601b72d05be7c75c282ff63ca1cd2a16ab671dc8e5",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-signed-gate-names-its-signer",
+      "pair_hash": "d10a548cb10079c7befdf5b571758a1448b058afd499a8ace12c8b2037759f87",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-signed-gate-signer-is-known",
+      "pair_hash": "950d8939dea4a1ba8ab1a87f983762699e1d0e5756553f30365fa30129525b09",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-stable-conflict-identity",
+      "pair_hash": "e7d96e782499cfac2077d40664e7a03737a7da6c18b960ac8efd4126dddd48c2",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-stale-substrate",
+      "pair_hash": "2a264cb28b4532e8b052deb3662f9fcd6c53f3a597952aac653a944f46a6319f",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-statemachine-deterministic",
+      "pair_hash": "330fd4d00b95412b59106d17fa378dd88350aeaf4fc7c6aaebf234a4e9268caa",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-statemachine-guard-on-assumption",
+      "pair_hash": "532ce75191c1aaf8f60e68a718328a5518dd15bd22489e0c2e6d183ebd09520f",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-statemachine-reachable",
+      "pair_hash": "e3155b9784493204a3c037988501ac487175038e4e6ce2988ee6a66c05d880df",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-statemachine-terminal-or-cyclic",
+      "pair_hash": "8d37260d78016611c6b4a96a45c9488ea3f0c1e71c3c6de0d778bc2879654665",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-testimony-is-attributed",
+      "pair_hash": "5d2e4b3687b774b3a90c54b15f9e674a758e8845a6f2d3f014c8d949a436753b",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-testimony-is-by-stakeholder",
+      "pair_hash": "b0d8ddaf89eab4c62042b567e240ef040cf8080d4d7acb1b7f24e2941dd508bf",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-testimony-keeps-the-words",
+      "pair_hash": "d5d61d63cb13b6f7e24885716ebb0907631505b12b5c630c01e1319354348a8b",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-trust-anchor-mechanism",
+      "pair_hash": "ff83b0dab42a73199428526d3ebe45865596ca5df4eac56b955911ba32d28fa6",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-uncertain-assumptions-surface",
+      "pair_hash": "108d4a1f421873bcc62be725ce6c85996d66f1f955c681369e48b2160b31ff3a",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
+    },
+    {
+      "requirement_id": "R-unreachable-coverage-names-its-profile",
+      "pair_hash": "08377dc5aad68b282e71fd204fa18aeba854ecae06f9b8efed34161748bd0ce3",
+      "verdict": "matches",
+      "reviewer_kind": "llm",
+      "reviewer": "Claude Opus 5.6",
+      "date": "2026-12-29",
+      "rationale": "Read the English and the Russian wording against the method and its examples after the Russian text was added; both say what the code does, and its condition has not changed since the previous reading.",
+      "pair_version": 2
     }
   ]
 }

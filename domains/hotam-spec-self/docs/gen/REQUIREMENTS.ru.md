@@ -75,9 +75,9 @@
 | `R-content-free-framework` | ОТКЛОНЕНО | `framework-author` | A-content-free-honest | spec/src/hotam_spec/ shall contain ZERO business content — no example requirements, no example axes, no seed graph. |
 | `R-review-is-overdue` | УТВЕРЖДЕНО | `framework-author` | — | Просмотр просрочен со дня после его даты. |
 | `R-deterministic-generation` | УТВЕРЖДЕНО | `framework-author` | A-python-stack | Генератор на Go (internal/generator, команда `hotam gen-spec`) выдаёт побайтно устойчивый результат в utf-8 с переводами строк LF, без отметок времени и случайности: два запуска на неизменном графе дают одинаковые байты. |
-| `R-review-due-soon-window` | УТВЕРЖДЕНО | `framework-author` | — | Просмотр скоро, когда до его даты осталось меньше стольких дней — 30. |
+| `R-review-due-soon-window` | УТВЕРЖДЕНО | `framework-author` | — | Просмотр считается скорым, когда до его даты осталось меньше стольких дней — 30. |
 | `R-ai-presents-not-decides` | УТВЕРЖДЕНО | `ai-agent` | A-stakeholders-care | ИИ-агент НИКОГДА не закрывает конфликт молча: он представляет варианты с обоснованием и оставляет каждое решение человеку (resolver). |
-| `R-review-is-due-soon` | УТВЕРЖДЕНО | `framework-author` | — | Просмотр скоро — в день его даты и пока до неё остаётся меньше дней, чем в окне. |
+| `R-review-is-due-soon` | УТВЕРЖДЕНО | `framework-author` | — | Просмотр считается скорым в день его даты и пока до неё остаётся меньше дней, чем в окне. |
 | `R-catalog-supported` | УТВЕРЖДЕНО | `framework-author` | — | Служебный текст есть на английском, в том числе когда язык не назван, и на каждом языке с каталогом. |
 | `R-catalog-translated` | УТВЕРЖДЕНО | `framework-author` | — | Служебный текст можно написать на английском, языке его источника, и на языке, где есть его авторский перевод. |
 | `R-empty-content-is-legitimate` | ОТКЛОНЕНО | `domain-user` | A-content-free-honest | A freshly-cloned framework with no spec/content/graph.py shall be structurally well-formed; what_now renders a calm 'no content yet' banner and gen_spec emits the same notice. |

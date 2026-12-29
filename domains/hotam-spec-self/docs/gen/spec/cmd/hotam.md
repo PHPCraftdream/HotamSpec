@@ -70,7 +70,7 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 ### `cmd/hotam/carried_violations_test.go:TestCmdLand_CarriesDebtItDidNotIntroduce`
 
-_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+_No scenario narrative: verified_by test or a nested subtest failed._
 
 ## `R-drift-structurally-impossible`
 

@@ -26295,7 +26295,7 @@
       "claim": "A review is due soon when fewer days than this are left to its date — 30.",
       "claim_texts": {
         "en": "A review is due soon when fewer days than this are left to its date — 30.",
-        "ru": "Просмотр скоро, когда до его даты осталось меньше стольких дней — 30."
+        "ru": "Просмотр считается скорым, когда до его даты осталось меньше стольких дней — 30."
       },
       "owner": "framework-author",
       "status": "SETTLED",
@@ -26335,6 +26335,11 @@
           "at": "2026-12-29",
           "summary": "field ClaimTexts: null -> {\"en\":\"A review is due soon when fewer days than this are left to its date — 30.\",\"ru\":\"Просмотр скоро, когда до его даты осталось меньше стольких дней — 30.\"}",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-29",
+          "summary": "field ClaimTexts: {\"en\":\"A review is due soon when fewer days than this are left to its date — 30.\",\"ru\":\"Просмотр скоро, когда до его даты осталось меньше стольких дней — 30.\"} -> {\"en\":\"A review is due soon when fewer days than this are left to its date — 30.\",\"ru\":\"Просмотр считается скорым, когда до его даты осталось меньше стольких дней — 30.\"}",
+          "decided_by": ""
         }
       ],
       "decl_order": 4,
@@ -26352,7 +26357,7 @@
       "claim": "A review is due soon on its date and while fewer days are left to it than the window has.",
       "claim_texts": {
         "en": "A review is due soon on its date and while fewer days are left to it than the window has.",
-        "ru": "Просмотр скоро — в день его даты и пока до неё остаётся меньше дней, чем в окне."
+        "ru": "Просмотр считается скорым в день его даты и пока до неё остаётся меньше дней, чем в окне."
       },
       "owner": "framework-author",
       "status": "SETTLED",
@@ -26396,6 +26401,11 @@
         {
           "at": "2026-12-29",
           "summary": "field ClaimTexts: null -> {\"en\":\"A review is due soon on its date and while fewer days are left to it than the window has.\",\"ru\":\"Просмотр скоро — в день его даты и пока до неё остаётся меньше дней, чем в окне.\"}",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-29",
+          "summary": "field ClaimTexts: {\"en\":\"A review is due soon on its date and while fewer days are left to it than the window has.\",\"ru\":\"Просмотр скоро — в день его даты и пока до неё остаётся меньше дней, чем в окне.\"} -> {\"en\":\"A review is due soon on its date and while fewer days are left to it than the window has.\",\"ru\":\"Просмотр считается скорым в день его даты и пока до неё остаётся меньше дней, чем в окне.\"}",
           "decided_by": ""
         }
       ],

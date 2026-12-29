@@ -136,16 +136,16 @@ Proof — на чём держится обеспеченное требован
 
 **Проверка замечает символ в implemented_by, которого больше нет в коде, и замолкает, когда он возвращается**
 
-- Дано написанный вручную каталог spec/, в котором есть NewRisk — символ из implemented_by (symbol=NewRisk)
+- Дано: написанный вручную каталог spec/, в котором есть NewRisk — символ из implemented_by (symbol=NewRisk)
 - Когда проверяют нетронутый каталог
-- Тогда ни о чём не сообщается: символ найден — **удержано**
-- Дано NewRisk удаляют, и ссылка implemented_by повисает (removed_symbol=NewRisk)
+- Тогда ни о чём не сообщается: символ найден — **выполнено**
+- Дано: NewRisk удаляют, и ссылка implemented_by повисает (removed_symbol=NewRisk)
 - Когда проверяют изменённый каталог
-- Тогда о требовании R-1 сообщается: его ссылка больше никуда не ведёт — **удержано**
+- Тогда о требовании R-1 сообщается: его ссылка больше никуда не ведёт — **выполнено**
 - Значение (violation_count_after_mutation=1)
-- Дано NewRisk возвращают
+- Дано: NewRisk возвращают
 - Когда проверяют восстановленный каталог
-- Тогда снова ни о чём не сообщается — **удержано**
+- Тогда снова ни о чём не сообщается — **выполнено**
 
 **Зачем:** A stale, hollow, skipped, widely reused or never-run reference would let ENFORCED mean nothing for a domain's own code and tests; a test can look right and still fail or not compile, so it is really run. These checks hold only the structural floor: they cannot verify that a test proves the claim, which stays a reader's mirror audit. They do nothing when both link fields are empty.
 

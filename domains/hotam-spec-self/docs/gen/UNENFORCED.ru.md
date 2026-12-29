@@ -174,8 +174,8 @@ _Нет — все требования ENFORCEABLE SETTLED либо ENFORCED, �
 | `R-review-is-never-reviewed` | TestClassify_TableDriven | Требование без прошлого просмотра и без следующей даты не просматривали никогда. |
 | `R-review-is-overdue` | TestClassify_TableDriven, TestOverdueDays | Просмотр просрочен со дня после его даты. |
 | `R-deterministic-generation` | TestGenerator_DoubleRegenerateIsIdentical | Генератор на Go (internal/generator, команда `hotam gen-spec`) выдаёт побайтно устойчивый результат в utf-8 с переводами строк LF, без отметок времени и случайности: два запуска на неизменном графе дают одинаковые байты. |
-| `R-review-due-soon-window` | TestClassify_TableDriven | Просмотр скоро, когда до его даты осталось меньше стольких дней — 30. |
-| `R-review-is-due-soon` | TestClassify_TableDriven | Просмотр скоро — в день его даты и пока до неё остаётся меньше дней, чем в окне. |
+| `R-review-due-soon-window` | TestClassify_TableDriven | Просмотр считается скорым, когда до его даты осталось меньше стольких дней — 30. |
+| `R-review-is-due-soon` | TestClassify_TableDriven | Просмотр считается скорым в день его даты и пока до неё остаётся меньше дней, чем в окне. |
 | `R-catalog-supported` | TestSupportedCatalogLocales | Служебный текст есть на английском, в том числе когда язык не назван, и на каждом языке с каталогом. |
 | `R-catalog-translated` | TestLookupAndTextRefuseMissingTranslationsWithoutFallback | Служебный текст можно написать на английском, языке его источника, и на языке, где есть его авторский перевод. |
 | `R-missing-translation-message` | TestLookupAndTextRefuseMissingTranslationsWithoutFallback | Ошибка о недостающем переводе называет язык и шаблон — missing authored translation for locale "de" and template "## Status". |

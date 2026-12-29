@@ -262,7 +262,7 @@ package `freshness`
 
 ### `Review` (struct)
 
-
+Review is what the calendar says about one requirement today. Its methods are the rules; atoms_test.go proves them and is the source of their text.
 
 **Fields:**
 
@@ -278,15 +278,15 @@ package `freshness`
 **Methods:**
 
 - `func (r Review) DueSoonWindow() int`
-  
+  A review is due soon when fewer days than this are left to its date
 - `func (r Review) IsDueSoon() bool`
-  
+  A review is due soon on its date and while fewer days are left to it than the window has not: A review is not due soon once overdue, beyond the window, or without a date
 - `func (r Review) IsGuarded() bool`
-  
+  A domain that skips guarded reviews asks no date of a requirement that is proven or waits for a missing feature not: Without the opt-in, or with nothing that would reopen it, a requirement stays on the review calendar
 - `func (r Review) IsNeverReviewed() bool`
-  
+  A requirement with neither a past review nor a next date was never reviewed not: A requirement with a past review or a next date does not count as never reviewed
 - `func (r Review) IsOverdue() bool`
-  
+  A review is overdue from the day after its date not: A review is not overdue up to and including its date, or without a date
 - `func (r Review) Status() Status`
   Status is the first rule that holds, FRESH when none does.
 - `func (r Review) isBlocked() bool`
@@ -945,7 +945,7 @@ package `localization`
 
 ### `Catalog` (struct)
 
-
+Catalog is a service text and the language it is wanted in.
 
 **Fields:**
 
@@ -957,9 +957,9 @@ package `localization`
 **Methods:**
 
 - `func (c Catalog) Supported() bool`
-  
+  Service text exists in English, also when no language is named, and in every language with a catalog not: A language without a catalog has no service text
 - `func (c Catalog) Translated() bool`
-  
+  A service text can be written in English, its source, and in a language that has an authored translation of it not: A text without an authored translation is refused, never replaced by English
 
 **Functions:**
 
@@ -2101,7 +2101,7 @@ package `rules`
 
 ### `Doubt` (struct)
 
-
+Doubt is an assumption and the number of requirements resting on it.
 
 **Fields:**
 
@@ -2113,13 +2113,13 @@ package `rules`
 **Methods:**
 
 - `func (d Doubt) NeedsResolver() bool`
-  
+  An uncertain assumption with enough requirements resting on it is put before the resolver not: An assumption that is not uncertain, or one little rests on, does not interrupt the resolver
 - `func (d Doubt) Threshold() int`
-  
+  Requirements that must rest on an uncertain assumption before the resolver is asked about it
 
 ### `Footing` (struct)
 
-
+Footing is an enforced or unenforced requirement and the assumptions it rests on.
 
 **Fields:**
 
@@ -2131,7 +2131,7 @@ package `rules`
 **Methods:**
 
 - `func (f Footing) IsStale() bool`
-  
+  An enforced requirement resting on a dead assumption is stale: its check may guard a wrong rule not: A requirement is not stale while its assumptions live, or while nothing enforces it
 - `func (f Footing) isEnforced() bool`
 - `func (f Footing) restsOnDead() bool`
 
@@ -2157,7 +2157,7 @@ package `rules`
 
 ### `ActingJudge` (struct)
 
-
+ActingJudge is an operator named as resolver and the operators acting for the owners of the conflict's requirements.
 
 **Fields:**
 
@@ -2169,11 +2169,11 @@ package `rules`
 **Methods:**
 
 - `func (j ActingJudge) IsOutside() bool`
-  
+  An operator does not resolve a conflict in which its stakeholder owns a requirement not: An operator acting for the owner of a side is refused as resolver
 
 ### `AxisChoice` (struct)
 
-
+AxisChoice is the axis of a conflict and the axes its graph declares.
 
 **Fields:**
 
@@ -2185,11 +2185,11 @@ package `rules`
 **Methods:**
 
 - `func (a AxisChoice) IsDeclared() bool`
-  
+  The axis of a conflict is one of the axes the graph declares not: An axis the graph does not declare cannot be used by a conflict
 
 ### `Choice` (struct)
 
-
+Choice is a conflict held open and the ways out recorded for it.
 
 **Fields:**
 
@@ -2201,11 +2201,11 @@ package `rules`
 **Methods:**
 
 - `func (c Choice) IsOpen() bool`
-  
+  A conflict held open carries at least two ways out with different ids to choose from not: A conflict held open with fewer than two ways out leaves nothing to choose
 
 ### `Decider` (struct)
 
-
+Decider is the person named for a conflict a human decided, parked or holds open.
 
 **Fields:**
 
@@ -2218,14 +2218,14 @@ package `rules`
 **Methods:**
 
 - `func (d Decider) IsKnown() bool`
-  
+  A person named as having decided, parked or held open a conflict is a stakeholder of the graph not: A decision by someone the graph does not know is refused
 - `func (d Decider) IsNamed() bool`
-  
+  A conflict that is decided, parked or held open names the person who did it not: A conflict closed or held open by nobody is refused
 - `func (d Decider) isNeeded() bool`
 
 ### `Identity` (struct)
 
-
+Identity is the id of a conflict beside the tension it stands for.
 
 **Fields:**
 
@@ -2239,11 +2239,11 @@ package `rules`
 
 - `func (i Identity) Expected() string`
 - `func (i Identity) IsDerived() bool`
-  
+  The id of a conflict is derived from its axis and context, so it survives a change of members not: An id that is not derived from the axis and context is refused
 
 ### `Judge` (struct)
 
-
+Judge is a person who settles a conflict and the owners of its requirements.
 
 **Fields:**
 
@@ -2255,11 +2255,11 @@ package `rules`
 **Methods:**
 
 - `func (j Judge) IsOutside() bool`
-  
+  A conflict is settled by a person who owns none of its requirements not: The owner of a side does not settle the conflict
 
 ### `Outcome` (struct)
 
-
+Outcome is where a conflict ended and what came of it.
 
 **Fields:**
 
@@ -2271,13 +2271,13 @@ package `rules`
 **Methods:**
 
 - `func (o Outcome) IsJustified() bool`
-  
+  A decided conflict records why in parentheses, or names the requirement it led to not: A decision with neither a reason nor a derived requirement is refused
 - `func (o Outcome) isDecided() bool`
 - `func (o Outcome) reason() string`
 
 ### `Sides` (struct)
 
-
+Sides are the requirements a conflict stands between.
 
 **Fields:**
 
@@ -2288,11 +2288,11 @@ package `rules`
 **Methods:**
 
 - `func (s Sides) AreAtLeastTwo() bool`
-  
+  A conflict stands between at least two different requirements not: A conflict with fewer than two different requirements has nothing to stand between
 
 ### `Stage` (struct)
 
-
+Stage is the lifecycle text of a conflict.
 
 **Fields:**
 
@@ -2303,11 +2303,11 @@ package `rules`
 **Methods:**
 
 - `func (s Stage) IsConflictStage() bool`
-  
+  A conflict is detected, acknowledged, decided, held open or parked not: A conflict in any other state is refused
 
 ### `Tension` (struct)
 
-
+Tension is what a conflict knows that none of its requirements does.
 
 **Fields:**
 
@@ -2320,11 +2320,11 @@ package `rules`
 **Methods:**
 
 - `func (t Tension) HasAxis() bool`
-  
+  A conflict names the axis on which its sides collide not: A conflict with a blank axis is refused
 - `func (t Tension) HasContext() bool`
-  
+  A conflict describes the context where its sides collide not: A conflict with a blank context is refused
 - `func (t Tension) HasResolver() bool`
-  
+  A conflict names the resolver who holds it not: A conflict with a blank resolver is refused
 
 ## `internal/rules/conflict_test.go`
 
@@ -2352,7 +2352,7 @@ package `rules`
 
 ### `Discard` (struct)
 
-
+Discard is the status of a requirement.
 
 **Fields:**
 
@@ -2363,11 +2363,11 @@ package `rules`
 **Methods:**
 
 - `func (d Discard) IsHistory() bool`
-  
+  The history keeps every rejected requirement not: A requirement that was not rejected is not part of the history
 
 ### `Placement` (struct)
 
-
+Placement is a requirement's status and whether it describes the framework's own machinery.
 
 **Fields:**
 
@@ -2379,14 +2379,14 @@ package `rules`
 **Methods:**
 
 - `func (p Placement) IsFrameworkInvariant() bool`
-  
+  A settled requirement of framework plumbing is listed on the framework invariants page not: An unsettled or business requirement is not on the framework invariants page
 - `func (p Placement) IsIndexed() bool`
-  
+  The constitution index holds the settled requirements that are not framework plumbing not: An unsettled or plumbing requirement is not in the constitution index
 - `func (p Placement) isSettled() bool`
 
 ### `Rejection` (struct)
 
-
+Rejection is a requirement's status, its recorded why and the requirements replacing it.
 
 **Fields:**
 
@@ -2401,11 +2401,11 @@ package `rules`
 - `func (r Rejection) HasReplacesMarker() bool`
   HasReplacesMarker finds "REJECTED - REPLACES" written with any dash.
 - `func (r Rejection) IsSurfaced() bool`
-  
+  A rejected requirement with a recorded replacement qualifies for the short list of recently rejected ones not: A requirement not rejected, or with no recorded replacement, does not qualify
 
 ### `Ruling` (struct)
 
-
+Ruling is the lifecycle text of a conflict.
 
 **Fields:**
 
@@ -2417,7 +2417,7 @@ package `rules`
 
 - `func (r Ruling) IsDecided() bool`
 - `func (r Ruling) IsHistory() bool`
-  
+  The history lists every conflict that now stands decided or parked not: A conflict neither decided nor parked is not part of the history
 - `func (r Ruling) IsParked() bool`
 
 ## `internal/rules/crystal_test.go`
@@ -2438,7 +2438,7 @@ package `rules`
 
 ### `Body` (struct)
 
-
+Body is the size of the code of an atom or of its helper.
 
 **Fields:**
 
@@ -2450,13 +2450,13 @@ package `rules`
 **Methods:**
 
 - `func (b Body) FitsDepth() bool`
-  
+  The strict shape allows one level of branching not: A branch inside a branch breaks the strict shape
 - `func (b Body) FitsStatements() bool`
-  
+  The strict shape holds a body to five statements, nested ones counted not: A sixth statement breaks the strict shape
 
 ### `Citation` (struct)
 
-
+Citation is what the implemented_by of a requirement cites: code that can run and bare types.
 
 **Fields:**
 
@@ -2470,12 +2470,12 @@ package `rules`
 **Methods:**
 
 - `func (c Citation) HasRunnableCode() bool`
-  
+  A settled requirement of a full-discipline domain does not cite bare types alone as its implementation not: A settled requirement that cites types and no function or method is refused
 - `func (c Citation) isPromised() bool`
 
 ### `ClaimAuthority` (struct)
 
-
+ClaimAuthority is what a domain declares about where requirement texts come from.
 
 **Fields:**
 
@@ -2488,11 +2488,11 @@ package `rules`
 **Methods:**
 
 - `func (a ClaimAuthority) IsBinding() bool`
-  
+  The text of a requirement is held to what its proof produces in a domain of self-executing atoms, or in a full-discipline domain that takes claims from scenarios not: Full discipline alone, or scenario claims without it, leave the text as written
 
 ### `Jurisdiction` (struct)
 
-
+Jurisdiction is a check of a graph and what the graph's domain declares.
 
 **Fields:**
 
@@ -2504,7 +2504,7 @@ package `rules`
 **Methods:**
 
 - `func (j Jurisdiction) IsInForce() bool`
-  
+  A check of the framework's own machinery runs only on a graph whose domain declares it models the framework itself not: A check of the framework's own machinery stays silent on any other domain
 
 **Constants:**
 
@@ -2531,7 +2531,7 @@ package `rules`
 
 ### `Door` (struct)
 
-
+Door is a manifest opt-in as graph.lock remembers it and as the manifest says now.
 
 **Fields:**
 
@@ -2543,7 +2543,7 @@ package `rules`
 **Methods:**
 
 - `func (d Door) StaysOpen() bool`
-  
+  An opt-in a domain was once seen with stays declared in its manifest not: Dropping an opt-in that graph.lock remembers is refused
 
 ## `internal/rules/door_test.go`
 
@@ -2559,7 +2559,7 @@ package `rules`
 
 ### `Revision` (struct)
 
-
+Revision is one entry of a requirement's history and the latest date before it.
 
 **Fields:**
 
@@ -2572,11 +2572,11 @@ package `rules`
 **Methods:**
 
 - `func (r Revision) IsDated() bool`
-  
+  An entry of a requirement's history carries its date not: A history entry without a date, or with text that is no date, is refused
 - `func (r Revision) IsInOrder() bool`
-  
+  A dated entry of a requirement's history is not older than the dates before it not: A history entry dated before an earlier entry is refused
 - `func (r Revision) SaysWhatChanged() bool`
-  
+  An entry of a requirement's history says what changed not: A history entry without a summary is refused
 
 ## `internal/rules/history_test.go`
 
@@ -2594,7 +2594,7 @@ package `rules`
 
 ### `GuardPremise` (struct)
 
-
+GuardPremise is the assumption a transition's guard rests on, if it names one, and the assumptions of the graph.
 
 **Fields:**
 
@@ -2606,11 +2606,11 @@ package `rules`
 **Methods:**
 
 - `func (p GuardPremise) IsOnRecord() bool`
-  
+  An assumption a transition names as what its guard rests on is a declared one not: A guard resting on an assumption nobody declared is refused
 
 ### `Machine` (struct)
 
-
+Machine is a lifecycle: where it starts, its states, those it may rest in and the moves between them.
 
 **Fields:**
 
@@ -2627,11 +2627,11 @@ package `rules`
 - `func (m Machine) Ambiguous() []Move`
   Ambiguous are the moves that share the state and event of an earlier one and may fire together with it: the guards are equal, or one of them is missing.
 - `func (m Machine) CanRest() bool`
-  
+  A machine is declared cyclic, or can reach a state it may rest in not: A machine neither declared cyclic nor able to come to rest is refused
 - `func (m Machine) IsDeterministic() bool`
-  
+  In one state an event leads to one place: two moves with the same event have different guards, and both have one not: A machine where one event leads two ways at once is refused
 - `func (m Machine) IsReachable() bool`
-  
+  Every state of a machine can be reached from its start not: A machine with a state nothing leads to is refused
 - `func (m Machine) Unreachable() []string`
   Unreachable are the states nothing leads to from the start.
 - `func (m Machine) reached() []string`
@@ -2678,7 +2678,7 @@ package `rules`
 
 ### `Anchor` (struct)
 
-
+Anchor is the id of a node beside the kind of the node.
 
 **Fields:**
 
@@ -2690,11 +2690,11 @@ package `rules`
 **Methods:**
 
 - `func (a Anchor) NamesItsKind() bool`
-  
+  The id of a node begins with the prefix of its kind not: An id without the prefix of its kind is refused
 
 ### `Belief` (struct)
 
-
+Belief is the status of an assumption.
 
 **Fields:**
 
@@ -2705,11 +2705,11 @@ package `rules`
 **Methods:**
 
 - `func (b Belief) IsKnown() bool`
-  
+  An assumption holds, is uncertain, is dead, or is an aim being worked toward not: An assumption in any other status is refused
 
 ### `Formula` (struct)
 
-
+Formula is the machine check written beside an assumption, if any.
 
 **Fields:**
 
@@ -2721,7 +2721,7 @@ package `rules`
 **Methods:**
 
 - `func (f Formula) IsAbsentOrReal() bool`
-  
+  A machine check of an assumption is either absent or not blank; the engine does not run it not: A blank machine check only looks like a check
 
 ## `internal/rules/node_test.go`
 
@@ -2739,7 +2739,7 @@ package `rules`
 
 ### `Actor` (struct)
 
-
+Actor is an operator beside the people of its graph.
 
 **Fields:**
 
@@ -2751,11 +2751,11 @@ package `rules`
 **Methods:**
 
 - `func (a Actor) ActsForStakeholder() bool`
-  
+  An operator acts for a stakeholder of the graph not: An operator acting for nobody the graph knows is refused
 
 ### `Delegate` (struct)
 
-
+Delegate is an operator beside the one it answers to.
 
 **Fields:**
 
@@ -2769,11 +2769,11 @@ package `rules`
 **Methods:**
 
 - `func (d Delegate) HasPlace() bool`
-  
+  An operator is the root, or answers to another operator of the graph not: An operator answering to itself or to one the graph does not know is refused
 
 ### `GoalStage` (struct)
 
-
+GoalStage is the lifecycle text of a goal.
 
 **Fields:**
 
@@ -2784,11 +2784,11 @@ package `rules`
 **Methods:**
 
 - `func (s GoalStage) IsKnown() bool`
-  
+  A goal is active, met or abandoned not: A goal in any other state is refused
 
 ### `Load` (struct)
 
-
+Load is what an operator holds in context beside its limit.
 
 **Fields:**
 
@@ -2800,11 +2800,11 @@ package `rules`
 **Methods:**
 
 - `func (l Load) IsWithinLimit() bool`
-  
+  What an operator holds in context stays within its limit; a limit of 0 or less means no limit not: An operator holding more than its limit is overloaded
 
 ### `OperatorStage` (struct)
 
-
+OperatorStage is the lifecycle text of an operator.
 
 **Fields:**
 
@@ -2815,7 +2815,7 @@ package `rules`
 **Methods:**
 
 - `func (s OperatorStage) IsKnown() bool`
-  
+  An operator is active, saturated, delegated or retired not: An operator in any other state is refused
 
 ## `internal/rules/operator_test.go`
 
@@ -2835,7 +2835,7 @@ package `rules`
 
 ### `Acceptance` (struct)
 
-
+Acceptance is the latest acceptance entry of a requirement, the pair it names and the pair as it is now.
 
 **Fields:**
 
@@ -2848,7 +2848,7 @@ package `rules`
 **Methods:**
 
 - `func (a Acceptance) Standing() AcceptanceStanding`
-  
+  The latest acceptance, when signed, holds while it names the current pair and reads as changed otherwise; when it is not signed, or there is none, the rule is not accepted
 
 ### `AcceptanceStanding` (type, value)
 
@@ -2858,13 +2858,13 @@ AcceptanceStanding is what Acceptance.Standing answers.
 
 | name | value | doc |
 |---|---|---|
-| `AcceptanceMissing` | `"not accepted"` |  |
-| `AcceptanceHeld` | `"accepted"` |  |
-| `AcceptanceOutdated` | `"changed since accepted"` |  |
+| `AcceptanceMissing` | `"not accepted"` | not accepted |
+| `AcceptanceHeld` | `"accepted"` | accepted |
+| `AcceptanceOutdated` | `"changed since accepted"` | changed since accepted |
 
 ### `Introduction` (struct)
 
-
+Introduction is what a domain says about itself in its manifest.
 
 **Fields:**
 
@@ -2877,15 +2877,15 @@ AcceptanceStanding is what Acceptance.Standing answers.
 **Methods:**
 
 - `func (i Introduction) HasDirector() bool`
-  
+  The manifest of a domain names who directs it not: A manifest with a blank director is refused
 - `func (i Introduction) HasGoal() bool`
-  
+  The manifest of a domain states at least one goal not: A manifest with no goals, or only blank ones, is refused
 - `func (i Introduction) HasPurpose() bool`
-  
+  The manifest of a domain states what the domain is for not: A manifest with a blank purpose is refused
 
 ### `MarkedPair` (struct)
 
-
+MarkedPair is the pair a requirement's latest reading was made of, if any, and the pair as it is now.
 
 **Fields:**
 
@@ -2898,11 +2898,11 @@ AcceptanceStanding is what Acceptance.Standing answers.
 **Methods:**
 
 - `func (p MarkedPair) State() ReadingState`
-  
+  A reading is current while the pair it read is unchanged, stale once the pair changed, and absent until one is recorded
 
 ### `Qualification` (struct)
 
-
+Qualification is what an author says about a requirement that is not simply verified.
 
 **Fields:**
 
@@ -2916,19 +2916,19 @@ AcceptanceStanding is what Acceptance.Standing answers.
 **Methods:**
 
 - `func (q Qualification) HasRationale() bool`
-  
+  A coverage qualification gives its reason not: A qualification with a blank reason is refused
 - `func (q Qualification) IsAuthored() bool`
-  
+  An author may call a requirement only unsupported, unreachable or unverified not: A verdict that only a run can give, such as verified, is refused
 - `func (q Qualification) Lacks() string`
   Lacks names the first part the qualification still needs.
 - `func (q Qualification) NamesProfile() bool`
-  
+  A requirement called unreachable names the profile where it cannot be reached not: An unreachable qualification with a blank profile is refused
 - `func (q Qualification) NamesSource() bool`
-  
+  A requirement called unsupported or unreachable names at least one source not: Such a qualification without a source link is refused
 
 ### `Reading` (struct)
 
-
+Reading is one recorded verdict on whether a phrase says what its code does.
 
 **Fields:**
 
@@ -2942,13 +2942,13 @@ AcceptanceStanding is what Acceptance.Standing answers.
 **Methods:**
 
 - `func (r Reading) HasReader() bool`
-  
+  A reading names who read not: A reading with a blank reader is refused
 - `func (r Reading) HasReaderKind() bool`
-  
+  A reading is made by a person or a language model, never by the engine not: A reading by the engine, or by an unnamed kind of reader, is refused
 - `func (r Reading) HasReason() bool`
-  
+  A reading says why its verdict follows not: A reading with a blank reason is refused
 - `func (r Reading) HasVerdict() bool`
-  
+  A reading gives one of the four verdicts: matches, partial, mismatch or cannot judge not: A verdict outside this list is refused
 
 ### `ReadingState` (type, value)
 
@@ -2958,9 +2958,9 @@ ReadingState is what MarkedPair.State answers.
 
 | name | value | doc |
 |---|---|---|
-| `ReadingAbsent` | `"NONE"` |  |
-| `ReadingCurrent` | `"CURRENT"` |  |
-| `ReadingStale` | `"STALE"` |  |
+| `ReadingAbsent` | `"NONE"` | NONE |
+| `ReadingCurrent` | `"CURRENT"` | CURRENT |
+| `ReadingStale` | `"STALE"` | STALE |
 
 ## `internal/rules/record_test.go`
 
@@ -2988,7 +2988,7 @@ package `rules`
 
 ### `Attestation` (struct)
 
-
+Attestation is the evidence of one review.
 
 **Fields:**
 
@@ -2999,11 +2999,11 @@ package `rules`
 **Methods:**
 
 - `func (a Attestation) IsGiven() bool`
-  
+  A review mark carries at least one piece of evidence that is not blank not: A review mark without evidence is only a moved date
 
 ### `DecisionTag` (struct)
 
-
+DecisionTag is the number of an open decision on a requirement; TakenBy are the other requirements that carry the same tag.
 
 **Fields:**
 
@@ -3016,15 +3016,15 @@ package `rules`
 **Methods:**
 
 - `func (d DecisionTag) HasForm() bool`
-  
+  A decision tag reads M followed by a positive number without leading zeros not: A tag in another form, such as M0 or M012, is refused
 - `func (d DecisionTag) IsFree() bool`
-  
+  A decision tag belongs to one requirement only not: A tag already carried by another requirement is refused
 - `func (d DecisionTag) IsOnOpen() bool`
-  
+  A decision tag stands only on an open requirement not: A tag on a requirement that is not open is refused
 
 ### `Enforceability` (struct)
 
-
+Enforceability is whether a check could ever hold a requirement.
 
 **Fields:**
 
@@ -3035,11 +3035,11 @@ package `rules`
 **Methods:**
 
 - `func (e Enforceability) IsKnown() bool`
-  
+  A requirement says whether a check could prove it or only a person can judge it not: A requirement with any other kind of enforceability is refused
 
 ### `Enforcement` (struct)
 
-
+Enforcement is how firmly a requirement says it is held.
 
 **Fields:**
 
@@ -3050,11 +3050,11 @@ package `rules`
 **Methods:**
 
 - `func (e Enforcement) IsKnown() bool`
-  
+  A requirement says how it is held: by a check, by the structure, or only as prose not: A requirement with any other level of enforcement is refused
 
 ### `Proof` (struct)
 
-
+Proof is what an enforced requirement rests on. Checks leaves out the checks that can never fail.
 
 **Fields:**
 
@@ -3068,12 +3068,12 @@ package `rules`
 **Methods:**
 
 - `func (p Proof) IsReal() bool`
-  
+  An enforced requirement names a working check, or both the code that embodies it and the test that proves it not: An enforced requirement with neither a working check nor both code and test is refused
 - `func (p Proof) isAuthored() bool`
 
 ### `Question` (struct)
 
-
+Question is what an open requirement waits for.
 
 **Fields:**
 
@@ -3084,12 +3084,12 @@ package `rules`
 **Methods:**
 
 - `func (q Question) IsStated() bool`
-  
+  An open requirement states the question it waits for not: An open requirement without a question gives nobody anything to decide
 - `func (q Question) text() string`
 
 ### `RequirementStage` (struct)
 
-
+RequirementStage is the status text of a requirement.
 
 **Fields:**
 
@@ -3100,7 +3100,7 @@ package `rules`
 **Methods:**
 
 - `func (s RequirementStage) IsKnown() bool`
-  
+  A requirement is a draft, settled, open or rejected not: A requirement in any other status is refused
 
 ## `internal/rules/requirement_test.go`
 
@@ -3124,7 +3124,7 @@ package `rules`
 
 ### `Selection` (struct)
 
-
+Selection is what a target names as its enforcers and which of them resolve to no test.
 
 **Fields:**
 
@@ -3136,7 +3136,7 @@ package `rules`
 **Methods:**
 
 - `func (s Selection) IsConfident() bool`
-  
+  A targeted test selection is trusted only when the target names its enforcers and each resolves to a test not: Any doubt about a targeted selection runs the full suite instead
 - `func (s Selection) NamesEnforcers() bool`
 - `func (s Selection) ResolvesAll() bool`
 
@@ -3154,7 +3154,7 @@ package `rules`
 
 ### `Aspiration` (struct)
 
-
+Aspiration is an assumption being worked toward and the days since it was last stamped.
 
 **Fields:**
 
@@ -3165,13 +3165,13 @@ package `rules`
 **Methods:**
 
 - `func (a Aspiration) DecayDays() int`
-  
+  Days an aspiration may stand without being affirmed again
 - `func (a Aspiration) IsDecayed() bool`
-  
+  An aspiration left unaffirmed for too long is put before the reader to affirm or drop not: A recently stamped aspiration is left to be worked toward
 
 ### `CloseableDebt` (struct)
 
-
+CloseableDebt counts the settled requirements a test could prove today and none does.
 
 **Fields:**
 
@@ -3182,13 +3182,13 @@ package `rules`
 **Methods:**
 
 - `func (d CloseableDebt) IsPiledUp() bool`
-  
+  Debt closeable today is put before the reader once it grows past what is tolerated not: A few unproven requirements do not raise the debt
 - `func (d CloseableDebt) Tolerated() int`
-  
+  Unproven requirements a test could close today that are tolerated before the debt is raised
 
 ### `DraftBacklog` (struct)
 
-
+DraftBacklog is the drafts of a graph beside its settled requirements.
 
 **Fields:**
 
@@ -3200,7 +3200,7 @@ package `rules`
 **Methods:**
 
 - `func (b DraftBacklog) IsOverhung() bool`
-  
+  Once something is settled, drafts that reach half the number of settled requirements are an overhang to burn down not: Fewer drafts, or a graph with nothing settled yet, raise no alarm
 
 **Constants:**
 
@@ -3226,7 +3226,7 @@ package `rules`
 
 ### `ChosenWay` (struct)
 
-
+ChosenWay is the variant a signoff chose and the variants of its conflict.
 
 **Fields:**
 
@@ -3238,11 +3238,11 @@ package `rules`
 **Methods:**
 
 - `func (c ChosenWay) IsOnRecord() bool`
-  
+  The variant a signoff chose is one of the variants of its conflict not: A signoff that chose a variant its conflict does not have is refused
 
 ### `SignedDecision` (struct)
 
-
+SignedDecision is the person a conflict names beside the person its signoff names.
 
 **Fields:**
 
@@ -3255,12 +3255,12 @@ package `rules`
 **Methods:**
 
 - `func (d SignedDecision) IsConsistent() bool`
-  
+  The signoff of a decided, parked or held conflict names the same person as the conflict not: A signoff and a conflict that name different people are refused
 - `func (d SignedDecision) isByHuman() bool`
 
 ### `Standoff` (struct)
 
-
+Standoff is a conflict's state, its requirements and the settled requirements of the graph.
 
 **Fields:**
 
@@ -3273,14 +3273,14 @@ package `rules`
 **Methods:**
 
 - `func (s Standoff) IsConverged() bool`
-  
+  No conflict that is only detected or acknowledged stands between two settled requirements of the framework not: Two settled requirements in a conflict neither decided, parked nor held open are refused
 - `func (s Standoff) SettledMembers() []string`
   SettledMembers are the settled requirements of the conflict, sorted, each once.
 - `func (s Standoff) isUnresolved() bool`
 
 ### `Testimony` (struct)
 
-
+Testimony is what a signoff kept in a node's history says, beside the stakeholders of the graph.
 
 **Fields:**
 
@@ -3293,13 +3293,13 @@ package `rules`
 **Methods:**
 
 - `func (t Testimony) IsByStakeholder() bool`
-  
+  The person a signoff in a node's history names is a stakeholder of the graph not: A signoff in history by someone the graph does not know is refused
 - `func (t Testimony) KeepsWords() bool`
-  
+  A signoff in a node's history keeps what the person said not: A signoff in history without the words is refused
 - `func (t Testimony) Missing() []string`
   Missing names the parts the signoff lacks.
 - `func (t Testimony) NamesDecider() bool`
-  
+  A signoff in a node's history names who decided not: A signoff in history without a name is refused
 
 ## `internal/rules/signoff_test.go`
 
@@ -3320,7 +3320,7 @@ package `rules`
 
 ### `GatePlace` (struct)
 
-
+GatePlace is a signed stage and the stage order its domain declares.
 
 **Fields:**
 
@@ -3332,11 +3332,11 @@ package `rules`
 **Methods:**
 
 - `func (p GatePlace) Treatment() StageTreatment`
-  
+  A signed stage of the declared order is checked in its turn; acceptance may stay outside the order, any other stage left out is undeclared
 
 ### `Passage` (struct)
 
-
+Passage is a stage a person let a requirement through.
 
 **Fields:**
 
@@ -3351,20 +3351,20 @@ package `rules`
 **Methods:**
 
 - `func (p Passage) CarriesEvidence() bool`
-  
+  A passed stage carries at least one piece of evidence that is not blank not: A passed stage without evidence is refused
 - `func (p Passage) IsByStakeholder() bool`
-  
+  The person who passed a stage is a stakeholder of the graph not: A stage passed by someone the graph does not know is refused
 - `func (p Passage) KeepsWords() bool`
-  
+  A passed stage keeps the words of the decision not: A passed stage with blank words is refused
 - `func (p Passage) Missing() []string`
   Missing names the parts a passed stage lacks.
 - `func (p Passage) NamesSigner() bool`
-  
+  A passed stage names who gave the decision not: A passed stage signed by nobody is refused
 - `func (p Passage) isPassed() bool`
 
 ### `Postponement` (struct)
 
-
+Postponement is a stage a requirement did not pass yet and the conflicts of its graph.
 
 **Fields:**
 
@@ -3377,11 +3377,11 @@ package `rules`
 **Methods:**
 
 - `func (p Postponement) HasReason() bool`
-  
+  A postponed stage gives its reason not: A postponed stage with a blank reason is refused
 - `func (p Postponement) MissingConflicts() []string`
   MissingConflicts are the conflict ids named in the reason that do not exist.
 - `func (p Postponement) NamesRealConflict() bool`
-  
+  Every conflict named in the reason for a postponed stage exists not: A postponed stage blamed on a conflict that does not exist is refused
 - `func (p Postponement) isPostponed() bool`
 - `func (p Postponement) namedConflicts() []string`
 
@@ -3393,13 +3393,13 @@ StageTreatment is what GatePlace.Treatment answers.
 
 | name | value | doc |
 |---|---|---|
-| `StageOrdered` | `"ordered"` |  |
-| `StageOutside` | `"outside"` |  |
-| `StageUndeclared` | `"undeclared"` |  |
+| `StageOrdered` | `"ordered"` | ordered |
+| `StageOutside` | `"outside"` | outside |
+| `StageUndeclared` | `"undeclared"` | undeclared |
 
 ### `Step` (struct)
 
-
+Step is one stage passed in a run, the order of the stages and those already passed.
 
 **Fields:**
 
@@ -3412,7 +3412,7 @@ StageTreatment is what GatePlace.Treatment answers.
 **Methods:**
 
 - `func (s Step) IsInOrder() bool`
-  
+  A stage signed in a run has every earlier stage signed in the same run not: A signed stage with an earlier one left unsigned is refused
 - `func (s Step) Skipped() []string`
   Skipped are the earlier stages not passed yet.
 
@@ -3437,7 +3437,7 @@ package `rules`
 
 ### `Abridged` (struct)
 
-
+Abridged is a text and the summary its author gave it, if any.
 
 **Fields:**
 
@@ -3449,7 +3449,7 @@ package `rules`
 **Methods:**
 
 - `func (a Abridged) Short() string`
-  
+  The short form of a text is its summary, else its first sentence when it is plain where that sentence ends, else the whole text
 
 ## `internal/rules/text_test.go`
 
@@ -3465,7 +3465,7 @@ package `rules`
 
 ### `Shelf` (struct)
 
-
+Shelf is the topic of a requirement and the topics its domain's table of contents lists.
 
 **Fields:**
 
@@ -3477,7 +3477,7 @@ package `rules`
 **Methods:**
 
 - `func (s Shelf) IsInContents() bool`
-  
+  In a domain with a table of contents, a requirement that is not rejected is read under a topic the contents list not: A requirement without a topic, or with one the contents do not list, is refused
 
 ## `internal/rules/topic_test.go`
 

@@ -262,7 +262,7 @@ _В этом файле нет экспортируемых объектов, ф
 
 ### `Review` (struct)
 
-
+Review — что календарь говорит об одном требовании сегодня.
 
 **Поля:**
 
@@ -278,15 +278,15 @@ _В этом файле нет экспортируемых объектов, ф
 **Методы:**
 
 - `func (r Review) DueSoonWindow() int`
-  
+  Просмотр считается скорым, когда до его даты осталось меньше стольких дней
 - `func (r Review) IsDueSoon() bool`
-  
+  Просмотр считается скорым в день его даты и пока до неё остаётся меньше дней, чем в окне not: Просроченный просмотр, просмотр за пределами окна и просмотр без даты скорым не считается
 - `func (r Review) IsGuarded() bool`
-  
+  Домен, который пропускает охраняемые просмотры, не спрашивает даты у требования, которое доказано или ждёт недостающей возможности not: Без этого переключателя или без того, что вновь откроет требование, оно остаётся в календаре просмотров
 - `func (r Review) IsNeverReviewed() bool`
-  
+  Требование без прошлого просмотра и без следующей даты не просматривали никогда not: Требование с прошлым просмотром или со следующей датой непросмотренным не считается
 - `func (r Review) IsOverdue() bool`
-  
+  Просмотр просрочен со дня после его даты not: До своей даты включительно и без даты просмотр не просрочен
 - `func (r Review) Status() Status`
   Status is the first rule that holds, FRESH when none does.
 - `func (r Review) isBlocked() bool`
@@ -945,7 +945,7 @@ _В этом файле нет экспортируемых объектов, ф
 
 ### `Catalog` (struct)
 
-
+Catalog — служебный текст и язык, на котором он нужен.
 
 **Поля:**
 
@@ -957,9 +957,9 @@ _В этом файле нет экспортируемых объектов, ф
 **Методы:**
 
 - `func (c Catalog) Supported() bool`
-  
+  Служебный текст есть на английском, в том числе когда язык не назван, и на каждом языке с каталогом not: На языке без каталога служебного текста нет
 - `func (c Catalog) Translated() bool`
-  
+  Служебный текст можно написать на английском, языке его источника, и на языке, где есть его авторский перевод not: Текст без авторского перевода отвергается и никогда не заменяется английским
 
 **Функции:**
 
@@ -2101,7 +2101,7 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 
 ### `Doubt` (struct)
 
-
+Doubt — допущение и число требований, которые на нём держатся.
 
 **Поля:**
 
@@ -2113,13 +2113,13 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (d Doubt) NeedsResolver() bool`
-  
+  Неопределённое допущение, на котором держится достаточно требований, выносится решающему not: Допущение, которое не под сомнением или на котором мало что держится, решающего не отвлекает
 - `func (d Doubt) Threshold() int`
-  
+  Сколько требований должно держаться на неопределённом допущении, прежде чем о нём спросят решающего
 
 ### `Footing` (struct)
 
-
+Footing — обеспеченное или необеспеченное требование и допущения, на которых оно держится.
 
 **Поля:**
 
@@ -2131,7 +2131,7 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (f Footing) IsStale() bool`
-  
+  Обеспеченное требование, которое держится на опровергнутом допущении, устарело: его проверка может охранять неверное правило not: Требование не устарело, пока живы его допущения или пока его ничто не обеспечивает
 - `func (f Footing) isEnforced() bool`
 - `func (f Footing) restsOnDead() bool`
 
@@ -2157,7 +2157,7 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 
 ### `ActingJudge` (struct)
 
-
+ActingJudge — оператор, названный решающим, и операторы, которые действуют за владельцев требований конфликта.
 
 **Поля:**
 
@@ -2169,11 +2169,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (j ActingJudge) IsOutside() bool`
-  
+  Оператор не решает конфликт, в котором требованием владеет сторона, за которую он действует not: Оператор, который действует за владельца одной из сторон, решающим быть не может
 
 ### `AxisChoice` (struct)
 
-
+AxisChoice — ось конфликта и оси, объявленные в его графе.
 
 **Поля:**
 
@@ -2185,11 +2185,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (a AxisChoice) IsDeclared() bool`
-  
+  Ось конфликта — одна из осей, объявленных в графе not: Ось, которую граф не объявил, конфликту использовать нельзя
 
 ### `Choice` (struct)
 
-
+Choice — удерживаемый открытым конфликт и записанные для него выходы.
 
 **Поля:**
 
@@ -2201,11 +2201,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (c Choice) IsOpen() bool`
-  
+  У конфликта, который держат открытым, есть хотя бы два выхода с разными id, из которых можно выбрать not: Если у открытого конфликта меньше двух выходов, выбирать не из чего
 
 ### `Decider` (struct)
 
-
+Decider — человек, названный у конфликта, который люди решили, отложили или держат открытым.
 
 **Поля:**
 
@@ -2218,14 +2218,14 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (d Decider) IsKnown() bool`
-  
+  Человек, который решил, отложил или держит открытым конфликт, — заинтересованная сторона графа not: Решение того, кого граф не знает, отвергается
 - `func (d Decider) IsNamed() bool`
-  
+  Решённый, отложенный или удерживаемый открытым конфликт называет человека, который это сделал not: Решённый или удерживаемый конфликт, у которого этот человек не назван, отвергается
 - `func (d Decider) isNeeded() bool`
 
 ### `Identity` (struct)
 
-
+Identity — id конфликта рядом с напряжением, которое он обозначает.
 
 **Поля:**
 
@@ -2239,11 +2239,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 
 - `func (i Identity) Expected() string`
 - `func (i Identity) IsDerived() bool`
-  
+  Id конфликта выводится из его оси и контекста, поэтому переживает смену сторон not: Id, который не выведен из оси и контекста, отвергается
 
 ### `Judge` (struct)
 
-
+Judge — человек, который решает конфликт, и владельцы его требований.
 
 **Поля:**
 
@@ -2255,11 +2255,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (j Judge) IsOutside() bool`
-  
+  Конфликт решает человек, который не владеет ни одним из его требований not: Владелец одной из сторон конфликт не решает
 
 ### `Outcome` (struct)
 
-
+Outcome — чем кончился конфликт и что из него вышло.
 
 **Поля:**
 
@@ -2271,13 +2271,13 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (o Outcome) IsJustified() bool`
-  
+  Решённый конфликт записывает причину в скобках или называет требование, к которому он привёл not: Решение без причины и без производного требования отвергается
 - `func (o Outcome) isDecided() bool`
 - `func (o Outcome) reason() string`
 
 ### `Sides` (struct)
 
-
+Sides — требования, между которыми стоит конфликт.
 
 **Поля:**
 
@@ -2288,11 +2288,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (s Sides) AreAtLeastTwo() bool`
-  
+  Конфликт стоит по меньшей мере между двумя разными требованиями not: Конфликту, у которого меньше двух разных требований, не между чем стоять
 
 ### `Stage` (struct)
 
-
+Stage — текст жизненного цикла конфликта.
 
 **Поля:**
 
@@ -2303,11 +2303,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (s Stage) IsConflictStage() bool`
-  
+  Конфликт обнаружен, признан, решён, удерживается открытым или отложен not: Конфликт в любом другом состоянии отвергается
 
 ### `Tension` (struct)
 
-
+Tension — то, что знает конфликт и чего не знает ни одно из его требований.
 
 **Поля:**
 
@@ -2320,11 +2320,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (t Tension) HasAxis() bool`
-  
+  Конфликт называет ось, на которой сталкиваются его стороны not: Конфликт с пустой осью отвергается
 - `func (t Tension) HasContext() bool`
-  
+  Конфликт описывает обстоятельства, в которых сталкиваются его стороны not: Конфликт с пустым контекстом отвергается
 - `func (t Tension) HasResolver() bool`
-  
+  Конфликт называет того, кто его решает not: Конфликт, у которого решающий не указан, отвергается
 
 ## `internal/rules/conflict_test.go`
 
@@ -2352,7 +2352,7 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 
 ### `Discard` (struct)
 
-
+Discard — статус требования.
 
 **Поля:**
 
@@ -2363,11 +2363,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (d Discard) IsHistory() bool`
-  
+  История хранит каждое отклонённое требование not: Требование, которое не отклоняли, в историю не входит
 
 ### `Placement` (struct)
 
-
+Placement — статус требования и то, описывает ли оно внутренние механизмы фреймворка.
 
 **Поля:**
 
@@ -2379,14 +2379,14 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (p Placement) IsFrameworkInvariant() bool`
-  
+  Утверждённое требование о внутренних механизмах фреймворка перечислено на странице его инвариантов not: Неутверждённого и делового требования на странице инвариантов фреймворка нет
 - `func (p Placement) IsIndexed() bool`
-  
+  В указатель конституции входят утверждённые требования, кроме внутренних механизмов фреймворка not: Неутверждённого требования и требования о внутренних механизмах в указателе конституции нет
 - `func (p Placement) isSettled() bool`
 
 ### `Rejection` (struct)
 
-
+Rejection — статус требования, записанное обоснование и требования, которые его заменяют.
 
 **Поля:**
 
@@ -2401,11 +2401,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 - `func (r Rejection) HasReplacesMarker() bool`
   HasReplacesMarker finds "REJECTED - REPLACES" written with any dash.
 - `func (r Rejection) IsSurfaced() bool`
-  
+  Отклонённое требование с записанной заменой годится для короткого списка недавно отклонённых not: Неотклонённое требование или требование без записанной замены для него не годится
 
 ### `Ruling` (struct)
 
-
+Ruling — текст жизненного цикла конфликта.
 
 **Поля:**
 
@@ -2417,7 +2417,7 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 
 - `func (r Ruling) IsDecided() bool`
 - `func (r Ruling) IsHistory() bool`
-  
+  История перечисляет каждый конфликт, который сейчас решён или отложен not: Конфликт, который не решён и не отложен, в историю не входит
 - `func (r Ruling) IsParked() bool`
 
 ## `internal/rules/crystal_test.go`
@@ -2438,7 +2438,7 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 
 ### `Body` (struct)
 
-
+Body — размер кода атома или его помощника.
 
 **Поля:**
 
@@ -2450,13 +2450,13 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (b Body) FitsDepth() bool`
-  
+  Строгая форма допускает один уровень ветвления not: Ветвление внутри ветвления нарушает строгую форму
 - `func (b Body) FitsStatements() bool`
-  
+  Строгая форма ограничивает тело пятью операторами, считая вложенные not: Шестой оператор нарушает строгую форму
 
 ### `Citation` (struct)
 
-
+Citation — что называет implemented_by требования: код, который можно выполнить, и голые типы.
 
 **Поля:**
 
@@ -2470,12 +2470,12 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (c Citation) HasRunnableCode() bool`
-  
+  Утверждённое требование домена с полной дисциплиной не называет своей реализацией одни голые типы not: Утверждённое требование, которое называет типы и ни одной функции или метода, отвергается
 - `func (c Citation) isPromised() bool`
 
 ### `ClaimAuthority` (struct)
 
-
+ClaimAuthority — что домен объявляет о том, откуда берутся тексты требований.
 
 **Поля:**
 
@@ -2488,11 +2488,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (a ClaimAuthority) IsBinding() bool`
-  
+  Текст требования обязан совпадать с тем, что даёт его доказательство, в домене самоисполняющихся атомов или в домене полной дисциплины, который берёт формулировки из сценариев not: Одна полная дисциплина или одни формулировки из сценариев без неё оставляют текст таким, как написан
 
 ### `Jurisdiction` (struct)
 
-
+Jurisdiction — проверка графа и то, что объявляет домен этого графа.
 
 **Поля:**
 
@@ -2504,7 +2504,7 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (j Jurisdiction) IsInForce() bool`
-  
+  Проверка внутренних механизмов фреймворка работает только на графе, домен которого объявил, что моделирует сам фреймворк not: В любом другом домене проверка внутренних механизмов фреймворка молчит
 
 **Константы:**
 
@@ -2531,7 +2531,7 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 
 ### `Door` (struct)
 
-
+Door — переключатель манифеста, каким его помнит graph.lock и каким его сейчас показывает манифест.
 
 **Поля:**
 
@@ -2543,7 +2543,7 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (d Door) StaysOpen() bool`
-  
+  Переключатель, с которым домен однажды видели, остаётся объявленным в его манифесте not: Убрать переключатель, который помнит graph.lock, нельзя
 
 ## `internal/rules/door_test.go`
 
@@ -2559,7 +2559,7 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 
 ### `Revision` (struct)
 
-
+Revision — одна запись истории требования и последняя дата перед ней.
 
 **Поля:**
 
@@ -2572,11 +2572,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (r Revision) IsDated() bool`
-  
+  Запись истории требования несёт свою дату not: Запись без даты или с текстом, который датой не является, отвергается
 - `func (r Revision) IsInOrder() bool`
-  
+  Датированная запись истории требования не старше предыдущих дат not: Запись с датой раньше предыдущей записи отвергается
 - `func (r Revision) SaysWhatChanged() bool`
-  
+  Запись истории требования говорит, что изменилось not: Запись без описания отвергается
 
 ## `internal/rules/history_test.go`
 
@@ -2594,7 +2594,7 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 
 ### `GuardPremise` (struct)
 
-
+GuardPremise — допущение, на котором держится условие перехода, если оно названо, и допущения графа.
 
 **Поля:**
 
@@ -2606,11 +2606,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 **Методы:**
 
 - `func (p GuardPremise) IsOnRecord() bool`
-  
+  Допущение, на котором, по словам перехода, держится его условие, объявлено в графе not: Условие, которое держится на необъявленном допущении, отвергается
 
 ### `Machine` (struct)
 
-
+Machine — жизненный цикл: откуда он начинается, его состояния, те, в которых он может остановиться, и переходы между ними.
 
 **Поля:**
 
@@ -2627,11 +2627,11 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 - `func (m Machine) Ambiguous() []Move`
   Ambiguous are the moves that share the state and event of an earlier one and may fire together with it: the guards are equal, or one of them is missing.
 - `func (m Machine) CanRest() bool`
-  
+  Автомат объявлен циклическим или может дойти до состояния, в котором разрешено остановиться not: Автомат, который не объявлен циклическим и не может остановиться, отвергается
 - `func (m Machine) IsDeterministic() bool`
-  
+  В одном состоянии событие ведёт в одно место: у двух переходов с одним событием условия разные и есть у обоих not: Автомат, в котором одно событие ведёт сразу двумя путями, отвергается
 - `func (m Machine) IsReachable() bool`
-  
+  До каждого состояния автомата можно дойти от его начала not: Автомат с состоянием, в которое ничто не ведёт, отвергается
 - `func (m Machine) Unreachable() []string`
   Unreachable are the states nothing leads to from the start.
 - `func (m Machine) reached() []string`
@@ -2678,7 +2678,7 @@ Move is one transition; Guard is the condition it waits for, if any.
 
 ### `Anchor` (struct)
 
-
+Anchor — id узла рядом с видом этого узла.
 
 **Поля:**
 
@@ -2690,11 +2690,11 @@ Move is one transition; Guard is the condition it waits for, if any.
 **Методы:**
 
 - `func (a Anchor) NamesItsKind() bool`
-  
+  Id узла начинается с префикса его вида not: Id без префикса своего вида отвергается
 
 ### `Belief` (struct)
 
-
+Belief — статус допущения.
 
 **Поля:**
 
@@ -2705,11 +2705,11 @@ Move is one transition; Guard is the condition it waits for, if any.
 **Методы:**
 
 - `func (b Belief) IsKnown() bool`
-  
+  Допущение подтверждено, неопределённо, опровергнуто или служит целью, к которой идут not: Допущение в любом другом статусе отвергается
 
 ### `Formula` (struct)
 
-
+Formula — машинная проверка, записанная рядом с допущением, если она есть.
 
 **Поля:**
 
@@ -2721,7 +2721,7 @@ Move is one transition; Guard is the condition it waits for, if any.
 **Методы:**
 
 - `func (f Formula) IsAbsentOrReal() bool`
-  
+  Машинной проверки у допущения либо нет, либо она не пуста; движок её не запускает not: Пустая машинная проверка только похожа на проверку
 
 ## `internal/rules/node_test.go`
 
@@ -2739,7 +2739,7 @@ Move is one transition; Guard is the condition it waits for, if any.
 
 ### `Actor` (struct)
 
-
+Actor — оператор рядом с людьми его графа.
 
 **Поля:**
 
@@ -2751,11 +2751,11 @@ Move is one transition; Guard is the condition it waits for, if any.
 **Методы:**
 
 - `func (a Actor) ActsForStakeholder() bool`
-  
+  Оператор действует за заинтересованную сторону графа not: Оператор, который действует за того, кого граф не знает, отвергается
 
 ### `Delegate` (struct)
 
-
+Delegate — оператор рядом с тем, кому он отвечает.
 
 **Поля:**
 
@@ -2769,11 +2769,11 @@ Move is one transition; Guard is the condition it waits for, if any.
 **Методы:**
 
 - `func (d Delegate) HasPlace() bool`
-  
+  Оператор — корневой или отвечает другому оператору графа not: Оператор, который отвечает самому себе или тому, кого граф не знает, отвергается
 
 ### `GoalStage` (struct)
 
-
+GoalStage — текст жизненного цикла цели.
 
 **Поля:**
 
@@ -2784,11 +2784,11 @@ Move is one transition; Guard is the condition it waits for, if any.
 **Методы:**
 
 - `func (s GoalStage) IsKnown() bool`
-  
+  Цель действует, достигнута или оставлена not: Цель в любом другом состоянии отвергается
 
 ### `Load` (struct)
 
-
+Load — сколько оператор держит в контексте рядом с его пределом.
 
 **Поля:**
 
@@ -2800,11 +2800,11 @@ Move is one transition; Guard is the condition it waits for, if any.
 **Методы:**
 
 - `func (l Load) IsWithinLimit() bool`
-  
+  То, что оператор держит в контексте, не превышает его предела; предел 0 или меньше означает, что предела нет not: Оператор, который держит больше своего предела, перегружен
 
 ### `OperatorStage` (struct)
 
-
+OperatorStage — текст жизненного цикла оператора.
 
 **Поля:**
 
@@ -2815,7 +2815,7 @@ Move is one transition; Guard is the condition it waits for, if any.
 **Методы:**
 
 - `func (s OperatorStage) IsKnown() bool`
-  
+  Оператор действует, перегружен, передал работу или завершил её not: Оператор в любом другом состоянии отвергается
 
 ## `internal/rules/operator_test.go`
 
@@ -2835,7 +2835,7 @@ Move is one transition; Guard is the condition it waits for, if any.
 
 ### `Acceptance` (struct)
 
-
+Acceptance — последняя запись о приёмке требования, пара, которую она называет, и та же пара сейчас.
 
 **Поля:**
 
@@ -2848,7 +2848,7 @@ Move is one transition; Guard is the condition it waits for, if any.
 **Методы:**
 
 - `func (a Acceptance) Standing() AcceptanceStanding`
-  
+  Последняя подписанная приёмка держится, пока называет текущую пару, а иначе читается как изменённая; если она не подписана или её нет, правило не принято
 
 ### `AcceptanceStanding` (type, value)
 
@@ -2858,13 +2858,13 @@ AcceptanceStanding is what Acceptance.Standing answers.
 
 | имя | значение | описание |
 |---|---|---|
-| `AcceptanceMissing` | `"not accepted"` |  |
-| `AcceptanceHeld` | `"accepted"` |  |
-| `AcceptanceOutdated` | `"changed since accepted"` |  |
+| `AcceptanceMissing` | `"not accepted"` | не принято |
+| `AcceptanceHeld` | `"accepted"` | принято |
+| `AcceptanceOutdated` | `"changed since accepted"` | изменено после приёмки |
 
 ### `Introduction` (struct)
 
-
+Introduction — что домен говорит о себе в манифесте.
 
 **Поля:**
 
@@ -2877,15 +2877,15 @@ AcceptanceStanding is what Acceptance.Standing answers.
 **Методы:**
 
 - `func (i Introduction) HasDirector() bool`
-  
+  Манифест домена называет, кто им руководит not: Манифест, у которого директор не указан, отвергается
 - `func (i Introduction) HasGoal() bool`
-  
+  Манифест домена называет хотя бы одну цель not: Манифест без целей или только с пустыми целями отвергается
 - `func (i Introduction) HasPurpose() bool`
-  
+  Манифест домена говорит, для чего этот домен not: Манифест с пустым назначением отвергается
 
 ### `MarkedPair` (struct)
 
-
+MarkedPair — пара, по которой сделано последнее прочтение требования, если оно есть, и та же пара сейчас.
 
 **Поля:**
 
@@ -2898,11 +2898,11 @@ AcceptanceStanding is what Acceptance.Standing answers.
 **Методы:**
 
 - `func (p MarkedPair) State() ReadingState`
-  
+  Прочтение текущее, пока прочитанная пара не изменилась, устарело, как только она изменилась, и отсутствует, пока ни одного не записано
 
 ### `Qualification` (struct)
 
-
+Qualification — что автор говорит о требовании, которое не просто проверено.
 
 **Поля:**
 
@@ -2916,19 +2916,19 @@ AcceptanceStanding is what Acceptance.Standing answers.
 **Методы:**
 
 - `func (q Qualification) HasRationale() bool`
-  
+  Оговорка о покрытии называет свою причину not: Оговорка с пустой причиной отвергается
 - `func (q Qualification) IsAuthored() bool`
-  
+  Автор может назвать требование только неподдерживаемым, недостижимым или непроверенным not: Вердикт, который даёт только запуск, например «проверено», отвергается
 - `func (q Qualification) Lacks() string`
   Lacks names the first part the qualification still needs.
 - `func (q Qualification) NamesProfile() bool`
-  
+  Требование, названное недостижимым, называет профиль, в котором до него не дойти not: Оговорка о недостижимости с пустым профилем отвергается
 - `func (q Qualification) NamesSource() bool`
-  
+  Требование, названное неподдерживаемым или недостижимым, называет хотя бы один источник not: Такая оговорка без ссылки на источник отвергается
 
 ### `Reading` (struct)
 
-
+Reading — один записанный вердикт о том, говорит ли фраза то, что делает её код.
 
 **Поля:**
 
@@ -2942,13 +2942,13 @@ AcceptanceStanding is what Acceptance.Standing answers.
 **Методы:**
 
 - `func (r Reading) HasReader() bool`
-  
+  Прочтение называет, кто читал not: Прочтение, у которого читатель не указан, отвергается
 - `func (r Reading) HasReaderKind() bool`
-  
+  Прочтение делает человек или языковая модель и никогда — движок not: Прочтение от движка или от неназванного вида читателя отвергается
 - `func (r Reading) HasReason() bool`
-  
+  Прочтение говорит, почему вердикт такой not: Прочтение с пустой причиной отвергается
 - `func (r Reading) HasVerdict() bool`
-  
+  Прочтение даёт один из четырёх вердиктов: совпадает, совпадает частично, не совпадает или судить нельзя not: Вердикт не из этого списка отвергается
 
 ### `ReadingState` (type, value)
 
@@ -2958,9 +2958,9 @@ ReadingState is what MarkedPair.State answers.
 
 | имя | значение | описание |
 |---|---|---|
-| `ReadingAbsent` | `"NONE"` |  |
-| `ReadingCurrent` | `"CURRENT"` |  |
-| `ReadingStale` | `"STALE"` |  |
+| `ReadingAbsent` | `"NONE"` | отсутствует (NONE) |
+| `ReadingCurrent` | `"CURRENT"` | текущее (CURRENT) |
+| `ReadingStale` | `"STALE"` | устарело (STALE) |
 
 ## `internal/rules/record_test.go`
 
@@ -2988,7 +2988,7 @@ ReadingState is what MarkedPair.State answers.
 
 ### `Attestation` (struct)
 
-
+Attestation — свидетельства одного просмотра.
 
 **Поля:**
 
@@ -2999,11 +2999,11 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (a Attestation) IsGiven() bool`
-  
+  Отметка о просмотре несёт хотя бы одно непустое свидетельство not: Отметка о просмотре без свидетельства — это лишь передвинутая дата
 
 ### `DecisionTag` (struct)
 
-
+DecisionTag — номер открытого решения у требования; TakenBy — другие требования с той же меткой.
 
 **Поля:**
 
@@ -3016,15 +3016,15 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (d DecisionTag) HasForm() bool`
-  
+  Метка решения — это M и за ней положительное число без нулей впереди not: Метка другого вида, например M0 или M012, отвергается
 - `func (d DecisionTag) IsFree() bool`
-  
+  Метка решения принадлежит только одному требованию not: Метка, которая уже стоит у другого требования, отвергается
 - `func (d DecisionTag) IsOnOpen() bool`
-  
+  Метка решения стоит только на открытом требовании not: Метка на требовании, которое не открыто, отвергается
 
 ### `Enforceability` (struct)
 
-
+Enforceability — может ли проверка вообще удержать требование.
 
 **Поля:**
 
@@ -3035,11 +3035,11 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (e Enforceability) IsKnown() bool`
-  
+  Требование говорит, может ли его доказать проверка или судить о нём может только человек not: Требование с любым другим видом проверяемости отвергается
 
 ### `Enforcement` (struct)
 
-
+Enforcement — насколько твёрдо, по его словам, держится требование.
 
 **Поля:**
 
@@ -3050,11 +3050,11 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (e Enforcement) IsKnown() bool`
-  
+  Требование говорит, чем оно держится: проверкой, структурой или только текстом not: Требование с любым другим уровнем обеспечения отвергается
 
 ### `Proof` (struct)
 
-
+Proof — на чём держится обеспеченное требование. В Checks не входят проверки, которые не могут не пройти.
 
 **Поля:**
 
@@ -3068,12 +3068,12 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (p Proof) IsReal() bool`
-  
+  Обеспеченное требование называет действующую проверку либо и код, который его воплощает, и тест, который его доказывает not: Обеспеченное требование без действующей проверки и без пары «код и тест» отвергается
 - `func (p Proof) isAuthored() bool`
 
 ### `Question` (struct)
 
-
+Question — чего ждёт открытое требование.
 
 **Поля:**
 
@@ -3084,12 +3084,12 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (q Question) IsStated() bool`
-  
+  Открытое требование называет вопрос, ответа на который оно ждёт not: Открытое требование без вопроса никому не даёт, что решать
 - `func (q Question) text() string`
 
 ### `RequirementStage` (struct)
 
-
+RequirementStage — текст статуса требования.
 
 **Поля:**
 
@@ -3100,7 +3100,7 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (s RequirementStage) IsKnown() bool`
-  
+  Требование — черновик, утверждено, открыто или отклонено not: Требование в любом другом статусе отвергается
 
 ## `internal/rules/requirement_test.go`
 
@@ -3124,7 +3124,7 @@ ReadingState is what MarkedPair.State answers.
 
 ### `Selection` (struct)
 
-
+Selection — какие проверки цель называет своим обеспечением и какие из них не ведут ни к одному тесту.
 
 **Поля:**
 
@@ -3136,7 +3136,7 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (s Selection) IsConfident() bool`
-  
+  Целевому выбору тестов доверяют, только когда цель называет свои проверки и каждая из них ведёт к тесту not: При любом сомнении в целевом выборе запускается полный набор
 - `func (s Selection) NamesEnforcers() bool`
 - `func (s Selection) ResolvesAll() bool`
 
@@ -3154,7 +3154,7 @@ ReadingState is what MarkedPair.State answers.
 
 ### `Aspiration` (struct)
 
-
+Aspiration — допущение, к которому идут, и число дней с последней отметки о нём.
 
 **Поля:**
 
@@ -3165,13 +3165,13 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (a Aspiration) DecayDays() int`
-  
+  Сколько дней стремление может стоять без нового подтверждения
 - `func (a Aspiration) IsDecayed() bool`
-  
+  Стремление, которое слишком долго не подтверждали, выносится читателю: подтвердить или отказаться not: Недавно отмеченное стремление не трогают, к нему продолжают идти
 
 ### `CloseableDebt` (struct)
 
-
+CloseableDebt — число утверждённых требований, которые тест мог бы доказать сегодня, но ни один не доказывает.
 
 **Поля:**
 
@@ -3182,13 +3182,13 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (d CloseableDebt) IsPiledUp() bool`
-  
+  О долге, который можно закрыть сегодня, сообщается, когда он перерастает терпимый not: О нескольких недоказанных требованиях как о долге не сообщается
 - `func (d CloseableDebt) Tolerated() int`
-  
+  Сколько недоказанных требований, которые тест мог бы закрыть сегодня, терпят, прежде чем сообщить о долге
 
 ### `DraftBacklog` (struct)
 
-
+DraftBacklog — черновики графа рядом с его утверждёнными требованиями.
 
 **Поля:**
 
@@ -3200,7 +3200,7 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (b DraftBacklog) IsOverhung() bool`
-  
+  Когда хоть что-то утверждено, черновики числом от половины утверждённых требований — навес, который надо разобрать not: Если черновиков меньше или ещё ничего не утверждено, тревоги нет
 
 **Константы:**
 
@@ -3226,7 +3226,7 @@ ReadingState is what MarkedPair.State answers.
 
 ### `ChosenWay` (struct)
 
-
+ChosenWay — вариант, выбранный в подтверждении, и варианты его конфликта.
 
 **Поля:**
 
@@ -3238,11 +3238,11 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (c ChosenWay) IsOnRecord() bool`
-  
+  Вариант, выбранный в подтверждении, — один из вариантов его конфликта not: Подтверждение с вариантом, которого у конфликта нет, отвергается
 
 ### `SignedDecision` (struct)
 
-
+SignedDecision — человек, которого называет конфликт, рядом с человеком, которого называет его подтверждение.
 
 **Поля:**
 
@@ -3255,12 +3255,12 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (d SignedDecision) IsConsistent() bool`
-  
+  Подтверждение решённого, отложенного или удерживаемого конфликта называет того же человека, что и сам конфликт not: Подтверждение и конфликт, которые называют разных людей, отвергаются
 - `func (d SignedDecision) isByHuman() bool`
 
 ### `Standoff` (struct)
 
-
+Standoff — состояние конфликта, его требования и утверждённые требования графа.
 
 **Поля:**
 
@@ -3273,14 +3273,14 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (s Standoff) IsConverged() bool`
-  
+  Ни один конфликт, который только обнаружен или признан, не стоит между двумя утверждёнными требованиями фреймворка not: Два утверждённых требования в конфликте, который не решён, не отложен и не удерживается открытым, отвергаются
 - `func (s Standoff) SettledMembers() []string`
   SettledMembers are the settled requirements of the conflict, sorted, each once.
 - `func (s Standoff) isUnresolved() bool`
 
 ### `Testimony` (struct)
 
-
+Testimony — что говорит подтверждение в истории узла, рядом с заинтересованными сторонами графа.
 
 **Поля:**
 
@@ -3293,13 +3293,13 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (t Testimony) IsByStakeholder() bool`
-  
+  Человек, которого называет подтверждение в истории узла, — заинтересованная сторона графа not: Подтверждение в истории от того, кого граф не знает, отвергается
 - `func (t Testimony) KeepsWords() bool`
-  
+  Подтверждение в истории узла хранит то, что сказал человек not: Подтверждение в истории без слов отвергается
 - `func (t Testimony) Missing() []string`
   Missing names the parts the signoff lacks.
 - `func (t Testimony) NamesDecider() bool`
-  
+  Подтверждение в истории узла называет, кто решил not: Подтверждение в истории без имени отвергается
 
 ## `internal/rules/signoff_test.go`
 
@@ -3320,7 +3320,7 @@ ReadingState is what MarkedPair.State answers.
 
 ### `GatePlace` (struct)
 
-
+GatePlace — подписанный этап и порядок этапов, который объявляет домен.
 
 **Поля:**
 
@@ -3332,11 +3332,11 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (p GatePlace) Treatment() StageTreatment`
-  
+  Подписанный этап из объявленного порядка проверяется в свою очередь; приёмка может стоять вне порядка, любой другой пропущенный в нём этап считается необъявленным
 
 ### `Passage` (struct)
 
-
+Passage — этап, через который человек пропустил требование.
 
 **Поля:**
 
@@ -3351,20 +3351,20 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (p Passage) CarriesEvidence() bool`
-  
+  Пройденный этап несёт хотя бы одно непустое свидетельство not: Пройденный этап без свидетельства отвергается
 - `func (p Passage) IsByStakeholder() bool`
-  
+  Человек, который пропустил требование через этап, — заинтересованная сторона графа not: Этап, пройденный по слову того, кого граф не знает, отвергается
 - `func (p Passage) KeepsWords() bool`
-  
+  Пройденный этап хранит слова решения not: Пройденный этап с пустыми словами отвергается
 - `func (p Passage) Missing() []string`
   Missing names the parts a passed stage lacks.
 - `func (p Passage) NamesSigner() bool`
-  
+  Пройденный этап называет, кто дал решение not: Пройденный этап, который никто не подписал, отвергается
 - `func (p Passage) isPassed() bool`
 
 ### `Postponement` (struct)
 
-
+Postponement — этап, который требование ещё не прошло, и конфликты его графа.
 
 **Поля:**
 
@@ -3377,11 +3377,11 @@ ReadingState is what MarkedPair.State answers.
 **Методы:**
 
 - `func (p Postponement) HasReason() bool`
-  
+  Отложенный этап называет свою причину not: Отложенный этап с пустой причиной отвергается
 - `func (p Postponement) MissingConflicts() []string`
   MissingConflicts are the conflict ids named in the reason that do not exist.
 - `func (p Postponement) NamesRealConflict() bool`
-  
+  Каждый конфликт, названный в причине отложенного этапа, существует not: Этап, отложенный из-за несуществующего конфликта, отвергается
 - `func (p Postponement) isPostponed() bool`
 - `func (p Postponement) namedConflicts() []string`
 
@@ -3393,13 +3393,13 @@ StageTreatment is what GatePlace.Treatment answers.
 
 | имя | значение | описание |
 |---|---|---|
-| `StageOrdered` | `"ordered"` |  |
-| `StageOutside` | `"outside"` |  |
-| `StageUndeclared` | `"undeclared"` |  |
+| `StageOrdered` | `"ordered"` | проверяется по порядку |
+| `StageOutside` | `"outside"` | стоит вне порядка |
+| `StageUndeclared` | `"undeclared"` | не объявлен |
 
 ### `Step` (struct)
 
-
+Step — один этап, пройденный в прогоне, порядок этапов и уже пройденные.
 
 **Поля:**
 
@@ -3412,7 +3412,7 @@ StageTreatment is what GatePlace.Treatment answers.
 **Методы:**
 
 - `func (s Step) IsInOrder() bool`
-  
+  Если этап подписан в прогоне, все более ранние этапы подписаны в том же прогоне not: Подписанный этап, до которого есть неподписанный более ранний, отвергается
 - `func (s Step) Skipped() []string`
   Skipped are the earlier stages not passed yet.
 
@@ -3437,7 +3437,7 @@ StageTreatment is what GatePlace.Treatment answers.
 
 ### `Abridged` (struct)
 
-
+Abridged — текст и краткое изложение, которое дал автор, если оно есть.
 
 **Поля:**
 
@@ -3449,7 +3449,7 @@ StageTreatment is what GatePlace.Treatment answers.
 **Методы:**
 
 - `func (a Abridged) Short() string`
-  
+  Краткая форма текста — его изложение; если его нет — первое предложение, когда ясно, где оно кончается; иначе весь текст
 
 ## `internal/rules/text_test.go`
 
@@ -3465,7 +3465,7 @@ StageTreatment is what GatePlace.Treatment answers.
 
 ### `Shelf` (struct)
 
-
+Shelf — тема требования и темы, которые перечислены в оглавлении его домена.
 
 **Поля:**
 
@@ -3477,7 +3477,7 @@ StageTreatment is what GatePlace.Treatment answers.
 **Методы:**
 
 - `func (s Shelf) IsInContents() bool`
-  
+  В домене с оглавлением неотклонённое требование читают под темой, которая есть в оглавлении not: Требование без темы или с темой, которой нет в оглавлении, отвергается
 
 ## `internal/rules/topic_test.go`
 

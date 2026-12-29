@@ -285,6 +285,7 @@ func copySelfDomainManifestSansLocalOptIns(t *testing.T, dst string) {
 	delete(m, "topics")
 	delete(m, "languages")
 	delete(m, "default_language")
+	delete(m, "crystal_languages")
 	out, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		t.Fatalf("marshal stripped manifest: %v", err)
