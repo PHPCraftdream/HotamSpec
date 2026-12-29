@@ -148,7 +148,7 @@ func (s *ExecutionSession) recordLinkedTest(specRoot, file, testName string, cov
 	if !ok {
 		return RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("no go.mod found walking up from %s -- cannot determine which Go module owns %s", absPkgDir, path)}}
 	}
-	hash, err := hashPackageInputs(moduleRoot, absPkgDir)
+	hash, err := s.inputsOf(moduleRoot)
 	if err != nil {
 		return RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("could not hash package inputs for %s: %w", absPkgDir, err)}}
 	}

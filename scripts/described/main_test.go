@@ -7,7 +7,8 @@ import (
 	"testing"
 )
 
-const sample = "| id | implemented_by | verified_by | claim |\n" +
+const sample = "**2 of 3 requirements with a linked test record a scenario or examples; 1 do not.**\n" +
+	"| id | implemented_by | verified_by | claim |\n" +
 	"| `R-atom` | `a.go:A.B` — resolves | `a_test.go:TestA` — resolves · scenario | text |\n" +
 	"| `R-story` | `b.go:B` — resolves | `b_test.go:TestB` — resolves · scenario | text |\n" +
 	"| `R-plain` | `c.go:C` — resolves | `c_test.go:TestC` — resolves | a scenario in the text |\n"
@@ -22,6 +23,7 @@ func TestDescribedRefusesARowItCannotRead(t *testing.T) {
 	for _, line := range []string{
 		"| R-bare | `a.go:A` | `a_test.go:T` · scenario | text |",
 		"| `R-Upper` | `a.go:A` | `a_test.go:T` · scenario | text |",
+		"| `R-uncounted` | `a.go:A` | `a_test.go:T` · scenario | text |",
 	} {
 		if got, err := described(sample + line + "\n"); err == nil {
 			t.Errorf("%s: described = %v, want an error", line, got)

@@ -36,24 +36,7 @@ func TestNewRisk_RejectsMissingOwner(t *testing.T) {
 // requirements and packages cite it, and again as soon as the code changes.
 // Not parallel: the compile counter belongs to the process.
 func TestLinkedTestRunsOncePerCodeState(t *testing.T) {
-	if testing.Short() {
-		t.Skip("compiles and runs a fixture module; skipped in -short")
-	}
-	gate.ExecuteAfreshDuring(t)
-	domainDir := writeCoverageFixture(t, "oncemod", coverageFixtureImplSrc, countedTestSrc)
-	rate := filepath.Join(domainDir, "spec", "rate", "rate.go")
-	if err := os.MkdirAll(filepath.Dir(rate), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(rate, []byte("package rate\n\nfunc Of(n int) int {\n\treturn n * 2\n}\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	linked := []string{"spec/model/risk_test.go:TestNewRisk_RejectsMissingOwner"}
-	g := &ontology.Graph{DomainDir: domainDir, Stakeholders: []ontology.Stakeholder{sA}, Requirements: []ontology.Requirement{
-		reqWithLinks("R-both", "sa", []string{"spec/model/risk.go:NewRisk", "spec/rate/rate.go:Of"}, linked),
-		// Another check reports the missing file; this one must not lose the run to it.
-		reqWithLinks("R-rate", "sa", []string{"spec/rate/rate.go:Of", "spec/gone/gone.go:Gone"}, linked),
-	}}
+	domainDir, rate, g := countedFixture(t)
 	session := gate.NewExecutionSession()
 	t.Cleanup(func() {
 		if err := session.Close(); err != nil {
@@ -85,4 +68,40 @@ func TestLinkedTestRunsOncePerCodeState(t *testing.T) {
 			t.Errorf("%s: the test ran %d times in all, want %d", state, got, i+1)
 		}
 	}
+}
+
+// Every check of one command reads one state of the code: its files are looked
+// over at the start and at the end, not before each test. Not parallel: the
+// counter belongs to the process.
+func TestAllChecksShareOneLookAtTheCode(t *testing.T) {
+	_, _, g := countedFixture(t)
+	walks := gate.InputWalkCount()
+	AllViolations(g)
+	if got := gate.InputWalkCount() - walks; got != 2 {
+		t.Errorf("the module was looked over %d times, want 2", got)
+	}
+}
+
+// countedFixture is a domain of two requirements that cite one test; rate is the
+// second file it covers.
+func countedFixture(t *testing.T) (domainDir, rate string, g *ontology.Graph) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("compiles and runs a fixture module; skipped in -short")
+	}
+	gate.ExecuteAfreshDuring(t)
+	domainDir = writeCoverageFixture(t, "oncemod", coverageFixtureImplSrc, countedTestSrc)
+	rate = filepath.Join(domainDir, "spec", "rate", "rate.go")
+	if err := os.MkdirAll(filepath.Dir(rate), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(rate, []byte("package rate\n\nfunc Of(n int) int {\n\treturn n * 2\n}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	linked := []string{"spec/model/risk_test.go:TestNewRisk_RejectsMissingOwner"}
+	return domainDir, rate, &ontology.Graph{DomainDir: domainDir, Stakeholders: []ontology.Stakeholder{sA}, Requirements: []ontology.Requirement{
+		reqWithLinks("R-both", "sa", []string{"spec/model/risk.go:NewRisk", "spec/rate/rate.go:Of"}, linked),
+		// Another check reports the missing file; this one must not lose the run to it.
+		reqWithLinks("R-rate", "sa", []string{"spec/rate/rate.go:Of", "spec/gone/gone.go:Gone"}, linked),
+	}}
 }

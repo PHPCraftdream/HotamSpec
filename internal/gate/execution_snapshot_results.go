@@ -47,14 +47,18 @@ func LinkedCoverage(g *ontology.Graph) func(testFile string) []string {
 			}
 		}
 	}
+	files := make(map[string][]string, len(byPackage))
+	for dir, targets := range byPackage {
+		files[dir] = slices.Sorted(maps.Keys(targets))
+	}
 	return func(testFile string) []string {
-		files := slices.Sorted(maps.Keys(byPackage[directory(testFile)]))
-		if len(files) == 0 && g.SelfExecutingAtoms {
+		own := files[directory(testFile)]
+		if len(own) == 0 && g.SelfExecutingAtoms {
 			// An atom the graph does not know yet lives in its test's package:
 			// the binary is then the one the synced graph will ask for.
 			return []string{testFile}
 		}
-		return files
+		return own
 	}
 }
 

@@ -17,6 +17,9 @@ import (
 // one request share the request's fingerprint.
 var inputWalks atomic.Int64
 
+// InputWalkCount counts the fingerprints taken by this process.
+func InputWalkCount() int64 { return inputWalks.Load() }
+
 // hashPackageInputs fingerprints actual contents, never publication dates,
 // mtimes or file sizes. Streaming bounds memory even for large input fixtures;
 // there is no process-lifetime copy of the source tree to become stale. Each
@@ -89,7 +92,7 @@ func isCrystalName(name string) bool {
 // A domain can live beneath another Go module while its executable spec owns a
 // nested module. Fingerprint the actual declared owners, never the enclosing
 // checkout merely because walking up from DomainDir happens to find its go.mod.
-func hashExecutionInputs(graph *ontology.Graph) (string, error) {
+func hashExecutionInputs(graph *ontology.Graph, inputsOf func(root string) (string, error)) (string, error) {
 	root := SpecRootForGraph(graph)
 	owners := make(map[string]bool)
 	addOwner := func(directory string) {
@@ -130,7 +133,7 @@ func hashExecutionInputs(graph *ontology.Graph) (string, error) {
 	sort.Strings(ordered)
 	digest := sha256.New()
 	for _, owner := range ordered {
-		hash, err := hashPackageInputs(owner, owner)
+		hash, err := inputsOf(owner)
 		if err != nil {
 			return "", err
 		}
@@ -152,5 +155,5 @@ func checkoutRelativeOwner(root, owner string) string {
 
 // ExecutionInputsFingerprint identifies authored inputs, excluding publications.
 func ExecutionInputsFingerprint(graph *ontology.Graph) (string, error) {
-	return hashExecutionInputs(graph)
+	return hashExecutionInputs(graph, func(root string) (string, error) { return hashPackageInputs(root, root) })
 }
