@@ -70,7 +70,7 @@ _Нет описания сценария: verified_by test passed but recorded 
 
 ### `cmd/hotam/carried_violations_test.go:TestCmdLand_CarriesDebtItDidNotIntroduce`
 
-_Нет описания сценария: verified_by test or a nested subtest failed._
+_Нет описания сценария: verified_by test passed but recorded no matching atom evidence._
 
 ## `R-drift-structurally-impossible`
 
