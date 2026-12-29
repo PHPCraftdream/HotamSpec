@@ -15,7 +15,9 @@
     "R-counter-next"
   ],
   "present": [
-    "docs/gen/evidence/en/cases/*.md",
+    "docs/gen/SPEC.md",
+    "docs/gen/SPEC.ru.md",
+    "docs/gen/evidence/cases/*.md",
     "docs/gen/evidence/ru/cases/*.md"
   ]
 }

@@ -98,7 +98,7 @@ func reportClaim(g *ontology.Graph, language, requirementID, claim string, claim
 		}
 		return "", fmt.Errorf("requirement %q has no authored claim text for language %q", requirementID, language)
 	}
-	if g != nil && len(g.Languages) > 1 {
+	if g != nil && len(g.Languages) > 1 && language != g.DefaultLanguage {
 		if rejectedRequirement(g, requirementID) {
 			// A rejected requirement is never authored again: it keeps the claim
 			// it was rejected with, shown as written in every language.
@@ -196,7 +196,7 @@ func hasConformanceData(report conformance.Report) bool {
 }
 
 func localizedReportName(g *ontology.Graph, base, language string) string {
-	if g != nil && len(g.Languages) > 1 {
+	if g != nil && len(g.Languages) > 1 && language != g.DefaultLanguage {
 		return base + "." + language + ".md"
 	}
 	return base + ".md"

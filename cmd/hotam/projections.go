@@ -259,7 +259,7 @@ func (p projection) localizedDocuments(specDocs map[string]string) ([]projectedF
 func (p projection) validateLocalizedTargets(files []projectedFile) error {
 	for _, file := range files {
 		language, localized := docbundle.LocalizedOutputLanguage(file.key)
-		if !localized && !p.layout.Multilingual() {
+		if !localized {
 			language, localized = localizedLayoutBaseLanguage(p.layout)
 		}
 		if localized && !isAuthoredFrameworkFile(p.frameworkDir(), file.path) {

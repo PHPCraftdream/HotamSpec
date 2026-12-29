@@ -674,17 +674,17 @@ a missing-translation failure. For all other requirements, `sync-domain` /
 `sync-self` derive an empty `Claim` from `claim_texts[default_language]`
 before validation; if both are set and differ, that remains an error.
 
-For multiple languages HotamSpec renders `docs/gen/SPEC.<lang>.md` and
-`docs/gen/spec/<lang>/<pkg>.md`. Rule/case roots contain all normative rules,
+The default language keeps the names a one-language domain has: `docs/gen/SPEC.md`,
+`docs/gen/spec/<pkg>.md`, `docs/gen/<NAME>.md`, `CLAUDE.md`. Every other language is
+written beside it as `docs/gen/SPEC.<lang>.md`, `docs/gen/spec/<lang>/<pkg>.md`,
+`docs/gen/<NAME>.<lang>.md` and `CLAUDE.<lang>.md`. So adding a language renames
+nothing and breaks no link; changing `default_language` swaps the two sets. Under the
+project-shared `framework/` only English is unsuffixed, whatever the default. A
+package whose directory is named like a declared language is refused: its pages would
+take that language's place. Rule/case roots contain all normative rules,
 not just package indexes; shards remain focused locale-specific reading views.
-Other generated human-readable views use the same language suffix. Machine
-data (`graph.json`, optional `evidence.json`, review storage) is shared. The standard
-`CLAUDE.md` uses the default language; additional localized boot views are
-`CLAUDE.<lang>.md`, without a duplicate default-language copy.
-
-Within a multilingual bundle, other emitted views use the language suffix in
-`docs/gen/<NAME>.<lang>.md`. URI/code identifiers and shared machine-data files
-are never translated.
+Machine data (`graph.json`, optional `evidence.json`, review storage) is shared.
+URI/code identifiers and shared machine-data files are never translated.
 
 The output inventory is shared by rendering, freshness and cleanup. Every
 view and shard is rendered before publication; a config/translation/render

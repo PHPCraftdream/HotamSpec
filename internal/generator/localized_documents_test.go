@@ -63,7 +63,7 @@ func TestLocalizedBundleSelectsMatchingViewPathsAndPreservesAuthoredData(t *test
 		t.Fatalf("BuildLocalizedDocumentsWithSnapshot: %v", err)
 	}
 
-	requirementsRU, ok := docs["docs/gen/REQUIREMENTS.ru.md"]
+	requirementsRU, ok := docs["docs/gen/REQUIREMENTS.md"]
 	if !ok {
 		t.Fatal("localized bundle omitted Russian REQUIREMENTS projection")
 	}
@@ -85,7 +85,7 @@ func TestLocalizedBundleSelectsMatchingViewPathsAndPreservesAuthoredData(t *test
 		}
 	}
 
-	repoMapRU, ok := docs["docs/gen/REPO-MAP.ru.md"]
+	repoMapRU, ok := docs["docs/gen/REPO-MAP.md"]
 	if !ok {
 		t.Fatal("localized bundle omitted Russian repository map")
 	}

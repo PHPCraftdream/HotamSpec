@@ -71,7 +71,7 @@ func TestSpecDocumentFollowsAuthoredSectionsAndOnlySelectedExamples(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	root := documents["SPEC.en.md"]
+	root := documents["SPEC.md"]
 	definitions := strings.Index(root, "## § 3 Definitions")
 	input := strings.Index(root, "### § 3.1 Input")
 	grammar := strings.Index(root, "## § 4 Grammar")
@@ -92,8 +92,8 @@ func TestSpecDocumentFollowsAuthoredSectionsAndOnlySelectedExamples(t *testing.T
 	if !strings.Contains(root, "[§ 4](#language.grammar)") || !strings.Contains(root, "[grammar](#text.grammar)") {
 		t.Fatalf("canonical section/block references are absent:\n%s", root)
 	}
-	shard := documents["spec/en/model/input.md"]
-	if !strings.Contains(shard, "[grammar](../../../SPEC.en.md#text.grammar)") || strings.Contains(shard, "A pair MUST have a key") || !strings.Contains(shard, "../../../SPEC.en.md") {
+	shard := documents["spec/model/input.md"]
+	if !strings.Contains(shard, "[grammar](../../SPEC.md#text.grammar)") || strings.Contains(shard, "A pair MUST have a key") || !strings.Contains(shard, "../../SPEC.md") {
 		t.Fatalf("focused view is incomplete or has a dangling cross-package reference:\n%s", shard)
 	}
 	layout, err := docbundle.NewLayout(graph.Languages, graph.DefaultLanguage)
@@ -104,7 +104,7 @@ func TestSpecDocumentFollowsAuthoredSectionsAndOnlySelectedExamples(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	relative, err := specDocumentRelative("docs/gen/SPEC.en.md", target)
+	relative, err := specDocumentRelative("docs/gen/SPEC.md", target)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestSpecDocumentAnchorsAndCanonicalLinksRemainValidAcrossLocales(t *testing
 	anchors := regexp.MustCompile(`<a id="([^"]+)"></a>`)
 	var canonical []string
 	for _, language := range graph.Languages {
-		root := documents["SPEC."+language+".md"]
+		root := documents[specIndexKey(t, graph, language)]
 		var current []string
 		for _, match := range anchors.FindAllStringSubmatch(root, -1) {
 			current = append(current, match[1])
@@ -133,9 +133,6 @@ func TestSpecDocumentAnchorsAndCanonicalLinksRemainValidAcrossLocales(t *testing
 			t.Fatalf("locale %s changes canonical identities: %v != %v", language, current, canonical)
 		}
 		for key, document := range documents {
-			if !strings.Contains(key, "/"+language+"/") && key != "SPEC."+language+".md" {
-				continue
-			}
 			for _, match := range regexp.MustCompile(`\]\(([^)]*)#([^)]+)\)`).FindAllStringSubmatch(document, -1) {
 				targetKey := key
 				if match[1] != "" {
@@ -246,7 +243,7 @@ func TestSpecDocumentLeavesEvidenceExactAndCodeExamplesLiteral(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(documents["SPEC.en.md"], literal) {
+	if !strings.Contains(documents["SPEC.md"], literal) {
 		t.Fatal("fenced, inline or indented literal content was interpreted as document links")
 	}
 	after, err := json.Marshal(data.examples["selected-final-case"])
@@ -272,7 +269,7 @@ func TestSpecDocumentInlineCodeUsesExactDelimiterRuns(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(documents["SPEC.en.md"], literal) {
+			if !strings.Contains(documents["SPEC.md"], literal) {
 				t.Fatal("a shorter/longer internal backtick run changed literal inline code")
 			}
 		})
@@ -283,7 +280,7 @@ func TestSpecDocumentInlineCodeUsesExactDelimiterRuns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(documents["SPEC.en.md"], "``unmatched `literal [not a reference](#unknown)` [§ 4](#language.grammar)") {
+	if !strings.Contains(documents["SPEC.md"], "``unmatched `literal [not a reference](#unknown)` [§ 4](#language.grammar)") {
 		t.Fatal("an unmatched opener hid later exact inline code or a prose reference")
 	}
 	rows[specDocumentRowKey].document.texts["normative.Definition"]["en"] += "\n\n``unmatched [invalid prose reference](#unknown)"
@@ -414,7 +411,7 @@ func TestSpecDocumentOpaqueBytesRemainExplicitAndLinkToExactCaseEvidence(t *test
 			if err != nil {
 				t.Fatal(err)
 			}
-			root := documents["SPEC.en.md"]
+			root := documents["SPEC.md"]
 			if !strings.Contains(root, "> **Opaque bytes (not UTF-8).**") {
 				t.Fatal("a valid opaque value was not explicitly distinguished from Unicode text/JSON5")
 			}
@@ -432,12 +429,12 @@ func TestSpecDocumentOpaqueBytesRemainExplicitAndLinkToExactCaseEvidence(t *test
 				if err != nil {
 					t.Fatal(err)
 				}
-				base := "docs/gen/SPEC." + language + ".md"
-				relative, err := specDocumentRelative(base, target)
+				key := specIndexKey(t, graph, language)
+				relative, err := specDocumentRelative("docs/gen/"+key, target)
 				if err != nil {
 					t.Fatal(err)
 				}
-				document := documents["SPEC."+language+".md"]
+				document := documents[key]
 				// This link is part of the explanatory byte block, not merely
 				// the separate clause inventory: it points to this exact case.
 				explanation := regexp.MustCompile(`(?m)^> .*$`).FindString(document)
@@ -489,7 +486,7 @@ func TestSpecDocumentExplicitComparisonSelectionExcludesTechnicalRecordsWithoutC
 	if err != nil {
 		t.Fatal(err)
 	}
-	root := documents["SPEC.en.md"]
+	root := documents["SPEC.md"]
 	if !strings.Contains(root, "n: -0.0") || strings.Contains(root, secret) || strings.Contains(root, "recorded-span-proof") || strings.Contains(root, "span: [") {
 		t.Fatal("the selected semantic comparison was lost or its unselected technical sibling was promoted")
 	}
@@ -504,7 +501,7 @@ func TestSpecDocumentExplicitComparisonSelectionExcludesTechnicalRecordsWithoutC
 	if err != nil {
 		t.Fatal(err)
 	}
-	relative, err := specDocumentRelative("docs/gen/SPEC.en.md", target)
+	relative, err := specDocumentRelative("docs/gen/SPEC.md", target)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -592,7 +589,7 @@ func TestSpecDocumentControlCharactersUseVisibleEscapesWithoutNormalizingEvidenc
 	if err != nil {
 		t.Fatal(err)
 	}
-	root := documents["SPEC.en.md"]
+	root := documents["SPEC.md"]
 	if strings.ContainsRune(root, '\r') || !strings.Contains(root, "```json5\n\"a: 1\\nb: 2\\r\\nc: 3\\rd: 4\"\n```") {
 		t.Fatal("mixed CRLF/CR input was invisible, normalized, or falsely presented as a literal Ktav fence")
 	}
@@ -604,7 +601,7 @@ func TestSpecDocumentControlCharactersUseVisibleEscapesWithoutNormalizingEvidenc
 	if err != nil {
 		t.Fatal(err)
 	}
-	relative, err := specDocumentRelative("docs/gen/SPEC.en.md", target)
+	relative, err := specDocumentRelative("docs/gen/SPEC.md", target)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -618,4 +615,17 @@ func TestSpecDocumentControlCharactersUseVisibleEscapesWithoutNormalizingEvidenc
 	if string(before) != string(after) || data.examples["selected-final-case"][0].RawInput.Bytes != base64.StdEncoding.EncodeToString([]byte(source)) {
 		t.Fatal("control-character presentation normalized the machine comparison input")
 	}
+}
+
+func specIndexKey(t *testing.T, g *ontology.Graph, language string) string {
+	t.Helper()
+	layout, err := docbundle.NewLayout(g.Languages, g.DefaultLanguage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path, err := layout.SpecIndexPath(language)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimPrefix(path, "docs/gen/")
 }

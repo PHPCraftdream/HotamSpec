@@ -24,7 +24,7 @@ func (l Layout) evidencePath(language, kind, identity string) (string, error) {
 	}
 	digest := sha256.Sum256([]byte(identity))
 	prefix := "docs/gen/evidence/"
-	if l.Multilingual() {
+	if !l.unsuffixed(language) {
 		prefix += language + "/"
 	}
 	return prefix + kind + "/" + hex.EncodeToString(digest[:]) + ".md", nil
