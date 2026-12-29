@@ -163,4 +163,4 @@ Requirements with no `verified_by` entry at all: SETTLED without a code carrier 
 
 | id | status | claim |
 |---|---|---|
-| `R-language-outputs-current` | SETTLED | Whenever a domain explicitly declares a language list, the expected generated language bundle is fresh across every emitted localized document, SPEC index and shard, and boot crystal; the one-language layout keeps its existing filenames. |
+| `R-language-outputs-current` | SETTLED | Whenever a domain explicitly declares a language list, the expected generated language bundle is fresh across every emitted localized document, SPEC index and shard, and boot crystal; the default language keeps the file names of a one-language domain. |

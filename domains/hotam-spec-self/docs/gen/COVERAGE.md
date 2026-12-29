@@ -32,7 +32,7 @@ Per R-authored-spec-layer-progression, extended with a fifth rung: a domain is f
 
 | files scanned | objects (models) | fields | methods | typed errors | scenarios |
 |---|---|---|---|---|---|
-| 102 | 121 | 464 | 175 | 0 | 102 |
+| 102 | 124 | 468 | 176 | 0 | 102 |
 
 **Layer 5-in-progress — some linked tests record a scenario or examples; the section below names the requirements whose tests do not.**
 
@@ -202,7 +202,7 @@ SETTLED requirements proven by the engine mechanism (a `check_*` invariant or re
 | `R-conformance-audit-own-fields` | check_conformance_audit | The conformance audit is triggered only by its own declared rule_cases, clauses, profiles, compositions, or requirement atom_kind, cases, clause_links, strength, applicability, or precedence fields. It validates and reports declared structural conformance evidence without claiming semantic completeness, corpus-wide compliance, or automatic implementation blame. |
 | `R-entity-type-realized-by-go-symbol-never-generated` | check_entity_type_model_symbol_resolves | An EntityType MAY declare model_symbol naming the Go type in the domain's authored spec/model/ that realizes it; the Go type is the PRIMARY source, EntityType is a graph-level reference/projection of it. The methodology shall NEVER generate a Go struct, lifecycle methods, or transition tests FROM an EntityType -- the direction is Go-code-to-graph, never graph-to-Go-code (docs/AUTHORED-SPEC-CONTRACT.md, "History: leaving gen-code"). |
 | `R-implementation-is-executed-by-its-test` | check_scenario_executes_impl | Every function or method a requirement names in implemented_by shall be executed by at least one of its verified_by tests. |
-| `R-language-outputs-current` | check_language_outputs_current | Whenever a domain explicitly declares a language list, the expected generated language bundle is fresh across every emitted localized document, SPEC index and shard, and boot crystal; the one-language layout keeps its existing filenames. |
+| `R-language-outputs-current` | check_language_outputs_current | Whenever a domain explicitly declares a language list, the expected generated language bundle is fresh across every emitted localized document, SPEC index and shard, and boot crystal; the default language keeps the file names of a one-language domain. |
 | `R-live-state-md-current` | check_live_state_md_current | A domain's committed docs/gen/live-state.md, once the standalone projection is written at all, shall stay byte-identical to a fresh hotam gen-spec render of the current graph -- the render embedding the SAME publication violation snapshot gen-spec threads into the file and pinned to the generation date the file stamps itself with (`- **generated:** <date>`), so a content-identical file never goes stale at midnight -- mechanically checked by check_live_state_md_current; a domain that never gets the file (empty graph, or explicit language configurations) is an honest no-op. |
 | `R-mirror-mark-records-what-was-read` | check_mirror_mark_shape | A recorded mirror mark carries a 64-digit hex pair hash, a YYYY-MM-DD date and the id of an existing requirement. |
 | `R-normative-document-valid` | check_normative_document_valid | A domain that declares conformance.document_sections shall have every section, block, text reference, clause and selected example resolve uniquely, with complete translations, before its document is published -- mechanically checked by check_normative_document_valid. |

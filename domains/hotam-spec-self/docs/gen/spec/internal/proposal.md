@@ -43,15 +43,15 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 
 ### `internal/loader/lock_real_domains_test.go:TestNoHandEditGraph_RealDomainLocksPinCurrentGraph`
 
-**graph.json changes go only through proposal.Apply (writes graph+lock together) and a stale lock is detectable by VerifyLock**
+**graph.json changes only through proposal.Apply, which writes the graph and its lock together, and VerifyLock finds a mismatch with the lock**
 
-- Given the real on-disk domains each carry a sibling graph.lock pinning their graph.json (domain_count=2)
-- When VerifyLock checks each real domain's graph.lock against its graph.json
-- Then every real graph.lock pins its current graph.json (no hand-edits bypassed apply-proposal/land) — **held**
-- Given a minimal valid graph written to a temp dir via the sanctioned writer (no lock yet on disk)
-- When proposal.Apply lands a ProposedRequirement against the temp graph (R-no-hand-edit-graph's implemented_by symbol)
-- Then VerifyLock confirms the post-apply graph.lock matches the post-apply graph.json — **held**
-- Then the applied proposal is actually present in the graph on disk (Apply wrote it) — **held**
+- Given every real domain has a graph.lock beside its graph.json that pins it (domain_count=2)
+- When VerifyLock compares the graph.lock of every real domain with its graph.json
+- Then every lock pins the current graph.json: no edit went past apply-proposal and land — **held**
+- Given a smallest valid graph written to a temporary folder in the allowed way, without a lock yet
+- When proposal.Apply lands a proposal for a new requirement in that graph
+- Then VerifyLock confirms that the new graph.lock matches the new graph.json — **held**
+- Then the applied proposal is really in the graph on disk — **held**
 - Value (applied_requirement=4 requirements after apply)
 
 ## Without a scenario (no verified_by — honest gap)

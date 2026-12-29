@@ -171,7 +171,7 @@ func TestBuildSpecDocumentsExplicitSingleLanguageKeepsLegacyAtomShardPath(t *tes
 	if _, exists := documents["spec/spec/model.md"]; exists {
 		t.Fatalf("spec/ package kept the doubled shard path: %v", documents)
 	}
-	if _, exists := documents["SPEC.md"]; exists {
+	if _, exists := documents["SPEC.ru.md"]; exists {
 		t.Fatalf("single language acquired a suffixed SPEC index: %v", documents)
 	}
 }

@@ -1,5 +1,5 @@
 {
-  "sha256": "c5b75189e5eefcbe38c2354235fa58884cfbdb576476ab0eb13f7f731dee5b64",
-  "updated_at": "2026-12-29T02:11:01Z",
-  "note": "ReviewMark R-opt-in-trigger-owns-its-own-obligations applied"
+  "sha256": "4f3b88e0c1e16506ba8d8f267f10db332f39b15201ac5d0c3794f07cb9f46ac6",
+  "updated_at": "2026-12-29T02:33:58Z",
+  "note": "sync-self: 337 changed, 0 added; diff-hash 29b49596d7ea"
 }
