@@ -50,6 +50,7 @@ No version is released yet; everything below is on the default branch. In short,
   evidence are only spaces.
 
 ### Fixed
+- `MODELS.md` of a domain with several languages shows the descriptions of objects and methods; they came out empty.
 - `hotam gaps` sees the objects a test keeps in package variables: it used to report their states and values as shown by no
   example.
 - In a domain of atom packages with its own recorder, `check_scenario_executes_impl` skipped every atom, and `COVERAGE.md`,
