@@ -348,3 +348,24 @@ var _ = Requirements.MustRegister("R-signed-gate-signer-is-known", ontology.Requ
 	SettledAt:     "2026-12-28",
 	ImplementedBy: []string{"internal/rules/stage.go:Passage.IsByStakeholder"},
 })
+
+var _ = Requirements.MustRegister("R-write-needs-a-verdict", ontology.Requirement{
+	ID:    "R-write-needs-a-verdict",
+	Topic: "change",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "hotam apply-proposal, hotam land, hotam sync-domain and hotam sync-self shall keep a change of the graph only when the checks reached a verdict both before and after it; checks without a verdict are never taken for old debt.",
+		"ru": "hotam apply-proposal, hotam land, hotam sync-domain и hotam sync-self сохраняют изменение графа, только если проверки дали заключение и до него, и после. Проверки без заключения никогда не считаются старым долгом.",
+	},
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A write is judged by the difference between two lists of violations. Checks that reached no verdict give the same one line before and after, the difference is empty, and an unchecked graph would be written as a sound one. One test that writes into its own module is enough for that.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-land-is-transactional"}},
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     []string{"TestProposalWithoutAVerdictIsNotWritten", "TestSyncWithoutAVerdictIsRefused", "TestLandWithoutAVerdictAfterwardsIsRolledBack"},
+	Enforceability: "ENFORCEABLE",
+	CreatedAt:      "2026-12-30",
+	SettledAt:      "2026-12-30",
+	SourceRefs:     []string{"docs/reviews/2026-12-30-round-11.md", "internal/proposal/apply.go", "cmd/hotam/sync_common.go", "cmd/hotam/land.go"},
+	ImplementedBy:  []string{"internal/invariants/baseline.go:NewBaseline"},
+	VerifiedBy:     []string{"internal/invariants/baseline_test.go:TestNoVerdictIsNotOldDebt"},
+})

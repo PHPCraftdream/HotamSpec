@@ -1,11 +1,14 @@
 package invariants
 
 import (
+	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
@@ -186,6 +189,24 @@ func PriorToPostProcessViolations(g *ontology.Graph) []Violation {
 	})
 }
 
+// The checks were run and reached no verdict: see Undecided.
+const (
+	inputsChangedCheck = "execution_inputs_changed"
+	inputsUnreadCheck  = "execution_inputs_unread"
+)
+
+// Undecided is an error when vs says that the checks reached no verdict on the
+// graph. Such a list holds no violation of the graph and proves the absence of
+// none, so nothing may be written on the strength of it.
+func Undecided(vs []Violation) error {
+	for _, v := range vs {
+		if v.Check == inputsChangedCheck || v.Check == inputsUnreadCheck {
+			return fmt.Errorf("the checks reached no verdict: %s", v.Message)
+		}
+	}
+	return nil
+}
+
 // runViolations is the shared two-phase engine behind AllViolations and
 // AllViolationsForProposalGate: candidates is the already-filtered
 // (IsDelegator/frameworkScoped/ComparesOnDiskProjection as applicable)
@@ -198,8 +219,10 @@ func PriorToPostProcessViolations(g *ontology.Graph) []Violation {
 func runViolations(g *ontology.Graph, candidates []Invariant, today string) (out []Violation) {
 	run := func() { out = runChecks(g, candidates, today) }
 	if session := graphExecutionSession(g); session != nil {
-		if err := session.WithSteadyInputs(run); err != nil {
-			return []Violation{{Check: "execution_inputs_changed", ID: g.DomainDir, Message: err.Error() +
+		if err := session.WithSteadyInputs(run); errors.Is(err, gate.ErrInputsUnread) {
+			return []Violation{{Check: inputsUnreadCheck, ID: g.DomainDir, Message: err.Error() + ". Run the command again when the module can be read"}}
+		} else if err != nil {
+			return []Violation{{Check: inputsChangedCheck, ID: g.DomainDir, Message: err.Error() +
 				". Run the command again when nothing writes to the module; a test that writes a file into its own module does this every time"}}
 		}
 	} else {

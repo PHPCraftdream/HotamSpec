@@ -76,7 +76,11 @@ func runCrystalFixpoint(snapshot []invariants.Violation, readers func() []invari
 				patched = append(patched, v)
 			}
 		}
-		patched = append(patched, readers()...)
+		read := readers()
+		if err := invariants.Undecided(read); err != nil {
+			return written, fmt.Errorf("gen-spec fixpoint: %w", err)
+		}
+		patched = append(patched, read...)
 		if sameViolationMultiset(patched, snapshot) {
 			return written, nil
 		}

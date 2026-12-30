@@ -146,12 +146,14 @@ func allViolationsAsOf(domainDir, today string) ([]invariants.Violation, error) 
 	return allViolationsIn(nil, domainDir, today)
 }
 
-// allViolationsIn runs the checks in the command's session, if it has one.
+// allViolationsIn runs the checks in the command's session, if it has one. It
+// fails when they reach no verdict, so a write that asks is rolled back.
 func allViolationsIn(session *gate.ExecutionSession, domainDir, today string) ([]invariants.Violation, error) {
 	g, err := loadDomainGraph(domainDir)
 	if err != nil {
 		return nil, err
 	}
 	invariants.UseSession(g, session)
-	return invariants.AllViolationsAsOf(g, today), nil
+	violations := invariants.AllViolationsAsOf(g, today)
+	return violations, invariants.Undecided(violations)
 }

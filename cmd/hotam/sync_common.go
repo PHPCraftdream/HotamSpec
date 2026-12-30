@@ -83,7 +83,8 @@ type syncGateReport struct {
 	// The graph's violations before the sync, so the post-regeneration check
 	// fails only on what the sync introduced.
 	baseline          invariants.Baseline
-	AppendOnlyChecked bool `json:"append_only_checked"`
+	undecided         error // gate 8 reached no verdict
+	AppendOnlyChecked bool  `json:"append_only_checked"`
 	// One-way-door violations already on disk (domainRatchetViolations): a sync
 	// cannot clear them, so a write would be rolled back.
 	RatchetViolations []invariants.Violation `json:"ratchet_violations,omitempty"`
@@ -167,8 +168,16 @@ func runSyncGates(domainDir string, before, after *ontology.Graph, report *selfs
 	}
 
 	// Gate 8: pre/post violation diff.
-	beforeViolations := invariants.NewBaseline(invariants.AllViolationsForProposalGate(before))
+	beforeViolations, err := invariants.NewBaseline(invariants.AllViolationsForProposalGate(before))
+	if err != nil {
+		gr.undecided = fmt.Errorf("the graph before the sync: %w", err)
+		return gr, gr.undecided
+	}
 	afterViolations := invariants.AllViolationsForProposalGate(after)
+	if err := invariants.Undecided(afterViolations); err != nil {
+		gr.undecided = fmt.Errorf("the graph after the sync: %w", err)
+		return gr, gr.undecided
+	}
 	newViolations := newSyncViolationsSince(beforeViolations, afterViolations)
 	gr.NewViolations = newViolations
 	gr.baseline = beforeViolations
@@ -565,13 +574,17 @@ func (r *syncRun) renderGates() {
 		fmt.Fprintf(out, "  [7 confront] BLOCKED: %s vs %s: conflicts: [%s]; reasons: [%s]\n",
 			h.EntryID, h.HitID, strings.Join(h.ConflictIDs, ", "), strings.Join(h.Reasons, "; "))
 	}
-	if len(gates.NewViolations) == 0 {
+	if gates.undecided != nil {
+		fmt.Fprintf(out, "  [8 pre/post-violations] BLOCKED: %v\n", gates.undecided)
+	} else if len(gates.NewViolations) == 0 {
 		fmt.Fprintln(out, "  [8 pre/post-violations] clear — no new invariant violations")
 	}
 	for _, v := range gates.NewViolations {
 		fmt.Fprintf(out, "  [8 pre/post-violations] BLOCKED: [%s] %s: %s\n", v.Check, v.ID, v.Message)
 	}
-	if r.gateErr != nil && len(gates.ConfrontBlockers) == 0 && len(gates.NewViolations) == 0 {
+	if gates.undecided != nil {
+		fmt.Fprintln(out, "  [9 append-only] not reached")
+	} else if r.gateErr != nil && len(gates.ConfrontBlockers) == 0 && len(gates.NewViolations) == 0 {
 		fmt.Fprintf(out, "  [9 append-only] BLOCKED: %v\n", r.gateErr)
 	} else {
 		fmt.Fprintln(out, "  [9 append-only] clear")

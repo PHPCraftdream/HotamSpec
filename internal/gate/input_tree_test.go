@@ -50,19 +50,13 @@ func referenceInputHash(t *testing.T, moduleRoot string) string {
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
 			if path != moduleRoot {
-				if strings.HasPrefix(entry.Name(), ".") {
-					return filepath.SkipDir
-				}
-				if !isAuthoredFixturePath(relative) && !strings.Contains("/"+relative+"/", "/vendor/") && unrelated(path) {
+				if entry.Name() == ".git" || !isWholeInput(relative) && (strings.HasPrefix(entry.Name(), ".") || unrelated(path)) {
 					return filepath.SkipDir
 				}
 			}
 			return nil
 		}
-		if !entry.Type().IsRegular() || isBuildOutputExtension(entry.Name()) {
-			return nil
-		}
-		if !isAuthoredFixturePath(relative) && published(relative, path) {
+		if !entry.Type().IsRegular() || !isWholeInput(relative) && (isBuildOutputExtension(entry.Name()) || published(relative, path)) {
 			return nil
 		}
 		list = append(list, relative)
@@ -116,7 +110,14 @@ func TestInputHashRemembersListingsAndMatchesTheFullWalk(t *testing.T) {
 	put("vendor/v/v.go", "package v\n")
 	put("vendor/v/.git", "gitdir: a dependency kept as a submodule\n")
 	put("internal/vendor/own.go", "package vendor\n")
+	put("vendor/v/docs/gen/REQUIREMENTS.md", "a page the dependency embeds")
+	put("vendor/v/lib.so", "a library the dependency links")
 	put("model/testdata/vendor/data.txt", "data")
+	put("model/testdata/answer.test", "data")
+	put("model/testdata/.golden/page", "data")
+	put("model/testdata/repo/.git/HEAD", "ref: refs/heads/main\n")
+	put("model/model.test", "binary")
+	put("domains/vendor/docs/gen/REQUIREMENTS.md", "generated for a domain called vendor")
 	put("bin/hotam.exe", "binary")
 	put("CLAUDE.md", "root crystal")
 	put("domains/marked/"+paths.MarkerFilename, "")
@@ -132,7 +133,10 @@ func TestInputHashRemembersListingsAndMatchesTheFullWalk(t *testing.T) {
 
 	visited := 0
 	if err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err == nil && entry.IsDir() && entry.Name() != ".hidden" {
+		if err == nil && entry.IsDir() {
+			if entry.Name() == ".hidden" || entry.Name() == ".git" {
+				return filepath.SkipDir
+			}
 			visited++
 		}
 		return err
@@ -154,11 +158,15 @@ func TestInputHashRemembersListingsAndMatchesTheFullWalk(t *testing.T) {
 		"go.mod",
 		"internal/vendor/own.go",
 		"model/deep/er/leaf.go",
+		"model/testdata/.golden/page",
+		"model/testdata/answer.test",
 		"model/testdata/fixture/f.go",
 		"model/testdata/fixture/go.mod",
 		"model/testdata/vendor/data.txt",
 		"model/value.go",
 		"vendor/v/.git",
+		"vendor/v/docs/gen/REQUIREMENTS.md",
+		"vendor/v/lib.so",
 		"vendor/v/v.go",
 	}; !slices.Equal(listed, want) {
 		t.Errorf("inputs:\n%s\nwant:\n%s", strings.Join(listed, "\n"), strings.Join(want, "\n"))

@@ -191,6 +191,9 @@ func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, toda
 	} else {
 		activeViolations = invariants.PriorToPostProcessViolationsForPublication(g, includeSpec)
 	}
+	if err := invariants.Undecided(activeViolations); err != nil {
+		return nil, nil, fmt.Errorf("gen-spec: nothing written: %w", err)
+	}
 
 	repoRoot := repoRootForDomain(domainDir)
 	if err := checkProjectManifests(repoRoot); err != nil {

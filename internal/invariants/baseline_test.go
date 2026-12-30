@@ -3,12 +3,48 @@ package invariants
 import (
 	"strings"
 	"testing"
+
+	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 )
+
+func baselineOf(t *testing.T, vs []Violation) Baseline {
+	t.Helper()
+	base, err := NewBaseline(vs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return base
+}
+
+// Checks that reached no verdict before a write look the same after it. That
+// must not read as debt the graph already had.
+func TestNoVerdictIsNotOldDebt(t *testing.T) {
+	t.Parallel()
+	s := hotamspec.NewScenario(t, "R-write-needs-a-verdict", "Checks without a verdict stop a write, an old violation does not")
+	s.In("ru", "Проверки без заключения останавливают запись, прежнее нарушение — нет")
+	s.Given("checks that reached no verdict on the graph, because the code kept changing or could not be read")
+	s.In("ru", "проверки, которые не дали заключения о графе: код продолжал меняться или его не удалось прочитать")
+	refused := true
+	for _, check := range []string{inputsChangedCheck, inputsUnreadCheck} {
+		base, err := NewBaseline([]Violation{{Check: check, ID: "domain", Message: "same words"}})
+		refused = refused && err != nil && base == nil
+	}
+	s.When("a write asks what the graph showed before it")
+	s.In("ru", "запись спрашивает, что граф показывал до неё")
+	s.Then("there is nothing to compare with, and the write is refused", refused)
+	s.In("ru", "сравнивать не с чем, и запись отклоняется")
+	old := Violation{Check: "check_a", ID: "R-x", Message: "an open question"}
+	base, err := NewBaseline([]Violation{old})
+	s.When("the checks do reach a verdict and find a violation that is there after the write too")
+	s.In("ru", "проверки дают заключение и находят нарушение, которое остаётся и после записи")
+	s.Then("it is old debt and does not stop the write", err == nil && base.Carries(old))
+	s.In("ru", "это старый долг, и запись он не останавливает")
+}
 
 func TestBaselineCarries_OnlyTheSameDebt(t *testing.T) {
 	t.Parallel()
 	v := func(msg string) Violation { return Violation{Check: "check_a", ID: "R-x", Message: msg} }
-	base := NewBaseline([]Violation{
+	base := baselineOf(t, []Violation{
 		v(`verified_by entry "a_test.go:TestA" FAILS. Output:
 --- FAIL: TestA (0.01s)`),
 		v("2 symbols uncovered: alpha; beta"),
@@ -57,7 +93,7 @@ func TestBaselineCarries_Cases(t *testing.T) {
 		"other file":              {"a.go:42 loops", "b.go:42 loops", false},
 		"other symbol":            {"a.go:NewRisk missing", "a.go:NewRule missing", false},
 	} {
-		base := NewBaseline([]Violation{{Check: "check_a", ID: "x", Message: c.old}})
+		base := baselineOf(t, []Violation{{Check: "check_a", ID: "x", Message: c.old}})
 		if got := base.Carries(Violation{Check: "check_a", ID: "x", Message: c.new}); got != c.carried {
 			t.Errorf("%s: carried = %v, want %v", name, got, c.carried)
 		}

@@ -56,8 +56,9 @@ No version is released yet; everything below is on the default branch. In short,
   the environment stay the same; a package measured over other code is compiled again.
 - The checks of one run look over the module's files once at the start and once at the end instead of before every test. If
   the code changed in between, they run once more. If it changed that time too, for example because a test writes a file into
-  its own module, the one violation is `execution_inputs_changed`. This matters most on Windows, where each look reads
-  every file.
+  its own module, the one violation is `execution_inputs_changed`; if a file could not be read again, it is
+  `execution_inputs_unread`. Neither is a verdict: `apply-proposal`, `land`, `sync-domain`, `sync-self` and `gen-spec` then
+  write nothing or roll back, and never take it for old debt. This matters most on Windows, where each look reads every file.
 - Checks of a package with many atoms are faster: a requirement decodes only the artifacts of its own tests, not those of
   the whole package, and test binaries are linked without debug information (your own `-ldflags` in `GOFLAGS` are kept).
 - The framework states the rules of a well-formed graph as self-executing atoms (`internal/rules`): conflicts, requirements,
@@ -71,6 +72,9 @@ No version is released yet; everything below is on the default branch. In short,
   of a module's files, so within one command a test kept its pass after an edit of a vendored dependency, of a package named
   `vendor` or of data in `testdata/vendor`. The fingerprint of a module with such a directory differs from the one recorded
   by an earlier build.
+- The same holds for a test's data with a name of a build output (`testdata/answer.test`) or in a hidden directory
+  (`testdata/.golden`), and for pages and libraries a vendored dependency brings. Of `testdata` and of `vendor` at the module
+  root only a `.git` directory is left out.
 - `gen-spec` removes the evidence pages of rules, cases and languages that are gone. They stayed under `docs/gen/evidence/`
   for good, and no check reported them.
 - In a domain with several languages a package in a directory named like a supported language (`spec/zh/`) got a page that the
