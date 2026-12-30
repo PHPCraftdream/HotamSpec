@@ -55,12 +55,12 @@ test-cmd-hotam:
 	go test -count=1 -timeout 30m $(CMD_PKGS)
 
 # The same package in five parts for five CI machines: consumer projects, the
-# corpus of small consumer domains (as long as all the others together), the
+# corpus of small consumer domains (longer than all the others together), the
 # documents and checks of the framework's own domain, the sync and status
 # commands, and the rest, which skips the patterns of the others, so no test
 # falls between them.
 CMD_EXTERNAL = ^TestExternal_
-CMD_CORPUS = ^TestExternal_(UniversalityCorpus|CRLFCheckout)$$
+CMD_CORPUS = ^TestExternal_UniversalityCorpus$$
 CMD_DOCS = ^Test(All|Build|Check|Crystal|Gen|What)
 CMD_SYNC = ^Test(CmdSync|CmdStatus|CmdMirror|Sync)
 test-cmd-inner:
