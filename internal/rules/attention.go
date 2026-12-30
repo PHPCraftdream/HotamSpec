@@ -1,6 +1,10 @@
 package rules
 
-import "github.com/PHPCraftdream/HotamSpec/internal/ontology"
+import (
+	"slices"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+)
 
 // >>>>> lang=en
 // Doubt is an assumption and the number of requirements resting on it.
@@ -54,11 +58,6 @@ func (f Footing) IsStale() bool { return f.isEnforced() && f.restsOnDead() }
 
 func (f Footing) isEnforced() bool { return f.Enforcement == ontology.EnforcementENFORCED }
 
-func (f Footing) restsOnDead() bool {
-	for _, belief := range f.Rests {
-		if belief.Status == ontology.AssumptionDEAD {
-			return true
-		}
-	}
-	return false
-}
+func (f Footing) restsOnDead() bool { return slices.ContainsFunc(f.Rests, Belief.isDead) }
+
+func (b Belief) isDead() bool { return b.Status == ontology.AssumptionDEAD }

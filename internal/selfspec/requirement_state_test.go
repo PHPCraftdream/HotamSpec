@@ -359,7 +359,9 @@ func TestBrdPackage_SignOff_RejectsBlockers(t *testing.T) {
 
 	// 5. PROVEN: Claim is re-derived (mirroring `hotam sync-domain`) to match
 	// the currently-passing scenario.
-	fresh, ok := deriveClaimFromVerifiedBy(root, r.VerifiedBy, nil)
+	fresh, ok := deriveClaimFromVerifiedBy(func(file, test string) gate.RecordingResult {
+		return gate.RunVerifiedByTestRecording(root, file, test, "")
+	}, r.VerifiedBy, nil)
 	if !ok {
 		t.Fatalf("step 5 setup: expected a derivable fresh Claim")
 	}

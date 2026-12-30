@@ -36,6 +36,6 @@ func TestAtomCatalogTranslated(t *testing.T) {
 }
 
 func TestAtomMissingTranslationMessage(t *testing.T) {
-	err := &MissingTranslation{Language: "de", Template: "## Status"}
-	canon.Fact(t, err.Message, `missing authored translation for locale "de" and template "## Status"`)
+	missing := MissingTranslation{Language: "de", Template: "## Status"}
+	canon.Fact(t, missing.Message, `missing authored translation for locale "de" and template "## Status"`, yes("missing-translation-german", missing)...)
 }

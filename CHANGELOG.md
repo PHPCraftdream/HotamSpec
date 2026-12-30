@@ -17,6 +17,10 @@ No version is released yet; everything below is on the default branch. In short,
 ## [Unreleased]
 
 ### Added
+- `hotam gaps --model` names an object in one state that several tests write out field by field (`shared-state`): build it in one
+  function. Like every hint it never blocks.
+- The framework's own domain declares `"atom_shape": "strict"`: its atoms stay short enough to check at a glance, and the few that
+  are composite on purpose say why (`//hotam:composite`).
 - A pattern for objects in a named state, the state factory (`docs/DESCRIBING-ANY-SPEC.md`): a state several tests need comes from
   one function named after it. `CLAUDE.md` tells the agent so, the worked example `worklog` and the framework's own atoms follow.
 - The framework's own specification reads in English and Russian. The Russian documents carry the suffix `.ru.md`
@@ -63,6 +67,8 @@ No version is released yet; everything below is on the default branch. In short,
   write nothing or roll back, and never take it for old debt. This matters most on Windows, where each look reads every file.
 - `land`, `apply-proposal`, `mirror accept` and `upgrade` compile the domain's tests once per command, as the sync commands do;
   `land` compiled them up to four times, a batch of N proposals up to 2N+2 times.
+- `sync-domain` of a domain whose claims come from scenario titles, and `req show`, compile a package once instead of once per
+  linked test.
 - `sync-self` and `sync-domain` are one code path; only where the requirements are read from differs.
 - Checks of a package with many atoms are faster: a requirement decodes only the artifacts of its own tests, not those of
   the whole package, and test binaries are linked without debug information (your own `-ldflags` in `GOFLAGS` are kept).
@@ -73,6 +79,9 @@ No version is released yet; everything below is on the default branch. In short,
   evidence are only spaces.
 
 ### Fixed
+- A module that is there and cannot be read is no verdict from the first look on: the checks try once more and then say
+  `execution_inputs_unread`. Such a failure before and after a write could pass for old debt.
+- `hotam upgrade` ends with the state of the documents it wrote: a linked test that reads them runs again.
 - The check after a `sync-domain` or `sync-self` write runs the tests again. It took the result from before the write, so a
   test that reads the graph or the documents, which lie outside its module, could fail and the command still said
   `0 violations`.

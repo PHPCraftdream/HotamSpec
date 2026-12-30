@@ -66,6 +66,11 @@ func RequirementState(r ontology.Requirement, specRoot string, atoms *gate.AtomS
 		return "NO_CARRIER"
 	}
 
+	// One session: each test is compiled and run once for the verdict and the text.
+	session := gate.NewExecutionSession()
+	defer func() { _ = session.Close() }()
+	run := func(file, test string) gate.RecordingResult { return session.RunLinkedTest(specRoot, file, test, nil) }
+
 	failing, unverified := false, false
 	for _, entry := range r.VerifiedBy {
 		file, testName, ok := gate.ParseFileColonSymbol(strings.TrimSpace(entry))
@@ -73,7 +78,7 @@ func RequirementState(r ontology.Requirement, specRoot string, atoms *gate.AtomS
 			unverified = true
 			continue
 		}
-		result := gate.RunVerifiedByTestRecording(specRoot, file, testName, "")
+		result := run(file, testName)
 		switch {
 		case result.CompileFailed:
 			failing = true
@@ -95,9 +100,9 @@ func RequirementState(r ontology.Requirement, specRoot string, atoms *gate.AtomS
 	var fresh string
 	var ok bool
 	if atoms != nil {
-		fresh, ok = deriveAtomClaimFromVerifiedBy(specRoot, r.ID, r.VerifiedBy, atoms)
+		fresh, ok = deriveAtomClaimFromVerifiedBy(run, r.ID, r.VerifiedBy, atoms)
 	} else {
-		fresh, ok = deriveClaimFromVerifiedBy(specRoot, r.VerifiedBy, nil)
+		fresh, ok = deriveClaimFromVerifiedBy(run, r.VerifiedBy, nil)
 	}
 	if !ok || fresh == r.Claim {
 		// Either nothing narrated (a plain, non-scenario passing test -- no
@@ -117,7 +122,7 @@ func RequirementState(r ontology.Requirement, specRoot string, atoms *gate.AtomS
 // Claim there — DeriveClaimsFromScenarios is off for such domains — so
 // counting its title made every narrated atom read as STALE. Atoms of other
 // requirements recorded by the same test are not this requirement's text.
-func deriveAtomClaimFromVerifiedBy(specRoot, id string, verifiedBy []string, atoms *gate.AtomSourceIndex) (string, bool) {
+func deriveAtomClaimFromVerifiedBy(run testRun, id string, verifiedBy []string, atoms *gate.AtomSourceIndex) (string, bool) {
 	var titles []string
 	seen := map[string]bool{}
 	for _, entry := range verifiedBy {
@@ -125,7 +130,7 @@ func deriveAtomClaimFromVerifiedBy(specRoot, id string, verifiedBy []string, ato
 		if !parsedOK {
 			continue
 		}
-		result := gate.RunVerifiedByTestRecording(specRoot, file, testName, "")
+		result := run(file, testName)
 		if result.Skipped || result.Err != nil || result.CompileFailed || !result.Passed {
 			continue
 		}

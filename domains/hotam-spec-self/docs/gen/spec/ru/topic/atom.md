@@ -122,7 +122,7 @@ EntityType может объявить model_symbol с именем типа Go 
 
 ### `R-gaps-hints-what-examples-leave-out`
 
-hotam gaps показывает каждый атом с его методом и записанными примерами и подсказывает, ничего не блокируя, чего примеры не показали; с --model он показывает, какие поля, состояния и операции модели не покрыты ни одним атомом.
+hotam gaps показывает каждый атом с его методом и записанными примерами и подсказывает, ничего не блокируя, чего примеры не показали; с --model он показывает, какие поля, состояния и операции модели не покрыты ни одним атомом и какие объекты в одном состоянии выписаны в нескольких тестах.
 
 **О состоянии, которого нет в примерах, спрашивают, пока его не покажут**
 
@@ -134,7 +134,7 @@ hotam gaps показывает каждый атом с его методом �
 
 **Зачем:** An analyst accepts requirements generated from atoms, so the agent writing them must see while writing what the examples have not shown. The command only advises: a gap the business has not decided is a question for the analyst, never a violation or a value to invent. A helper line counts as reached if any atom using it reaches it, to avoid false gaps.
 
-**Код:** [`Collect`](../../../../../../../internal/gaps/gaps.go), [`BuildModelMap`](../../../../../../../internal/gaps/modelmap.go) · **Доказано:** [`TestModelMap_AsksForTheStateNoExampleShows`](../../../../../../../internal/gaps/gaps_test.go), [`TestCollect_HintsWhatTheExamplesLeaveOut`](../../../../../../../internal/gaps/gaps_test.go), [`TestCollect_FullExamplesLeaveNoHint`](../../../../../../../internal/gaps/gaps_test.go), [`TestCollect_SelectsByIDAndByChange`](../../../../../../../internal/gaps/gaps_test.go), [`TestBuildModelMap`](../../../../../../../internal/gaps/gaps_test.go) · **Опирается на:** [`R-structural-floor-vs-mirror-audit`](proof.md#rule-R-structural-floor-vs-mirror-audit)
+**Код:** [`Collect`](../../../../../../../internal/gaps/gaps.go), [`BuildModelMap`](../../../../../../../internal/gaps/modelmap.go) · **Доказано:** [`TestModelMap_AsksForTheStateNoExampleShows`](../../../../../../../internal/gaps/gaps_test.go), [`TestCollect_HintsWhatTheExamplesLeaveOut`](../../../../../../../internal/gaps/gaps_test.go), [`TestCollect_FullExamplesLeaveNoHint`](../../../../../../../internal/gaps/gaps_test.go), [`TestCollect_SelectsByIDAndByChange`](../../../../../../../internal/gaps/gaps_test.go), [`TestBuildModelMap`](../../../../../../../internal/gaps/gaps_test.go), [`TestModelMap_NamesTheStateSeveralTestsWriteOut`](../../../../../../../internal/gaps/shared_states_test.go) · **Опирается на:** [`R-structural-floor-vs-mirror-audit`](proof.md#rule-R-structural-floor-vs-mirror-audit)
 
 <a id="rule-R-recorder-fact-tolerance-and-wrapped-errors"></a>
 

@@ -205,9 +205,9 @@ Every SETTLED Requirement in a self-hosting domain shall be authored as a named 
 
 An object in a state that several tests of the engine's atoms need shall come from one function named after that state, which builds it anew on every call; the worked example of behaviour shows the same.
 
-**Why:** A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it.
+**Why:** A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it. The test finds a state written out twice and an object kept in a variable; whether the name fits the state is for a reader to judge.
 
-**Proven by:** `TestSharedTestStatesHaveOneFactory`
+**Proven by:** `TestSharedTestStatesHaveOneFactory`, `TestUnsharedStatesAreHeldToTheLetter`
 
 <a id="rule-R-spec-link-embodied-vs-proven"></a>
 

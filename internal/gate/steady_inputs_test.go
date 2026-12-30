@@ -283,6 +283,45 @@ func TestSteadyInputsTellAReadFailureFromAChange(t *testing.T) {
 	}
 }
 
+// A module that is there and cannot be read at the first look gets a second one; if
+// it stays unread, there is no verdict, whatever the other modules say. A module
+// that is not there is for the checks to report.
+func TestSteadyInputsNeedEveryModuleRead(t *testing.T) {
+	broken := errors.New("the disk refused")
+	for name, c := range map[string]struct {
+		failures int // of the second module
+		absent   bool
+		worked   int
+		unread   bool
+	}{
+		"read":                     {0, false, 1, false},
+		"read at the second look":  {1, false, 2, false},
+		"never read":               {99, false, 2, true},
+		"a module that is missing": {0, true, 1, false},
+	} {
+		good, other, session, worked := bareModule(t), bareModule(t), sessionForTest(t), 0
+		if c.absent {
+			other = filepath.Join(other, "gone")
+		}
+		session.readInputs = func(root string) (string, error) {
+			if root == other && c.failures > 0 {
+				c.failures--
+				return "", broken
+			}
+			return readModuleInputs(root)
+		}
+		err := session.WithSteadyInputs(func() {
+			worked++
+			for _, root := range []string{other, good} {
+				_, _ = session.inputsOf(root)
+			}
+		})
+		if worked != c.worked || c.unread != errors.Is(err, ErrInputsUnread) || c.unread != errors.Is(err, broken) || !c.unread && err != nil {
+			t.Errorf("%s: work ran %d times, error %v; want %d and unread=%t", name, worked, err, c.worked, c.unread)
+		}
+	}
+}
+
 // Two phases of one session overlap. The one that joined later still answers for
 // its own module after the first has gone.
 func TestOverlappingPhasesConfirmThemselves(t *testing.T) {

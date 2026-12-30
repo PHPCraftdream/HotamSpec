@@ -140,11 +140,15 @@ func allViolations(domainDir string) ([]invariants.Violation, error) {
 // allViolationsIn is allViolations for the check after a write. It runs in the
 // command's session, if it has one, and as of the date the documents were just
 // written for, not the wall clock (see invariants.AllViolationsAsOf). It fails
-// when the checks reach no verdict, so a write that asks is rolled back.
+// when the checks reach no verdict, so a write that asks is rolled back. The tests
+// run again over what was written; the code is not compiled again.
 func allViolationsIn(session *gate.ExecutionSession, domainDir, today string) ([]invariants.Violation, error) {
 	g, err := loadDomainGraph(domainDir)
 	if err != nil {
 		return nil, err
+	}
+	if session != nil {
+		session.ForgetRuns()
 	}
 	invariants.UseSession(g, session)
 	violations := invariants.AllViolationsAsOf(g, today)

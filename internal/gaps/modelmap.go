@@ -5,7 +5,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -20,6 +19,7 @@ const (
 	CodeFieldUnread        = "field-unread"
 	CodeStateUnreached     = "state-unreached"
 	CodeOperationUnguarded = "operation-unguarded"
+	CodeSharedState        = "shared-state"
 )
 
 // ModelMap is the structure of the atom packages at a glance: for each type,
@@ -155,6 +155,11 @@ func mapPackage(mm *ModelMap, specRoot string, pkg *gate.PackageFuncs, atoms []*
 	}
 	mm.Hints = append(mm.Hints, hints...)
 	mm.Hints = append(mm.Hints, operationHints(pkg, include)...)
+	shared, err := sharedStateHints(specRoot, pkg, m)
+	if err != nil {
+		return err
+	}
+	mm.Hints = append(mm.Hints, shared...)
 	return nil
 }
 
@@ -428,24 +433,11 @@ type mentions struct {
 
 func testMentions(pkg *gate.PackageFuncs) (mentions, error) {
 	out := mentions{idents: map[string]bool{}, literals: map[string]bool{}}
-	if len(pkg.Files()) == 0 {
-		return out, nil
-	}
-	dir := filepath.Dir(pkg.Fset.Position(pkg.Files()[0].Pos()).Filename)
-	paths, err := filepath.Glob(filepath.Join(dir, "*_test.go"))
+	_, files, err := testFiles(pkg)
 	if err != nil {
 		return out, err
 	}
-	fset := token.NewFileSet()
-	for _, path := range paths {
-		src, err := os.ReadFile(path)
-		if err != nil {
-			return out, err
-		}
-		f, err := parser.ParseFile(fset, path, src, 0)
-		if err != nil {
-			return out, fmt.Errorf("parse %s: %w", path, err)
-		}
+	for _, f := range files {
 		ast.Inspect(f, func(n ast.Node) bool {
 			switch e := n.(type) {
 			case *ast.Ident:
@@ -461,6 +453,28 @@ func testMentions(pkg *gate.PackageFuncs) (mentions, error) {
 		})
 	}
 	return out, nil
+}
+
+// testFiles parses the test files beside the package, in name order.
+func testFiles(pkg *gate.PackageFuncs) (*token.FileSet, []*ast.File, error) {
+	fset := token.NewFileSet()
+	if len(pkg.Files()) == 0 {
+		return fset, nil, nil
+	}
+	dir := filepath.Dir(pkg.Fset.Position(pkg.Files()[0].Pos()).Filename)
+	paths, err := filepath.Glob(filepath.Join(dir, "*_test.go"))
+	if err != nil {
+		return nil, nil, err
+	}
+	var files []*ast.File
+	for _, path := range paths {
+		f, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			return nil, nil, fmt.Errorf("parse %s: %w", path, err)
+		}
+		files = append(files, f)
+	}
+	return fset, files, nil
 }
 
 // operationHints flags an operation — a method of a mapped type that returns a

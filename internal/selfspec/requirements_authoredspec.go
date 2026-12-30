@@ -599,8 +599,8 @@ var _ = Requirements.MustRegister("R-gaps-hints-what-examples-leave-out", ontolo
 	ID:    "R-gaps-hints-what-examples-leave-out",
 	Topic: "atom",
 	ClaimTexts: ontology.LocalizedText{
-		"en": "hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers.",
-		"ru": "hotam gaps показывает каждый атом с его методом и записанными примерами и подсказывает, ничего не блокируя, чего примеры не показали; с --model он показывает, какие поля, состояния и операции модели не покрыты ни одним атомом.",
+		"en": "hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers and which objects in one state several tests write out.",
+		"ru": "hotam gaps показывает каждый атом с его методом и записанными примерами и подсказывает, ничего не блокируя, чего примеры не показали; с --model он показывает, какие поля, состояния и операции модели не покрыты ни одним атомом и какие объекты в одном состоянии выписаны в нескольких тестах.",
 	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
@@ -610,7 +610,7 @@ var _ = Requirements.MustRegister("R-gaps-hints-what-examples-leave-out", ontolo
 	Enforcement:    "ENFORCED",
 	Enforceability: "ENFORCEABLE",
 	ImplementedBy:  []string{"internal/gaps/gaps.go:Collect", "internal/gaps/modelmap.go:BuildModelMap"},
-	VerifiedBy:     []string{"internal/gaps/gaps_test.go:TestModelMap_AsksForTheStateNoExampleShows", "internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut", "internal/gaps/gaps_test.go:TestCollect_FullExamplesLeaveNoHint", "internal/gaps/gaps_test.go:TestCollect_SelectsByIDAndByChange", "internal/gaps/gaps_test.go:TestBuildModelMap"},
+	VerifiedBy:     []string{"internal/gaps/gaps_test.go:TestModelMap_AsksForTheStateNoExampleShows", "internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut", "internal/gaps/gaps_test.go:TestCollect_FullExamplesLeaveNoHint", "internal/gaps/gaps_test.go:TestCollect_SelectsByIDAndByChange", "internal/gaps/gaps_test.go:TestBuildModelMap", "internal/gaps/shared_states_test.go:TestModelMap_NamesTheStateSeveralTestsWriteOut"},
 	MTag:           "",
 	Summary:        "",
 	CreatedAt:      "2026-12-15",
@@ -950,13 +950,13 @@ var _ = Requirements.MustRegister("R-shared-test-state-has-one-factory", ontolog
 	},
 	Owner:          "framework-author",
 	Status:         "SETTLED",
-	Why:            "A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it.",
+	Why:            "A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it. The test finds a state written out twice and an object kept in a variable; whether the name fits the state is for a reader to judge.",
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestSharedTestStatesHaveOneFactory"},
+	EnforcedBy:     []string{"TestSharedTestStatesHaveOneFactory", "TestUnsharedStatesAreHeldToTheLetter"},
 	Enforceability: "ENFORCEABLE",
 	CreatedAt:      "2026-12-30",
 	SettledAt:      "2026-12-30",
-	SourceRefs:     []string{"docs/DESCRIBING-ANY-SPEC.md", "internal/rules/states_test.go", "internal/selfcheck/state_factories_test.go"},
+	SourceRefs:     []string{"docs/DESCRIBING-ANY-SPEC.md", "internal/rules/states_test.go", "internal/gaps/shared_states.go", "internal/gaps/shared_states_test.go"},
 })
 
 var _ = Requirements.MustRegister("R-checks-answer-for-one-state-of-the-code", ontology.Requirement{

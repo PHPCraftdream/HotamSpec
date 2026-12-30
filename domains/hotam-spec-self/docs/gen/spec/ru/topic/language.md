@@ -57,13 +57,13 @@ Catalog — служебный текст и язык, на котором он 
 
 <a id="rule-R-missing-translation-message"></a>
 
-### Ошибка о недостающем переводе называет язык и шаблон — missing authored translation for locale "de" and template "## Status".
+### Ошибка о недостающем переводе называет язык и шаблон
 
 **Объект и операция:** `MissingTranslation.Message`
 
-| Результат |
-|---|
-| missing authored translation for locale "de" and template "## Status" |
+| Случай | Language | Template | Результат |
+|---|---|---|---|
+| missing-translation-german | de | ## Status | missing authored translation for locale "de" and template "## Status" |
 
 **Исполненные проверки:** успешно 1; неуспешно 0. Примеры не доказывают исчерпывающее покрытие входов.
 

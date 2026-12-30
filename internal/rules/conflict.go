@@ -102,6 +102,7 @@ type Identity struct {
 // not: Id, который не выведен из оси и контекста, отвергается
 func (i Identity) IsDerived() bool { return i.ID == i.Expected() }
 
+//hotam:composite the hash is internal/ontology's, the one every conflict id is made with
 func (i Identity) Expected() string { return ontology.ConflictIdentity(i.Axis, i.Context) }
 
 // >>>>> lang=en

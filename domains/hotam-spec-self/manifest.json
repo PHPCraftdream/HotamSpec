@@ -240,5 +240,6 @@
       "link": "domains/hotam-spec-self/docs/gen/REQUIREMENTS.md"
     }
   ],
-  "review_skips_guarded": true
+  "review_skips_guarded": true,
+  "atom_shape": "strict"
 }

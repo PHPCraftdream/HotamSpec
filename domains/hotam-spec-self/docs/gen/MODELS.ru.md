@@ -378,6 +378,7 @@ ModelType is one struct type of an atom package.
 | `CodeFieldUnread` |  | `"field-unread"` | Model-map hint codes. |
 | `CodeStateUnreached` |  | `"state-unreached"` | Model-map hint codes. |
 | `CodeOperationUnguarded` |  | `"operation-unguarded"` | Model-map hint codes. |
+| `CodeSharedState` |  | `"shared-state"` | Model-map hint codes. |
 
 ## `internal/gate/atom_helpers.go`
 
@@ -658,6 +659,8 @@ Catalog — служебный текст и язык, на котором он 
   Служебный текст есть на английском, в том числе когда язык не назван, и на каждом языке с каталогом not: На языке без каталога служебного текста нет
 - `func (c Catalog) Translated() bool`
   Служебный текст можно написать на английском, языке его источника, и на языке, где есть его авторский перевод not: Текст без авторского перевода отвергается и никогда не заменяется английским
+- `func (c Catalog) hasTranslation() bool`
+- `func (c Catalog) isSource() bool`
 
 **Функции:**
 

@@ -41,6 +41,7 @@ atoms that read them, and the holes of that structure:
   field-unread         a field no atom reads: a rule is missing, or the field is not needed
   state-unreached      a state value no rule leads into and no example starts from
   operation-unguarded  a method that returns a changed object with no case where it is refused
+  shared-state         an object in one state that several tests write out: build it in one function
 
 Usage:
   hotam gaps [<requirement-id>...] [--changed] [--json] [--domain <path>]

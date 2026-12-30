@@ -1,5 +1,6 @@
 {
-  "sha256": "be5fa2fdd6ad991604084275298eb8966f328d6e8a55c2a1f64de9789b804274",
-  "updated_at": "2026-12-30T13:21:46Z",
-  "note": "sync-self: 0 changed, 1 added; diff-hash 88ff80cb071f"
+  "sha256": "57487a51788d2b20f6aae7737fa4905dcea29051a13087ab8a02634eceb701e4",
+  "updated_at": "2026-12-30T16:39:39Z",
+  "note": "sync-self: 2 changed, 0 added; diff-hash 320b862dbd05",
+  "atom_shape_strict_observed": true
 }

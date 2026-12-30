@@ -28,9 +28,13 @@ func (c Catalog) Supported() bool { return Supported(c.Language) }
 // >>>>> lang=ru
 // Служебный текст можно написать на английском, языке его источника, и на языке, где есть его авторский перевод
 // not: Текст без авторского перевода отвергается и никогда не заменяется английским
-func (c Catalog) Translated() bool {
-	_, err := Lookup(c.Language, c.Template)
-	return err == nil
+func (c Catalog) Translated() bool { return c.isSource() || c.hasTranslation() }
+
+func (c Catalog) isSource() bool { return c.Language == "" || c.Language == "en" }
+
+func (c Catalog) hasTranslation() bool {
+	_, ok := catalogs[c.Language][c.Template]
+	return ok
 }
 
 // MissingSubject returns a Catalog whose language has no authored catalog,

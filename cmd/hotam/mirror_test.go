@@ -134,7 +134,9 @@ func TestCmdMirrorTodoAndWhatNowBand(t *testing.T) {
 
 // restoreSelfRequirement puts one requirement of the real self domain back
 // into a fixture copy, which strips the atom requirements by default, and
-// turns rule cases on: a rule atom loads only with them.
+// turns rule cases on: a rule atom loads only with them. The other requirements
+// lose their linked tests, which would compile most of the engine for a test
+// about something else.
 func restoreSelfRequirement(t *testing.T, domainDir, id string) {
 	t.Helper()
 	mp := filepath.Join(domainDir, "manifest.json")
@@ -163,6 +165,9 @@ func restoreSelfRequirement(t *testing.T, domainDir, id string) {
 		t.Fatalf("load %s: %v", gp, err)
 	}
 	g.Requirements = slices.DeleteFunc(g.Requirements, func(r ontology.Requirement) bool { return r.ID == id })
+	for i := range g.Requirements {
+		g.Requirements[i].VerifiedBy = nil
+	}
 	found := false
 	for _, r := range real.Requirements {
 		if r.ID == id {

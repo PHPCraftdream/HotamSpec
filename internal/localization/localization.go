@@ -43,17 +43,14 @@ var catalogs = map[string]map[string]string{
 // the source template exactly. A missing or unsupported locale is an error,
 // never an implicit English fallback.
 func Lookup(language, sourceTemplate string) (string, error) {
-	if language == "" || language == "en" {
+	text := Catalog{Language: language, Template: sourceTemplate}
+	if !text.Translated() {
+		return "", &MissingTranslation{Language: language, Template: sourceTemplate}
+	}
+	if text.isSource() {
 		return sourceTemplate, nil
 	}
-	if !Supported(language) {
-		return "", &MissingTranslation{Language: language, Template: sourceTemplate}
-	}
-	translated, ok := catalogs[language][sourceTemplate]
-	if !ok {
-		return "", &MissingTranslation{Language: language, Template: sourceTemplate}
-	}
-	return translated, nil
+	return catalogs[language][sourceTemplate], nil
 }
 
 // Text selects a fixed template before applying formatting arguments. A missing

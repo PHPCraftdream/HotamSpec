@@ -20,8 +20,7 @@ import (
 
 // atomsNotCalled lists the atoms production code does not call, each with why.
 var atomsNotCalled = map[string]string{
-	"internal/localization/atoms.go:Catalog.Supported":  "zero-argument facade for the atom pipeline: production calls localization.Supported, the same single implementation",
-	"internal/localization/atoms.go:Catalog.Translated": "zero-argument facade for the atom pipeline: production calls localization.Lookup, whose error is the whole rule",
+	"internal/localization/atoms.go:Catalog.Supported": "zero-argument facade for the atom pipeline: production calls localization.Supported, the same single implementation",
 }
 
 // TestEveryAtomIsCalledByProductionCode: a rule's method is the one production

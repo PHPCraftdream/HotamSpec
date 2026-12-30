@@ -151,7 +151,7 @@ hotam apply-proposal, hotam land, hotam sync-domain и hotam sync-self сохр�
 
 **Зачем:** A write is judged by the difference between two lists of violations. Checks that reached no verdict give the same one line before and after, the difference is empty, and an unchecked graph would be written as a sound one. One test that writes into its own module is enough for that.
 
-**Код:** [`NewBaseline`](../../../../../../../internal/invariants/baseline.go) · **Доказано:** [`TestNoVerdictIsNotOldDebt`](../../../../../../../internal/invariants/baseline_test.go), `TestProposalWithoutAVerdictIsNotWritten`, `TestSyncWithoutAVerdictIsRefused`, `TestSyncWithoutAVerdictAfterwardsIsRolledBack`, `TestLandWithoutAVerdictAfterwardsIsRolledBack` · **Опирается на:** [`R-land-is-transactional`](#rule-R-land-is-transactional)
+**Код:** [`NewBaseline`](../../../../../../../internal/invariants/baseline.go) · **Доказано:** [`TestNoVerdictIsNotOldDebt`](../../../../../../../internal/invariants/baseline_test.go), `TestProposalWithoutAVerdictIsNotWritten`, `TestProposalOverUnreadableCodeIsNotWritten`, `TestSyncWithoutAVerdictIsRefused`, `TestSyncWithoutAVerdictAfterwardsIsRolledBack`, `TestLandWithoutAVerdictAfterwardsIsRolledBack` · **Опирается на:** [`R-land-is-transactional`](#rule-R-land-is-transactional)
 
 <a id="rule-R-active-loop-protocol"></a>
 

@@ -55,6 +55,7 @@ package selfspec
 
 import (
 	"encoding/json"
+	"errors"
 	"path/filepath"
 	"strings"
 
@@ -109,6 +110,13 @@ const ClaimDerivationSeparator = " "
 // anything (e.g. to skip needless work) can inspect len() rather than
 // re-diffing the whole registry themselves.
 func DeriveClaimsFromScenarios(reg *registry.Registry[ontology.Requirement], specRoot string, discipline string) ([]string, error) {
+	return DeriveClaimsFromScenariosIn(nil, reg, specRoot, discipline)
+}
+
+// DeriveClaimsFromScenariosIn is DeriveClaimsFromScenarios in the command's
+// session, if it has one: the checks that follow then read the same runs, made
+// with the same binaries.
+func DeriveClaimsFromScenariosIn(session *gate.ExecutionSession, reg *registry.Registry[ontology.Requirement], specRoot string, discipline string) (changed []string, finalErr error) {
 	// specRoot has no manifest.json for a self-hosting domain.
 	manifest, err := loader.LoadManifestIfPresent(filepath.Join(specRoot, "manifest.json"))
 	if err != nil {
@@ -123,12 +131,20 @@ func DeriveClaimsFromScenarios(reg *registry.Registry[ontology.Requirement], spe
 		return nil, nil
 	}
 
-	var changed []string
-	for _, r := range reg.All() {
+	if session == nil {
+		session = gate.NewExecutionSession()
+		defer func() { finalErr = errors.Join(finalErr, session.Close()) }()
+	}
+	all := reg.All()
+	covered := gate.LinkedCoverage(&ontology.Graph{DomainDir: specRoot, Requirements: all})
+	run := func(file, test string) gate.RecordingResult {
+		return session.RunLinkedTest(specRoot, file, test, covered(file))
+	}
+	for _, r := range all {
 		if !RequirementInClaimDerivationScope(r) {
 			continue
 		}
-		derived, ok := deriveClaimFromVerifiedBy(specRoot, r.VerifiedBy, nil)
+		derived, ok := deriveClaimFromVerifiedBy(run, r.VerifiedBy, nil)
 		if !ok || derived == r.Claim {
 			continue
 		}
@@ -164,8 +180,11 @@ func RequirementInClaimDerivationScope(r ontology.Requirement) bool {
 	return len(r.VerifiedBy) > 0
 }
 
+// testRun runs one linked test and returns what it recorded.
+type testRun func(file, test string) gate.RecordingResult
+
 // deriveClaimFromVerifiedBy runs every verifiedBy entry (in its own declared
-// order) via gate.RunVerifiedByTestRecording and concatenates every
+// order) with run and concatenates every
 // recorded scenario's title (hotamspec.NewScenario's own description
 // argument, carried through as gate's RecordedArtifact -> the Title field of
 // its decoded Artifact JSON) with ClaimDerivationSeparator. ok is false only
@@ -203,14 +222,14 @@ func RequirementInClaimDerivationScope(r ontology.Requirement) bool {
 //     property callers (and human readers comparing verified_by's length
 //     to Claim's clause count) may reasonably lean on. Cross-entry
 //     duplication is therefore left visible on purpose, not swallowed here.
-func deriveClaimFromVerifiedBy(specRoot string, verifiedBy []string, atoms *gate.AtomSourceIndex) (claim string, ok bool) {
+func deriveClaimFromVerifiedBy(run testRun, verifiedBy []string, atoms *gate.AtomSourceIndex) (claim string, ok bool) {
 	var titles []string
 	for _, entry := range verifiedBy {
 		file, testName, parsedOK := gate.ParseFileColonSymbol(strings.TrimSpace(entry))
 		if !parsedOK {
 			continue
 		}
-		result := gate.RunVerifiedByTestRecording(specRoot, file, testName, "")
+		result := run(file, testName)
 		if result.Skipped || result.Err != nil || result.CompileFailed || !result.Passed {
 			continue
 		}

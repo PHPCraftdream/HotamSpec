@@ -199,7 +199,6 @@ func checkWritten(session *gate.ExecutionSession, snapshot *writeSnapshot, basel
 	}
 	fmt.Fprintf(out, "regenerated %d doc(s)\n", len(written))
 
-	session.ForgetRuns()
 	violations, err = allViolationsIn(session, domainDir, today)
 	if err != nil {
 		return 0, nil, snapshot.rollback("violation check failed to run", err)

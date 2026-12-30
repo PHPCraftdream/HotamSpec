@@ -49,12 +49,12 @@ Catalog is a service text and the language it is wanted in.
 
 <a id="rule-R-missing-translation-message"></a>
 
-### The missing-translation error names the locale and template — missing authored translation for locale "de" and template "## Status".
+### The missing-translation error names the locale and template
 
 **Domain operation:** `MissingTranslation.Message`
 
-| Result |
-|---|
-| missing authored translation for locale "de" and template "## Status" |
+| Case | Language | Template | Result |
+|---|---|---|---|
+| missing-translation-german | de | ## Status | missing authored translation for locale "de" and template "## Status" |
 
 **Executed checks:** 1 passed; 0 failed. These examples do not establish exhaustive input coverage.
