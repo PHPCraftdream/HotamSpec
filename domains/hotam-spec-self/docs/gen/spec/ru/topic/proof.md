@@ -205,9 +205,9 @@ Proof — на чём держится обеспеченное требован
 
 Объект в состоянии, которое нужно нескольким тестам атомов движка, создаёт одна функция, названная по этому состоянию, и при каждом вызове создаёт его заново. Рабочий пример поведения показывает то же самое.
 
-**Зачем:** A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it.
+**Зачем:** A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it. The test finds a state written out twice and an object kept in a variable; whether the name fits the state is for a reader to judge.
 
-**Доказано:** `TestSharedTestStatesHaveOneFactory`
+**Доказано:** `TestSharedTestStatesHaveOneFactory`, `TestUnsharedStatesAreHeldToTheLetter`
 
 <a id="rule-R-spec-link-embodied-vs-proven"></a>
 

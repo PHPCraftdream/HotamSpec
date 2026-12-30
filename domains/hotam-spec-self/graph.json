@@ -29013,12 +29013,13 @@
       },
       "owner": "framework-author",
       "status": "SETTLED",
-      "why": "A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it.",
+      "why": "A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it. The test finds a state written out twice and an object kept in a variable; whether the name fits the state is for a reader to judge.",
       "assumptions": null,
       "relations": null,
       "enforcement": "ENFORCED",
       "enforced_by": [
-        "TestSharedTestStatesHaveOneFactory"
+        "TestSharedTestStatesHaveOneFactory",
+        "TestUnsharedStatesAreHeldToTheLetter"
       ],
       "m_tag": "",
       "enforceability": "ENFORCEABLE",
@@ -29043,6 +29044,11 @@
         {
           "at": "2026-12-30",
           "summary": "field SourceRefs: [\"docs/DESCRIBING-ANY-SPEC.md\",\"internal/rules/states_test.go\",\"internal/selfcheck/state_factories_test.go\"] -> [\"docs/DESCRIBING-ANY-SPEC.md\",\"internal/rules/states_test.go\",\"internal/gaps/shared_states.go\",\"internal/gaps/shared_states_test.go\"]",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-30",
+          "summary": "field Why: A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it. -> A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it. The test finds a state written out twice and an object kept in a variable; whether the name fits the state is for a reader to judge.; field EnforcedBy: [\"TestSharedTestStatesHaveOneFactory\"] -> [\"TestSharedTestStatesHaveOneFactory\",\"TestUnsharedStatesAreHeldToTheLetter\"]",
           "decided_by": ""
         }
       ],
@@ -36262,6 +36268,7 @@
       "enforcement": "ENFORCED",
       "enforced_by": [
         "TestProposalWithoutAVerdictIsNotWritten",
+        "TestProposalOverUnreadableCodeIsNotWritten",
         "TestSyncWithoutAVerdictIsRefused",
         "TestSyncWithoutAVerdictAfterwardsIsRolledBack",
         "TestLandWithoutAVerdictAfterwardsIsRolledBack"
@@ -36289,6 +36296,11 @@
         {
           "at": "2026-12-30",
           "summary": "field EnforcedBy: [\"TestProposalWithoutAVerdictIsNotWritten\",\"TestSyncWithoutAVerdictIsRefused\",\"TestLandWithoutAVerdictAfterwardsIsRolledBack\"] -> [\"TestProposalWithoutAVerdictIsNotWritten\",\"TestSyncWithoutAVerdictIsRefused\",\"TestSyncWithoutAVerdictAfterwardsIsRolledBack\",\"TestLandWithoutAVerdictAfterwardsIsRolledBack\"]",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-30",
+          "summary": "field EnforcedBy: [\"TestProposalWithoutAVerdictIsNotWritten\",\"TestSyncWithoutAVerdictIsRefused\",\"TestSyncWithoutAVerdictAfterwardsIsRolledBack\",\"TestLandWithoutAVerdictAfterwardsIsRolledBack\"] -> [\"TestProposalWithoutAVerdictIsNotWritten\",\"TestProposalOverUnreadableCodeIsNotWritten\",\"TestSyncWithoutAVerdictIsRefused\",\"TestSyncWithoutAVerdictAfterwardsIsRolledBack\",\"TestLandWithoutAVerdictAfterwardsIsRolledBack\"]",
           "decided_by": ""
         }
       ],
