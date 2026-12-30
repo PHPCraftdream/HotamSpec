@@ -4,11 +4,14 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
@@ -16,11 +19,175 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/registry"
 	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
-// Shared by sync-self and sync-domain: everything after each command has read
-// its own registry.
+// syncSource is what a sync projects onto the graph. Where it comes from is the
+// one difference between the two commands.
+type syncSource struct {
+	name         string // as messages name it
+	pkg          string // the package its Requirement type comes from
+	requirements *registry.Registry[ontology.Requirement]
+	stakeholders []ontology.Stakeholder
+}
+
+// syncRequirements is both sync commands: read gives the requirements in code,
+// everything after it is the same for the engine's own domain and a consumer's.
+// The report and messages go to stdout, or to stderr under --json, which keeps
+// stdout for the one JSON document.
+func syncRequirements(cmd, domainHelp string, args []string, stdout, stderr io.Writer, read func(domainDir string) (syncSource, error)) (finalErr error) {
+	fs := newFlagSet(cmd)
+	domain := fs.String("domain", "", domainHelp)
+	today := fs.String("today", "", "date in YYYY-MM-DD format (required in --confirm-hash mode)")
+	confirmHash := fs.String("confirm-hash", "", "the diff-hash printed by a prior --dry-run; supplying it switches "+cmd+" from dry-run into the real, disk-writing mode")
+	reason := fs.String("reason", "", "free-text reason recorded in the graph.lock note alongside the sync summary (optional)")
+	ackConflict := fs.String("ack-conflict", "", "cite an existing Conflict node (C-...) whose members cover a confront-gate hit — overrides the confront-gate refusal")
+	decisionRef := fs.String("decision-ref", "", "free-text reference to where a human decision was recorded — overrides the confront-gate refusal and is persisted as a HistoryEntry on each affected requirement")
+	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
+	if err := parseCommandFlags(fs, args, 0); err != nil {
+		return err
+	}
+
+	domainDir, err := resolveDomain(*domain)
+	if err != nil {
+		return err
+	}
+	if *confirmHash != "" {
+		release, err := writelock.Acquire(domainDir)
+		if err != nil {
+			return err
+		}
+		defer release()
+	}
+	source, err := read(domainDir)
+	if err != nil {
+		return fmt.Errorf("%s: %w", cmd, err)
+	}
+
+	gp := graphPathForDomain(domainDir)
+	loadGraph := loader.LoadGraph
+	manifest, manifestErr := loader.LoadManifest(filepath.Join(domainDir, "manifest.json"))
+	if manifestErr == nil && (manifest.SelfHosting || manifest.RequirementsAuthority == loader.RequirementsAuthorityCode) {
+		loadGraph = loader.LoadGraphForCodeProjection
+	}
+	syncToday := *today
+	if syncToday == "" {
+		syncToday = time.Now().Format("2006-01-02")
+	}
+	// Two independent loads: the sync changes after in place, while the
+	// append-only guard and the violation baseline need an untouched before.
+	before, err := loadGraph(gp)
+	if err != nil {
+		return fmt.Errorf("%s: load pre-sync graph: %w", cmd, err)
+	}
+	after, err := loadGraph(gp)
+	if err != nil {
+		return fmt.Errorf("%s: load working graph: %w", cmd, err)
+	}
+	// One session for the whole command: the same code is compiled once.
+	session := gate.NewExecutionSession()
+	defer func() { finalErr = errors.Join(finalErr, session.Close()) }()
+	invariants.UseSession(before, session)
+	invariants.UseSession(after, session)
+
+	reg, err := mergeAtoms(before, source)
+	if err != nil {
+		return fmt.Errorf("%s: %w", cmd, err)
+	}
+	notes, err := deriveScenarioClaims(before, reg)
+	if err != nil {
+		return fmt.Errorf("%s: derive claims: %w", cmd, err)
+	}
+	// Stakeholders first, so requirement owners added below resolve (gate 8).
+	addedStk := appendDomainStakeholders(after, source.stakeholders)
+	report, err := selfspec.SyncGraphFrom(after, reg, syncToday, cmd)
+	if err != nil {
+		return fmt.Errorf("%s: SyncGraph: %w", cmd, err)
+	}
+	if err := loader.ValidateGraph(after); err != nil {
+		return fmt.Errorf("%s: validate projected graph: %w", cmd, err)
+	}
+	diffHash, err := computeSyncDiffHash(gp, report, addedStk)
+	if err != nil {
+		return fmt.Errorf("%s: compute diff hash: %w", cmd, err)
+	}
+
+	// Gates 7-10: a preview in the dry run, for real otherwise.
+	ackOpts := landAckOptions{AckConflict: *ackConflict, DecisionRef: *decisionRef}
+	gateReport, gateErr := runSyncGates(domainDir, before, after, report, ackOpts)
+	gateReport.RatchetViolations, err = domainRatchetViolations(domainDir, syncToday)
+	if err != nil {
+		return fmt.Errorf("%s: check ratchets: %w", cmd, err)
+	}
+
+	run := &syncRun{
+		cmd: cmd, source: source.name,
+		session: session, domainDir: domainDir, graphPath: gp, after: after, report: report,
+		addedStk: addedStk, notes: notes, diffHash: diffHash,
+		gates: gateReport, gateErr: gateErr, ack: ackOpts, out: stdout,
+	}
+	if *asJSON {
+		run.out, run.jsonOut = stderr, stdout
+	}
+	return run.finish(*confirmHash, *today, *reason)
+}
+
+// mergeAtoms adds the discovered atoms to the requirements written by hand, for a
+// domain that has self-executing atoms. A requirement of the graph that lost its
+// atom must first be declared REJECTED or moved to its successor.
+func mergeAtoms(before *ontology.Graph, source syncSource) (*registry.Registry[ontology.Requirement], error) {
+	if !before.SelfExecutingAtoms {
+		return source.requirements, nil
+	}
+	reg, err := selfspec.DiscoverAtomsFor(before, source.requirements)
+	if err != nil {
+		return nil, fmt.Errorf("discover atoms: %w", err)
+	}
+	return reg, refuseLostAtoms(before.Requirements, reg, source.pkg)
+}
+
+// deriveScenarioClaims replaces, in reg, the claim of every requirement in scope
+// with the titles of its scenarios (discipline:"full", see
+// selfspec.DeriveClaimsFromScenarios), so a derived claim passes the gates like
+// any written one. It returns a note for each claim written by hand that it
+// overrode; notes enter neither the diff nor its hash.
+func deriveScenarioClaims(before *ontology.Graph, reg *registry.Registry[ontology.Requirement]) ([]string, error) {
+	// An atom's text comes from its phrase, not from a scenario title.
+	if before.SelfExecutingAtoms || before.Discipline != loader.DisciplineFull {
+		return nil, nil
+	}
+	written := map[string]string{}
+	for _, r := range reg.All() {
+		written[r.ID] = r.Claim
+	}
+	derived, err := selfspec.DeriveClaimsFromScenarios(reg, gate.SpecRootForGraph(before), before.Discipline)
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(derived)
+	var notes []string
+	for _, id := range derived {
+		if written[id] != "" {
+			notes = append(notes, fmt.Sprintf("NOTE %s: registry Claim ignored — under discipline:\"full\" the claim is derived from the scenario title; leave Claim empty in spec/requirements.go", id))
+		}
+	}
+	return notes, nil
+}
+
+// domainRatchetViolations returns the one-way-door (`*_ratchet`) violations the
+// domain already has on disk. A ratchet compares manifest.json with what
+// graph.lock recorded earlier, so syncing requirements can never clear it; the
+// post-write check would fail and roll the whole sync back. Reporting it
+// before writing keeps the dry run honest and the tree untouched.
+func domainRatchetViolations(domainDir, today string) ([]invariants.Violation, error) {
+	g, err := loadDomainGraph(domainDir)
+	if err != nil {
+		return nil, err
+	}
+	return invariants.RatchetViolations(g, today), nil
+}
 
 // computeSyncDiffHash is gate 5 (the "hash of the diff"): sha256 over the
 // canonical JSON of {base_graph_sha256, diff}, where base_graph_sha256 is the
@@ -448,26 +615,12 @@ func (r *syncRun) write(today, reason string) error {
 	}
 
 	// includeSpec: SPEC.md embeds the claims this write may have changed, and
-	// the check below would roll back a stale one.
-	written, _, err := genSpecIn(r.session, r.domainDir, claudeMDPath, today, "", true)
+	// the check would roll back a stale one.
+	_, violations, err := checkWritten(r.session, snapshot, r.gates.baseline, r.domainDir, claudeMDPath, today, true, r.out)
 	if err != nil {
-		return snapshot.rollback("doc regeneration failed", err)
+		return err
 	}
-	fmt.Fprintf(r.out, "regenerated %d doc(s)\n", len(written))
-
-	violations, err := allViolationsIn(r.session, r.domainDir, today)
-	if err != nil {
-		return snapshot.rollback("violation check failed to run", err)
-	}
-	introduced, carried := splitCarried(violations, r.gates.baseline)
-	if len(introduced) > 0 {
-		for _, v := range introduced {
-			fmt.Fprintf(r.out, "[%s] %s: %s\n", v.Check, v.ID, v.Message)
-		}
-		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this sync (sync already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not the sync itself)", len(introduced))
-		return snapshot.rollback("graph invalid after gen-spec", cause)
-	}
-	printCarried(r.out, carried)
+	_, carried := splitCarried(violations, r.gates.baseline)
 	fmt.Fprintln(r.out, r.cmd+" landed: graph synced, docs regenerated, "+landedTail(carried))
 	r.gates, r.gateErr = nil, nil
 	return r.printJSON(newSyncResult(r, true, violations))

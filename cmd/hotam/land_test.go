@@ -1271,7 +1271,7 @@ func TestCmdLandBatch_FreshDisciplineFullProject_DoesNotRollBack(t *testing.T) {
 // shifting the DOMAIN-MAP "open actions" count) differ from today's real
 // date made the post-write check report the JUST-WRITTEN (correct-for-its-
 // date) crystal as stale and roll the whole land back. With the fix, land's
-// post-write check runs as-of the same --today via allViolationsAsOf and the
+// post-write check runs as-of the same --today via allViolationsIn and the
 // land succeeds. FAILS on the pre-fix code.
 func TestCmdLand_AutoCrystal_PinnedPastTodaySucceeds(t *testing.T) {
 	if testing.Short() {

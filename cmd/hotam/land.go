@@ -1,11 +1,15 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
+	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
@@ -132,7 +136,7 @@ func cmdLand(args []string) error {
 // refuses the entire batch atomically. Batch mode has no per-item decision
 // override. Lexical markers, overlap, source links, and relations remain
 // advisory and are still included in the confront summary.
-func cmdLandBatch(batchDir, domainDir, today, claudeMDPath string, asJSON bool) (*LandResult, error) {
+func cmdLandBatch(batchDir, domainDir, today, claudeMDPath string, asJSON bool) (result *LandResult, finalErr error) {
 	// Resolve the effective crystal path once (see landProposalValue for the
 	// rationale): the forward genSpec and the snapshot must agree on
 	// whether the root crystal is in scope.
@@ -153,40 +157,63 @@ func cmdLandBatch(batchDir, domainDir, today, claudeMDPath string, asJSON bool) 
 	if err := confrontBatchSummary(domainDir, proposals, asJSON); err != nil {
 		return nil, err
 	}
+	session := gate.NewExecutionSession()
+	defer func() { finalErr = errors.Join(finalErr, session.Close()) }()
 	gp := graphPathForDomain(domainDir)
-	baseline, err := proposal.ApplyBatchWithBaseline(gp, today, proposals, batchConflictChecker, batchProvenanceChecker(domainDir))
+	baseline, err := proposal.ApplyBatchWithBaseline(session, gp, today, proposals, batchConflictChecker, batchProvenanceChecker(domainDir))
 	if err != nil {
 		return nil, snapshot.abort("apply step failed", err)
 	}
 	fmt.Fprintf(landOut(asJSON), "applied batch of %d proposals to %s\n", len(proposals), relPathForDisplay(gp))
 
-	written, _, err := genSpec(domainDir, claudeMDPath, today, "", specRenderNeeded(domainDir))
-	if err != nil {
-		return nil, snapshot.rollback("doc regeneration failed", err)
-	}
-	fmt.Fprintf(landOut(asJSON), "regenerated %d doc(s)\n", len(written))
+	return finishLand(session, snapshot, baseline, domainDir, claudeMDPath, today, asJSON)
+}
 
-	violations, err := allViolationsAsOf(domainDir, today)
+// finishLand is checkWritten for a landed proposal.
+func finishLand(session *gate.ExecutionSession, snapshot *writeSnapshot, baseline invariants.Baseline, domainDir, claudeMDPath, today string, asJSON bool) (*LandResult, error) {
+	out := landOut(asJSON)
+	docs, violations, err := checkWritten(session, snapshot, baseline, domainDir, claudeMDPath, today, specRenderNeeded(domainDir), out)
 	if err != nil {
-		return nil, snapshot.rollback("violation check failed to run", err)
+		return nil, err
+	}
+	_, carried := splitCarried(violations, baseline)
+	fmt.Fprintln(out, "landed: graph applied, docs regenerated, "+landedTail(carried))
+	return &LandResult{
+		Landed:          true,
+		GraphPath:       graphPathForDomain(domainDir),
+		RegeneratedDocs: docs,
+		Violations:      carriedStrings(carried),
+	}, nil
+}
+
+// checkWritten regenerates the documents of a graph that was just written and
+// checks the result, or puts everything back. It returns the number of documents
+// and the violations, all of them older than the write. session is the command's:
+// the code was compiled when the write was judged and is not compiled again, but
+// the tests run again over what was written.
+func checkWritten(session *gate.ExecutionSession, snapshot *writeSnapshot, baseline invariants.Baseline, domainDir, claudeMDPath, today string, includeSpec bool, out io.Writer) (docs int, violations []invariants.Violation, err error) {
+	session.ForgetRuns()
+	written, _, err := genSpecIn(session, domainDir, claudeMDPath, today, "", includeSpec)
+	if err != nil {
+		return 0, nil, snapshot.rollback("doc regeneration failed", err)
+	}
+	fmt.Fprintf(out, "regenerated %d doc(s)\n", len(written))
+
+	session.ForgetRuns()
+	violations, err = allViolationsIn(session, domainDir, today)
+	if err != nil {
+		return 0, nil, snapshot.rollback("violation check failed to run", err)
 	}
 	introduced, carried := splitCarried(violations, baseline)
 	if len(introduced) > 0 {
 		for _, v := range introduced {
-			fmt.Fprintf(landOut(asJSON), "[%s] %s: %s\n", v.Check, v.ID, v.Message)
+			fmt.Fprintf(out, "[%s] %s: %s\n", v.Check, v.ID, v.Message)
 		}
-		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this land (apply already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not a bad proposal)", len(introduced))
-		return nil, snapshot.rollback("graph invalid after gen-spec", cause)
+		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this write (the graph was judged before it was written, so gen-spec or a concurrent change did this, not the write itself)", len(introduced))
+		return 0, nil, snapshot.rollback("graph invalid after gen-spec", cause)
 	}
-	printCarried(landOut(asJSON), carried)
-
-	fmt.Fprintln(landOut(asJSON), "landed: graph applied, docs regenerated, "+landedTail(carried))
-	return &LandResult{
-		Landed:          true,
-		GraphPath:       gp,
-		RegeneratedDocs: len(written),
-		Violations:      carriedStrings(carried),
-	}, nil
+	printCarried(out, carried)
+	return len(written), violations, nil
 }
 
 // landProposalFile runs the full land pipeline (snapshot, apply, regen,
@@ -331,7 +358,7 @@ func isActiveOrUnambiguousDomain(repoRoot, domainDir string) bool {
 // override that formal blocker; lexical markers and metadata links never do.
 // hadConflict is reused below so ack history is written only when a formal
 // carrier actually matched, not merely because override flags were passed.
-func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today string, ackOpts landAckOptions, asJSON bool) (*LandResult, error) {
+func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today string, ackOpts landAckOptions, asJSON bool) (result *LandResult, finalErr error) {
 	hadConflict, err := semanticConflictGate(domainDir, p, ackOpts)
 	if err != nil {
 		return nil, err
@@ -360,7 +387,9 @@ func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today strin
 		return nil, fmt.Errorf("pre-land snapshot failed, nothing landed: %w", err)
 	}
 
-	gp, baseline, err := applyProposalValueWithBaseline(p, domainDir, today)
+	session := gate.NewExecutionSession()
+	defer func() { finalErr = errors.Join(finalErr, session.Close()) }()
+	gp, baseline, err := applyProposalValue(session, p, domainDir, today)
 	if err != nil {
 		return nil, snapshot.abort("apply step failed", err)
 	}
@@ -378,34 +407,12 @@ func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today strin
 		}
 	}
 
-	written, _, err := genSpec(domainDir, claudeMDPath, today, "", specRenderNeeded(domainDir))
+	result, err = finishLand(session, snapshot, baseline, domainDir, claudeMDPath, today, asJSON)
 	if err != nil {
-		return nil, snapshot.rollback("doc regeneration failed", err)
+		return nil, err
 	}
-	fmt.Fprintf(landOut(asJSON), "regenerated %d doc(s)\n", len(written))
-
-	violations, err := allViolationsAsOf(domainDir, today)
-	if err != nil {
-		return nil, snapshot.rollback("violation check failed to run", err)
-	}
-	introduced, carried := splitCarried(violations, baseline)
-	if len(introduced) > 0 {
-		for _, v := range introduced {
-			fmt.Fprintf(landOut(asJSON), "[%s] %s: %s\n", v.Check, v.ID, v.Message)
-		}
-		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this land (apply already validated the graph before writing it — this signals drift introduced by gen-spec or a concurrent change, not a bad proposal)", len(introduced))
-		return nil, snapshot.rollback("graph invalid after gen-spec", cause)
-	}
-	printCarried(landOut(asJSON), carried)
-
-	fmt.Fprintln(landOut(asJSON), "landed: graph applied, docs regenerated, "+landedTail(carried))
-	return &LandResult{
-		Landed:          true,
-		Anchor:          p.TargetAnchor(),
-		GraphPath:       gp,
-		RegeneratedDocs: len(written),
-		Violations:      carriedStrings(carried),
-	}, nil
+	result.Anchor = p.TargetAnchor()
+	return result, nil
 }
 
 // LandResult is the --json envelope for a successful `hotam land` (or

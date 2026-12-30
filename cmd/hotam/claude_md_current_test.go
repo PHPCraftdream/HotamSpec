@@ -16,7 +16,7 @@ import (
 // genSpec/cmdLand write with a PLAIN all-violations comparison afterwards:
 // plain allViolations still runs check_domain_claude_md_current against the
 // real wall clock (only land/sync-self/sync-domain's own post-write check is
-// as-of their --today — see allViolationsAsOf), so such a test must render
+// as-of their --today — see allViolationsIn), so such a test must render
 // its fixture with the real current date too or the two sides of the
 // comparison disagree. Pure post-write checks (land's internal one) no
 // longer need this: they inherit the command's --today, which is why the

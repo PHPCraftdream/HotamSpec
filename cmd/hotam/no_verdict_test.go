@@ -104,6 +104,27 @@ func TestSyncWithoutAVerdictIsRefused(t *testing.T) {
 	}
 }
 
+// The same for a sync: its last check runs the tests again, though their module
+// did not change since the first one.
+func TestSyncWithoutAVerdictAfterwardsIsRolledBack(t *testing.T) {
+	fx, digest := restlessDomain(t, "../../docs/gen/*.md", "R-fixture-one")
+	if _, _, err := genSpec(fx.domainDir, "", "2026-07-26", "", true); err != nil {
+		t.Fatal(err)
+	}
+	before := digest()
+	preview, _, err := runSyncDomain(t, []string{"--domain", fx.domainDir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _, err := runSyncDomain(t, []string{"--domain", fx.domainDir, "--today", "2026-07-26", "--confirm-hash", extractDiffHash(t, preview)})
+	if err == nil || !strings.Contains(err.Error(), "reached no verdict") || !strings.Contains(out, "1 added") {
+		t.Errorf("error = %v, want a rollback after the graph was written\n%s", err, out)
+	}
+	if after := digest(); !maps.Equal(after, before) {
+		t.Errorf("the rollback left a difference:\nbefore %v\nafter  %v", before, after)
+	}
+}
+
 // The code starts to change only once the documents name the new requirement:
 // the graph is written by then, so everything goes back.
 func TestLandWithoutAVerdictAfterwardsIsRolledBack(t *testing.T) {

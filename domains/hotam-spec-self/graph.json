@@ -36177,6 +36177,7 @@
       "enforced_by": [
         "TestProposalWithoutAVerdictIsNotWritten",
         "TestSyncWithoutAVerdictIsRefused",
+        "TestSyncWithoutAVerdictAfterwardsIsRolledBack",
         "TestLandWithoutAVerdictAfterwardsIsRolledBack"
       ],
       "m_tag": "",
@@ -36197,6 +36198,11 @@
         {
           "at": "2026-12-30",
           "summary": "created via sync-self",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-30",
+          "summary": "field EnforcedBy: [\"TestProposalWithoutAVerdictIsNotWritten\",\"TestSyncWithoutAVerdictIsRefused\",\"TestLandWithoutAVerdictAfterwardsIsRolledBack\"] -> [\"TestProposalWithoutAVerdictIsNotWritten\",\"TestSyncWithoutAVerdictIsRefused\",\"TestSyncWithoutAVerdictAfterwardsIsRolledBack\",\"TestLandWithoutAVerdictAfterwardsIsRolledBack\"]",
           "decided_by": ""
         }
       ],

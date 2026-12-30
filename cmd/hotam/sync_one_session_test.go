@@ -10,12 +10,12 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 )
 
-// A sync checks the same code for several graphs; every package of the domain
-// is compiled once per command, both in the dry run and in the write.
+// A command that writes checks the same code for several graphs; every package
+// of the domain is compiled once per command, whatever the command.
 // Not parallel: the counter belongs to the process.
-func TestSyncDomainCompilesEachPackageOnce(t *testing.T) {
+func TestSyncAndLandCompileEachPackageOnce(t *testing.T) {
 	if testing.Short() {
-		t.Skip("syncs a real atom domain; skipped in -short")
+		t.Skip("syncs and lands in a real atom domain; skipped in -short")
 	}
 	gate.ExecuteAfreshDuring(t)
 	project := filepath.Join(t.TempDir(), "project")
@@ -49,5 +49,46 @@ func TestSyncDomainCompilesEachPackageOnce(t *testing.T) {
 	sync("--confirm-hash", strings.TrimSpace(hash))
 	if out := sync(); !strings.Contains(out, "no differences") {
 		t.Errorf("a second run found differences:\n%s", out)
+	}
+
+	dir = t.TempDir()
+	newcomer := func(parent, id string) string {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Join(dir, parent), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		file := filepath.Join(dir, parent, id+".json")
+		if err := os.WriteFile(file, []byte(`{"kind":"Stakeholder","id":"`+id+`","name":"Newcomer","domain":"x","why":"w"}`), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return file
+	}
+	newcomer("land", "b1")
+	newcomer("land", "b2")
+	newcomer("apply", "d1")
+	newcomer("apply", "d2")
+	args := func(rest ...string) []string {
+		return append([]string{"--domain", domain, "--today", "2026-12-25"}, rest...)
+	}
+	for _, c := range []struct {
+		name string
+		run  func([]string) error
+		args []string
+	}{
+		{"land", cmdLand, args(newcomer("", "a"))},
+		{"land --batch", cmdLand, args("--batch", filepath.Join(dir, "land"))},
+		{"apply-proposal", cmdApplyProposal, args(newcomer("", "c"))},
+		{"apply-proposal --batch", cmdApplyProposal, args("--batch", filepath.Join(dir, "apply"))},
+		{"upgrade", cmdUpgrade, args()},
+	} {
+		before := gate.CompileInvocationCount()
+		var err error
+		out := captureStdout(t, func() { err = c.run(c.args) })
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", c.name, err, out)
+		}
+		if got := gate.CompileInvocationCount() - before; got != 1 {
+			t.Errorf("%s compiled the one package %d times", c.name, got)
+		}
 	}
 }

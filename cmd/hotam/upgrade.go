@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -8,6 +9,7 @@ import (
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	ontologyvendor "github.com/PHPCraftdream/HotamSpec/internal/ontology/vendor"
 	recordervendor "github.com/PHPCraftdream/HotamSpec/internal/recorder/vendor"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
@@ -41,7 +43,7 @@ import (
 //
 // Idempotent: every upgrade-owned write goes through writeFileIfChanged, so
 // a second run on an already-current domain rewrites nothing.
-func cmdUpgrade(args []string) error {
+func cmdUpgrade(args []string) (finalErr error) {
 	fs := newFlagSet("upgrade")
 	domain := fs.String("domain", "", "domain directory (default: "+defaultDomainRel+")")
 	todayFlag := fs.String("today", "", "date in YYYY-MM-DD format (default: system date) — threaded into the regenerated docs and crystal, same as gen-spec --today")
@@ -64,7 +66,9 @@ func cmdUpgrade(args []string) error {
 	}
 	claudeMDPath := resolveClaudeMDPath(domainDir, "")
 
-	lines, err := runUpgradeSteps(domainDir, claudeMDPath, today)
+	session := gate.NewExecutionSession()
+	defer func() { finalErr = errors.Join(finalErr, session.Close()) }()
+	lines, err := runUpgradeSteps(session, domainDir, claudeMDPath, today)
 	if err != nil {
 		return err
 	}
@@ -78,7 +82,7 @@ func cmdUpgrade(args []string) error {
 	// code: the operator asked for a refresh, and the violation list tells
 	// them what (if anything) still needs a manual step (e.g. the
 	// hand-modified registrydump case above).
-	violations, err := allViolations(domainDir)
+	violations, err := allViolationsIn(session, domainDir, today)
 	if err != nil {
 		return err
 	}
@@ -95,8 +99,9 @@ func cmdUpgrade(args []string) error {
 
 // runUpgradeSteps performs the refresh and returns human-readable per-step
 // summary lines ("refreshed: <path>", "skipped: <path> (<reason>)", ...) so
-// tests can assert behavior without parsing stdout.
-func runUpgradeSteps(domainDir, claudeMDPath, today string) (lines []string, err error) {
+// tests can assert behavior without parsing stdout. Tests run in session, if the
+// command has one.
+func runUpgradeSteps(session *gate.ExecutionSession, domainDir, claudeMDPath, today string) (lines []string, err error) {
 	specDir := filepath.Join(domainDir, "spec")
 	_, specGoModErr := os.Stat(filepath.Join(specDir, "go.mod"))
 	hasSpecModule := specGoModErr == nil
@@ -190,7 +195,7 @@ func runUpgradeSteps(domainDir, claudeMDPath, today string) (lines []string, err
 	// pass actually changed: the rendered files whose bytes differ from what
 	// stood before it (a new file counts as changed).
 	before := snapshotRendered(domainDir, claudeMDPath)
-	written, removed, err := genSpec(domainDir, claudeMDPath, today, "", specRenderNeeded(domainDir))
+	written, removed, err := genSpecIn(session, domainDir, claudeMDPath, today, "", specRenderNeeded(domainDir))
 	if err != nil {
 		return lines, fmt.Errorf("upgrade: regenerate docs: %w", err)
 	}

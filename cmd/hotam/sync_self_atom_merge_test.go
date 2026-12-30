@@ -13,7 +13,7 @@ import (
 
 // selfAtomMergeFixture lays out a §14 root-module atom domain (go.mod at the
 // fixture root, vendored recorder at the declared import path, atom package
-// outside spec/model) for mergeSelfAtoms — mirroring sync-domain's
+// outside spec/model) for mergeAtoms — mirroring sync-domain's
 // selfspec.DiscoverAtoms merge fixture shape.
 func selfAtomMergeFixture(t *testing.T) string {
 	t.Helper()
@@ -66,9 +66,9 @@ func selfAtomMergeGraph(root string) *ontology.Graph {
 // The discovered atom is ADDED to the hand registry; the override is keyed by
 // implemented_by[0] (not ID): a hand requirement citing the atom's link under
 // a renamed ID wins. A REJECTED hand entry rides through verbatim. Without
-// the mergeSelfAtoms generalization, sync-self passes selfspec.Requirements
+// the mergeAtoms generalization, sync-self passes selfspec.Requirements
 // straight to SyncGraph and no discovered atom ever joins it.
-func TestMergeSelfAtomsAddsDiscoveredAtomAndHonorsImplementedByOverride(t *testing.T) {
+func TestMergeAtomsAddsDiscoveredAtomAndHonorsImplementedByOverride(t *testing.T) {
 	root := selfAtomMergeFixture(t)
 	hand := registry.New[ontology.Requirement]()
 	hand.MustRegister("R-speaker-renamed", ontology.Requirement{
@@ -79,7 +79,7 @@ func TestMergeSelfAtomsAddsDiscoveredAtomAndHonorsImplementedByOverride(t *testi
 		ID: "R-old-atom", Status: "REJECTED",
 		Relations: []ontology.Relation{{Kind: "replaces", Target: "R-speaker-renamed"}},
 	})
-	merged, err := mergeSelfAtoms(selfAtomMergeGraph(root), hand)
+	merged, err := mergeAtoms(selfAtomMergeGraph(root), syncSource{pkg: "ontology", requirements: hand})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,25 +111,25 @@ func TestMergeSelfAtomsAddsDiscoveredAtomAndHonorsImplementedByOverride(t *testi
 // replaces metadata first (mirroring sync-domain). A hand-only entry is NOT
 // refused — it is a newly authored requirement sync-self will append to the
 // graph.
-func TestMergeSelfAtomsRefusesUnmatchedManualRequirement(t *testing.T) {
+func TestMergeAtomsRefusesUnmatchedManualRequirement(t *testing.T) {
 	root := selfAtomMergeFixture(t)
 	hand := registry.New[ontology.Requirement]()
 	before := selfAtomMergeGraph(root)
 	before.Requirements = []ontology.Requirement{
 		{ID: "R-legacy-manual", Claim: "manual", Status: "SETTLED"},
 	}
-	_, err := mergeSelfAtoms(before, hand)
+	_, err := mergeAtoms(before, syncSource{pkg: "ontology", requirements: hand})
 	if err == nil || !strings.Contains(err.Error(), "R-legacy-manual") || !strings.Contains(err.Error(), "REJECTED, with replaces") {
 		t.Fatalf("graph requirement dropped by the merged registry must be refused with REJECTED and replaces guidance, got %v", err)
 	}
 }
 
 // A domain without the atom opt-in is an honest no-op.
-func TestMergeSelfAtomsNoOpWithoutAtomOptIn(t *testing.T) {
+func TestMergeAtomsNoOpWithoutAtomOptIn(t *testing.T) {
 	hand := registry.New[ontology.Requirement]()
 	hand.MustRegister("R-manual", ontology.Requirement{ID: "R-manual", Claim: "manual"})
 	before := &ontology.Graph{DomainDir: t.TempDir()}
-	merged, err := mergeSelfAtoms(before, hand)
+	merged, err := mergeAtoms(before, syncSource{pkg: "ontology", requirements: hand})
 	if err != nil {
 		t.Fatal(err)
 	}

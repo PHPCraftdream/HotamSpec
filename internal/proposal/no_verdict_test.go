@@ -69,9 +69,9 @@ func TestProposalWithoutAVerdictIsNotWritten(t *testing.T) {
 		"steady":                      {steady, unrelated, true},
 	} {
 		for way, apply := range map[string]func(path string) (Baseline, error){
-			"one": func(path string) (Baseline, error) { return ApplyWithBaseline(path, today, c.proposal) },
+			"one": func(path string) (Baseline, error) { return ApplyWithBaseline(nil, path, today, c.proposal) },
 			"batch": func(path string) (Baseline, error) {
-				return ApplyBatchWithBaseline(path, today, []Proposal{c.proposal}, nil, nil)
+				return ApplyBatchWithBaseline(nil, path, today, []Proposal{c.proposal}, nil, nil)
 			},
 		} {
 			t.Run(name+"/"+way, func(t *testing.T) {
