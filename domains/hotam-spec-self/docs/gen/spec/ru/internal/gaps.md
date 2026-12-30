@@ -13,7 +13,7 @@
 
 ## `R-gaps-hints-what-examples-leave-out`
 
-**Формулировка:** hotam gaps показывает каждый атом с его методом и записанными примерами и подсказывает, ничего не блокируя, чего примеры не показали; с --model он показывает, какие поля, состояния и операции модели не покрыты ни одним атомом.
+**Формулировка:** hotam gaps показывает каждый атом с его методом и записанными примерами и подсказывает, ничего не блокируя, чего примеры не показали; с --model он показывает, какие поля, состояния и операции модели не покрыты ни одним атомом и какие объекты в одном состоянии выписаны в нескольких тестах.
 
 **Статус:** УТВЕРЖДЕНО · **Обеспечение:** ОБЕСПЕЧЕНО
 
@@ -40,6 +40,10 @@ _Нет описания сценария: verified_by test passed but recorded 
 _Нет описания сценария: verified_by test passed but recorded no matching atom evidence._
 
 ### `internal/gaps/gaps_test.go:TestBuildModelMap`
+
+_Нет описания сценария: verified_by test passed but recorded no matching atom evidence._
+
+### `internal/gaps/shared_states_test.go:TestModelMap_NamesTheStateSeveralTestsWriteOut`
 
 _Нет описания сценария: verified_by test passed but recorded no matching atom evidence._
 

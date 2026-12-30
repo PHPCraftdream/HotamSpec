@@ -16568,10 +16568,10 @@
     },
     {
       "id": "R-gaps-hints-what-examples-leave-out",
-      "claim": "hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers.",
+      "claim": "hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers and which objects in one state several tests write out.",
       "claim_texts": {
-        "en": "hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers.",
-        "ru": "hotam gaps показывает каждый атом с его методом и записанными примерами и подсказывает, ничего не блокируя, чего примеры не показали; с --model он показывает, какие поля, состояния и операции модели не покрыты ни одним атомом."
+        "en": "hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers and which objects in one state several tests write out.",
+        "ru": "hotam gaps показывает каждый атом с его методом и записанными примерами и подсказывает, ничего не блокируя, чего примеры не показали; с --model он показывает, какие поля, состояния и операции модели не покрыты ни одним атомом и какие объекты в одном состоянии выписаны в нескольких тестах."
       },
       "owner": "framework-author",
       "status": "SETTLED",
@@ -16630,6 +16630,11 @@
           "at": "2026-12-29",
           "summary": "field VerifiedBy: [\"internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut\",\"internal/gaps/gaps_test.go:TestCollect_FullExamplesLeaveNoHint\",\"internal/gaps/gaps_test.go:TestCollect_SelectsByIDAndByChange\",\"internal/gaps/gaps_test.go:TestBuildModelMap\"] -> [\"internal/gaps/gaps_test.go:TestModelMap_AsksForTheStateNoExampleShows\",\"internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut\",\"internal/gaps/gaps_test.go:TestCollect_FullExamplesLeaveNoHint\",\"internal/gaps/gaps_test.go:TestCollect_SelectsByIDAndByChange\",\"internal/gaps/gaps_test.go:TestBuildModelMap\"]",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-30",
+          "summary": "field Claim: hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers. -> hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers and which objects in one state several tests write out.; field VerifiedBy: [\"internal/gaps/gaps_test.go:TestModelMap_AsksForTheStateNoExampleShows\",\"internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut\",\"internal/gaps/gaps_test.go:TestCollect_FullExamplesLeaveNoHint\",\"internal/gaps/gaps_test.go:TestCollect_SelectsByIDAndByChange\",\"internal/gaps/gaps_test.go:TestBuildModelMap\"] -> [\"internal/gaps/gaps_test.go:TestModelMap_AsksForTheStateNoExampleShows\",\"internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut\",\"internal/gaps/gaps_test.go:TestCollect_FullExamplesLeaveNoHint\",\"internal/gaps/gaps_test.go:TestCollect_SelectsByIDAndByChange\",\"internal/gaps/gaps_test.go:TestBuildModelMap\",\"internal/gaps/shared_states_test.go:TestModelMap_NamesTheStateSeveralTestsWriteOut\"]; field ClaimTexts: {\"en\":\"hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers.\",\"ru\":\"hotam gaps показывает каждый атом с его методом и записанными примерами и подсказывает, ничего не блокируя, чего примеры не показали; с --model он показывает, какие поля, состояния и операции модели не покрыты ни одним атомом.\"} -> {\"en\":\"hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers and which objects in one state several tests write out.\",\"ru\":\"hotam gaps показывает каждый атом с его методом и записанными примерами и подсказывает, ничего не блокируя, чего примеры не показали; с --model он показывает, какие поля, состояния и операции модели не покрыты ни одним атомом и какие объекты в одном состоянии выписаны в нескольких тестах.\"}",
+          "decided_by": ""
         }
       ],
       "decl_order": 0,
@@ -16642,7 +16647,8 @@
         "internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut",
         "internal/gaps/gaps_test.go:TestCollect_FullExamplesLeaveNoHint",
         "internal/gaps/gaps_test.go:TestCollect_SelectsByIDAndByChange",
-        "internal/gaps/gaps_test.go:TestBuildModelMap"
+        "internal/gaps/gaps_test.go:TestBuildModelMap",
+        "internal/gaps/shared_states_test.go:TestModelMap_NamesTheStateSeveralTestsWriteOut"
       ],
       "topic": "atom"
     },
@@ -28990,12 +28996,18 @@
       "source_refs": [
         "docs/DESCRIBING-ANY-SPEC.md",
         "internal/rules/states_test.go",
-        "internal/selfcheck/state_factories_test.go"
+        "internal/gaps/shared_states.go",
+        "internal/gaps/shared_states_test.go"
       ],
       "history": [
         {
           "at": "2026-12-30",
           "summary": "created via sync-self",
+          "decided_by": ""
+        },
+        {
+          "at": "2026-12-30",
+          "summary": "field SourceRefs: [\"docs/DESCRIBING-ANY-SPEC.md\",\"internal/rules/states_test.go\",\"internal/selfcheck/state_factories_test.go\"] -> [\"docs/DESCRIBING-ANY-SPEC.md\",\"internal/rules/states_test.go\",\"internal/gaps/shared_states.go\",\"internal/gaps/shared_states_test.go\"]",
           "decided_by": ""
         }
       ],

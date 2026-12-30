@@ -13,7 +13,7 @@ Generated from this domain's `graph.json` claims plus REAL, currently-passing `g
 
 ## `R-gaps-hints-what-examples-leave-out`
 
-**Claim:** hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers.
+**Claim:** hotam gaps shall show each atom with its method and recorded examples and hint, without blocking, at what the examples leave out; with --model it shall show which fields, states and operations of the model no atom covers and which objects in one state several tests write out.
 
 **Status:** SETTLED · **Enforcement:** ENFORCED
 
@@ -40,6 +40,10 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
 ### `internal/gaps/gaps_test.go:TestBuildModelMap`
+
+_No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+### `internal/gaps/shared_states_test.go:TestModelMap_NamesTheStateSeveralTestsWriteOut`
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
 
