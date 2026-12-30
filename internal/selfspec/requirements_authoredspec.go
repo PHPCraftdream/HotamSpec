@@ -957,7 +957,7 @@ var _ = Requirements.MustRegister("R-checks-answer-for-one-state-of-the-code", o
 	Enforceability: "ENFORCEABLE",
 	CreatedAt:      "2026-12-30",
 	SettledAt:      "2026-12-30",
-	SourceRefs:     []string{"docs/reviews/2026-12-30-round-10.md", "internal/invariants/all_violations.go"},
-	ImplementedBy:  []string{"internal/gate/steady_inputs.go:ExecutionSession.WithSteadyInputs"},
-	VerifiedBy:     []string{"internal/gate/steady_inputs_test.go:TestSteadyInputsGiveUpWhenTheCodeKeepsChanging"},
+	SourceRefs:     []string{"docs/reviews/2026-12-30-round-10.md", "internal/gate/steady_inputs.go"},
+	ImplementedBy:  []string{"internal/invariants/all_violations.go:runViolations"},
+	VerifiedBy:     []string{"internal/invariants/linked_run_once_test.go:TestChecksAnswerForOneStateOfTheCode"},
 })

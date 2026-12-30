@@ -8,6 +8,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 )
 
 const countedTestSrc = `package model
@@ -89,6 +90,54 @@ func TestChecksOfCodeThatKeepsChangingSaySo(t *testing.T) {
 	if vs := AllViolations(g); len(vs) != 1 || vs[0].Check != "execution_inputs_changed" {
 		t.Errorf("violations = %v, want only execution_inputs_changed", vs)
 	}
+}
+
+// One check, no test run: the answer of the checks while the code changes under
+// them and once it stands still.
+func TestChecksAnswerForOneStateOfTheCode(t *testing.T) {
+	s := hotamspec.NewScenario(t, "R-checks-answer-for-one-state-of-the-code", "Code that keeps changing gets no result")
+	s.In("ru", "Если код не перестаёт меняться, результата нет")
+	domainDir := t.TempDir()
+	write := func(name, text string) {
+		t.Helper()
+		path := filepath.Join(domainDir, "spec", name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("go.mod", "module changing\n")
+	changing, changes := true, 0
+	finding := Violation{Check: "check_fixture", ID: "R-x", Message: "a finding about the code"}
+	check := Invariant{Name: finding.Check, Check: func(view *ontology.Graph) []Violation {
+		_, _, _ = InvocationSourceIndex(view) // reads the code; what it holds does not matter
+		if changing {
+			changes++
+			write("code.go", strings.Repeat("// changed\n", changes)+"package changing\n")
+		}
+		return []Violation{finding}
+	}}
+	run := func() []Violation {
+		return withGraphInvocation(&ontology.Graph{DomainDir: domainDir}, func(view *ontology.Graph) []Violation {
+			return runViolations(view, []Invariant{check}, "")
+		})
+	}
+
+	s.Given("code that changes every time the checks run over it")
+	s.In("ru", "код, который меняется при каждом проходе проверок")
+	vs := run()
+	s.When("the checks run")
+	s.In("ru", "проверки проходят")
+	s.Then("their findings are dropped, and the one line says that the code kept changing", len(vs) == 1 && vs[0].Check == inputsChangedCheck)
+	s.In("ru", "их находки отброшены, а единственная строка говорит, что код продолжал меняться")
+	changing = false
+	vs = run()
+	s.When("the code no longer changes and the checks run again")
+	s.In("ru", "код больше не меняется, и проверки проходят снова")
+	s.Then("their findings are the result", len(vs) == 1 && vs[0] == finding)
+	s.In("ru", "их находки и есть результат")
 }
 
 // countedFixture is a domain of two requirements that cite one test; rate is the

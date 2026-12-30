@@ -9,8 +9,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-
-	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 )
 
 // Each test of the fixture leaves its name in the file HOTAM_SESSION_MARKER names.
@@ -249,11 +247,7 @@ func bareModule(t *testing.T) (root string) {
 // The code changes under the first pass and under the second: neither result
 // describes one state of it, and there is no third try.
 func TestSteadyInputsGiveUpWhenTheCodeKeepsChanging(t *testing.T) {
-	s := hotamspec.NewScenario(t, "R-checks-answer-for-one-state-of-the-code", "Code that keeps changing gets no common answer")
-	s.In("ru", "Если код всё время меняется, общего ответа проверки не дают")
 	root, session, worked := bareModule(t), sessionForTest(t), 0
-	s.Given("a module whose code changes every time the checks run")
-	s.In("ru", "модуль, код которого меняется при каждом запуске проверок")
 	err := session.WithSteadyInputs(func() {
 		worked++
 		if _, err := session.inputsOf(root); err != nil {
@@ -261,22 +255,9 @@ func TestSteadyInputsGiveUpWhenTheCodeKeepsChanging(t *testing.T) {
 		}
 		rewrite(t, filepath.Join(root, "code.go"), fmt.Sprintf("package bare // %d\n", worked))
 	})
-	s.When("the checks run over it")
-	s.In("ru", "по нему проходят проверки")
-	s.Then("there is no result, only the reason: the code kept changing", err != nil && strings.Contains(err.Error(), "kept changing"))
-	s.In("ru", "результата нет, есть только причина: код продолжал меняться")
-	if worked != 2 || errors.Is(err, ErrInputsUnread) {
+	if err == nil || worked != 2 || errors.Is(err, ErrInputsUnread) || !strings.Contains(err.Error(), "kept changing") {
 		t.Errorf("work ran %d times, error %v; want two passes and a change", worked, err)
 	}
-	err = session.WithSteadyInputs(func() {
-		if _, err := session.inputsOf(root); err != nil {
-			t.Error(err)
-		}
-	})
-	s.When("the code stands still and the checks run again")
-	s.In("ru", "код больше не меняется, и проверки проходят снова")
-	s.Then("their result counts", err == nil)
-	s.In("ru", "их результат действителен")
 }
 
 // Files that cannot be read again are not files that changed. The module goes
