@@ -5,7 +5,7 @@ reader: domain-user
 
 Generated from this domain's `graph.json` claims plus REAL, currently-passing `go test` runs of every `verified_by` entry, recorded via the `hotamspec` scenario API: the normative body under each requirement is not hand-written prose — it is the Given/When/Then/Value narrative a real test run just produced. `graph.json` remains the bookkeeping layer (id, short authored claim, status); this document is the derived projection, never the other way around. Not an enforcement gate itself — `check_spec_md_current` (W2.3) is the mechanical staleness floor; this generator only renders what the CURRENT run reports.
 
-**4 requirement(s) carry `verified_by`; 2 have at least one recorded scenario narrative; 1 carry no `verified_by` yet (no code carrier, honest gap).**
+**6 requirement(s) carry `verified_by`; 4 have at least one recorded scenario narrative; 1 carry no `verified_by` yet (no code carrier, honest gap).**
 
 ---
 
@@ -46,6 +46,22 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 - When the restored folder is checked
 - Then nothing is reported again — **held**
 
+## `R-checks-answer-for-one-state-of-the-code`
+
+**Claim:** The checks of one run answer for one state of the code: when the code changes while they run and does not settle, the run reports that instead of a result.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `internal/invariants/linked_run_once_test.go:TestChecksAnswerForOneStateOfTheCode`
+
+**Code that keeps changing gets no result**
+
+- Given code that changes every time the checks run over it
+- When the checks run
+- Then their findings are dropped, and the one line says that the code kept changing — **held**
+- When the code no longer changes and the checks run again
+- Then their findings are the result — **held**
+
 ## `R-language-bundle-complete`
 
 **Claim:** For a domain declaring more than one language, each atom has exactly one non-empty source phrase for every declared language; malformed, duplicate, unknown, or missing language blocks are reported. This is structural translation completeness, not semantic equivalence.
@@ -73,6 +89,22 @@ _No scenario narrative: verified_by test passed but recorded no matching atom ev
 ### `internal/invariants/authored_links_test.go:TestStructuralFloorDoesNotCatchSemanticMismatch`
 
 _No scenario narrative: verified_by test passed but recorded no matching atom evidence._
+
+## `R-write-needs-a-verdict`
+
+**Claim:** hotam apply-proposal, hotam land, hotam sync-domain and hotam sync-self shall keep a change of the graph only when the checks reached a verdict both before and after it; checks without a verdict are never taken for old debt.
+
+**Status:** SETTLED · **Enforcement:** ENFORCED
+
+### `internal/invariants/baseline_test.go:TestNoVerdictIsNotOldDebt`
+
+**Checks without a verdict stop a write, an old violation does not**
+
+- Given checks that reached no verdict on the graph, because the code kept changing or could not be read
+- When a write asks what the graph showed before it
+- Then there is nothing to compare with, and the write is refused — **held**
+- When the checks do reach a verdict and find a violation that is there after the write too
+- Then it is old debt and does not stop the write — **held**
 
 ## Without a scenario (no verified_by — honest gap)
 

@@ -8,8 +8,8 @@ This file is the compact entry point for an agent session — target < 15KB. It 
 <!-- hotam-publication-date: 2026-12-29 -->
 
 - **top action:** none — graph clean
-- **debt:** 247/335 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 0 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL) · 48 waiting for a missing feature
-- **graph:** 420 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 23708 chars (headroom 126292)
+- **debt:** 250/338 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 0 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL) · 48 waiting for a missing feature
+- **graph:** 423 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 23708 chars (headroom 126292)
 - **crystal:** OK — under 130000 char warn threshold (host cap 150000)
 - context: UNMEASURED — measuring working-context requires host cooperation the framework will not touch (R-work-within-launch-dir); it measures only if the local stdin payload honestly carries ctx_pct — R-unmeasured-cipher-names-host-boundary
 
@@ -19,7 +19,7 @@ This file is the compact entry point for an agent session — target < 15KB. It 
 
 ## Status counters
 
-SETTLED 335 · DRAFT 6 · REJECTED 54
+SETTLED 338 · DRAFT 6 · REJECTED 54
 
 ## Constitution index (id + flag only — [E] ENFORCED · [S] STRUCTURAL · [P] PROSE)
 
@@ -35,7 +35,7 @@ SETTLED 335 · DRAFT 6 · REJECTED 54
 
 **Operators and their limits** — R-backend-scope [P] · R-budget-measure [E] · R-context-bounded-delegation [E] · R-crystallize-before-split [S] · R-overlap-single-presenter [P] · R-scope-is-projection [E] · R-scope-overlap-generated [E] · R-working-vs-substrate-budget [P]
 
-**How a requirement is proven** — R-authored-spec-layer-progression [P] · R-authored-spec-links-mechanically-checked [E] · R-citation-has-runnable-code [E] · R-enforced-by-resolvable [E] · R-enforced-requires-enforcer-or-authored-link [E] · R-enforcement-first-class [E] · R-enforcement-perimeter-baselines-guarded [P] · R-enforcement-perimeter-visible [P] · R-implementation-is-executed-by-its-test [E] · R-requirement-generation-mechanized-by-registry [E] · R-spec-link-embodied-vs-proven [E] · R-structural-floor-vs-mirror-audit [E]
+**How a requirement is proven** — R-authored-spec-layer-progression [P] · R-authored-spec-links-mechanically-checked [E] · R-changed-code-is-proven-again [E] · R-checks-answer-for-one-state-of-the-code [E] · R-citation-has-runnable-code [E] · R-enforced-by-resolvable [E] · R-enforced-requires-enforcer-or-authored-link [E] · R-enforcement-first-class [E] · R-enforcement-perimeter-baselines-guarded [P] · R-enforcement-perimeter-visible [P] · R-implementation-is-executed-by-its-test [E] · R-requirement-generation-mechanized-by-registry [E] · R-spec-link-embodied-vs-proven [E] · R-structural-floor-vs-mirror-audit [E]
 
 **Atoms and recorded scenarios** — R-atom-rule-page-reads-for-analyst [E] · R-atom-shape-strict-own-obligations [E] · R-body-fits-branch-depth [E] · R-body-fits-statement-limit [E] · R-claim-authority-is-binding [E] · R-claim-matches-its-scenario [E] · R-entity-type-realized-by-go-symbol-never-generated [E] · R-gaps-hints-what-examples-leave-out [E] · R-recorder-fact-tolerance-and-wrapped-errors [E] · R-recorder-renders-struct-by-field [E] · R-self-executing-atoms-own-structural-obligations [E] · R-vendored-ontology-matches-engine-canon [E] · R-vendored-recorder-matches-engine-canon [E]
 
@@ -47,7 +47,7 @@ SETTLED 335 · DRAFT 6 · REJECTED 54
 
 **Staged reviews** — R-acceptance-stage-outside-gate-order [E] · R-deferred-gate-names-a-real-conflict [E] · R-deferred-gate-names-its-reason [E] · R-gate-signoff-single-carrier [E] · R-signed-gate-carries-evidence [E] · R-signed-gate-keeps-the-words [E] · R-signed-gate-names-its-signer [E] · R-signed-gate-signer-is-known [E]
 
-**Changing the specification** — R-active-loop-protocol [E] (+2 related: R-active-loop-apply-tool[E], R-active-loop-playbook-doc[E]) · R-land-gate-tier-selector [E] (+6 related: R-commit-boundary-checkable[P], R-land-gate-tier-selector-fails-closed[E], R-land-tier-trace[P], R-land-tier-trace-best-effort[P], R-land-tier-trace-skips-dry-run[P], R-tiered-gate-not-a-commit-gate[S]) · R-land-is-transactional [E] · R-no-hand-edit-graph [E] · R-presented-pending-decision-type [E] · R-proposed-conflict-kind-exists [E] · R-proposed-stakeholder-kind-exists [E] · R-sync-writes-what-was-shown [E] · R-upgrade-keeps-authored-code [E] · R-verify-closure-per-action [E] · R-write-carries-debt-it-did-not-introduce [E]
+**Changing the specification** — R-active-loop-protocol [E] (+2 related: R-active-loop-apply-tool[E], R-active-loop-playbook-doc[E]) · R-land-gate-tier-selector [E] (+6 related: R-commit-boundary-checkable[P], R-land-gate-tier-selector-fails-closed[E], R-land-tier-trace[P], R-land-tier-trace-best-effort[P], R-land-tier-trace-skips-dry-run[P], R-tiered-gate-not-a-commit-gate[S]) · R-land-is-transactional [E] · R-no-hand-edit-graph [E] · R-presented-pending-decision-type [E] · R-proposed-conflict-kind-exists [E] · R-proposed-stakeholder-kind-exists [E] · R-sync-writes-what-was-shown [E] · R-upgrade-keeps-authored-code [E] · R-verify-closure-per-action [E] · R-write-carries-debt-it-did-not-introduce [E] · R-write-needs-a-verdict [E]
 
 **What needs attention** — R-agent-never-lost [E] · R-attention-registry [P] (+2 related: R-attention-agent-agnostic-core[P], R-attention-superset-of-diagnose[P]) · R-closeable-debt-is-piled-up [E] · R-closeable-debt-tolerated [E] · R-draft-backlog-is-overhung [E] · R-reflection-predicates-first-class [E] · R-review-calendar-skips-guarded [E] · R-review-due-soon-window [E] · R-review-is-due-soon [E] · R-review-is-never-reviewed [E] · R-review-is-overdue [E] · R-review-mark-carries-evidence [E] · R-review-mark-requires-substantive-review [P] · R-status-single-command-summary [E]
 

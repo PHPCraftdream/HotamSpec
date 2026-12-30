@@ -135,6 +135,24 @@ hotam land, hotam sync-domain and hotam sync-self shall roll back a write only w
 
 **Code:** [`splitCarried`](../../../../../../cmd/hotam/carried_violations.go) · **Proven by:** [`TestSplitCarried`](../../../../../../cmd/hotam/carried_violations_test.go), [`TestCmdLand_CarriesDebtItDidNotIntroduce`](../../../../../../cmd/hotam/carried_violations_test.go) · **Builds on:** [`R-land-is-transactional`](#rule-R-land-is-transactional)
 
+<a id="rule-R-write-needs-a-verdict"></a>
+
+### `R-write-needs-a-verdict`
+
+hotam apply-proposal, hotam land, hotam sync-domain and hotam sync-self shall keep a change of the graph only when the checks reached a verdict both before and after it; checks without a verdict are never taken for old debt.
+
+**Checks without a verdict stop a write, an old violation does not**
+
+- Given checks that reached no verdict on the graph, because the code kept changing or could not be read
+- When a write asks what the graph showed before it
+- Then there is nothing to compare with, and the write is refused — **held**
+- When the checks do reach a verdict and find a violation that is there after the write too
+- Then it is old debt and does not stop the write — **held**
+
+**Why:** A write is judged by the difference between two lists of violations. Checks that reached no verdict give the same one line before and after, the difference is empty, and an unchecked graph would be written as a sound one. One test that writes into its own module is enough for that.
+
+**Code:** [`NewBaseline`](../../../../../../internal/invariants/baseline.go) · **Proven by:** [`TestNoVerdictIsNotOldDebt`](../../../../../../internal/invariants/baseline_test.go), `TestProposalWithoutAVerdictIsNotWritten`, `TestSyncWithoutAVerdictIsRefused`, `TestLandWithoutAVerdictAfterwardsIsRolledBack` · **Builds on:** [`R-land-is-transactional`](#rule-R-land-is-transactional)
+
 <a id="rule-R-active-loop-protocol"></a>
 
 ### `R-active-loop-protocol`

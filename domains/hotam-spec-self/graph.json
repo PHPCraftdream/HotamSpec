@@ -5043,6 +5043,46 @@
       "topic": "language"
     },
     {
+      "id": "R-changed-code-is-proven-again",
+      "claim": "A pass counts only for the code and data it was observed on: when an authored file of a module changes, be it code or a test's data, the tests linked to requirements run again.",
+      "claim_texts": {
+        "en": "A pass counts only for the code and data it was observed on: when an authored file of a module changes, be it code or a test's data, the tests linked to requirements run again.",
+        "ru": "Успех теста действителен только для того кода и тех данных, на которых его увидели: если в модуле меняется авторский файл, будь то код или данные теста, связанные с требованиями тесты запускаются заново."
+      },
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "One command shares a run between its checks. A file left out of the comparison would let a pass outlive the code it was about: directories called vendor and test data named like a build output were such files.",
+      "assumptions": null,
+      "relations": null,
+      "enforcement": "ENFORCED",
+      "enforced_by": [
+        "TestLinkedRunIsSharedUntilSomethingChanges",
+        "TestAChangeInVendorOrTestDataAsksForANewRun"
+      ],
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-30",
+      "settled_at": "2026-12-30",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "docs/reviews/2026-12-30-round-10.md",
+        "internal/gate/input_tree.go",
+        "internal/gate/test_exec_slots.go"
+      ],
+      "history": [
+        {
+          "at": "2026-12-30",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "topic": "proof"
+    },
+    {
       "id": "R-check-method-is-atomic",
       "claim": "Each `check_*` invariant shall enforce exactly one rule, with multi-rule enforcers split into separate `check_*` functions.",
       "claim_texts": {
@@ -5119,6 +5159,57 @@
         }
       ],
       "decl_order": 85,
+      "topic": "proof"
+    },
+    {
+      "id": "R-checks-answer-for-one-state-of-the-code",
+      "claim": "The checks of one run answer for one state of the code: when the code changes while they run and does not settle, the run reports that instead of a result.",
+      "claim_texts": {
+        "en": "The checks of one run answer for one state of the code: when the code changes while they run and does not settle, the run reports that instead of a result.",
+        "ru": "Проверки одного запуска отвечают за одно состояние кода: если код меняется во время проверок и не перестаёт меняться, запуск сообщает об этом вместо результата."
+      },
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "Otherwise one check speaks of the code before an edit and another of the code after it, and their common result is true of neither. The comparison is made at the start and at the end, so a file changed and put back in between is not seen.",
+      "assumptions": null,
+      "relations": [
+        {
+          "kind": "refines",
+          "target": "R-changed-code-is-proven-again"
+        }
+      ],
+      "enforcement": "ENFORCED",
+      "enforced_by": [
+        "TestSteadyInputsRepeatTheWorkWhenTheCodeChanged",
+        "TestOverlappingPhasesConfirmThemselves",
+        "TestChecksOfCodeThatKeepsChangingSaySo"
+      ],
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-30",
+      "settled_at": "2026-12-30",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "docs/reviews/2026-12-30-round-10.md",
+        "internal/gate/steady_inputs.go"
+      ],
+      "history": [
+        {
+          "at": "2026-12-30",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "implemented_by": [
+        "internal/invariants/all_violations.go:runViolations"
+      ],
+      "verified_by": [
+        "internal/invariants/linked_run_once_test.go:TestChecksAnswerForOneStateOfTheCode"
+      ],
       "topic": "proof"
     },
     {
@@ -36062,6 +36153,59 @@
       "verified_by": [
         "cmd/hotam/carried_violations_test.go:TestSplitCarried",
         "cmd/hotam/carried_violations_test.go:TestCmdLand_CarriesDebtItDidNotIntroduce"
+      ],
+      "topic": "change"
+    },
+    {
+      "id": "R-write-needs-a-verdict",
+      "claim": "hotam apply-proposal, hotam land, hotam sync-domain and hotam sync-self shall keep a change of the graph only when the checks reached a verdict both before and after it; checks without a verdict are never taken for old debt.",
+      "claim_texts": {
+        "en": "hotam apply-proposal, hotam land, hotam sync-domain and hotam sync-self shall keep a change of the graph only when the checks reached a verdict both before and after it; checks without a verdict are never taken for old debt.",
+        "ru": "hotam apply-proposal, hotam land, hotam sync-domain и hotam sync-self сохраняют изменение графа, только если проверки дали заключение и до него, и после. Проверки без заключения никогда не считаются старым долгом."
+      },
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "A write is judged by the difference between two lists of violations. Checks that reached no verdict give the same one line before and after, the difference is empty, and an unchecked graph would be written as a sound one. One test that writes into its own module is enough for that.",
+      "assumptions": null,
+      "relations": [
+        {
+          "kind": "refines",
+          "target": "R-land-is-transactional"
+        }
+      ],
+      "enforcement": "ENFORCED",
+      "enforced_by": [
+        "TestProposalWithoutAVerdictIsNotWritten",
+        "TestSyncWithoutAVerdictIsRefused",
+        "TestLandWithoutAVerdictAfterwardsIsRolledBack"
+      ],
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-30",
+      "settled_at": "2026-12-30",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "docs/reviews/2026-12-30-round-11.md",
+        "internal/proposal/apply.go",
+        "cmd/hotam/sync_common.go",
+        "cmd/hotam/land.go"
+      ],
+      "history": [
+        {
+          "at": "2026-12-30",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "implemented_by": [
+        "internal/invariants/baseline.go:NewBaseline"
+      ],
+      "verified_by": [
+        "internal/invariants/baseline_test.go:TestNoVerdictIsNotOldDebt"
       ],
       "topic": "change"
     }

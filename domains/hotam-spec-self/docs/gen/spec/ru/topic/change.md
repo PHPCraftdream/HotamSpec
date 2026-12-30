@@ -135,6 +135,24 @@ hotam land, hotam sync-domain и hotam sync-self откатывают запис
 
 **Код:** [`splitCarried`](../../../../../../../cmd/hotam/carried_violations.go) · **Доказано:** [`TestSplitCarried`](../../../../../../../cmd/hotam/carried_violations_test.go), [`TestCmdLand_CarriesDebtItDidNotIntroduce`](../../../../../../../cmd/hotam/carried_violations_test.go) · **Опирается на:** [`R-land-is-transactional`](#rule-R-land-is-transactional)
 
+<a id="rule-R-write-needs-a-verdict"></a>
+
+### `R-write-needs-a-verdict`
+
+hotam apply-proposal, hotam land, hotam sync-domain и hotam sync-self сохраняют изменение графа, только если проверки дали заключение и до него, и после. Проверки без заключения никогда не считаются старым долгом.
+
+**Проверки без заключения останавливают запись, прежнее нарушение — нет**
+
+- Дано: проверки, которые не дали заключения о графе: код продолжал меняться или его не удалось прочитать
+- Когда запись спрашивает, что граф показывал до неё
+- Тогда сравнивать не с чем, и запись отклоняется — **выполнено**
+- Когда проверки дают заключение и находят нарушение, которое остаётся и после записи
+- Тогда это старый долг, и запись он не останавливает — **выполнено**
+
+**Зачем:** A write is judged by the difference between two lists of violations. Checks that reached no verdict give the same one line before and after, the difference is empty, and an unchecked graph would be written as a sound one. One test that writes into its own module is enough for that.
+
+**Код:** [`NewBaseline`](../../../../../../../internal/invariants/baseline.go) · **Доказано:** [`TestNoVerdictIsNotOldDebt`](../../../../../../../internal/invariants/baseline_test.go), `TestProposalWithoutAVerdictIsNotWritten`, `TestSyncWithoutAVerdictIsRefused`, `TestLandWithoutAVerdictAfterwardsIsRolledBack` · **Опирается на:** [`R-land-is-transactional`](#rule-R-land-is-transactional)
+
 <a id="rule-R-active-loop-protocol"></a>
 
 ### `R-active-loop-protocol`

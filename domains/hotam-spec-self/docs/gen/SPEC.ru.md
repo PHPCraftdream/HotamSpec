@@ -14,13 +14,13 @@
 | [Решения и подтверждения](spec/ru/topic/decision.md) | 11 | 6 |
 | [Операторы и их пределы](spec/ru/topic/operator.md) | 4 | 11 |
 | [Жизненные циклы](spec/ru/topic/lifecycle.md) | 5 | 1 |
-| [Как доказывают требование](spec/ru/topic/proof.md) | 4 | 14 |
+| [Как доказывают требование](spec/ru/topic/proof.md) | 4 | 16 |
 | [Атомы и записанные сценарии](spec/ru/topic/atom.md) | 3 | 10 |
 | [Сверка правила с его кодом](spec/ru/topic/reading.md) | 6 | 5 |
 | [Более строгие правила, которые домен может принять](spec/ru/topic/opt-in.md) | 1 | 6 |
 | [Источники и покрытие](spec/ru/topic/source.md) | 4 | 4 |
 | [Поэтапные просмотры](spec/ru/topic/stage.md) | 8 | 1 |
-| [Изменение спецификации](spec/ru/topic/change.md) | 1 | 19 |
+| [Изменение спецификации](spec/ru/topic/change.md) | 1 | 20 |
 | [Что требует внимания](spec/ru/topic/attention.md) | 9 | 8 |
 | [История и отклонённые идеи](spec/ru/topic/history.md) | 6 | 1 |
 | [Создаваемые документы](spec/ru/topic/document.md) | 0 | 23 |
@@ -44,7 +44,7 @@
 | [internal/gate](spec/ru/internal/gate.md) | 1 |
 | [internal/generator](spec/ru/internal/generator.md) | 2 |
 | [internal/graphfacts](spec/ru/internal/graphfacts.md) | 1 |
-| [internal/invariants](spec/ru/internal/invariants.md) | 5 |
+| [internal/invariants](spec/ru/internal/invariants.md) | 7 |
 | [internal/localization](spec/ru/internal/localization.md) | 3 |
 | [internal/mirror](spec/ru/internal/mirror.md) | 3 |
 | [internal/ontology](spec/ru/internal/ontology.md) | 3 |

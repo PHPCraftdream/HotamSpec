@@ -8,7 +8,7 @@
 Все сигналы сценариев ниже получены чтением исходника теста: есть ли вызовы `NewScenario`, `Fact` и `Holds`. Тесты для этого не запускаются, поэтому документ не зависит от режима.
 РЕАЛЬНОЕ исполненное повествование находится только в `docs/gen/SPEC.md`, создаваемом `hotam gen-spec --spec`; его свежесть отдельно проверяет `check_spec_md_current`.
 
-**Требований SETTLED: 335; с авторским носителем: 124; с носителем движка: 123; долг плана: 48; постоянная дисциплина: 40.**
+**Требований SETTLED: 338; с авторским носителем: 126; с носителем движка: 124; долг плана: 48; постоянная дисциплина: 40.**
 
 ---
 
@@ -17,14 +17,14 @@
 | чем доказано | требований |
 |---|---:|
 | самоисполняемый атом: текст берётся из метода, тест выполняет его на примерах | 94 |
-| тест, который записывает сценарий или примеры | 17 |
+| тест, который записывает сценарий или примеры | 19 |
 | связанный тест без записи | 13 |
 | проверка движка (`check_*`) | 60 |
-| названный тест движка (`Test*`) | 63 |
+| названный тест движка (`Test*`) | 64 |
 | пока ничем: ждёт возможности, названной в `blocked_on` | 48 |
 | ничем: судить может только человек | 40 |
 
-**Связано с кодом: 126. Проверяется: 247. Текст взят из кода: 94.** Кто сверил правило с кодом, показывает `hotam mirror todo`.
+**Связано с кодом: 128. Проверяется: 250. Текст взят из кода: 94.** Кто сверил правило с кодом, показывает `hotam mirror todo`.
 
 ## Уровень — текущее состояние дерева authored spec/ домена
 
@@ -32,7 +32,7 @@
 
 | файлов просмотрено | объектов (моделей) | полей | методов | типизированных ошибок | сценариев |
 |---|---|---|---|---|---|
-| 62 | 125 | 475 | 179 | 0 | 111 |
+| 64 | 126 | 475 | 180 | 0 | 113 |
 
 **Уровень 5 в работе — часть связанных тестов записывает сценарий или примеры; раздел ниже называет требования, тесты которых этого не делают.**
 
@@ -40,7 +40,7 @@
 
 Требования с тестом в `verified_by`, который не записывает ни сценарий (`NewScenario`), ни примеры (`Fact`, `Holds`), поэтому SPEC.md показывает только их текст. Обычный тест — полноценное доказательство, а не долг; записанный тест требует только `discipline: "full"` (`check_settled_requires_scenario`). Требования без `verified_by` перечислены в таблицах ниже.
 
-**Записывают сценарий или примеры: 111 из 124 требований со связанным тестом; не записывают: 13.**
+**Записывают сценарий или примеры: 113 из 126 требований со связанным тестом; не записывают: 13.**
 
 | id | verified_by | формулировка |
 |---|---|---|
@@ -70,6 +70,7 @@
 | `R-atom-rule-page-reads-for-analyst` | `internal/gate/spec_analyst.go:analystGroups` — разрешается<br>`internal/gate/spec_analyst.go:renderAnalystTable` — разрешается<br>`internal/gate/spec_normative.go:renderNormativeRequirementAt` — разрешается | `internal/gate/spec_analyst_test.go:TestAnalystPageGroupsRulesByObjectWithExamples` — разрешается<br>`internal/gate/spec_analyst_test.go:TestAnalystPageKeepsSectionedSpecificationFlat` — разрешается<br>`internal/gate/spec_analyst_test.go:TestAnalystCellReadsValuesInTheReadersTerms` — разрешается<br>`internal/gate/spec_localized_atom_test.go:TestSpecLocalizedAtomSteps` — разрешается | Созданная страница правил потребительского домена с самоисполняющимися атомами группирует правила по объекту, которому принадлежит их метод; объекты идут в порядке первого объявленного правила, у каждого показаны комментарий и экспортируемые поля. Каждое правило показано так: его фраза, операция домена, таблица выполненных примеров в порядке вызова (случай, опорные факты, ввод по полям, требуемый результат на языке читателя и, если случай не прошёл, что вернул код), его сценарии без отметок по шагам, число выполненных проверок и ссылка на техническое подтверждение. Id требований, статусы и пути тестов остаются в подтверждении. Спецификация, формулировки которой несут ключи разделов, сохраняет плоскую раскладку в порядке разделов со своими блоками значений, а собственный домен движка сохраняет техническую раскладку. |
 | `R-authored-spec-links-mechanically-checked` | `internal/invariants/authored_links.go:checkImplementedBySymbolResolvable` — разрешается | `internal/invariants/authored_links_test.go:TestCheckImplementedBySymbolResolvable_MUTATION_StalenessRoundTrip` — разрешается · сценарий | Каждая запись implemented_by и verified_by (ссылки с путём file:symbol и file:test в написанное вручную дерево spec/ домена) проверяется механически. Названный символ или тест существует. Тест в verified_by не пуст: в нём есть настоящее утверждение или проверяющее ветвление, а не один t.Log, и нет безусловного t.Skip на верхнем уровне. Одну и ту же запись verified_by не указывают два и более требования, которые не все связаны между собой через Relations. Найденный, непустой и непропущенный тест действительно ПРОХОДИТ при сборке и запуске через `go test`, а не просто похож на доказательство. |
 | `R-authored-spec-projections-are-derived` | `internal/generator/traceability.go:BuildTraceability` — разрешается<br>`internal/generator/models.go:BuildModels` — разрешается<br>`internal/generator/coverage.go:BuildCoverage` — разрешается | `internal/generator/constitution_entities_framework_repomap_test.go:TestBuildTraceability_ByteIdenticalToFixture` — разрешается<br>`internal/generator/constitution_entities_framework_repomap_test.go:TestBuildModels_ByteIdenticalToFixture` — разрешается<br>`internal/generator/scenario_traceability_test.go:TestBuildCoverage_ModeIndependent_VerifiedByGoTestExecutionDoesNotChangeOutput` — разрешается | TRACEABILITY.md, MODELS.md и COVERAGE.md движок собирает из графа и кода. |
+| `R-checks-answer-for-one-state-of-the-code` | `internal/invariants/all_violations.go:runViolations` — разрешается | `internal/invariants/linked_run_once_test.go:TestChecksAnswerForOneStateOfTheCode` — разрешается · сценарий | Проверки одного запуска отвечают за одно состояние кода: если код меняется во время проверок и не перестаёт меняться, запуск сообщает об этом вместо результата. |
 | `R-gaps-hints-what-examples-leave-out` | `internal/gaps/gaps.go:Collect` — разрешается<br>`internal/gaps/modelmap.go:BuildModelMap` — разрешается | `internal/gaps/gaps_test.go:TestModelMap_AsksForTheStateNoExampleShows` — разрешается · сценарий<br>`internal/gaps/gaps_test.go:TestCollect_HintsWhatTheExamplesLeaveOut` — разрешается<br>`internal/gaps/gaps_test.go:TestCollect_FullExamplesLeaveNoHint` — разрешается<br>`internal/gaps/gaps_test.go:TestCollect_SelectsByIDAndByChange` — разрешается<br>`internal/gaps/gaps_test.go:TestBuildModelMap` — разрешается | hotam gaps показывает каждый атом с его методом и записанными примерами и подсказывает, ничего не блокируя, чего примеры не показали; с --model он показывает, какие поля, состояния и операции модели не покрыты ни одним атомом. |
 | `R-land-is-transactional` | `cmd/hotam/land.go:landProposalValue` — разрешается<br>`cmd/hotam/write_tx.go:writeSnapshot.restore` — разрешается | `cmd/hotam/land_test.go:TestCmdLand_GenSpecFailure_RollsBackGraphJSON` — разрешается · сценарий | hotam land оставляет graph.json домена и созданные документы согласованными, даже если более поздний шаг (пересоздание документов или проверка нарушений после него) сорвался, когда новый graph.json уже записан: сбой возвращает состояние до land, а не оставляет граф и документы разошедшимися. |
 | `R-language-bundle-complete` | `internal/invariants/language_bundle.go:checkLanguageBundleComplete` — разрешается | `internal/invariants/language_bundle_test.go:TestCheckLanguageBundleComplete_SecondLanguage` — разрешается · сценарий | В домене, который объявил больше одного языка, у каждого атома ровно одна непустая исходная фраза на каждом объявленном языке; о неправильных, повторных, неизвестных и пропущенных языковых блоках сообщается. Это структурная полнота перевода, а не равенство смысла. |
@@ -84,6 +85,7 @@
 | `R-sync-writes-what-was-shown` | `cmd/hotam/sync_common.go:computeSyncDiffHash` — разрешается<br>`cmd/hotam/sync_domain.go:syncDomain` — разрешается<br>`cmd/hotam/sync_self.go:syncSelf` — разрешается | `cmd/hotam/sync_both_ways_test.go:TestSync_WritesOnlyWhatWasShown` — разрешается · сценарий | `hotam sync-domain` и `hotam sync-self` переносят требования из кода в граф в два шага: первый показывает изменение и его хэш и ничего не записывает, второй записывает, только если ему дали хэш изменения в его нынешнем виде. |
 | `R-upgrade-keeps-authored-code` | `cmd/hotam/upgrade.go:runUpgradeSteps` — разрешается | `cmd/hotam/upgrade_test.go:TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode` — разрешается · сценарий | `hotam upgrade` заменяет в проекте копии файлов движка — рекордер, зеркало онтологии и registrydump с пометкой движка — текущими, в том числе исправленные вручную. Остальные Go-файлы в spec/ он сохраняет, как и registrydump без пометки, который называет. Повторное обновление с тем же движком и кодом ничего не меняет. |
 | `R-write-carries-debt-it-did-not-introduce` | `cmd/hotam/carried_violations.go:splitCarried` — разрешается | `cmd/hotam/carried_violations_test.go:TestSplitCarried` — разрешается<br>`cmd/hotam/carried_violations_test.go:TestCmdLand_CarriesDebtItDidNotIntroduce` — разрешается · сценарий | hotam land, hotam sync-domain и hotam sync-self откатывают запись только тогда, когда в пересозданном домене появилось нарушение, которого до записи граф не показывал. Прежнее нарушение переносится и перечисляется в выводе. Поэтому запись не обязана сначала закрыть посторонний долг и никогда его не увеличивает. |
+| `R-write-needs-a-verdict` | `internal/invariants/baseline.go:NewBaseline` — разрешается | `internal/invariants/baseline_test.go:TestNoVerdictIsNotOldDebt` — разрешается · сценарий | hotam apply-proposal, hotam land, hotam sync-domain и hotam sync-self сохраняют изменение графа, только если проверки дали заключение и до него, и после. Проверки без заключения никогда не считаются старым долгом. |
 | `R-drift-structurally-impossible` | `cmd/hotam/gen_docs_current_wiring.go:checkGenDocsCurrent` — разрешается | `cmd/hotam/gen_docs_current_test.go:TestGenDocsCurrent_HandEditAndStaleDocumentAreReported` — разрешается · сценарий | Созданные docs/gen/*.md побайтно равны тому, что получится из текущего графа заново. |
 | `R-review-calendar-skips-guarded` | `internal/freshness/review.go:Review.IsGuarded` — разрешается | `internal/freshness/atoms_test.go:TestAtomReviewGuarded` — разрешается · сценарий | Домен, который пропускает охраняемые просмотры, не спрашивает даты у требования, которое доказано или ждёт недостающей возможности. |
 | `R-conflict-is-connector-node` | `internal/ontology/conflict.go:Conflict` — разрешается | `internal/ontology/graph_smoke_test.go:TestConflictPredicates` — разрешается | Противоречие моделируется отдельным узлом Conflict с осью, контекстом и тем, кто его решает (resolver), и никогда — связью «конфликт» между требованиями. |
@@ -197,6 +199,7 @@
 |---|---|---|
 | `R-agent-context-md-current` | check_agent_context_md_current | Закоммиченный docs/gen/AGENT-CONTEXT.md домена, раз созданный, побайтно совпадает со свежим результатом hotam gen-spec для текущего графа. В него входит ТОТ ЖЕ снимок нарушений публикации, который gen-spec подставляет в файл (сводка состояния и верхние действия), и никогда не полный набор AllViolations до записи: его сигналы о файлах на диске та же публикация делает неверными. Это проверяет check_agent_context_md_current; домен, где файла никогда не было, ничего не обязан. |
 | `R-atom-shape-strict-own-obligations` | check_atom_shape_strict, check_atom_shape_ratchet, TestExternal_StrictAtomShape | Домен, в манифесте которого объявлено atom_shape:"strict", принимает ещё одну структурную обязанность для каждого доказанного атома и каждого достижимого из него помощника: не больше 5 операторов, считая вложенные, и не больше одного уровня ветвления; без циклов, горутин, defer и select; без записи через получатель-указатель; вызовы только к атомам, к помощникам той же формы и к стандартной библиотеке. Атом или помощник с директивой Go //hotam:composite <причина> освобождён, директива не попадает в его фразу, а what-now показывает его как долг формы. check_atom_shape_strict требует этого ТОЛЬКО под собственным переключателем, а check_atom_shape_ratchet делает переключатель односторонним. Обязанность структурная: делает ли код то, что говорит фраза, решает прочтение пары. |
+| `R-changed-code-is-proven-again` | TestLinkedRunIsSharedUntilSomethingChanges, TestAChangeInVendorOrTestDataAsksForANewRun | Успех теста действителен только для того кода и тех данных, на которых его увидели: если в модуле меняется авторский файл, будь то код или данные теста, связанные с требованиями тесты запускаются заново. |
 | `R-cited-model-is-complete` | check_model_complete | В домене с discipline "full" у каждого экспортируемого метода модели, который утверждённое требование называет в implemented_by, есть тест со сценарием. |
 | `R-claim-matches-its-scenario` | check_claim_matches_scenario | В домене, который берёт формулировки из доказательств (self_executing_atoms либо discipline "full" вместе с claim_authority "scenario"), формулировка требования с verified_by совпадает с текстом, который записали его пройденные тесты. |
 | `R-claude-md-current` | check_domain_claude_md_current | Закоммиченный корневой или местный CLAUDE.md домена, если проект принял кристалл, держит созданную часть (всё до строки-маркера постоянных заметок включительно) побайтно равной свежему результату hotam gen-spec для текущего графа; это проверяет check_domain_claude_md_current. Написанное оператором ниже маркера проверка не трогает. |
