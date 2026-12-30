@@ -17,6 +17,8 @@ No version is released yet; everything below is on the default branch. In short,
 ## [Unreleased]
 
 ### Added
+- A pattern for objects in a named state, the state factory (`docs/DESCRIBING-ANY-SPEC.md`): a state several tests need comes from
+  one function named after it. `CLAUDE.md` tells the agent so, the worked example `worklog` and the framework's own atoms follow.
 - The framework's own specification reads in English and Russian. The Russian documents carry the suffix `.ru.md`
   (`domains/hotam-spec-self/docs/gen/SPEC.ru.md`); reasons and history stay in English.
 - The framework's specification tells what its commands do as recorded stories in both languages: sync, apply-proposal, land,

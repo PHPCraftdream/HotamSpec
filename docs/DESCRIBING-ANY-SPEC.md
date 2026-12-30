@@ -27,6 +27,7 @@ into such a method.
 | an operation that can be refused | **fact, rule, decision, action, result**, one small method each |
 | a story of several operations | a **journey object** holding the state before, with one query method per fact about the result |
 | a table of cases | one atom, many `WithCase` calls |
+| an object in a state several tests need | a **state factory**: one function named after the state |
 | a rule that cannot be run | a prose requirement in `spec/requirements.go` |
 | something you decided *not* to do | a `REJECTED` requirement that `replaces` its successor |
 
@@ -168,6 +169,53 @@ atom with the same ID, point it at an existing requirement ID, or delete it.
 Use `Then(label, condition)` for outcomes; `Eq(label, got, want)` renders as a
 "Then" line too, so `s.Eq("cents charged", got, 11070)` reads "Then cents
 charged 11070".
+
+## Objects in a named state: the state factory
+
+Tests of behaviour keep asking about the same few states: a person who is busy,
+an order that is paid. Build each of them in one function, named after the state
+in the words of the domain, and keep the functions together in `states_test.go`
+beside the tests:
+
+```go
+// A person whose other task is in progress.
+func busy() Work { return Work{Next: planned(), Rest: []Task{completed(), started()}} }
+
+// A person who has started their only task.
+func begun() Work { return alone().Start() }
+```
+
+```go
+hotamspec.Holds(t, busy().HasFreeHands, no("another-task-in-progress", busy())...)
+hotamspec.Fact(t, begun().Finish, finished(), example("finish-completes-started", begun())...)
+```
+
+(`example` and `no` attach the case and its input.) The test then says which state it is about, and when the object gets a new field
+or the state a new meaning, one function changes instead of every test. The whole
+example is [worklog](../cmd/hotam/testdata/corpus/worklog/spec/model/states_test.go).
+
+- **A function, not a variable.** Every call builds the object anew. A slice or
+  map inside a shared variable is shared too, and one test could change it for
+  the next.
+- **One function, one state.** Write `paidShop()`, not `shop(paid, stocked, …)`: a
+  factory with switches is a second model nobody checks. A parameter is for a value
+  that does not change what the state is, such as how many units are in stock.
+- **What the rule turns on stays in the test.** At a limit write the number where
+  the reader looks for it: `Parcel{Grams: 30001}`. The rule page shows the whole
+  object anyway, if the case passes it to `WithInput`.
+- **Reach a later state by the actions that lead to it**: `begun()` starts the task,
+  it does not set the field. A state no action leads to cannot then slip into the
+  examples. The exceptions are the first state, a state that is wrong on purpose,
+  and the expected result of the very action: `Start` is compared with an object
+  written out by hand, or it would be compared with itself.
+- **Only what is shared.** A state one test needs, or an operand of a value or two
+  (`Sale{1000, 190}`), stays a literal in the test.
+- One function per state also keeps a reading narrow: `hotam mirror` follows a test
+  into the functions it calls, so a changed state asks to reread only the rules
+  shown on it.
+
+The factories live in test files. A constructor the product itself needs, such as a
+new order, belongs to the model, and the factory calls it.
 
 ## A table of cases: `WithCase`
 

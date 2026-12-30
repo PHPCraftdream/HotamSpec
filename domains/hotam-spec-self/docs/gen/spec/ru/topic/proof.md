@@ -199,6 +199,16 @@ Proof — на чём держится обеспеченное требован
 
 **Доказано:** `check_self_requirements_match_registry`, `TestMergeIntoGraph_ByteIdenticalRoundTrip`, `TestMergeIntoGraph_AllRequirementsRegistered`
 
+<a id="rule-R-shared-test-state-has-one-factory"></a>
+
+### `R-shared-test-state-has-one-factory`
+
+Объект в состоянии, которое нужно нескольким тестам атомов движка, создаёт одна функция, названная по этому состоянию, и при каждом вызове создаёт его заново. Рабочий пример поведения показывает то же самое.
+
+**Зачем:** A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it.
+
+**Доказано:** `TestSharedTestStatesHaveOneFactory`
+
 <a id="rule-R-spec-link-embodied-vs-proven"></a>
 
 ### `R-spec-link-embodied-vs-proven`

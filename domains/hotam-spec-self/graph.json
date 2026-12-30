@@ -28964,6 +28964,45 @@
       "topic": "document"
     },
     {
+      "id": "R-shared-test-state-has-one-factory",
+      "claim": "An object in a state that several tests of the engine's atoms need shall come from one function named after that state, which builds it anew on every call; the worked example of behaviour shows the same.",
+      "claim_texts": {
+        "en": "An object in a state that several tests of the engine's atoms need shall come from one function named after that state, which builds it anew on every call; the worked example of behaviour shows the same.",
+        "ru": "Объект в состоянии, которое нужно нескольким тестам атомов движка, создаёт одна функция, названная по этому состоянию, и при каждом вызове создаёт его заново. Рабочий пример поведения показывает то же самое."
+      },
+      "owner": "framework-author",
+      "status": "SETTLED",
+      "why": "A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it.",
+      "assumptions": null,
+      "relations": null,
+      "enforcement": "ENFORCED",
+      "enforced_by": [
+        "TestSharedTestStatesHaveOneFactory"
+      ],
+      "m_tag": "",
+      "enforceability": "ENFORCEABLE",
+      "summary": "",
+      "created_at": "2026-12-30",
+      "settled_at": "2026-12-30",
+      "last_reviewed_at": "",
+      "review_after": "",
+      "evidence": null,
+      "source_refs": [
+        "docs/DESCRIBING-ANY-SPEC.md",
+        "internal/rules/states_test.go",
+        "internal/selfcheck/state_factories_test.go"
+      ],
+      "history": [
+        {
+          "at": "2026-12-30",
+          "summary": "created via sync-self",
+          "decided_by": ""
+        }
+      ],
+      "decl_order": 0,
+      "topic": "proof"
+    },
+    {
       "id": "R-shared-thinking-doc-from-canon-sections",
       "claim": "Each docs/gen/thinking/<topic-slug>.md shall be rendered from its methodology.Sections entry (Canon, Narrative, Why), never hand-written.",
       "claim_texts": {

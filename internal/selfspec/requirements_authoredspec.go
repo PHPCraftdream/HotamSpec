@@ -941,6 +941,24 @@ var _ = Requirements.MustRegister("R-changed-code-is-proven-again", ontology.Req
 	SourceRefs:     []string{"docs/reviews/2026-12-30-round-10.md", "internal/gate/input_tree.go", "internal/gate/test_exec_slots.go"},
 })
 
+var _ = Requirements.MustRegister("R-shared-test-state-has-one-factory", ontology.Requirement{
+	ID:    "R-shared-test-state-has-one-factory",
+	Topic: "proof",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "An object in a state that several tests of the engine's atoms need shall come from one function named after that state, which builds it anew on every call; the worked example of behaviour shows the same.",
+		"ru": "Объект в состоянии, которое нужно нескольким тестам атомов движка, создаёт одна функция, названная по этому состоянию, и при каждом вызове создаёт его заново. Рабочий пример поведения показывает то же самое.",
+	},
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it.",
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     []string{"TestSharedTestStatesHaveOneFactory"},
+	Enforceability: "ENFORCEABLE",
+	CreatedAt:      "2026-12-30",
+	SettledAt:      "2026-12-30",
+	SourceRefs:     []string{"docs/DESCRIBING-ANY-SPEC.md", "internal/rules/states_test.go", "internal/selfcheck/state_factories_test.go"},
+})
+
 var _ = Requirements.MustRegister("R-checks-answer-for-one-state-of-the-code", ontology.Requirement{
 	ID:    "R-checks-answer-for-one-state-of-the-code",
 	Topic: "proof",

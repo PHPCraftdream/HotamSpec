@@ -8,7 +8,7 @@ import (
 
 func TestPlacementIsIndexed(t *testing.T) {
 	business := Placement{Status: "SETTLED"}
-	plumbing := Placement{Status: "SETTLED", Plumbing: true}
+	plumbing := settledPlumbing()
 	draft := Placement{Status: "DRAFT"}
 	canon.Holds(t, business.IsIndexed, yes("index-business", business)...)
 	canon.Holds(t, plumbing.IsIndexed, no("index-plumbing", plumbing)...)
@@ -16,7 +16,7 @@ func TestPlacementIsIndexed(t *testing.T) {
 }
 
 func TestPlacementIsFrameworkInvariant(t *testing.T) {
-	plumbing := Placement{Status: "SETTLED", Plumbing: true}
+	plumbing := settledPlumbing()
 	business := Placement{Status: "SETTLED"}
 	draft := Placement{Status: "DRAFT", Plumbing: true}
 	canon.Holds(t, plumbing.IsFrameworkInvariant, yes("invariants-plumbing", plumbing)...)

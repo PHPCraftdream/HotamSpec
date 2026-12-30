@@ -8,7 +8,7 @@ Not an enforcement gate itself — `internal/invariants/authored_links.go` is th
 Every scenario signal below comes from reading the test source for calls of `NewScenario`, `Fact` and `Holds`, never from a run, so this document does not depend on the mode.
 The REAL, executed narrative lives in `docs/gen/SPEC.md` (`hotam gen-spec --spec` only); its freshness is separately enforced by `check_spec_md_current`.
 
-**338 SETTLED requirement(s): 126 authored-carrier, 124 engine-carrier, 48 roadmap-debt, 40 permanent discipline.**
+**339 SETTLED requirement(s): 126 authored-carrier, 125 engine-carrier, 48 roadmap-debt, 40 permanent discipline.**
 
 ---
 
@@ -20,11 +20,11 @@ The REAL, executed narrative lives in `docs/gen/SPEC.md` (`hotam gen-spec --spec
 | a test that records a scenario or examples | 19 |
 | a linked test that records nothing | 13 |
 | an engine check (`check_*`) | 60 |
-| a named engine test (`Test*`) | 64 |
+| a named engine test (`Test*`) | 65 |
 | nothing yet: it waits for a feature named in `blocked_on` | 48 |
 | nothing: only a person can judge it | 40 |
 
-**Linked to code: 128. Checked: 250. Text taken from the code: 94.** Who read a rule against its code is shown by `hotam mirror todo`.
+**Linked to code: 128. Checked: 251. Text taken from the code: 94.** Who read a rule against its code is shown by `hotam mirror todo`.
 
 ## Layer — where this domain's authored spec/ tree currently sits
 
@@ -219,6 +219,7 @@ SETTLED requirements proven by the engine mechanism (a `check_*` invariant or re
 | `R-self-executing-atoms-own-structural-obligations` | check_fact_method_has_phrase, check_fact_method_atomic, check_one_subject_per_fact | A domain explicitly declaring self_executing_atoms:true opts into three structural obligations: every executed method subject has a non-empty first doc phrase with no conflicting explicit title; every subject is a zero-argument single-result method, legacy value facts return exactly one expression, Holds predicates return bool and may branch, and explicit typed rule methods may branch; each Fact carries exactly one bound method subject, never a closure or a multi-subject carrier. check_fact_method_has_phrase, check_fact_method_atomic, and check_one_subject_per_fact enforce these obligations only under this independent opt-in, not under already-spent discipline, claim-authority, public-surface-authority, or scenario-authority triggers. These checks establish structural correspondence, not semantic proof of the authored claim. |
 | `R-self-hosting-takes-the-consumer-path` | TestSelfHostingGivesWhatAConsumerGets, TestSelfHostingGoesThroughTheSameCommands, TestSelfHostingBranchesHaveAReason, TestSelfHostingUnsyncedAtom | The engine's own domain takes the path of a consumer domain: the same model gives both the same requirements, rule pages in every language and errors, and every place in the engine that treats its own domain differently is listed with the reason. |
 | `R-shared-projections-mode-independent` | TestGenSpec_SharedProjectionsModeIndependent | TRACEABILITY.md, COVERAGE.md and REPO-MAP.md shall render byte-identically whether or not `hotam gen-spec` ran with `--spec`. |
+| `R-shared-test-state-has-one-factory` | TestSharedTestStatesHaveOneFactory | An object in a state that several tests of the engine's atoms need shall come from one function named after that state, which builds it anew on every call; the worked example of behaviour shows the same. |
 | `R-source-clause-links-resolve` | check_source_links_resolve | An explicitly authored source_links entry resolves to a declared source and an existing heading or line range. A valid source-to-method-to-test link establishes traceability, not automatic semantic completeness. |
 | `R-spec-md-current` | check_spec_md_current | A committed docs/gen/SPEC.md shall be byte-identical to a fresh `hotam gen-spec --spec`. |
 | `R-specification-source-bytes-current` | check_specification_sources_current | An explicitly declared specification source carries its identity, path, declared version and SHA-256; its current bytes are checked against that digest. Missing, invalid and drifted sources are reported as structural failures, not as semantic proof or an invented version. |

@@ -3,7 +3,7 @@
 <!-- hotam-publication-date: 2026-12-29 -->
 
 - **top action:** none — graph clean
-- **debt:** 250/338 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 0 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL) · 48 waiting for a missing feature
-- **graph:** 423 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 23708 chars (headroom 126292)
+- **debt:** 251/339 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 0 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL) · 48 waiting for a missing feature
+- **graph:** 424 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 23854 chars (headroom 126146)
 - **crystal:** OK — under 130000 char warn threshold (host cap 150000)
 - context: UNMEASURED — measuring working-context requires host cooperation the framework will not touch (R-work-within-launch-dir); it measures only if the local stdin payload honestly carries ctx_pct — R-unmeasured-cipher-names-host-boundary

@@ -8,8 +8,8 @@
 <!-- hotam-publication-date: 2026-12-29 -->
 
 - **приоритетное действие:** нет — граф без нарушений
-- **долг:** 250/338 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 0 устранимый долг (ENFORCEABLE, пока PROSE/STRUCTURAL) · 48 ждут отсутствующей возможности
-- **граф:** 423 узлов (req+conflict+assumption); бюджет OP-director 150000 символов (CRYSTAL_CHARS) — кристалл 23980 символов (запас 126020)
+- **долг:** 251/339 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 0 устранимый долг (ENFORCEABLE, пока PROSE/STRUCTURAL) · 48 ждут отсутствующей возможности
+- **граф:** 424 узлов (req+conflict+assumption); бюджет OP-director 150000 символов (CRYSTAL_CHARS) — кристалл 24126 символов (запас 125874)
 - **кристалл:** OK — ниже порога предупреждения 130000 символов (лимит хоста 150000)
 - контекст: UNMEASURED — измерение рабочего контекста требует взаимодействия с хостом, которого фреймворк не затрагивает (R-work-within-launch-dir); измерение проводится только если локальные данные stdin честно содержат ctx_pct — R-unmeasured-cipher-names-host-boundary
 
@@ -19,7 +19,7 @@
 
 ## Счётчики статусов
 
-SETTLED 338 · DRAFT 6 · REJECTED 54
+SETTLED 339 · DRAFT 6 · REJECTED 54
 
 ## Указатель Конституции (только ID и флаг — [E] ENFORCED · [S] STRUCTURAL · [P] PROSE)
 
@@ -35,7 +35,7 @@ SETTLED 338 · DRAFT 6 · REJECTED 54
 
 **Операторы и их пределы** — R-backend-scope [P] · R-budget-measure [E] · R-context-bounded-delegation [E] · R-crystallize-before-split [S] · R-overlap-single-presenter [P] · R-scope-is-projection [E] · R-scope-overlap-generated [E] · R-working-vs-substrate-budget [P]
 
-**Как доказывают требование** — R-authored-spec-layer-progression [P] · R-authored-spec-links-mechanically-checked [E] · R-changed-code-is-proven-again [E] · R-checks-answer-for-one-state-of-the-code [E] · R-citation-has-runnable-code [E] · R-enforced-by-resolvable [E] · R-enforced-requires-enforcer-or-authored-link [E] · R-enforcement-first-class [E] · R-enforcement-perimeter-baselines-guarded [P] · R-enforcement-perimeter-visible [P] · R-implementation-is-executed-by-its-test [E] · R-requirement-generation-mechanized-by-registry [E] · R-spec-link-embodied-vs-proven [E] · R-structural-floor-vs-mirror-audit [E]
+**Как доказывают требование** — R-authored-spec-layer-progression [P] · R-authored-spec-links-mechanically-checked [E] · R-changed-code-is-proven-again [E] · R-checks-answer-for-one-state-of-the-code [E] · R-citation-has-runnable-code [E] · R-enforced-by-resolvable [E] · R-enforced-requires-enforcer-or-authored-link [E] · R-enforcement-first-class [E] · R-enforcement-perimeter-baselines-guarded [P] · R-enforcement-perimeter-visible [P] · R-implementation-is-executed-by-its-test [E] · R-requirement-generation-mechanized-by-registry [E] · R-shared-test-state-has-one-factory [E] · R-spec-link-embodied-vs-proven [E] · R-structural-floor-vs-mirror-audit [E]
 
 **Атомы и записанные сценарии** — R-atom-rule-page-reads-for-analyst [E] · R-atom-shape-strict-own-obligations [E] · R-body-fits-branch-depth [E] · R-body-fits-statement-limit [E] · R-claim-authority-is-binding [E] · R-claim-matches-its-scenario [E] · R-entity-type-realized-by-go-symbol-never-generated [E] · R-gaps-hints-what-examples-leave-out [E] · R-recorder-fact-tolerance-and-wrapped-errors [E] · R-recorder-renders-struct-by-field [E] · R-self-executing-atoms-own-structural-obligations [E] · R-vendored-ontology-matches-engine-canon [E] · R-vendored-recorder-matches-engine-canon [E]
 

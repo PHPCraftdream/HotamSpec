@@ -14,7 +14,7 @@ Start here: open the topic you need. Each page can be read on its own.
 | [Decisions and signoffs](spec/topic/decision.md) | 11 | 6 |
 | [Operators and their limits](spec/topic/operator.md) | 4 | 11 |
 | [State machines](spec/topic/lifecycle.md) | 5 | 1 |
-| [How a requirement is proven](spec/topic/proof.md) | 4 | 16 |
+| [How a requirement is proven](spec/topic/proof.md) | 4 | 17 |
 | [Atoms and recorded scenarios](spec/topic/atom.md) | 3 | 10 |
 | [Reading a rule against its code](spec/topic/reading.md) | 6 | 5 |
 | [Stricter rules a domain can take on](spec/topic/opt-in.md) | 1 | 6 |
