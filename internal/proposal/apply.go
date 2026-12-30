@@ -1,9 +1,11 @@
 package proposal
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -236,7 +238,7 @@ func errRequirementsAuthorityCodeRejectionLocked(id string) error {
 // in principle set both flags; both checks run independently below and
 // either one alone is sufficient to refuse.
 func applyToGraph(g *ontology.Graph, today string, p Proposal) error {
-	_, err := applyToGraphFrom(g, today, p)
+	_, _, err := applyToGraphFrom(g, today, p, nil)
 	return err
 }
 
@@ -245,34 +247,35 @@ func applyToGraph(g *ontology.Graph, today string, p Proposal) error {
 // (which the gate refuses).
 type Baseline = invariants.Baseline
 
-// applyToGraphFrom is applyToGraph that also returns the baseline it checked
-// the proposal against.
-func applyToGraphFrom(g *ontology.Graph, today string, p Proposal) (Baseline, error) {
+// applyToGraphFrom is applyToGraph that also returns the violations before and
+// after the proposal. known is the baseline of g when the caller has it: in a
+// batch, what the proposal before left.
+func applyToGraphFrom(g *ontology.Graph, today string, p Proposal, known Baseline) (before, after Baseline, err error) {
 	a, ok := p.(actor)
 	if !ok {
-		return nil, fmt.Errorf("unsupported proposal type %T", p)
+		return nil, nil, fmt.Errorf("unsupported proposal type %T", p)
 	}
 	if g.SelfHosting {
 		switch pr := p.(type) {
 		case ProposedRequirement:
-			return nil, errSelfHostingRequirementLocked(pr.ID)
+			return nil, nil, errSelfHostingRequirementLocked(pr.ID)
 		case ProposedRejection:
-			return nil, errSelfHostingRejectionLocked(pr.RequirementID)
+			return nil, nil, errSelfHostingRejectionLocked(pr.RequirementID)
 		}
 	}
 	if g.RequirementsAuthorityCode {
 		switch pr := p.(type) {
 		case ProposedRequirement:
-			return nil, errRequirementsAuthorityCodeRequirementLocked(pr.ID)
+			return nil, nil, errRequirementsAuthorityCodeRequirementLocked(pr.ID)
 		case ProposedRejection:
-			return nil, errRequirementsAuthorityCodeRejectionLocked(pr.RequirementID)
+			return nil, nil, errRequirementsAuthorityCodeRejectionLocked(pr.RequirementID)
 		}
 	}
 	if err := a.validate(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := checkDates(p); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	// AllViolationsForProposalGate (not AllViolations): a ComparesOnDiskProjection
@@ -288,48 +291,66 @@ func applyToGraphFrom(g *ontology.Graph, today string, p Proposal) (Baseline, er
 	// false-negative analysis. AllViolations itself is UNCHANGED and keeps
 	// reporting this staleness debt for every other caller (`all-violations`,
 	// `status`, internal/diagnose).
-	before, err := invariants.NewBaseline(invariants.AllViolationsForProposalGate(g))
-	if err != nil {
-		return nil, fmt.Errorf("proposal %s %s cannot be judged against the graph before it: %w", p.Kind(), p.TargetAnchor(), err)
+	if before = known; before == nil {
+		if before, err = invariants.NewBaseline(invariants.AllViolationsForProposalGate(g)); err != nil {
+			return nil, nil, fmt.Errorf("proposal %s %s cannot be judged against the graph before it: %w", p.Kind(), p.TargetAnchor(), err)
+		}
 	}
 
 	if err := a.mutate(g, today); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	invariants.GraphChanged(g)
 
-	after := invariants.AllViolationsForProposalGate(g)
-	if err := invariants.Undecided(after); err != nil {
-		return nil, fmt.Errorf("proposal %s %s cannot be judged by the graph it gives: %w", p.Kind(), p.TargetAnchor(), err)
+	found := invariants.AllViolationsForProposalGate(g)
+	if after, err = invariants.NewBaseline(found); err != nil {
+		return nil, nil, fmt.Errorf("proposal %s %s cannot be judged by the graph it gives: %w", p.Kind(), p.TargetAnchor(), err)
 	}
-	newViolations := newViolationsSince(before, after)
+	newViolations := newViolationsSince(before, found)
 	if len(newViolations) > 0 {
-		return nil, fmt.Errorf(
+		return nil, nil, fmt.Errorf(
 			"proposal %s %s would introduce %d new invariant violation(s):\n%s",
 			p.Kind(), p.TargetAnchor(), len(newViolations), formatViolations(newViolations))
 	}
-	return before, nil
+	return before, after, nil
 }
 
 func Apply(graphPath string, today string, p Proposal) error {
-	_, err := ApplyWithBaseline(graphPath, today, p)
+	_, err := ApplyWithBaseline(nil, graphPath, today, p)
 	return err
 }
 
 // ApplyWithBaseline is Apply that also returns the violations the graph
 // showed before the proposal (its Baseline), so a caller's post-write check
-// can tell what the write introduced from what it found.
-func ApplyWithBaseline(graphPath string, today string, p Proposal) (Baseline, error) {
+// can tell what the write introduced from what it found. The checks run in the
+// command's session, if it has one.
+func ApplyWithBaseline(session *gate.ExecutionSession, graphPath string, today string, p Proposal) (Baseline, error) {
+	return judgeAndWrite(session, graphPath, p.Kind()+" "+p.TargetAnchor()+" applied", func(g *ontology.Graph) (Baseline, error) {
+		before, _, err := applyToGraphFrom(g, today, p, nil)
+		return before, err
+	})
+}
+
+// judgeAndWrite loads the graph, lets judge change it and writes it if judge
+// agrees. All checks on the way share one session, so the code they run is
+// compiled once.
+func judgeAndWrite(session *gate.ExecutionSession, graphPath, note string, judge func(*ontology.Graph) (Baseline, error)) (Baseline, error) {
 	g, err := loader.LoadGraph(graphPath)
 	if err != nil {
 		return nil, fmt.Errorf("load graph: %w", err)
 	}
-
-	baseline, err := applyToGraphFrom(g, today, p)
+	owned := session == nil
+	if owned {
+		session = gate.NewExecutionSession()
+	}
+	invariants.UseSession(g, session)
+	baseline, err := judge(g)
+	if owned {
+		err = errors.Join(err, session.Close())
+	}
 	if err != nil {
 		return nil, err
 	}
-
-	note := p.Kind() + " " + p.TargetAnchor() + " applied"
 	if err := loader.WriteGraphWithNote(graphPath, g, note); err != nil {
 		return nil, err
 	}
@@ -366,23 +387,25 @@ func ApplyWithBaseline(graphPath string, today string, p Proposal) (Baseline, er
 // earlier item of the same batch). checkProvenance may be nil, in which case
 // no provenance checking is performed.
 func ApplyBatch(graphPath string, today string, ps []Proposal, checkConflict ConflictChecker, checkProvenance ProvenanceChecker) error {
-	_, err := ApplyBatchWithBaseline(graphPath, today, ps, checkConflict, checkProvenance)
+	_, err := ApplyBatchWithBaseline(nil, graphPath, today, ps, checkConflict, checkProvenance)
 	return err
 }
 
 // ApplyBatchWithBaseline is ApplyBatch that also returns the Baseline of the
-// graph before the first proposal of the batch.
-func ApplyBatchWithBaseline(graphPath string, today string, ps []Proposal, checkConflict ConflictChecker, checkProvenance ProvenanceChecker) (Baseline, error) {
+// graph before the first proposal of the batch. The checks run in the command's
+// session, if it has one.
+func ApplyBatchWithBaseline(session *gate.ExecutionSession, graphPath string, today string, ps []Proposal, checkConflict ConflictChecker, checkProvenance ProvenanceChecker) (Baseline, error) {
 	if len(ps) == 0 {
 		return nil, fmt.Errorf("batch is empty — supply at least one proposal")
 	}
 
-	g, err := loader.LoadGraph(graphPath)
-	if err != nil {
-		return nil, fmt.Errorf("load graph: %w", err)
-	}
-	var baseline Baseline
+	return judgeAndWrite(session, graphPath, fmt.Sprintf("batch of %d proposals applied", len(ps)), func(g *ontology.Graph) (Baseline, error) {
+		return applyEach(g, today, ps, checkConflict, checkProvenance)
+	})
+}
 
+func applyEach(g *ontology.Graph, today string, ps []Proposal, checkConflict ConflictChecker, checkProvenance ProvenanceChecker) (Baseline, error) {
+	var first, last Baseline
 	for i, p := range ps {
 		// The injected formal-conflict gate runs before mutation against the
 		// rolling graph; only a matching unresolved Conflict member can refuse.
@@ -415,21 +438,17 @@ func ApplyBatchWithBaseline(graphPath string, today string, ps []Proposal, check
 				}
 			}
 		}
-		before, err := applyToGraphFrom(g, today, p)
+		before, after, err := applyToGraphFrom(g, today, p, last)
 		if err != nil {
 			return nil, fmt.Errorf("batch proposal %d of %d (%s %s): %w",
 				i+1, len(ps), p.Kind(), p.TargetAnchor(), err)
 		}
 		if i == 0 {
-			baseline = before
+			first = before
 		}
+		last = after
 	}
-
-	note := fmt.Sprintf("batch of %d proposals applied", len(ps))
-	if err := loader.WriteGraphWithNote(graphPath, g, note); err != nil {
-		return nil, err
-	}
-	return baseline, nil
+	return first, nil
 }
 
 func newViolationsSince(before Baseline, after []invariants.Violation) []invariants.Violation {

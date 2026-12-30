@@ -59,9 +59,9 @@ func p3_12Fixture(t *testing.T, name string) (projectRoot, domainDir, crystalPat
 
 func p3_12LiveStateViolations(t *testing.T, domainDir, today string) []string {
 	t.Helper()
-	violations, err := allViolationsAsOf(domainDir, today)
+	violations, err := allViolationsIn(nil, domainDir, today)
 	if err != nil {
-		t.Fatalf("allViolationsAsOf: %v", err)
+		t.Fatalf("allViolationsIn: %v", err)
 	}
 	// Only check_live_state_md_current is asserted here: other checks (e.g.
 	// check_domain_claude_md_current) may legitimately fire against a render
@@ -209,9 +209,9 @@ func TestCrystalCurrent_PinnedToGenerationDate(t *testing.T) {
 	if _, _, err := genSpec(domainDir, crystalPath, "2026-10-05", "full", false); err != nil {
 		t.Fatalf("regen genSpec: %v", err)
 	}
-	violations, err := allViolationsAsOf(domainDir, "2030-01-01")
+	violations, err := allViolationsIn(nil, domainDir, "2030-01-01")
 	if err != nil {
-		t.Fatalf("allViolationsAsOf: %v", err)
+		t.Fatalf("allViolationsIn: %v", err)
 	}
 	for _, v := range violations {
 		if v.Check == "check_domain_claude_md_current" {

@@ -129,12 +129,19 @@ func (s *ExecutionSession) WithSteadyInputs(work func()) error {
 	return fmt.Errorf("the code kept changing while the checks ran: %w", cause)
 }
 
-func (s *ExecutionSession) forgetResults() {
-	s.compileCache.Clear()
+// ForgetRuns makes the next check run the tests again, with the binaries it has.
+// A command asks for it after writing files a test may read outside its module,
+// such as the graph or the documents: no fingerprint covers them.
+func (s *ExecutionSession) ForgetRuns() {
 	s.runCache.Clear()
 	s.snapshotMu.Lock()
+	defer s.snapshotMu.Unlock()
 	s.snapshot, s.snapshotKey = nil, ""
-	s.snapshotMu.Unlock()
+}
+
+func (s *ExecutionSession) forgetResults() {
+	s.compileCache.Clear()
+	s.ForgetRuns()
 	s.sourceMu.Lock()
 	s.sourceIndex, s.sourceErr, s.sourceKey = nil, nil, ""
 	s.sourceMu.Unlock()

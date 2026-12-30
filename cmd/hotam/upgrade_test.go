@@ -70,7 +70,7 @@ func TestUpgrade_RefreshesStaleVendoredCopies(t *testing.T) {
 	t.Parallel()
 	domainDir, _, wantRD := upgradeFixture(t, "up-stale")
 
-	lines, err := runUpgradeSteps(domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05")
+	lines, err := runUpgradeSteps(nil, domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05")
 	if err != nil {
 		t.Fatalf("runUpgradeSteps: %v", err)
 	}
@@ -108,7 +108,7 @@ func TestUpgrade_Idempotent(t *testing.T) {
 	t.Parallel()
 	domainDir, _, _ := upgradeFixture(t, "up-idem")
 
-	if _, err := runUpgradeSteps(domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05"); err != nil {
+	if _, err := runUpgradeSteps(nil, domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05"); err != nil {
 		t.Fatalf("first upgrade: %v", err)
 	}
 	specDir := filepath.Join(domainDir, "spec")
@@ -128,7 +128,7 @@ func TestUpgrade_Idempotent(t *testing.T) {
 	}
 	before := listFilesWithBytes(t, domainDir)
 
-	if lines, err := runUpgradeSteps(domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05"); err != nil {
+	if lines, err := runUpgradeSteps(nil, domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05"); err != nil {
 		t.Fatalf("second upgrade: %v", err)
 	} else if joined := strings.Join(lines, "\n"); !strings.Contains(joined, "already current: spec/hotamspec") || !strings.Contains(joined, "already current: spec/hotamontology/") {
 		t.Errorf("second run summary should report vendored copies already current:\n%s", joined)
@@ -169,7 +169,7 @@ func TestUpgrade_KeepsHandModifiedRegistrydump(t *testing.T) {
 		t.Fatalf("write hand-edited main.go: %v", err)
 	}
 
-	lines, err := runUpgradeSteps(domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05")
+	lines, err := runUpgradeSteps(nil, domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05")
 	if err != nil {
 		t.Fatalf("runUpgradeSteps: %v", err)
 	}
@@ -191,7 +191,7 @@ func TestUpgrade_NoSpecTree(t *testing.T) {
 	t.Parallel()
 	_, domainDir := initDomainUnderRoot(t, "up-nospec", "2026-10-05")
 
-	lines, err := runUpgradeSteps(domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05")
+	lines, err := runUpgradeSteps(nil, domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05")
 	if err != nil {
 		t.Fatalf("runUpgradeSteps on a spec-less domain: %v", err)
 	}
@@ -262,7 +262,7 @@ func TestUpgrade_DisciplineFull_ConvergesInOnePass(t *testing.T) {
 	}
 
 	// ONE upgrade pass must fully converge the domain.
-	if _, err := runUpgradeSteps(domainDir, claudeMDPath, "2026-10-05"); err != nil {
+	if _, err := runUpgradeSteps(nil, domainDir, claudeMDPath, "2026-10-05"); err != nil {
 		t.Fatalf("first upgrade: %v", err)
 	}
 	violations, err := allViolations(domainDir)
@@ -276,7 +276,7 @@ func TestUpgrade_DisciplineFull_ConvergesInOnePass(t *testing.T) {
 	// One-pass convergence: a second upgrade run must leave the whole domain
 	// tree byte-identical.
 	before := listFilesWithBytes(t, domainDir)
-	if _, err := runUpgradeSteps(domainDir, claudeMDPath, "2026-10-05"); err != nil {
+	if _, err := runUpgradeSteps(nil, domainDir, claudeMDPath, "2026-10-05"); err != nil {
 		t.Fatalf("second upgrade: %v", err)
 	}
 	after := listFilesWithBytes(t, domainDir)
@@ -358,7 +358,7 @@ func TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode(t *testing.T) {
 	s.Given("a model written by the author, and a registrydump from which the author removed the engine's banner")
 	s.In("ru", "модель, написанная автором, и registrydump, из которого автор убрал пометку движка")
 
-	lines, err := runUpgradeSteps(domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05")
+	lines, err := runUpgradeSteps(nil, domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05")
 	if err != nil {
 		t.Fatalf("runUpgradeSteps: %v", err)
 	}
@@ -368,7 +368,7 @@ func TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode(t *testing.T) {
 			replaced = false
 		}
 	}
-	if _, err := runUpgradeSteps(marked, resolveClaudeMDPath(marked, ""), "2026-10-05"); err != nil {
+	if _, err := runUpgradeSteps(nil, marked, resolveClaudeMDPath(marked, ""), "2026-10-05"); err != nil {
 		t.Fatalf("runUpgradeSteps: %v", err)
 	}
 	dump, err := os.ReadFile(filepath.Join(marked, "spec", "registrydump", "main.go"))
@@ -389,7 +389,7 @@ func TestUpgrade_RefreshesEngineCopiesAndKeepsAuthoredCode(t *testing.T) {
 	s.In("ru", "registrydump с пометкой стал текущим файлом движка")
 
 	before := listFilesWithBytes(t, domainDir)
-	if _, err := runUpgradeSteps(domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05"); err != nil {
+	if _, err := runUpgradeSteps(nil, domainDir, resolveClaudeMDPath(domainDir, ""), "2026-10-05"); err != nil {
 		t.Fatalf("second upgrade: %v", err)
 	}
 	s.When("the first project is upgraded once more")

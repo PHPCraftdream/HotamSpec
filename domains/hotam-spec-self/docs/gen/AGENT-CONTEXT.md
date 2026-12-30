@@ -8,8 +8,8 @@ This file is the compact entry point for an agent session — target < 15KB. It 
 <!-- hotam-publication-date: 2026-12-29 -->
 
 - **top action:** none — graph clean
-- **debt:** 250/338 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 0 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL) · 48 waiting for a missing feature
-- **graph:** 423 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 23708 chars (headroom 126292)
+- **debt:** 251/339 SETTLED ENFORCED · 6 DRAFT · 0 OPEN · 0 closeable debt (ENFORCEABLE, still PROSE/STRUCTURAL) · 48 waiting for a missing feature
+- **graph:** 424 nodes (req+conflict+assumption); OP-director budget 150000 chars (CRYSTAL_CHARS measure) — resident crystal 23854 chars (headroom 126146)
 - **crystal:** OK — under 130000 char warn threshold (host cap 150000)
 - context: UNMEASURED — measuring working-context requires host cooperation the framework will not touch (R-work-within-launch-dir); it measures only if the local stdin payload honestly carries ctx_pct — R-unmeasured-cipher-names-host-boundary
 
@@ -19,7 +19,7 @@ This file is the compact entry point for an agent session — target < 15KB. It 
 
 ## Status counters
 
-SETTLED 338 · DRAFT 6 · REJECTED 54
+SETTLED 339 · DRAFT 6 · REJECTED 54
 
 ## Constitution index (id + flag only — [E] ENFORCED · [S] STRUCTURAL · [P] PROSE)
 
@@ -35,7 +35,7 @@ SETTLED 338 · DRAFT 6 · REJECTED 54
 
 **Operators and their limits** — R-backend-scope [P] · R-budget-measure [E] · R-context-bounded-delegation [E] · R-crystallize-before-split [S] · R-overlap-single-presenter [P] · R-scope-is-projection [E] · R-scope-overlap-generated [E] · R-working-vs-substrate-budget [P]
 
-**How a requirement is proven** — R-authored-spec-layer-progression [P] · R-authored-spec-links-mechanically-checked [E] · R-changed-code-is-proven-again [E] · R-checks-answer-for-one-state-of-the-code [E] · R-citation-has-runnable-code [E] · R-enforced-by-resolvable [E] · R-enforced-requires-enforcer-or-authored-link [E] · R-enforcement-first-class [E] · R-enforcement-perimeter-baselines-guarded [P] · R-enforcement-perimeter-visible [P] · R-implementation-is-executed-by-its-test [E] · R-requirement-generation-mechanized-by-registry [E] · R-spec-link-embodied-vs-proven [E] · R-structural-floor-vs-mirror-audit [E]
+**How a requirement is proven** — R-authored-spec-layer-progression [P] · R-authored-spec-links-mechanically-checked [E] · R-changed-code-is-proven-again [E] · R-checks-answer-for-one-state-of-the-code [E] · R-citation-has-runnable-code [E] · R-enforced-by-resolvable [E] · R-enforced-requires-enforcer-or-authored-link [E] · R-enforcement-first-class [E] · R-enforcement-perimeter-baselines-guarded [P] · R-enforcement-perimeter-visible [P] · R-implementation-is-executed-by-its-test [E] · R-requirement-generation-mechanized-by-registry [E] · R-shared-test-state-has-one-factory [E] · R-spec-link-embodied-vs-proven [E] · R-structural-floor-vs-mirror-audit [E]
 
 **Atoms and recorded scenarios** — R-atom-rule-page-reads-for-analyst [E] · R-atom-shape-strict-own-obligations [E] · R-body-fits-branch-depth [E] · R-body-fits-statement-limit [E] · R-claim-authority-is-binding [E] · R-claim-matches-its-scenario [E] · R-entity-type-realized-by-go-symbol-never-generated [E] · R-gaps-hints-what-examples-leave-out [E] · R-recorder-fact-tolerance-and-wrapped-errors [E] · R-recorder-renders-struct-by-field [E] · R-self-executing-atoms-own-structural-obligations [E] · R-vendored-ontology-matches-engine-canon [E] · R-vendored-recorder-matches-engine-canon [E]
 

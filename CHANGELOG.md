@@ -17,6 +17,8 @@ No version is released yet; everything below is on the default branch. In short,
 ## [Unreleased]
 
 ### Added
+- A pattern for objects in a named state, the state factory (`docs/DESCRIBING-ANY-SPEC.md`): a state several tests need comes from
+  one function named after it. `CLAUDE.md` tells the agent so, the worked example `worklog` and the framework's own atoms follow.
 - The framework's own specification reads in English and Russian. The Russian documents carry the suffix `.ru.md`
   (`domains/hotam-spec-self/docs/gen/SPEC.ru.md`); reasons and history stay in English.
 - The framework's specification tells what its commands do as recorded stories in both languages: sync, apply-proposal, land,
@@ -59,6 +61,9 @@ No version is released yet; everything below is on the default branch. In short,
   its own module, the one violation is `execution_inputs_changed`; if a file could not be read again, it is
   `execution_inputs_unread`. Neither is a verdict: `apply-proposal`, `land`, `sync-domain`, `sync-self` and `gen-spec` then
   write nothing or roll back, and never take it for old debt. This matters most on Windows, where each look reads every file.
+- `land`, `apply-proposal`, `mirror accept` and `upgrade` compile the domain's tests once per command, as the sync commands do;
+  `land` compiled them up to four times, a batch of N proposals up to 2N+2 times.
+- `sync-self` and `sync-domain` are one code path; only where the requirements are read from differs.
 - Checks of a package with many atoms are faster: a requirement decodes only the artifacts of its own tests, not those of
   the whole package, and test binaries are linked without debug information (your own `-ldflags` in `GOFLAGS` are kept).
 - The framework states the rules of a well-formed graph as self-executing atoms (`internal/rules`): conflicts, requirements,
@@ -68,6 +73,9 @@ No version is released yet; everything below is on the default branch. In short,
   evidence are only spaces.
 
 ### Fixed
+- The check after a `sync-domain` or `sync-self` write runs the tests again. It took the result from before the write, so a
+  test that reads the graph or the documents, which lie outside its module, could fail and the command still said
+  `0 violations`.
 - A change in a directory called `vendor` asks for a new run of the tests. Such directories were left out of the fingerprint
   of a module's files, so within one command a test kept its pass after an edit of a vendored dependency, of a package named
   `vendor` or of data in `testdata/vendor`. The fingerprint of a module with such a directory differs from the one recorded

@@ -17,12 +17,16 @@ import "testing"
 
 func TestOK(t *testing.T) {}
 `)
-	t.Setenv(testExecTimeoutEnv, "8s")
+	// Fill the build cache first, so the budget below pays for the run alone.
+	if got := RunAtomTestRecording(root, "model/impl_test.go", "TestOK", "").ForTest("TestOK"); !got.Passed {
+		t.Fatalf("first run = %+v, want a pass", got)
+	}
+	t.Setenv(testExecTimeoutEnv, "5s")
 	for range cap(globalExecSlots) {
 		globalExecSlots <- struct{}{}
 	}
 	released := make(chan struct{})
-	time.AfterFunc(14*time.Second, func() {
+	time.AfterFunc(6*time.Second, func() {
 		for range cap(globalExecSlots) {
 			<-globalExecSlots
 		}

@@ -13,8 +13,11 @@ func yes(id string, object any) []canon.Evidence {
 
 func no(id string, object any) []canon.Evidence { return append(yes(id, object), canon.Expect(false)) }
 
+// A heading the Russian catalog translates.
+func translatedHeading() Catalog { return Catalog{Language: "ru", Template: "## Status"} }
+
 func TestAtomCatalogSupported(t *testing.T) {
-	ru, de := Catalog{Language: "ru", Template: "## Status"}, MissingSubject("de")
+	ru, de := translatedHeading(), MissingSubject("de")
 	unnamed, en, upper := Catalog{Template: "## Status"}, Catalog{Language: "en", Template: "## Status"}, MissingSubject("RU")
 	canon.Holds(t, unnamed.Supported, yes("catalog-language-unnamed", unnamed)...)
 	canon.Holds(t, en.Supported, yes("catalog-language-en", en)...)
@@ -24,7 +27,7 @@ func TestAtomCatalogSupported(t *testing.T) {
 }
 
 func TestAtomCatalogTranslated(t *testing.T) {
-	known := Catalog{Language: "ru", Template: "## Status"}
+	known := translatedHeading()
 	unknown := Catalog{Language: "ru", Template: "## No such section"}
 	source := Catalog{Language: "en", Template: "## No such section"}
 	canon.Holds(t, source.Translated, yes("catalog-template-in-english", source)...)

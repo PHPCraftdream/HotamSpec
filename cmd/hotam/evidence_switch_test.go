@@ -55,7 +55,7 @@ func TestEvidencePagesFollowTheSetting(t *testing.T) {
 	}
 	clean := func(when string) {
 		t.Helper()
-		violations, err := allViolationsAsOf(w.domainDir, bothWaysToday)
+		violations, err := allViolationsIn(nil, w.domainDir, bothWaysToday)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -69,7 +69,7 @@ func TestEvidencePagesFollowTheSetting(t *testing.T) {
 		t.Fatalf("a domain with rule cases publishes evidence, got %v", pages(on))
 	}
 	set(`, "evidence_pages": false`)
-	if violations, err := allViolationsAsOf(w.domainDir, bothWaysToday); err != nil || !slices.ContainsFunc(violations, isObsoletePage) {
+	if violations, err := allViolationsIn(nil, w.domainDir, bothWaysToday); err != nil || !slices.ContainsFunc(violations, isObsoletePage) {
 		t.Errorf("pages left after the switch must be reported until gen-spec runs: %v %v", violations, err)
 	}
 	for range 2 {

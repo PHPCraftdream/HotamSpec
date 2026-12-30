@@ -56,7 +56,7 @@ type syncSelfFixture struct {
 // opt-in is stripped from the manifest (copySelfDomainManifestSansLocalOptIns)
 // AND the atom-derived requirement nodes are stripped from the graph via
 // stripSelfAtomRequirements, mirroring copySelfDomainUnderRoot — so
-// cmdSyncSelf's mergeSelfAtoms is an honest no-op and no atom-pipeline
+// cmdSyncSelf's mergeAtoms is an honest no-op and no atom-pipeline
 // invariant (check_self_requirements_match_registry, check_verified_by_test_has_teeth
 // via the declared recorder path) ever fires against it. mutateGraph is
 // applied to the prepared fixture graph, so mutators target manual registry

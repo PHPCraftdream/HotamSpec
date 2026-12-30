@@ -67,9 +67,9 @@ func TestClaudeMDCurrent_UsesPublicationFlavor_ComparativeRender(t *testing.T) {
 
 	tamperRepoMap(t, domainDir)
 
-	violations, err := allViolationsAsOf(domainDir, "2026-10-05")
+	violations, err := allViolationsIn(nil, domainDir, "2026-10-05")
 	if err != nil {
-		t.Fatalf("allViolationsAsOf: %v", err)
+		t.Fatalf("allViolationsIn: %v", err)
 	}
 	stale := 0
 	for _, v := range violations {
@@ -90,9 +90,9 @@ func TestClaudeMDCurrent_UsesPublicationFlavor_ComparativeRender(t *testing.T) {
 	if _, _, err := genSpec(domainDir, crystalPath, "2026-10-05", "full", false); err != nil {
 		t.Fatalf("repair genSpec: %v", err)
 	}
-	violations, err = allViolationsAsOf(domainDir, "2026-10-05")
+	violations, err = allViolationsIn(nil, domainDir, "2026-10-05")
 	if err != nil {
-		t.Fatalf("allViolationsAsOf after repair: %v", err)
+		t.Fatalf("allViolationsIn after repair: %v", err)
 	}
 	for _, v := range violations {
 		t.Errorf("violation survived repair genSpec: [%s] %s: %s", v.Check, v.ID, v.Message)

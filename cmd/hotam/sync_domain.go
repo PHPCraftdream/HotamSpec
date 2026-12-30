@@ -4,23 +4,17 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
-	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
-	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/registry"
-	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
-	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
 // cmdSyncDomain implements `hotam sync-domain --domain <path>` (task #366,
@@ -69,163 +63,15 @@ func cmdSyncDomain(args []string) error {
 	return syncDomain(args, os.Stdout, os.Stderr)
 }
 
-// syncDomain is the sync-domain command writing to the given streams: the
-// report and messages to stdout, or to stderr under --json, which keeps stdout
-// for the one JSON document.
-func syncDomain(args []string, stdout, stderr io.Writer) (finalErr error) {
-	fs := newFlagSet("sync-domain")
-	domain := fs.String("domain", "", "consumer domain directory (default: "+defaultDomainRel+")")
-	today := fs.String("today", "", "date in YYYY-MM-DD format (required in --confirm-hash mode)")
-	confirmHash := fs.String("confirm-hash", "", "the diff-hash printed by a prior --dry-run; supplying it switches sync-domain from dry-run into the real, disk-writing mode")
-	reason := fs.String("reason", "", "free-text reason recorded in the graph.lock note alongside the sync summary (optional)")
-	ackConflict := fs.String("ack-conflict", "", "cite an existing Conflict node (C-...) whose members cover a confront-gate hit — overrides the confront-gate refusal")
-	decisionRef := fs.String("decision-ref", "", "free-text reference to where a human decision was recorded — overrides the confront-gate refusal and is persisted as a HistoryEntry on each affected requirement")
-	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
-	if err := parseCommandFlags(fs, args, 0); err != nil {
-		return err
-	}
-
-	domainDir, err := resolveDomain(*domain)
-	if err != nil {
-		return err
-	}
-	if *confirmHash != "" {
-		release, err := writelock.Acquire(domainDir)
-		if err != nil {
-			return err
-		}
-		defer release()
-	}
-
-	// --- Gate 0: registry dump. Everything downstream needs the domain's
-	// current Go-authored Requirement set, so a subprocess failure here is
-	// surfaced as an immediate, specific error -- never as a silently empty
-	// registry that would make SyncGraph look like "nothing to sync" (see
-	// runRegistryDump's own doc comment for the module-boundary mechanics).
-	reg, dumpedStakeholders, err := domainDumpFromSubprocess(domainDir)
-	if err != nil {
-		return fmt.Errorf("sync-domain: %w", err)
-	}
-
-	gp := graphPathForDomain(domainDir)
-	loadGraph := loader.LoadGraph
-	manifest, manifestErr := loader.LoadManifest(filepath.Join(domainDir, "manifest.json"))
-	if manifestErr == nil && (manifest.SelfHosting || manifest.RequirementsAuthority == loader.RequirementsAuthorityCode) {
-		loadGraph = loader.LoadGraphForCodeProjection
-	}
-
-	syncToday := *today
-	if syncToday == "" {
-		syncToday = time.Now().Format("2006-01-02")
-	}
-	before, err := loadGraph(gp)
-	if err != nil {
-		return fmt.Errorf("sync-domain: load pre-sync graph: %w", err)
-	}
-	after, err := loadGraph(gp)
-	if err != nil {
-		return fmt.Errorf("sync-domain: load working graph: %w", err)
-	}
-	// One session for the whole command: the same code is compiled once.
-	session := gate.NewExecutionSession()
-	defer func() { finalErr = errors.Join(finalErr, session.Close()) }()
-	invariants.UseSession(before, session)
-	invariants.UseSession(after, session)
-	if before.SelfExecutingAtoms {
-		reg, err = selfspec.DiscoverAtomsFor(before, reg)
-		if err != nil {
-			return fmt.Errorf("sync-domain: discover atoms: %w", err)
-		}
-		if err := refuseLostAtoms(before.Requirements, reg, "hotamontology"); err != nil {
-			return fmt.Errorf("sync-domain: %w", err)
-		}
-	}
-
-	// --- Claim derivation (task #369, RAC3-A): for a discipline:"full"
-	// domain, every in-scope Requirement's Claim (RequirementInClaimDerivationScope
-	// -- not INHERENTLY_PROSE, carries verified_by entries) is REPLACED, in
-	// reg, with the concatenation of its verified_by test(s)' recorded
-	// hotamspec scenario description(s), BEFORE SyncGraph ever sees the
-	// registry -- so a derived Claim flows through StructuralFieldDiffs/
-	// SyncGraph/gate 7 (confront) exactly like any other authored structural
-	// field, with zero special-casing downstream. A domain that has not
-	// opted into discipline:"full" (every consumer domain in this wave)
-	// sees this call do nothing at all (DeriveClaimsFromScenarios' own
-	// top-of-function honest no-op) -- sync-domain's cost/behavior for such
-	// a domain is completely unchanged by this task.
-	//
-	// Because the derivation overwrites reg IN PLACE, the registry's own
-	// hand-authored Claim is snapshotted first: for every requirement whose
-	// authored Claim is non-empty and differs from what was derived, an
-	// output-only NOTE is emitted (dry-run AND confirm mode) telling the
-	// author their text was ignored -- the note never feeds SyncGraph, the
-	// gates, or the diff-hash (task: output-only author guidance).
-	registryClaims := map[string]string{}
-	for _, r := range reg.All() {
-		registryClaims[r.ID] = r.Claim
-	}
-	specRoot := gate.SpecRootForGraph(before)
-	derivedIDs, err := selfspec.DeriveClaimsFromScenarios(reg, specRoot, before.Discipline)
-	if err != nil {
-		return fmt.Errorf("sync-domain: derive claims: %w", err)
-	}
-	var claimNotes []string
-	if before.Discipline == loader.DisciplineFull {
-		sort.Strings(derivedIDs)
-		for _, id := range derivedIDs {
-			if registryClaims[id] == "" {
-				continue
-			}
-			claimNotes = append(claimNotes, fmt.Sprintf("NOTE %s: registry Claim ignored — under discipline:\"full\" the claim is derived from the scenario title; leave Claim empty in spec/requirements.go", id))
-		}
-	}
-
-	// Stakeholders first, so requirement owners added below resolve (gate 8).
-	addedStk := appendDomainStakeholders(after, dumpedStakeholders)
-	report, err := selfspec.SyncGraphFrom(after, reg, syncToday, "sync-domain")
-	if err != nil {
-		return fmt.Errorf("sync-domain: SyncGraph: %w", err)
-	}
-	if err := loader.ValidateGraph(after); err != nil {
-		return fmt.Errorf("sync-domain: validate projected graph: %w", err)
-	}
-
-	diffHash, err := computeSyncDiffHash(gp, report, addedStk)
-	if err != nil {
-		return fmt.Errorf("sync-domain: compute diff hash: %w", err)
-	}
-
-	ackOpts := landAckOptions{AckConflict: *ackConflict, DecisionRef: *decisionRef}
-	gateReport, gateErr := runSyncGates(domainDir, before, after, report, ackOpts)
-
-	gateReport.RatchetViolations, err = domainRatchetViolations(domainDir, syncToday)
-	if err != nil {
-		return fmt.Errorf("sync-domain: check ratchets: %w", err)
-	}
-
-	run := &syncRun{
-		cmd: "sync-domain", source: "the domain's spec/requirements.go registry",
-		session: session, domainDir: domainDir, graphPath: gp, after: after, report: report,
-		addedStk: addedStk, notes: claimNotes, diffHash: diffHash,
-		gates: gateReport, gateErr: gateErr, ack: ackOpts, out: stdout,
-	}
-	if *asJSON {
-		run.out, run.jsonOut = stderr, stdout
-	}
-	return run.finish(*confirmHash, *today, *reason)
-}
-
-// domainRatchetViolations returns the one-way-door (`*_ratchet`) violations the
-// domain already has on disk. A ratchet compares manifest.json with what
-// graph.lock recorded earlier, so syncing requirements can never clear it; the
-// post-write check would fail and roll the whole sync back. Reporting it
-// before writing keeps the dry run honest and the tree untouched.
-func domainRatchetViolations(domainDir, today string) ([]invariants.Violation, error) {
-	g, err := loadDomainGraph(domainDir)
-	if err != nil {
-		return nil, err
-	}
-	return invariants.RatchetViolations(g, today), nil
+// syncDomain is the sync-domain command writing to the given streams.
+func syncDomain(args []string, stdout, stderr io.Writer) error {
+	return syncRequirements("sync-domain", "consumer domain directory (default: "+defaultDomainRel+")", args, stdout, stderr,
+		func(domainDir string) (syncSource, error) {
+			// A failed dump is an error here, never a silently empty registry that
+			// would make the sync look like "nothing to sync".
+			reg, stakeholders, err := domainDumpFromSubprocess(domainDir)
+			return syncSource{name: "the domain's spec/requirements.go registry", pkg: "hotamontology", requirements: reg, stakeholders: stakeholders}, err
+		})
 }
 
 // --- Gate 0: registry dump (the structural difference from sync-self) ---

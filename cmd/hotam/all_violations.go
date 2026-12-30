@@ -137,17 +137,10 @@ func allViolations(domainDir string) ([]invariants.Violation, error) {
 	return invariants.AllViolations(g), nil
 }
 
-// allViolationsAsOf is allViolations with the caller's as-of date threaded
-// into the post-process phase (see invariants.AllViolationsAsOf). Its callers
-// are the post-write invariant checks in land/sync-self/sync-domain, which
-// generate their docs with their own --today and must verify against the SAME
-// date, not the wall clock.
-func allViolationsAsOf(domainDir, today string) ([]invariants.Violation, error) {
-	return allViolationsIn(nil, domainDir, today)
-}
-
-// allViolationsIn runs the checks in the command's session, if it has one. It
-// fails when they reach no verdict, so a write that asks is rolled back.
+// allViolationsIn is allViolations for the check after a write. It runs in the
+// command's session, if it has one, and as of the date the documents were just
+// written for, not the wall clock (see invariants.AllViolationsAsOf). It fails
+// when the checks reach no verdict, so a write that asks is rolled back.
 func allViolationsIn(session *gate.ExecutionSession, domainDir, today string) ([]invariants.Violation, error) {
 	g, err := loadDomainGraph(domainDir)
 	if err != nil {

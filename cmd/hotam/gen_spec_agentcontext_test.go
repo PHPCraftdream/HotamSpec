@@ -64,7 +64,7 @@ func TestGenSpec_AgentContextConvergesInOnePass(t *testing.T) {
 			t.Errorf("AGENT-CONTEXT.md after one genSpec pass still embeds stale STRUCTURE signal %q", stale)
 		}
 	}
-	violations, err := allViolationsAsOf(domainDir, "2026-10-05")
+	violations, err := allViolationsIn(nil, domainDir, "2026-10-05")
 	if err != nil {
 		t.Fatalf("allViolations: %v", err)
 	}
@@ -97,7 +97,7 @@ func TestGenSpec_AgentContextConvergesInOnePass(t *testing.T) {
 			t.Errorf("file changed between identical genSpec runs: %s", path)
 		}
 	}
-	violations, err = allViolationsAsOf(domainDir, "2026-10-05")
+	violations, err = allViolationsIn(nil, domainDir, "2026-10-05")
 	if err != nil {
 		t.Fatalf("allViolations after run 2: %v", err)
 	}
@@ -111,7 +111,7 @@ func TestGenSpec_AgentContextConvergesInOnePass(t *testing.T) {
 	if strings.Contains(string(agentContext), "--today") {
 		t.Fatal("precondition: this fixture must carry no freshness advisory, only the counters-line date")
 	}
-	later, err := allViolationsAsOf(domainDir, "2030-01-01")
+	later, err := allViolationsIn(nil, domainDir, "2030-01-01")
 	if err != nil {
 		t.Fatalf("allViolations on a later day: %v", err)
 	}

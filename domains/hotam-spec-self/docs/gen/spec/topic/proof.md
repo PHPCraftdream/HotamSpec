@@ -199,6 +199,16 @@ Every SETTLED Requirement in a self-hosting domain shall be authored as a named 
 
 **Proven by:** `check_self_requirements_match_registry`, `TestMergeIntoGraph_ByteIdenticalRoundTrip`, `TestMergeIntoGraph_AllRequirementsRegistered`
 
+<a id="rule-R-shared-test-state-has-one-factory"></a>
+
+### `R-shared-test-state-has-one-factory`
+
+An object in a state that several tests of the engine's atoms need shall come from one function named after that state, which builds it anew on every call; the worked example of behaviour shows the same.
+
+**Why:** A test then says which state it is about, and a state that changes its meaning changes in one place. A shared variable would not do: a slice inside it is shared by every test that reads it.
+
+**Proven by:** `TestSharedTestStatesHaveOneFactory`
+
 <a id="rule-R-spec-link-embodied-vs-proven"></a>
 
 ### `R-spec-link-embodied-vs-proven`

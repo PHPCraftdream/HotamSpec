@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
@@ -108,7 +109,7 @@ func cmdApplyProposal(args []string) error {
 	if err != nil {
 		return err
 	}
-	gp, err := applyProposalValue(p, domainDir, *today)
+	gp, _, err := applyProposalValue(nil, p, domainDir, *today)
 	if err != nil {
 		return snapshot.abort("apply step failed", err)
 	}
@@ -142,22 +143,15 @@ func parseProposalFile(path string) (proposal.Proposal, error) {
 }
 
 // applyProposalValue applies an already-parsed proposal to domainDir's
-// graph.json (internal/proposal.Apply re-verifies invariants against the
-// mutated graph BEFORE writing — see internal/proposal/apply.go — so a
-// successful return means the graph on disk is structurally valid). It returns
-// the graph path that was written. This is the file-I/O-free apply core,
-// shared by landProposalValue (land pipeline) and the command-level branches
-// that parse once + run a confront check + apply.
-func applyProposalValue(p proposal.Proposal, domainDir, today string) (string, error) {
-	gp, _, err := applyProposalValueWithBaseline(p, domainDir, today)
-	return gp, err
-}
-
-// applyProposalValueWithBaseline is applyProposalValue that also returns the
-// violations the graph showed before the proposal (proposal.Baseline).
-func applyProposalValueWithBaseline(p proposal.Proposal, domainDir, today string) (string, proposal.Baseline, error) {
+// graph.json (internal/proposal re-verifies invariants against the mutated
+// graph BEFORE writing, so a successful return means the graph on disk is
+// structurally valid). It returns the graph path that was written and the
+// violations the graph showed before the proposal. Shared by the land pipeline
+// and apply-proposal, which parse once + run a confront check + apply. The
+// checks run in the command's session, if it has one.
+func applyProposalValue(session *gate.ExecutionSession, p proposal.Proposal, domainDir, today string) (string, proposal.Baseline, error) {
 	gp := graphPathForDomain(domainDir)
-	baseline, err := proposal.ApplyWithBaseline(gp, today, p)
+	baseline, err := proposal.ApplyWithBaseline(session, gp, today, p)
 	if err != nil {
 		return "", nil, err
 	}

@@ -111,6 +111,11 @@ func TestLargeSpec(t *testing.T) {
 	}
 	confirm("sync-domain, write, one atom changed", hash)
 	run("all-violations, after the change", project, "all-violations", "--domain", "domains/main")
+	proposal := filepath.Join(dir, "newcomer.json")
+	if err := os.WriteFile(proposal, []byte(`{"kind":"Stakeholder","id":"newcomer","name":"Newcomer","domain":"x","why":"w"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run("land, one stakeholder", project, "land", "--domain", "domains/main", "--today", today, proposal)
 
 	// A sync with nothing to do costs about one check of the domain; twice as
 	// much means it runs the same tests again.

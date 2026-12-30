@@ -19,9 +19,9 @@ func TestFreshnessChecksSeeTheFilesGenSpecWrites(t *testing.T) {
 		t.Fatalf("genSpec: %v", err)
 	}
 	ids := func(check string) []string {
-		violations, err := allViolationsAsOf(domainDir, "2026-10-05")
+		violations, err := allViolationsIn(nil, domainDir, "2026-10-05")
 		if err != nil {
-			t.Fatalf("allViolationsAsOf: %v", err)
+			t.Fatalf("allViolationsIn: %v", err)
 		}
 		var out []string
 		for _, v := range violations {

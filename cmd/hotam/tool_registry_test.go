@@ -50,7 +50,8 @@ func TestToolRegistryMatchesCommandTable(t *testing.T) {
 	}
 }
 
-// declaredFlags maps each newFlagSet name to the flags declared in the same function.
+// declaredFlags maps each newFlagSet name to the flags declared in the same
+// function. Commands may share one that takes the name as its first argument.
 func declaredFlags(t *testing.T) map[string][]string {
 	t.Helper()
 	pkgs, err := parser.ParseDir(token.NewFileSet(), ".", nil, 0)
@@ -58,6 +59,8 @@ func declaredFlags(t *testing.T) map[string][]string {
 		t.Fatal(err)
 	}
 	out := map[string][]string{}
+	shared := map[string][]string{} // function -> its flags
+	named := map[string][]string{}  // function -> the first arguments it is called with
 	for path, file := range pkgs["main"].Files {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
@@ -68,14 +71,17 @@ func declaredFlags(t *testing.T) map[string][]string {
 				continue
 			}
 			var set string
+			var takesName bool
 			var flags []string
 			ast.Inspect(fn.Body, func(n ast.Node) bool {
 				call, ok := n.(*ast.CallExpr)
 				if !ok || len(call.Args) == 0 {
 					return true
 				}
+				callee, _ := call.Fun.(*ast.Ident)
 				first, ok := call.Args[0].(*ast.BasicLit)
 				if !ok || first.Kind != token.STRING {
+					takesName = takesName || callee != nil && callee.Name == "newFlagSet"
 					return true
 				}
 				name, _ := strconv.Unquote(first.Value)
@@ -83,6 +89,8 @@ func declaredFlags(t *testing.T) map[string][]string {
 				case *ast.Ident:
 					if f.Name == "newFlagSet" {
 						set = name
+					} else {
+						named[f.Name] = append(named[f.Name], name)
 					}
 				case *ast.SelectorExpr:
 					if x, ok := f.X.(*ast.Ident); ok && x.Name == "fs" {
@@ -97,6 +105,14 @@ func declaredFlags(t *testing.T) map[string][]string {
 			if set != "" {
 				out[set] = flags
 			}
+			if takesName {
+				shared[fn.Name.Name] = flags
+			}
+		}
+	}
+	for fn, flags := range shared {
+		for _, set := range named[fn] {
+			out[set] = flags
 		}
 	}
 	return out

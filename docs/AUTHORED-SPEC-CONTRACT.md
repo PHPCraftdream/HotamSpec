@@ -1011,7 +1011,7 @@ semantic review decisions, not claims of structural conformance.
    - `implemented_by`/`verified_by` keep the `file:symbol` format relative to the module root; the resolving invariants
      (`check_fact_method_has_phrase` and others) reuse the same `AtomSourceIndex`.
    - `hotam sync-self` (`cmd/hotam/sync_self.go`) merges the registry of handwritten literals `selfspec.Requirements`
-     with the result of `selfspec.DiscoverAtoms` (`mergeSelfAtoms`) before `SyncGraph`: atoms are added, overrides are
+     with the result of `selfspec.DiscoverAtoms` (`mergeAtoms`) before `SyncGraph`: atoms are added, overrides are
      matched by `implemented_by[0]`, as in `sync-domain`. `gen-spec` adds no atom that is not in the graph yet, and
      `hotam gaps` shows such atoms, in both layouts. The places where the engine treats its own domain differently are listed
      with their reasons in `internal/selfcheck/self_hosting_branches_test.go`. To replace a handwritten requirement with an atom, move the old

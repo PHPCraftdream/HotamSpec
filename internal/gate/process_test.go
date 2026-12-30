@@ -127,9 +127,11 @@ func TestMain(m *testing.M) { time.Sleep(10 * time.Minute) }
 func TestOK(t *testing.T) {}
 `)
 	t.Setenv(testExecTimeoutEnv, "3s")
+	recorded := make(chan RecordingResult)
+	go func() { recorded <- RunVerifiedByTestRecording(root, "model/impl_test.go", "TestOK", "") }()
 	for name, run := range map[string]RecordingResult{
 		"atom":      RunAtomPackageRecording(root, "model/impl_test.go"),
-		"recording": RunVerifiedByTestRecording(root, "model/impl_test.go", "TestOK", ""),
+		"recording": <-recorded,
 	} {
 		got := run.ForTest("TestOK")
 		if got.Passed || got.Err == nil || !strings.Contains(got.Err.Error(), "did not finish") {

@@ -27,7 +27,7 @@ var selfHostingReaders = map[string]struct {
 	"cmd/hotam.atomOverrides":                                {1, ownRegistry},
 	"cmd/hotam.checkDomainRequirementsSynced":                {1, ownRegistry},
 	"cmd/hotam.syncCommand":                                  {1, ownRegistry},
-	"cmd/hotam.syncDomain":                                   {1, ownRegistry},
+	"cmd/hotam.syncRequirements":                             {1, ownRegistry},
 	"cmd/hotam.syncSelf":                                     {1, ownRegistry},
 	"internal/generator.RenderMediationLoopBlock":            {3, ownRegistry},
 	"internal/generator.renderMediationLoopText":             {2, ownRegistry},

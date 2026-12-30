@@ -44,6 +44,14 @@ func UseSession(g *ontology.Graph, session *gate.ExecutionSession) {
 	}
 }
 
+// GraphChanged drops what the checks derived from g before it was changed in
+// place. The session, which depends on the code and not on g, stays.
+func GraphChanged(g *ontology.Graph) {
+	if invocation, ok := g.InvocationState.(*graphInvocation); ok {
+		g.InvocationState = &graphInvocation{session: invocation.session, borrowed: invocation.borrowed}
+	}
+}
+
 // withGraphInvocation gives one invariant run a shallow graph view carrying
 // its own execution/evidence snapshot state. The caller's Graph is never
 // mutated or serialized with this runtime-only state; independent calls always

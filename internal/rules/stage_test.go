@@ -7,7 +7,7 @@ import (
 )
 
 func TestPostponementHasReason(t *testing.T) {
-	reason := Postponement{State: "DEFERRED", Reason: "waits for the load test"}
+	reason := reasonedPostponement()
 	passed := Postponement{State: "SIGNED"}
 	silent := Postponement{State: "DEFERRED", Reason: " "}
 	canon.Holds(t, reason.HasReason, yes("postponed-with-reason", reason)...)
@@ -17,7 +17,7 @@ func TestPostponementHasReason(t *testing.T) {
 
 func TestPostponementNamesRealConflict(t *testing.T) {
 	real := Postponement{State: "DEFERRED", Reason: "blocked by C-0e8eb1bb", Conflicts: []string{"C-0e8eb1bb"}}
-	unnamed := Postponement{State: "DEFERRED", Reason: "waits for the load test"}
+	unnamed := reasonedPostponement()
 	passed := Postponement{State: "SIGNED", Reason: "blocked by C-00000001"}
 	ghost := Postponement{State: "DEFERRED", Reason: "blocked by C-00000001", Conflicts: []string{"C-0e8eb1bb"}}
 	half := Postponement{State: "DEFERRED", Reason: "blocked by C-0e8eb1bb and C-00000001", Conflicts: []string{"C-0e8eb1bb"}}
@@ -39,7 +39,7 @@ func TestPostponementNamesRealConflict(t *testing.T) {
 func TestPassageNamesSigner(t *testing.T) {
 	signed := Passage{State: "SIGNED", DecidedBy: "carol"}
 	postponed := Passage{State: "DEFERRED"}
-	nobody := Passage{State: "SIGNED", Words: "Approved."}
+	nobody := wordsWithoutSigner()
 	blank := Passage{State: "SIGNED", DecidedBy: " "}
 	canon.Holds(t, signed.NamesSigner, yes("passage-signed", signed)...)
 	canon.Holds(t, postponed.NamesSigner, yes("passage-postponed-needs-no-signer", postponed)...)
@@ -48,7 +48,7 @@ func TestPassageNamesSigner(t *testing.T) {
 }
 
 func TestPassageKeepsWords(t *testing.T) {
-	quoted := Passage{State: "SIGNED", Words: "Approved."}
+	quoted := wordsWithoutSigner()
 	postponed := Passage{State: "DEFERRED"}
 	wordless := Passage{State: "SIGNED", Words: " "}
 	canon.Holds(t, quoted.KeepsWords, yes("passage-with-words", quoted)...)

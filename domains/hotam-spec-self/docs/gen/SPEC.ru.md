@@ -14,7 +14,7 @@
 | [Решения и подтверждения](spec/ru/topic/decision.md) | 11 | 6 |
 | [Операторы и их пределы](spec/ru/topic/operator.md) | 4 | 11 |
 | [Жизненные циклы](spec/ru/topic/lifecycle.md) | 5 | 1 |
-| [Как доказывают требование](spec/ru/topic/proof.md) | 4 | 16 |
+| [Как доказывают требование](spec/ru/topic/proof.md) | 4 | 17 |
 | [Атомы и записанные сценарии](spec/ru/topic/atom.md) | 3 | 10 |
 | [Сверка правила с его кодом](spec/ru/topic/reading.md) | 6 | 5 |
 | [Более строгие правила, которые домен может принять](spec/ru/topic/opt-in.md) | 1 | 6 |
