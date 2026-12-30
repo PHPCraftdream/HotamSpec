@@ -1,7 +1,9 @@
 package gate
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -122,15 +124,16 @@ func TestLinkedRunIsSharedUntilSomethingChanges(t *testing.T) {
 	}
 }
 
-// A package called vendor and data below testdata/vendor are inputs like any
-// other: a change in them alone takes the pass back.
-func TestAChangeUnderVendorAsksForANewRun(t *testing.T) {
+// A package called vendor and a test's data, whatever its name, are inputs like
+// any other: a change in them alone takes the pass back. A test binary is not.
+func TestAChangeInVendorOrTestDataAsksForANewRun(t *testing.T) {
 	root, ran := markingFixture(t)
-	const own, data = "internal/example/vendor/vendor.go", "model/testdata/vendor/answer"
+	const own, data, named = "internal/example/vendor/vendor.go", "model/testdata/vendor/answer", "model/testdata/answer.test"
 	put := func(file, text string) { rewrite(t, filepath.Join(root, filepath.FromSlash(file)), text) }
 	accepting, refusing := strings.Replace(acceptingSrc, "model", "vendor", 1), strings.Replace(refusingSrc, "model", "vendor", 1)
 	put(own, accepting)
 	put(data, "yes")
+	put(named, "yes")
 	put("model/impl.go", `package model
 
 import (
@@ -141,7 +144,8 @@ import (
 
 func Accept() bool {
 	answer, _ := os.ReadFile("testdata/vendor/answer")
-	return vendor.Accept() && string(answer) == "yes"
+	named, _ := os.ReadFile("testdata/answer.test")
+	return vendor.Accept() && string(answer) == "yes" && string(named) == "yes"
 }
 `)
 	session := sessionForTest(t)
@@ -154,6 +158,8 @@ func Accept() bool {
 		{own, accepting, true},
 		{data, "no", false},
 		{data, "yes", true},
+		{named, "no", false},
+		{named, "yes", true},
 	} {
 		put(step.file, step.text)
 		if run := session.RunLinkedTest(root, markingTest, "TestA", nil); run.Err != nil || run.Passed != step.pass {
@@ -162,6 +168,11 @@ func Accept() bool {
 		if got := ran("TestA"); got != i+1 {
 			t.Errorf("step %d, %s: ran %d times in all, want %d", i, step.file, got, i+1)
 		}
+	}
+	ranBefore := ran("TestA")
+	put("model/model.test", "a binary go test left behind")
+	if run := session.RunLinkedTest(root, markingTest, "TestA", nil); !run.Passed || ran("TestA") != ranBefore {
+		t.Errorf("a build output asked for a new run: %+v", run.TestRunResult)
 	}
 }
 
@@ -244,8 +255,31 @@ func TestSteadyInputsGiveUpWhenTheCodeKeepsChanging(t *testing.T) {
 		}
 		rewrite(t, filepath.Join(root, "code.go"), fmt.Sprintf("package bare // %d\n", worked))
 	})
-	if err == nil || worked != 2 {
-		t.Errorf("work ran %d times, error %v; want two passes and an error", worked, err)
+	if err == nil || worked != 2 || errors.Is(err, ErrInputsUnread) || !strings.Contains(err.Error(), "kept changing") {
+		t.Errorf("work ran %d times, error %v; want two passes and a change", worked, err)
+	}
+}
+
+// Files that cannot be read again are not files that changed. The module goes
+// away after the first look, or for good before the second.
+func TestSteadyInputsTellAReadFailureFromAChange(t *testing.T) {
+	for name, back := range map[string]bool{"gone after each look": true, "gone for good": false} {
+		root, session, worked := bareModule(t), sessionForTest(t), 0
+		err := session.WithSteadyInputs(func() {
+			worked++
+			if worked > 1 && back {
+				rewrite(t, filepath.Join(root, "go.mod"), "module bare\n")
+			}
+			if _, err := session.inputsOf(root); err != nil && back {
+				t.Error(err)
+			}
+			if err := os.RemoveAll(root); err != nil {
+				t.Error(err)
+			}
+		})
+		if !errors.Is(err, ErrInputsUnread) || !errors.Is(err, fs.ErrNotExist) || strings.Contains(err.Error(), "kept changing") || worked != 2 {
+			t.Errorf("%s: work ran %d times, error %v; want a read failure with its cause", name, worked, err)
+		}
 	}
 }
 

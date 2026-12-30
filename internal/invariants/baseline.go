@@ -9,13 +9,18 @@ import (
 // messages reported under it.
 type Baseline map[string][][]string
 
-func NewBaseline(vs []Violation) Baseline {
+// NewBaseline fails when the checks reached no verdict: there is then nothing to
+// tell a new violation from an old one by.
+func NewBaseline(vs []Violation) (Baseline, error) {
+	if err := Undecided(vs); err != nil {
+		return nil, err
+	}
 	out := Baseline{}
 	for _, v := range vs {
 		key := v.Check + "\x00" + v.ID
 		out[key] = append(out[key], debtWords(v.Message))
 	}
-	return out
+	return out, nil
 }
 
 // Carries reports whether v is debt the baseline already showed: same check

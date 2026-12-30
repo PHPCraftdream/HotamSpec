@@ -14,13 +14,13 @@ Start here: open the topic you need. Each page can be read on its own.
 | [Decisions and signoffs](spec/topic/decision.md) | 11 | 6 |
 | [Operators and their limits](spec/topic/operator.md) | 4 | 11 |
 | [State machines](spec/topic/lifecycle.md) | 5 | 1 |
-| [How a requirement is proven](spec/topic/proof.md) | 4 | 14 |
+| [How a requirement is proven](spec/topic/proof.md) | 4 | 16 |
 | [Atoms and recorded scenarios](spec/topic/atom.md) | 3 | 10 |
 | [Reading a rule against its code](spec/topic/reading.md) | 6 | 5 |
 | [Stricter rules a domain can take on](spec/topic/opt-in.md) | 1 | 6 |
 | [Sources and coverage](spec/topic/source.md) | 4 | 4 |
 | [Staged reviews](spec/topic/stage.md) | 8 | 1 |
-| [Changing the specification](spec/topic/change.md) | 1 | 19 |
+| [Changing the specification](spec/topic/change.md) | 1 | 20 |
 | [What needs attention](spec/topic/attention.md) | 9 | 8 |
 | [History and rejected ideas](spec/topic/history.md) | 6 | 1 |
 | [Generated documents](spec/topic/document.md) | 0 | 23 |
@@ -44,7 +44,7 @@ Start here: open the topic you need. Each page can be read on its own.
 | [internal/gate](spec/internal/gate.md) | 1 |
 | [internal/generator](spec/internal/generator.md) | 2 |
 | [internal/graphfacts](spec/internal/graphfacts.md) | 1 |
-| [internal/invariants](spec/internal/invariants.md) | 5 |
+| [internal/invariants](spec/internal/invariants.md) | 7 |
 | [internal/localization](spec/internal/localization.md) | 3 |
 | [internal/mirror](spec/internal/mirror.md) | 3 |
 | [internal/ontology](spec/internal/ontology.md) | 3 |

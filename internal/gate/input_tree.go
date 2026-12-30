@@ -83,9 +83,8 @@ func hasEntry(entries []dirEntry, name string) bool {
 // the authored input files of the module: every regular file except build
 // outputs and published outputs, below every directory except dot
 // directories and nested modules or worktrees (a directory holding a go.mod or
-// a .git). Nothing is cut below testdata or vendor: a fixture is an input as it
-// stands, and the go command builds what vendor holds, be it dependencies or a
-// package of that name.
+// a .git). Of a fixture or a vendored dependency only a .git directory is left
+// out (isWholeInput).
 func moduleInputPaths(moduleRoot string) ([]string, error) {
 	var out []string
 	var walk func(abs, rel string, entries []dirEntry) error
@@ -96,15 +95,16 @@ func moduleInputPaths(moduleRoot string) ([]string, error) {
 			if rel != "" {
 				childRel = rel + "/" + entry.name
 			}
+			whole := isWholeInput(childRel)
 			if entry.dir {
-				if strings.HasPrefix(entry.name, ".") {
+				if entry.name == ".git" || !whole && strings.HasPrefix(entry.name, ".") {
 					continue
 				}
 				children, err := listDir(childAbs)
 				if err != nil {
 					return err
 				}
-				if (hasEntry(children, "go.mod") || hasEntry(children, ".git")) && !hasSegment(childRel, "testdata") && !hasSegment(childRel, "vendor") {
+				if !whole && (hasEntry(children, "go.mod") || hasEntry(children, ".git")) {
 					continue
 				}
 				if err := walk(childAbs, childRel, children); err != nil {
@@ -112,10 +112,7 @@ func moduleInputPaths(moduleRoot string) ([]string, error) {
 				}
 				continue
 			}
-			if !entry.regular || isBuildOutputExtension(entry.name) {
-				continue
-			}
-			if !isAuthoredFixturePath(childRel) && isPublishedOutputListed(childRel, entry.name, rel == "", entries) {
+			if !entry.regular || !whole && (isBuildOutputExtension(entry.name) || isPublishedOutputListed(childRel, entry.name, rel == "", entries)) {
 				continue
 			}
 			out = append(out, childRel)

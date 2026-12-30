@@ -151,6 +151,34 @@ Proof — на чём держится обеспеченное требован
 
 **Код:** [`checkImplementedBySymbolResolvable`](../../../../../../../internal/invariants/authored_links.go) · **Доказано:** [`TestCheckImplementedBySymbolResolvable_MUTATION_StalenessRoundTrip`](../../../../../../../internal/invariants/authored_links_test.go), `check_implemented_by_symbol_resolvable`, `check_verified_by_test_resolvable`, `check_verified_by_test_has_teeth`, `check_verified_by_test_no_skip`, `check_verified_by_no_unrelated_reuse`, `check_verified_by_test_passes` · **Опирается на:** [`R-enforced-by-resolvable`](#rule-R-enforced-by-resolvable)
 
+<a id="rule-R-changed-code-is-proven-again"></a>
+
+### `R-changed-code-is-proven-again`
+
+Успех теста действителен только для того кода и тех данных, на которых его увидели: если в модуле меняется авторский файл, будь то код или данные теста, связанные с требованиями тесты запускаются заново.
+
+**Зачем:** One command shares a run between its checks. A file left out of the comparison would let a pass outlive the code it was about: directories called vendor and test data named like a build output were such files.
+
+**Доказано:** `TestLinkedRunIsSharedUntilSomethingChanges`, `TestAChangeInVendorOrTestDataAsksForANewRun`
+
+<a id="rule-R-checks-answer-for-one-state-of-the-code"></a>
+
+### `R-checks-answer-for-one-state-of-the-code`
+
+Проверки одного запуска отвечают за одно состояние кода: если код меняется во время проверок и не перестаёт меняться, запуск сообщает об этом вместо результата.
+
+**Если код не перестаёт меняться, результата нет**
+
+- Дано: код, который меняется при каждом проходе проверок
+- Когда проверки проходят
+- Тогда их находки отброшены, а единственная строка говорит, что код продолжал меняться — **выполнено**
+- Когда код больше не меняется, и проверки проходят снова
+- Тогда их находки и есть результат — **выполнено**
+
+**Зачем:** Otherwise one check speaks of the code before an edit and another of the code after it, and their common result is true of neither. The comparison is made at the start and at the end, so a file changed and put back in between is not seen.
+
+**Код:** [`runViolations`](../../../../../../../internal/invariants/all_violations.go) · **Доказано:** [`TestChecksAnswerForOneStateOfTheCode`](../../../../../../../internal/invariants/linked_run_once_test.go), `TestSteadyInputsRepeatTheWorkWhenTheCodeChanged`, `TestOverlappingPhasesConfirmThemselves`, `TestChecksOfCodeThatKeepsChangingSaySo` · **Опирается на:** [`R-changed-code-is-proven-again`](#rule-R-changed-code-is-proven-again)
+
 <a id="rule-R-implementation-is-executed-by-its-test"></a>
 
 ### `R-implementation-is-executed-by-its-test`

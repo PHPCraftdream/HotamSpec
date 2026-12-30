@@ -57,10 +57,11 @@ func isBuildOutputExtension(name string) bool {
 	return buildOutputExtensions[strings.ToLower(filepath.Ext(name))]
 }
 
-func isAuthoredFixturePath(relative string) bool { return hasSegment(relative, "testdata") }
-
-func hasSegment(relative, name string) bool {
-	return slices.Contains(strings.Split(relative, "/"), name)
+// isWholeInput: everything below testdata is a test's data, whatever it is
+// called, and the go command builds what the vendor directory at the module root
+// holds. A package of the module named vendor is an ordinary directory.
+func isWholeInput(relative string) bool {
+	return relative == "vendor" || strings.HasPrefix(relative, "vendor/") || slices.Contains(strings.Split(relative, "/"), "testdata")
 }
 
 // isPublishedSegment: a file the engine publishes under a docs/ or
@@ -68,6 +69,9 @@ func hasSegment(relative, name string) bool {
 func isPublishedSegment(relative string) bool {
 	segments := strings.Split(relative, "/")
 	for index, segment := range segments {
+		if segment != "docs" && segment != "framework" {
+			continue
+		}
 		suffix := strings.Join(segments[index:], "/")
 		// Human notes on findings, written by `hotam findings review`.
 		if suffix == "docs/reviews/finding-reviews.json" {

@@ -288,13 +288,19 @@ func applyToGraphFrom(g *ontology.Graph, today string, p Proposal) (Baseline, er
 	// false-negative analysis. AllViolations itself is UNCHANGED and keeps
 	// reporting this staleness debt for every other caller (`all-violations`,
 	// `status`, internal/diagnose).
-	before := invariants.NewBaseline(invariants.AllViolationsForProposalGate(g))
+	before, err := invariants.NewBaseline(invariants.AllViolationsForProposalGate(g))
+	if err != nil {
+		return nil, fmt.Errorf("proposal %s %s cannot be judged against the graph before it: %w", p.Kind(), p.TargetAnchor(), err)
+	}
 
 	if err := a.mutate(g, today); err != nil {
 		return nil, err
 	}
 
 	after := invariants.AllViolationsForProposalGate(g)
+	if err := invariants.Undecided(after); err != nil {
+		return nil, fmt.Errorf("proposal %s %s cannot be judged by the graph it gives: %w", p.Kind(), p.TargetAnchor(), err)
+	}
 	newViolations := newViolationsSince(before, after)
 	if len(newViolations) > 0 {
 		return nil, fmt.Errorf(

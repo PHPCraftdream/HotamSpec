@@ -922,3 +922,42 @@ var _ = Requirements.MustRegister("R-claim-authority-is-one-way", ontology.Requi
 	SourceRefs:     []string{"internal/invariants/claim_authority_ratchet.go"},
 	DeclOrder:      277,
 })
+
+var _ = Requirements.MustRegister("R-changed-code-is-proven-again", ontology.Requirement{
+	ID:    "R-changed-code-is-proven-again",
+	Topic: "proof",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "A pass counts only for the code and data it was observed on: when an authored file of a module changes, be it code or a test's data, the tests linked to requirements run again.",
+		"ru": "Успех теста действителен только для того кода и тех данных, на которых его увидели: если в модуле меняется авторский файл, будь то код или данные теста, связанные с требованиями тесты запускаются заново.",
+	},
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "One command shares a run between its checks. A file left out of the comparison would let a pass outlive the code it was about: directories called vendor and test data named like a build output were such files.",
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     []string{"TestLinkedRunIsSharedUntilSomethingChanges", "TestAChangeInVendorOrTestDataAsksForANewRun"},
+	Enforceability: "ENFORCEABLE",
+	CreatedAt:      "2026-12-30",
+	SettledAt:      "2026-12-30",
+	SourceRefs:     []string{"docs/reviews/2026-12-30-round-10.md", "internal/gate/input_tree.go", "internal/gate/test_exec_slots.go"},
+})
+
+var _ = Requirements.MustRegister("R-checks-answer-for-one-state-of-the-code", ontology.Requirement{
+	ID:    "R-checks-answer-for-one-state-of-the-code",
+	Topic: "proof",
+	ClaimTexts: ontology.LocalizedText{
+		"en": "The checks of one run answer for one state of the code: when the code changes while they run and does not settle, the run reports that instead of a result.",
+		"ru": "Проверки одного запуска отвечают за одно состояние кода: если код меняется во время проверок и не перестаёт меняться, запуск сообщает об этом вместо результата.",
+	},
+	Owner:          "framework-author",
+	Status:         "SETTLED",
+	Why:            "Otherwise one check speaks of the code before an edit and another of the code after it, and their common result is true of neither. The comparison is made at the start and at the end, so a file changed and put back in between is not seen.",
+	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-changed-code-is-proven-again"}},
+	Enforcement:    "ENFORCED",
+	EnforcedBy:     []string{"TestSteadyInputsRepeatTheWorkWhenTheCodeChanged", "TestOverlappingPhasesConfirmThemselves", "TestChecksOfCodeThatKeepsChangingSaySo"},
+	Enforceability: "ENFORCEABLE",
+	CreatedAt:      "2026-12-30",
+	SettledAt:      "2026-12-30",
+	SourceRefs:     []string{"docs/reviews/2026-12-30-round-10.md", "internal/gate/steady_inputs.go"},
+	ImplementedBy:  []string{"internal/invariants/all_violations.go:runViolations"},
+	VerifiedBy:     []string{"internal/invariants/linked_run_once_test.go:TestChecksAnswerForOneStateOfTheCode"},
+})
