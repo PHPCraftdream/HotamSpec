@@ -89,7 +89,7 @@
 | `R-catalog-supported` | УТВЕРЖДЕНО | `framework-author` | — | Служебный текст есть на английском, в том числе когда язык не назван, и на каждом языке с каталогом. |
 | `R-catalog-translated` | УТВЕРЖДЕНО | `framework-author` | — | Служебный текст можно написать на английском, языке его источника, и на языке, где есть его авторский перевод. |
 | `R-empty-content-is-legitimate` | ОТКЛОНЕНО | `domain-user` | A-content-free-honest | A freshly-cloned framework with no spec/content/graph.py shall be structurally well-formed; what_now renders a calm 'no content yet' banner and gen_spec emits the same notice. |
-| `R-missing-translation-message` | УТВЕРЖДЕНО | `framework-author` | — | Ошибка о недостающем переводе называет язык и шаблон — missing authored translation for locale "de" and template "## Status". |
+| `R-missing-translation-message` | УТВЕРЖДЕНО | `framework-author` | — | Ошибка о недостающем переводе называет язык и шаблон. |
 | `R-doubt-threshold` | УТВЕРЖДЕНО | `framework-author` | — | Сколько требований должно держаться на неопределённом допущении, прежде чем о нём спросят решающего — 5. |
 | `R-rejected-preserved-not-deleted` | УТВЕРЖДЕНО | `framework-author` | A-stakeholders-care | Отклонённые требования помечаются REJECTED и остаются в графе как история; их никогда не удаляют. |
 | `R-uncertain-assumptions-surface` | УТВЕРЖДЕНО | `framework-author` | — | Неопределённое допущение, на котором держится достаточно требований, выносится решающему. |

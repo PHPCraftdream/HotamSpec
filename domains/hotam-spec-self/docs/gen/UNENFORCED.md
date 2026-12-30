@@ -186,7 +186,7 @@ These ENFORCEABLE requirements stay PROSE because the feature they describe does
 | `R-review-is-due-soon` | TestClassify_TableDriven | A review is due soon on its date and while fewer days are left to it than the window has. |
 | `R-catalog-supported` | TestSupportedCatalogLocales | Service text exists in English, also when no language is named, and in every language with a catalog. |
 | `R-catalog-translated` | TestLookupAndTextRefuseMissingTranslationsWithoutFallback | A service text can be written in English, its source, and in a language that has an authored translation of it. |
-| `R-missing-translation-message` | TestLookupAndTextRefuseMissingTranslationsWithoutFallback | The missing-translation error names the locale and template — missing authored translation for locale "de" and template "## Status". |
+| `R-missing-translation-message` | TestLookupAndTextRefuseMissingTranslationsWithoutFallback | The missing-translation error names the locale and template. |
 | `R-doubt-threshold` | TestDiagnoseSignals_P4UncertainAgingHighFanOut, TestDiagnoseSignals_P4UncertainAgingLowFanOut | Requirements that must rest on an uncertain assumption before the resolver is asked about it — 5. |
 | `R-rejected-preserved-not-deleted` | TestApply_Rejection | Requirements that are rejected shall be marked REJECTED and kept in the graph for history, never deleted. |
 | `R-uncertain-assumptions-surface` | TestDiagnoseSignals_P4UncertainAgingHighFanOut | An uncertain assumption with enough requirements resting on it is put before the resolver. |

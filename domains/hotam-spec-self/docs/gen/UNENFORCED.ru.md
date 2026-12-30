@@ -186,7 +186,7 @@ _Нет — все требования ENFORCEABLE SETTLED либо ENFORCED, �
 | `R-review-is-due-soon` | TestClassify_TableDriven | Просмотр считается скорым в день его даты и пока до неё остаётся меньше дней, чем в окне. |
 | `R-catalog-supported` | TestSupportedCatalogLocales | Служебный текст есть на английском, в том числе когда язык не назван, и на каждом языке с каталогом. |
 | `R-catalog-translated` | TestLookupAndTextRefuseMissingTranslationsWithoutFallback | Служебный текст можно написать на английском, языке его источника, и на языке, где есть его авторский перевод. |
-| `R-missing-translation-message` | TestLookupAndTextRefuseMissingTranslationsWithoutFallback | Ошибка о недостающем переводе называет язык и шаблон — missing authored translation for locale "de" and template "## Status". |
+| `R-missing-translation-message` | TestLookupAndTextRefuseMissingTranslationsWithoutFallback | Ошибка о недостающем переводе называет язык и шаблон. |
 | `R-doubt-threshold` | TestDiagnoseSignals_P4UncertainAgingHighFanOut, TestDiagnoseSignals_P4UncertainAgingLowFanOut | Сколько требований должно держаться на неопределённом допущении, прежде чем о нём спросят решающего — 5. |
 | `R-rejected-preserved-not-deleted` | TestApply_Rejection | Отклонённые требования помечаются REJECTED и остаются в графе как история; их никогда не удаляют. |
 | `R-uncertain-assumptions-surface` | TestDiagnoseSignals_P4UncertainAgingHighFanOut | Неопределённое допущение, на котором держится достаточно требований, выносится решающему. |

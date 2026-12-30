@@ -361,7 +361,7 @@ var _ = Requirements.MustRegister("R-write-needs-a-verdict", ontology.Requiremen
 	Why:            "A write is judged by the difference between two lists of violations. Checks that reached no verdict give the same one line before and after, the difference is empty, and an unchecked graph would be written as a sound one. One test that writes into its own module is enough for that.",
 	Relations:      []ontology.Relation{{Kind: "refines", Target: "R-land-is-transactional"}},
 	Enforcement:    "ENFORCED",
-	EnforcedBy:     []string{"TestProposalWithoutAVerdictIsNotWritten", "TestSyncWithoutAVerdictIsRefused", "TestSyncWithoutAVerdictAfterwardsIsRolledBack", "TestLandWithoutAVerdictAfterwardsIsRolledBack"},
+	EnforcedBy:     []string{"TestProposalWithoutAVerdictIsNotWritten", "TestProposalOverUnreadableCodeIsNotWritten", "TestSyncWithoutAVerdictIsRefused", "TestSyncWithoutAVerdictAfterwardsIsRolledBack", "TestLandWithoutAVerdictAfterwardsIsRolledBack"},
 	Enforceability: "ENFORCEABLE",
 	CreatedAt:      "2026-12-30",
 	SettledAt:      "2026-12-30",

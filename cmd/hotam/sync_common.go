@@ -96,7 +96,7 @@ func syncRequirements(cmd, domainHelp string, args []string, stdout, stderr io.W
 	if err != nil {
 		return fmt.Errorf("%s: %w", cmd, err)
 	}
-	notes, err := deriveScenarioClaims(before, reg)
+	notes, err := deriveScenarioClaims(session, before, reg)
 	if err != nil {
 		return fmt.Errorf("%s: derive claims: %w", cmd, err)
 	}
@@ -153,7 +153,7 @@ func mergeAtoms(before *ontology.Graph, source syncSource) (*registry.Registry[o
 // selfspec.DeriveClaimsFromScenarios), so a derived claim passes the gates like
 // any written one. It returns a note for each claim written by hand that it
 // overrode; notes enter neither the diff nor its hash.
-func deriveScenarioClaims(before *ontology.Graph, reg *registry.Registry[ontology.Requirement]) ([]string, error) {
+func deriveScenarioClaims(session *gate.ExecutionSession, before *ontology.Graph, reg *registry.Registry[ontology.Requirement]) ([]string, error) {
 	// An atom's text comes from its phrase, not from a scenario title.
 	if before.SelfExecutingAtoms || before.Discipline != loader.DisciplineFull {
 		return nil, nil
@@ -162,7 +162,7 @@ func deriveScenarioClaims(before *ontology.Graph, reg *registry.Registry[ontolog
 	for _, r := range reg.All() {
 		written[r.ID] = r.Claim
 	}
-	derived, err := selfspec.DeriveClaimsFromScenarios(reg, gate.SpecRootForGraph(before), before.Discipline)
+	derived, err := selfspec.DeriveClaimsFromScenariosIn(session, reg, gate.SpecRootForGraph(before), before.Discipline)
 	if err != nil {
 		return nil, err
 	}

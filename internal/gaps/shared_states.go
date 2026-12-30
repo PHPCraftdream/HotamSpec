@@ -16,21 +16,22 @@ import (
 // writtenObject is an object of two or more fields that test files write out
 // field by field.
 type writtenObject struct {
-	text     string
-	at       token.Position // the first place
-	places   []string       // the functions, or "variable x", that write it, in file order
-	variable bool           // a package variable holds it
-	state    bool           // a state, not an operand of a value or two
+	text   string
+	at     token.Position // the first place
+	places []string       // the functions, or "variable x", that write it, in file order
+	state  bool           // a state, not an operand of a value or two
 }
 
-// writtenObjects lists such objects in file order. stateField tells a field that
+// writtenObjects lists such objects in file order. An object whose fields come from
+// parameters or local variables is left out: the same words mean another object in
+// another test. stateField tells a field that
 // holds a state enumeration.
 func writtenObjects(fset *token.FileSet, files []*ast.File, stateField func(typ, field string) bool) []*writtenObject {
 	var out []*writtenObject
 	byText := map[string]*writtenObject{}
-	add := func(lit *ast.CompositeLit, place string, variable bool) {
+	add := func(lit *ast.CompositeLit, within ast.Node, place string) {
 		typ := objectType(lit.Type)
-		if typ == "" || len(lit.Elts) < 2 {
+		if typ == "" || len(lit.Elts) < 2 || usesLocals(lit, within) {
 			return
 		}
 		var text bytes.Buffer
@@ -43,15 +44,14 @@ func writtenObjects(fset *token.FileSet, files []*ast.File, stateField func(typ,
 			byText[object.text] = object
 			out = append(out, object)
 		}
-		object.variable = object.variable || variable
 		if !slices.Contains(object.places, place) {
 			object.places = append(object.places, place)
 		}
 	}
-	within := func(n ast.Node, place string) {
-		ast.Inspect(n, func(n ast.Node) bool {
+	addAll := func(root ast.Node, place string) {
+		ast.Inspect(root, func(n ast.Node) bool {
 			if lit, ok := n.(*ast.CompositeLit); ok {
-				add(lit, place, false)
+				add(lit, root, place)
 			}
 			return true
 		})
@@ -60,7 +60,7 @@ func writtenObjects(fset *token.FileSet, files []*ast.File, stateField func(typ,
 		for _, decl := range file.Decls {
 			switch d := decl.(type) {
 			case *ast.FuncDecl:
-				within(d, d.Name.Name)
+				addAll(d, d.Name.Name)
 			case *ast.GenDecl:
 				for _, spec := range d.Specs {
 					vs, ok := spec.(*ast.ValueSpec)
@@ -69,16 +69,33 @@ func writtenObjects(fset *token.FileSet, files []*ast.File, stateField func(typ,
 					}
 					for i, value := range vs.Values {
 						place := "variable " + vs.Names[min(i, len(vs.Names)-1)].Name
-						if lit, ok := value.(*ast.CompositeLit); ok {
-							add(lit, place, true)
-						}
-						within(value, place)
+						addAll(value, place)
 					}
 				}
 			}
 		}
 	}
 	return out
+}
+
+// usesLocals: a value inside n is declared in the function around it.
+func usesLocals(n, within ast.Node) bool {
+	found := false
+	ast.Inspect(n, func(n ast.Node) bool {
+		switch e := n.(type) {
+		case *ast.KeyValueExpr:
+			if _, field := e.Key.(*ast.Ident); field { // a field's name, not a value
+				found = found || usesLocals(e.Value, within)
+				return false
+			}
+		case *ast.Ident:
+			if e.Obj != nil && e.Obj.Pos() >= within.Pos() && e.Obj.Pos() < within.End() {
+				found = true
+			}
+		}
+		return !found
+	})
+	return found
 }
 
 // objectType is the name of a struct-like type; an unnamed type is a table, not

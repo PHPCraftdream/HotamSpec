@@ -45,6 +45,7 @@ type ExecutionSession struct {
 	heldMu                sync.Mutex
 	held                  *heldInputs // nil while no phase runs
 	phases                int
+	readInputs            func(root string) (string, error) // a test may make it fail
 }
 
 var executionSessions sync.Map // live owners, including owners with failed Close
@@ -56,6 +57,7 @@ func NewExecutionSession() *ExecutionSession {
 		compileInFlight:   make(map[compileCacheKey]*compileInFlightCall),
 		compileModuleHash: make(map[string]string),
 		inFlightCalls:     make(map[cacheKey]*inFlightCall),
+		readInputs:        readModuleInputs,
 	}
 	executionSessions.Store(s, struct{}{})
 	return s

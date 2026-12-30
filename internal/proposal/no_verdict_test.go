@@ -98,3 +98,36 @@ func TestProposalWithoutAVerdictIsNotWritten(t *testing.T) {
 		}
 	}
 }
+
+// A file of the module cannot be read, before the proposal and after it alike. The
+// linked tests then fail with the same words on both sides, and that is no debt.
+func TestProposalOverUnreadableCodeIsNotWritten(t *testing.T) {
+	if testing.Short() {
+		t.Skip("compiles and runs a fixture module; skipped in -short")
+	}
+	t.Parallel()
+	g := baseGraph()
+	g.Requirements[0].ImplementedBy = []string{"spec/model/risk.go:NewRisk"}
+	g.Requirements[0].VerifiedBy = []string{"spec/model/risk_test.go:TestNewRisk_RejectsMissingOwner"}
+	path := writeTempGraph(t, g)
+	dir := filepath.Dir(path)
+	writeAuthoredSpecFixtures(t, dir)
+	locked := filepath.Join(dir, "spec", "model", "testdata", "locked.txt")
+	if err := os.MkdirAll(filepath.Dir(locked), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(locked, []byte("data"), 0o000); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.ReadFile(locked); err == nil {
+		t.Skip("this user reads a file nobody may read")
+	}
+	graph, lock := readFile(t, path), readFile(t, filepath.Join(dir, "graph.lock"))
+	_, err := ApplyWithBaseline(nil, path, today, ProposedStakeholder{ID: "newcomer", Name: "Newcomer", Domain: "x", Why: "unrelated to the tests"})
+	if err == nil || !strings.Contains(err.Error(), "reached no verdict") || !strings.Contains(err.Error(), "locked.txt") {
+		t.Errorf("error = %v, want a refusal that names the file", err)
+	}
+	if readFile(t, path) != graph || readFile(t, filepath.Join(dir, "graph.lock")) != lock {
+		t.Error("a refused proposal changed graph.json or graph.lock")
+	}
+}

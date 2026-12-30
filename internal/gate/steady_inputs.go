@@ -3,7 +3,9 @@ package gate
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
+	"os"
 	"sync"
 )
 
@@ -12,15 +14,21 @@ import (
 // platform gives no change time (Windows).
 type heldInputs struct {
 	mu     sync.Mutex
+	read   func(root string) (string, error)
 	hashes map[string]string // module root -> fingerprint
-	unread error             // the last module that could not be looked over
+	unread error             // a module that is there and could not be looked over
+	absent error             // a module that is not there
 }
 
-// ErrInputsUnread: the files could not be read again, so nothing says whether
-// they changed.
-var ErrInputsUnread = errors.New("the code could not be looked over again after the checks")
+// ErrInputsUnread: the files of a module could not be read, so nothing says which
+// code the checks were about.
+var ErrInputsUnread = errors.New("the code could not be looked over")
 
-func newHeldInputs() *heldInputs { return &heldInputs{hashes: map[string]string{}} }
+func readModuleInputs(root string) (string, error) { return hashPackageInputs(root, root) }
+
+func (s *ExecutionSession) newHeldInputs() *heldInputs {
+	return &heldInputs{read: s.readInputs, hashes: map[string]string{}}
+}
 
 func (h *heldInputs) of(root string) (string, error) {
 	h.mu.Lock()
@@ -28,27 +36,36 @@ func (h *heldInputs) of(root string) (string, error) {
 	if hash, ok := h.hashes[root]; ok {
 		return hash, nil
 	}
-	hash, err := hashPackageInputs(root, root)
+	hash, err := h.read(root)
 	if err == nil {
 		h.hashes[root] = hash
+		return hash, nil
+	}
+	unread := fmt.Errorf("%w: module %s: %w", ErrInputsUnread, root, err)
+	if _, statErr := os.Stat(root); errors.Is(statErr, fs.ErrNotExist) {
+		h.absent = unread
 	} else {
-		h.unread = fmt.Errorf("%w: module %s: %w", ErrInputsUnread, root, err)
+		h.unread = unread
 	}
 	return hash, err
 }
 
 // confirm looks over the modules again. It compares two moments: a file changed
-// and put back between them is not seen. again says the modules were read before,
-// so failing to read one now is no verdict; the first time the checks report it.
+// and put back between them is not seen. A module that is there and cannot be read
+// is no verdict. One that is not there is the graph's own mistake, which the checks
+// report, unless again says it was there before.
 func (h *heldInputs) confirm(again bool) error {
 	h.mu.Lock()
-	taken, unread := maps.Clone(h.hashes), h.unread
+	taken, unread, absent := maps.Clone(h.hashes), h.unread, h.absent
 	h.mu.Unlock()
-	if again && unread != nil {
+	if unread != nil {
 		return unread
 	}
+	if again && absent != nil {
+		return absent
+	}
 	for root, hash := range taken {
-		now, err := hashPackageInputs(root, root)
+		now, err := h.read(root)
 		if err != nil {
 			return fmt.Errorf("%w: module %s: %w", ErrInputsUnread, root, err)
 		}
@@ -71,7 +88,7 @@ func (s *ExecutionSession) inputsOf(root string) (string, error) {
 	if held := s.heldNow(); held != nil {
 		return held.of(root)
 	}
-	return hashPackageInputs(root, root)
+	return s.readInputs(root)
 }
 
 // joinPhase holds the fingerprints until every phase that joined has left.
@@ -79,7 +96,7 @@ func (s *ExecutionSession) joinPhase() (held *heldInputs, leave func()) {
 	s.heldMu.Lock()
 	defer s.heldMu.Unlock()
 	if s.held == nil {
-		s.held = newHeldInputs()
+		s.held = s.newHeldInputs()
 	}
 	s.phases++
 	return s.held, sync.OnceFunc(func() {
@@ -96,7 +113,7 @@ func (s *ExecutionSession) renewHeld(outdated *heldInputs) *heldInputs {
 	s.heldMu.Lock()
 	defer s.heldMu.Unlock()
 	if s.held == outdated {
-		s.held = newHeldInputs()
+		s.held = s.newHeldInputs()
 	}
 	return s.held
 }

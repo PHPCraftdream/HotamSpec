@@ -21006,10 +21006,10 @@
     },
     {
       "id": "R-missing-translation-message",
-      "claim": "The missing-translation error names the locale and template — missing authored translation for locale \"de\" and template \"## Status\".",
+      "claim": "The missing-translation error names the locale and template.",
       "claim_texts": {
-        "en": "The missing-translation error names the locale and template — missing authored translation for locale \"de\" and template \"## Status\".",
-        "ru": "Ошибка о недостающем переводе называет язык и шаблон — missing authored translation for locale \"de\" and template \"## Status\"."
+        "en": "The missing-translation error names the locale and template.",
+        "ru": "Ошибка о недостающем переводе называет язык и шаблон."
       },
       "owner": "framework-author",
       "status": "SETTLED",
@@ -21049,6 +21049,11 @@
           "at": "2026-12-29",
           "summary": "field ClaimTexts: null -> {\"en\":\"The missing-translation error names the locale and template — missing authored translation for locale \\\"de\\\" and template \\\"## Status\\\".\",\"ru\":\"Ошибка о недостающем переводе называет язык и шаблон — missing authored translation for locale \\\"de\\\" and template \\\"## Status\\\".\"}",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-30",
+          "summary": "field Claim: The missing-translation error names the locale and template — missing authored translation for locale \"de\" and template \"## Status\". -> The missing-translation error names the locale and template.; field ClaimTexts: {\"en\":\"The missing-translation error names the locale and template — missing authored translation for locale \\\"de\\\" and template \\\"## Status\\\".\",\"ru\":\"Ошибка о недостающем переводе называет язык и шаблон — missing authored translation for locale \\\"de\\\" and template \\\"## Status\\\".\"} -> {\"en\":\"The missing-translation error names the locale and template.\",\"ru\":\"Ошибка о недостающем переводе называет язык и шаблон.\"}; field AtomKind:  -> rule; field Cases: null -> [{\"id\":\"missing-translation-german\",\"test\":\"internal/localization/atoms_test.go:TestAtomMissingTranslationMessage\",\"atom_ids\":[\"R-missing-translation-message\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Language\":{\"kind\":\"text\",\"text\":\"de\",\"scalar_kind\":\"string\"},\"Template\":{\"kind\":\"text\",\"text\":\"## Status\",\"scalar_kind\":\"string\"}}},\"expected\":{\"kind\":\"text\",\"text\":\"missing authored translation for locale \\\"de\\\" and template \\\"## Status\\\"\",\"scalar_kind\":\"string\"}}]",
+          "decided_by": ""
         }
       ],
       "decl_order": 8,
@@ -21058,7 +21063,37 @@
       "verified_by": [
         "internal/localization/atoms_test.go:TestAtomMissingTranslationMessage"
       ],
+      "atom_kind": "rule",
       "atom_discovered": true,
+      "cases": [
+        {
+          "id": "missing-translation-german",
+          "test": "internal/localization/atoms_test.go:TestAtomMissingTranslationMessage",
+          "atom_ids": [
+            "R-missing-translation-message"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Language": {
+                "kind": "text",
+                "text": "de",
+                "scalar_kind": "string"
+              },
+              "Template": {
+                "kind": "text",
+                "text": "## Status",
+                "scalar_kind": "string"
+              }
+            }
+          },
+          "expected": {
+            "kind": "text",
+            "text": "missing authored translation for locale \"de\" and template \"## Status\"",
+            "scalar_kind": "string"
+          }
+        }
+      ],
       "topic": "language"
     },
     {

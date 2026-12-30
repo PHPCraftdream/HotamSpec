@@ -92,3 +92,48 @@ func TestSyncAndLandCompileEachPackageOnce(t *testing.T) {
 		}
 	}
 }
+
+// Without atoms a claim is taken from the scenario titles, which needs the runs
+// before the checks do: they share them.
+func TestSyncOfScenarioClaimsCompilesOnce(t *testing.T) {
+	if testing.Short() {
+		t.Skip("syncs a real scenario domain; skipped in -short")
+	}
+	gate.ExecuteAfreshDuring(t)
+	fx := newClaimDeriveSyncDomainFixture(t)
+	rewrite := func(name string, pairs ...string) {
+		t.Helper()
+		path := filepath.Join(fx.specDir, filepath.FromSlash(name))
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := strings.NewReplacer(pairs...).Replace(string(data))
+		if text == string(data) {
+			t.Fatalf("%s has nothing to replace", name)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const first = `"spec/model/impl_test.go:TestRequireComplete_Scenario"`
+	rewrite("requirements.go", first, first+`, "spec/model/impl_test.go:TestAgain", `+first)
+	rewrite("model/impl_test.go", "func TestRequireComplete_Scenario(", `func TestAgain(t *testing.T) {
+	s := hotamspec.NewScenario(t, "R-claim-derive-e2e", "One field is enough")
+	s.Then("no error is returned", RequireComplete(1) == nil)
+}
+
+func TestRequireComplete_Scenario(`)
+	before := gate.CompileInvocationCount()
+	out, _, err := runSyncDomain(t, []string{"--domain", fx.domainDir})
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	const title = "RequireComplete rejects a zero fields count end to end"
+	if !strings.Contains(out, title+" One field is enough "+title) {
+		t.Errorf("the claim must join the titles in the order of verified_by:\n%s", out)
+	}
+	if got := gate.CompileInvocationCount() - before; got != 1 {
+		t.Errorf("compiled the one package %d times", got)
+	}
+}

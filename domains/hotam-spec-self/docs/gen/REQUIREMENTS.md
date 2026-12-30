@@ -89,7 +89,7 @@ Generated from the executable model: the methodology narrative comes from the fr
 | `R-catalog-supported` | SETTLED | `framework-author` | — | Service text exists in English, also when no language is named, and in every language with a catalog. |
 | `R-catalog-translated` | SETTLED | `framework-author` | — | A service text can be written in English, its source, and in a language that has an authored translation of it. |
 | `R-empty-content-is-legitimate` | REJECTED | `domain-user` | A-content-free-honest | A freshly-cloned framework with no spec/content/graph.py shall be structurally well-formed; what_now renders a calm 'no content yet' banner and gen_spec emits the same notice. |
-| `R-missing-translation-message` | SETTLED | `framework-author` | — | The missing-translation error names the locale and template — missing authored translation for locale "de" and template "## Status". |
+| `R-missing-translation-message` | SETTLED | `framework-author` | — | The missing-translation error names the locale and template. |
 | `R-doubt-threshold` | SETTLED | `framework-author` | — | Requirements that must rest on an uncertain assumption before the resolver is asked about it — 5. |
 | `R-rejected-preserved-not-deleted` | SETTLED | `framework-author` | A-stakeholders-care | Requirements that are rejected shall be marked REJECTED and kept in the graph for history, never deleted. |
 | `R-uncertain-assumptions-surface` | SETTLED | `framework-author` | — | An uncertain assumption with enough requirements resting on it is put before the resolver. |
