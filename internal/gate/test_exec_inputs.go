@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -56,13 +57,10 @@ func isBuildOutputExtension(name string) bool {
 	return buildOutputExtensions[strings.ToLower(filepath.Ext(name))]
 }
 
-func isAuthoredFixturePath(relative string) bool {
-	for _, segment := range strings.Split(relative, "/") {
-		if segment == "testdata" {
-			return true
-		}
-	}
-	return false
+func isAuthoredFixturePath(relative string) bool { return hasSegment(relative, "testdata") }
+
+func hasSegment(relative, name string) bool {
+	return slices.Contains(strings.Split(relative, "/"), name)
 }
 
 // isPublishedSegment: a file the engine publishes under a docs/ or
@@ -95,7 +93,12 @@ func isCrystalName(name string) bool {
 func hashExecutionInputs(graph *ontology.Graph, inputsOf func(root string) (string, error)) (string, error) {
 	root := SpecRootForGraph(graph)
 	owners := make(map[string]bool)
+	asked := make(map[string]bool) // many references share a directory
 	addOwner := func(directory string) {
+		if asked[directory] {
+			return
+		}
+		asked[directory] = true
 		if module, ok := ModuleRoot(directory); ok {
 			owners[filepath.Clean(module)] = true
 		}

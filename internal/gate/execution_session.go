@@ -11,7 +11,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-	"sync/atomic"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
@@ -43,7 +42,9 @@ type ExecutionSession struct {
 	sourceErr             error
 	astMu                 sync.Mutex
 	astFiles              map[string]parsedSourceFile
-	held                  atomic.Pointer[heldInputs]
+	heldMu                sync.Mutex
+	held                  *heldInputs // nil while no phase runs
+	phases                int
 }
 
 var executionSessions sync.Map // live owners, including owners with failed Close
@@ -187,8 +188,8 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 	s.snapshotMu.Lock()
 	defer s.snapshotMu.Unlock()
 	root := SpecRootForGraph(g)
-	_, release := s.holdInputs()
-	defer release()
+	_, leave := s.joinPhase()
+	defer leave()
 	hash, err := hashExecutionInputs(g, s.inputsOf)
 	if err != nil {
 		return nil, fmt.Errorf("hash execution snapshot inputs: %w", err)
@@ -274,7 +275,7 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 		}
 		running.Wait()
 	}
-	release()
+	leave() // the last to leave confirms by a fresh look; inside a phase of checks that phase does
 	currentHash, err := hashExecutionInputs(g, s.inputsOf)
 	if err != nil {
 		return nil, fmt.Errorf("confirm execution snapshot inputs: %w", err)

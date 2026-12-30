@@ -36,7 +36,7 @@ func TestNewRisk_RejectsMissingOwner(t *testing.T) {
 // requirements and packages cite it, and again as soon as the code changes.
 // Not parallel: the compile counter belongs to the process.
 func TestLinkedTestRunsOncePerCodeState(t *testing.T) {
-	domainDir, rate, g := countedFixture(t)
+	domainDir, rate, g := countedFixture(t, countedTestSrc)
 	session := gate.NewExecutionSession()
 	t.Cleanup(func() {
 		if err := session.Close(); err != nil {
@@ -74,7 +74,7 @@ func TestLinkedTestRunsOncePerCodeState(t *testing.T) {
 // over at the start and at the end, not before each test. Not parallel: the
 // counter belongs to the process.
 func TestAllChecksShareOneLookAtTheCode(t *testing.T) {
-	_, _, g := countedFixture(t)
+	_, _, g := countedFixture(t, countedTestSrc)
 	walks := gate.InputWalkCount()
 	AllViolations(g)
 	if got := gate.InputWalkCount() - walks; got != 2 {
@@ -82,15 +82,24 @@ func TestAllChecksShareOneLookAtTheCode(t *testing.T) {
 	}
 }
 
+// A test that writes into its own module changes the code under the checks every
+// time: no state of the code has these results, so none are reported.
+func TestChecksOfCodeThatKeepsChangingSaySo(t *testing.T) {
+	_, _, g := countedFixture(t, strings.Replace(countedTestSrc, "runs.exe", "runs.txt", 1))
+	if vs := AllViolations(g); len(vs) != 1 || vs[0].Check != "execution_inputs_changed" {
+		t.Errorf("violations = %v, want only execution_inputs_changed", vs)
+	}
+}
+
 // countedFixture is a domain of two requirements that cite one test; rate is the
 // second file it covers.
-func countedFixture(t *testing.T) (domainDir, rate string, g *ontology.Graph) {
+func countedFixture(t *testing.T, testSrc string) (domainDir, rate string, g *ontology.Graph) {
 	t.Helper()
 	if testing.Short() {
 		t.Skip("compiles and runs a fixture module; skipped in -short")
 	}
 	gate.ExecuteAfreshDuring(t)
-	domainDir = writeCoverageFixture(t, "oncemod", coverageFixtureImplSrc, countedTestSrc)
+	domainDir = writeCoverageFixture(t, "oncemod", coverageFixtureImplSrc, testSrc)
 	rate = filepath.Join(domainDir, "spec", "rate", "rate.go")
 	if err := os.MkdirAll(filepath.Dir(rate), 0o755); err != nil {
 		t.Fatal(err)
