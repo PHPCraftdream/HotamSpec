@@ -193,10 +193,15 @@ func PriorToPostProcessViolations(g *ontology.Graph) []Violation {
 //
 // The checks of one run read one state of the code: the session takes a module's
 // fingerprint once for them all and repeats the run if the code changed under it.
+// If it changed again, the results describe different states of the code: they are
+// dropped and that is the one violation.
 func runViolations(g *ontology.Graph, candidates []Invariant, today string) (out []Violation) {
 	run := func() { out = runChecks(g, candidates, today) }
 	if session := graphExecutionSession(g); session != nil {
-		session.WithSteadyInputs(run)
+		if err := session.WithSteadyInputs(run); err != nil {
+			return []Violation{{Check: "execution_inputs_changed", ID: g.DomainDir, Message: err.Error() +
+				". Run the command again when nothing writes to the module; a test that writes a file into its own module does this every time"}}
+		}
 	} else {
 		run()
 	}

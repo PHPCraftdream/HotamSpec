@@ -1,14 +1,21 @@
 package gate
 
-import "sync"
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"sync"
+)
 
-// heldInputs keeps the fingerprint of each module while a phase of checks runs:
+// heldInputs keeps the fingerprint of each module while phases of checks run:
 // taking one visits every file of the module, and reads them all where the
 // platform gives no change time (Windows).
 type heldInputs struct {
 	mu     sync.Mutex
 	hashes map[string]string // module root -> fingerprint
 }
+
+func newHeldInputs() *heldInputs { return &heldInputs{hashes: map[string]string{}} }
 
 func (h *heldInputs) of(root string) (string, error) {
 	h.mu.Lock()
@@ -23,45 +30,88 @@ func (h *heldInputs) of(root string) (string, error) {
 	return hash, err
 }
 
-// inputsOf is the fingerprint of the module at root: the phase's own while one
+// confirm looks over the modules again. It compares two moments: a file changed
+// and put back between them is not seen.
+func (h *heldInputs) confirm() error {
+	h.mu.Lock()
+	taken := maps.Clone(h.hashes)
+	h.mu.Unlock()
+	for root, hash := range taken {
+		now, err := hashPackageInputs(root, root)
+		if err != nil {
+			return fmt.Errorf("look over module %s again: %w", root, err)
+		}
+		if now != hash {
+			return fmt.Errorf("the files of module %s changed", root)
+		}
+	}
+	return nil
+}
+
+func (s *ExecutionSession) heldNow() *heldInputs {
+	s.heldMu.Lock()
+	defer s.heldMu.Unlock()
+	return s.held
+}
+
+// inputsOf is the fingerprint of the module at root: the one held while a phase
 // runs, a fresh one otherwise.
 func (s *ExecutionSession) inputsOf(root string) (string, error) {
-	if held := s.held.Load(); held != nil {
+	if held := s.heldNow(); held != nil {
 		return held.of(root)
 	}
 	return hashPackageInputs(root, root)
 }
 
-// holdInputs starts a phase. A phase inside another one belongs to it: release
-// then does nothing and the outer one confirms the inputs.
-func (s *ExecutionSession) holdInputs() (held *heldInputs, release func()) {
-	held = &heldInputs{hashes: map[string]string{}}
-	if !s.held.CompareAndSwap(nil, held) {
-		return nil, func() {}
+// joinPhase holds the fingerprints until every phase that joined has left.
+func (s *ExecutionSession) joinPhase() (held *heldInputs, leave func()) {
+	s.heldMu.Lock()
+	defer s.heldMu.Unlock()
+	if s.held == nil {
+		s.held = newHeldInputs()
 	}
-	return held, func() { s.held.CompareAndSwap(held, nil) }
+	s.phases++
+	return s.held, sync.OnceFunc(func() {
+		s.heldMu.Lock()
+		defer s.heldMu.Unlock()
+		if s.phases--; s.phases == 0 {
+			s.held = nil
+		}
+	})
+}
+
+// renewHeld replaces outdated fingerprints, unless another phase already did.
+func (s *ExecutionSession) renewHeld(outdated *heldInputs) *heldInputs {
+	s.heldMu.Lock()
+	defer s.heldMu.Unlock()
+	if s.held == outdated {
+		s.held = newHeldInputs()
+	}
+	return s.held
 }
 
 // WithSteadyInputs runs work with one fingerprint per module and confirms them
 // at the end. If the code changed meanwhile, everything the session kept is
-// dropped and work runs again with a fresh fingerprint for every request, so
-// work must start its result over.
-func (s *ExecutionSession) WithSteadyInputs(work func()) {
-	held, release := s.holdInputs()
-	func() {
-		defer release()
+// dropped and work runs once more, so work must start its result over. An error
+// means the code changed that time too and the result describes no one state.
+//
+// Phases may overlap or nest: they share fingerprints, and each confirms its own
+// result. A snapshot collected while a phase runs is confirmed by that phase.
+func (s *ExecutionSession) WithSteadyInputs(work func()) error {
+	held, leave := s.joinPhase()
+	defer leave()
+	var changed error
+	for range 2 {
 		work()
-	}()
-	if held == nil {
-		return
-	}
-	for root, hash := range held.hashes {
-		if now, err := hashPackageInputs(root, root); err != nil || now != hash {
-			s.forgetResults()
-			work()
-			return
+		if s.heldNow() != held {
+			changed = errors.New("another phase saw the files change")
+		} else if changed = held.confirm(); changed == nil {
+			return nil
 		}
+		s.forgetResults()
+		held = s.renewHeld(held)
 	}
+	return fmt.Errorf("the code kept changing while the checks ran: %w", changed)
 }
 
 func (s *ExecutionSession) forgetResults() {

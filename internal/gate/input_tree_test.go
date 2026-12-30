@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -49,10 +50,10 @@ func referenceInputHash(t *testing.T, moduleRoot string) string {
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
 			if path != moduleRoot {
-				if strings.HasPrefix(entry.Name(), ".") || entry.Name() == "vendor" {
+				if strings.HasPrefix(entry.Name(), ".") {
 					return filepath.SkipDir
 				}
-				if !isAuthoredFixturePath(relative) && unrelated(path) {
+				if !isAuthoredFixturePath(relative) && !strings.Contains("/"+relative+"/", "/vendor/") && unrelated(path) {
 					return filepath.SkipDir
 				}
 			}
@@ -87,8 +88,9 @@ func referenceInputHash(t *testing.T, moduleRoot string) string {
 // TestInputHashRemembersListingsAndMatchesTheFullWalk proves the remembered
 // walk gives the fingerprint of the full walk on a tree with every kind of
 // boundary, after each kind of change (a file added deep down, rewritten,
-// removed, renamed; a directory turned into a nested module), and that an
-// unchanged tree is walked without reading a directory again.
+// removed, renamed; a directory turned into a nested module), that a walk reads
+// a directory once, and that an unchanged tree is walked without reading one
+// again.
 func TestInputHashRemembersListingsAndMatchesTheFullWalk(t *testing.T) {
 	root := t.TempDir()
 	put := func(relative, contents string) {
@@ -112,6 +114,9 @@ func TestInputHashRemembersListingsAndMatchesTheFullWalk(t *testing.T) {
 	put("worktree/w.go", "package w\n")
 	put(".hidden/h.go", "package h\n")
 	put("vendor/v/v.go", "package v\n")
+	put("vendor/v/.git", "gitdir: a dependency kept as a submodule\n")
+	put("internal/vendor/own.go", "package vendor\n")
+	put("model/testdata/vendor/data.txt", "data")
 	put("bin/hotam.exe", "binary")
 	put("CLAUDE.md", "root crystal")
 	put("domains/marked/"+paths.MarkerFilename, "")
@@ -123,6 +128,40 @@ func TestInputHashRemembersListingsAndMatchesTheFullWalk(t *testing.T) {
 	}
 	if err := os.Symlink(filepath.Join(root, "model", "value.go"), filepath.Join(root, "link.go")); err != nil {
 		t.Fatal(err)
+	}
+
+	visited := 0
+	if err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err == nil && entry.IsDir() && entry.Name() != ".hidden" {
+			visited++
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	before := dirReads.Load()
+	listed, err := moduleInputPaths(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := dirReads.Load() - before; got != int64(visited) {
+		t.Errorf("the first walk read %d directories, want each of the %d once", got, visited)
+	}
+	// Written out: two walks that leave out the same file agree with each other.
+	if want := []string{
+		"domains/marked/" + paths.MarkerFilename,
+		"domains/plain/CLAUDE.md",
+		"go.mod",
+		"internal/vendor/own.go",
+		"model/deep/er/leaf.go",
+		"model/testdata/fixture/f.go",
+		"model/testdata/fixture/go.mod",
+		"model/testdata/vendor/data.txt",
+		"model/value.go",
+		"vendor/v/.git",
+		"vendor/v/v.go",
+	}; !slices.Equal(listed, want) {
+		t.Errorf("inputs:\n%s\nwant:\n%s", strings.Join(listed, "\n"), strings.Join(want, "\n"))
 	}
 
 	same := func(step string) string {

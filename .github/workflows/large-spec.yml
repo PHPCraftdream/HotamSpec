@@ -8,8 +8,13 @@ on:
     paths:
       - 'cmd/hotam/large_spec_test.go'
       - 'cmd/hotam/sync_*.go'
+      - 'cmd/hotam/gen_spec*.go'
+      - 'cmd/hotam/all_violations.go'
+      - 'cmd/hotam/what_now.go'
       - 'internal/gate/**'
-      - 'internal/selfspec/atom_derive.go'
+      - 'internal/invariants/**'
+      - 'internal/selfspec/*.go'
+      - '!internal/selfspec/requirements_*.go'
       - '.github/workflows/large-spec.yml'
 
 concurrency:

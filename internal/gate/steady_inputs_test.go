@@ -1,6 +1,7 @@
 package gate
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -76,6 +77,9 @@ func markingFixture(t *testing.T) (root string, ran func(test string) int) {
 
 func rewrite(t *testing.T, path, text string) {
 	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -118,6 +122,49 @@ func TestLinkedRunIsSharedUntilSomethingChanges(t *testing.T) {
 	}
 }
 
+// A package called vendor and data below testdata/vendor are inputs like any
+// other: a change in them alone takes the pass back.
+func TestAChangeUnderVendorAsksForANewRun(t *testing.T) {
+	root, ran := markingFixture(t)
+	const own, data = "internal/example/vendor/vendor.go", "model/testdata/vendor/answer"
+	put := func(file, text string) { rewrite(t, filepath.Join(root, filepath.FromSlash(file)), text) }
+	accepting, refusing := strings.Replace(acceptingSrc, "model", "vendor", 1), strings.Replace(refusingSrc, "model", "vendor", 1)
+	put(own, accepting)
+	put(data, "yes")
+	put("model/impl.go", `package model
+
+import (
+	"os"
+
+	"steady-fixture/internal/example/vendor"
+)
+
+func Accept() bool {
+	answer, _ := os.ReadFile("testdata/vendor/answer")
+	return vendor.Accept() && string(answer) == "yes"
+}
+`)
+	session := sessionForTest(t)
+	for i, step := range []struct {
+		file, text string
+		pass       bool
+	}{
+		{own, accepting, true},
+		{own, refusing, false},
+		{own, accepting, true},
+		{data, "no", false},
+		{data, "yes", true},
+	} {
+		put(step.file, step.text)
+		if run := session.RunLinkedTest(root, markingTest, "TestA", nil); run.Err != nil || run.Passed != step.pass {
+			t.Errorf("step %d, %s: %+v, want passed=%t", i, step.file, run.TestRunResult, step.pass)
+		}
+		if got := ran("TestA"); got != i+1 {
+			t.Errorf("step %d, %s: ran %d times in all, want %d", i, step.file, got, i+1)
+		}
+	}
+}
+
 // A crash is no verdict: the next caller gets a new run, which is then shared.
 func TestLinkedRunIsRetriedAfterACrash(t *testing.T) {
 	root, ran := markingFixture(t)
@@ -139,18 +186,21 @@ func TestSteadyInputsAreTakenOnceAndConfirmed(t *testing.T) {
 	root, _ := markingFixture(t)
 	session := sessionForTest(t)
 	walks, worked := InputWalkCount(), 0
-	session.WithSteadyInputs(func() {
+	confirmed := session.WithSteadyInputs(func() {
 		worked++
-		session.WithSteadyInputs(func() { // a phase inside belongs to the outer one
+		inner := session.WithSteadyInputs(func() { // shares the fingerprint, confirms its own result
 			for _, test := range []string{"TestA", "TestB", "TestA"} {
 				if run := session.RunLinkedTest(root, markingTest, test, nil); !run.Passed {
 					t.Errorf("%s: %+v", test, run.TestRunResult)
 				}
 			}
 		})
+		if inner != nil {
+			t.Error(inner)
+		}
 	})
-	if got := InputWalkCount() - walks; got != 2 || worked != 1 {
-		t.Errorf("%d fingerprints, work ran %d times; want one at the start, one at the end and one pass", got, worked)
+	if got := InputWalkCount() - walks; got != 3 || worked != 1 || confirmed != nil {
+		t.Errorf("%d fingerprints, work ran %d times, %v; want one at the start, one at the end of each phase and one pass", got, worked, confirmed)
 	}
 }
 
@@ -160,7 +210,7 @@ func TestSteadyInputsRepeatTheWorkWhenTheCodeChanged(t *testing.T) {
 	root, _ := markingFixture(t)
 	session := sessionForTest(t)
 	worked, passed := 0, false
-	session.WithSteadyInputs(func() {
+	confirmed := session.WithSteadyInputs(func() {
 		worked++
 		passed = session.RunLinkedTest(root, markingTest, "TestA", nil).Passed
 		if worked == 1 {
@@ -171,7 +221,76 @@ func TestSteadyInputsRepeatTheWorkWhenTheCodeChanged(t *testing.T) {
 		}
 		passed = session.RunLinkedTest(root, markingTest, "TestA", nil).Passed
 	})
-	if worked != 2 || passed {
-		t.Errorf("work ran %d times and ended with passed=%t, want a second pass that fails", worked, passed)
+	if worked != 2 || passed || confirmed != nil {
+		t.Errorf("work ran %d times and ended with passed=%t, %v; want a second pass that fails", worked, passed, confirmed)
+	}
+}
+
+func bareModule(t *testing.T) (root string) {
+	t.Helper()
+	root = t.TempDir()
+	rewrite(t, filepath.Join(root, "go.mod"), "module bare\n")
+	return root
+}
+
+// The code changes under the first pass and under the second: neither result
+// describes one state of it, and there is no third try.
+func TestSteadyInputsGiveUpWhenTheCodeKeepsChanging(t *testing.T) {
+	root, session, worked := bareModule(t), sessionForTest(t), 0
+	err := session.WithSteadyInputs(func() {
+		worked++
+		if _, err := session.inputsOf(root); err != nil {
+			t.Error(err)
+		}
+		rewrite(t, filepath.Join(root, "code.go"), fmt.Sprintf("package bare // %d\n", worked))
+	})
+	if err == nil || worked != 2 {
+		t.Errorf("work ran %d times, error %v; want two passes and an error", worked, err)
+	}
+}
+
+// Two phases of one session overlap. The one that joined later still answers for
+// its own module after the first has gone.
+func TestOverlappingPhasesConfirmThemselves(t *testing.T) {
+	first, second, third, session := bareModule(t), bareModule(t), bareModule(t), sessionForTest(t)
+	look := func(root string) {
+		if _, err := session.inputsOf(root); err != nil {
+			t.Error(err)
+		}
+	}
+	firstIn, secondIn, firstDone := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	firstWorked, secondWorked := 0, 0
+	var phases sync.WaitGroup
+	phases.Go(func() {
+		defer close(firstDone)
+		if err := session.WithSteadyInputs(func() {
+			firstWorked++
+			look(first)
+			if firstWorked == 1 {
+				close(firstIn)
+				<-secondIn
+			}
+		}); err != nil {
+			t.Error(err)
+		}
+	})
+	phases.Go(func() {
+		<-firstIn
+		if err := session.WithSteadyInputs(func() {
+			secondWorked++
+			look(second)
+			if secondWorked == 1 {
+				close(secondIn)
+				look(third) // while the first phase confirms its inputs
+				<-firstDone
+				rewrite(t, filepath.Join(second, "code.go"), "package bare\n")
+			}
+		}); err != nil {
+			t.Error(err)
+		}
+	})
+	phases.Wait()
+	if firstWorked != 1 || secondWorked != 2 {
+		t.Errorf("the phases worked %d and %d times, want 1 and 2", firstWorked, secondWorked)
 	}
 }

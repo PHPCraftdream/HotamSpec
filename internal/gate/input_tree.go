@@ -82,16 +82,14 @@ func hasEntry(entries []dirEntry, name string) bool {
 // moduleInputPaths lists, slash-separated and relative to the module root,
 // the authored input files of the module: every regular file except build
 // outputs and published outputs, below every directory except dot
-// directories, vendor and nested modules or worktrees (a directory holding a
-// go.mod or a .git), where an authored fixture under testdata is never cut.
+// directories and nested modules or worktrees (a directory holding a go.mod or
+// a .git). Nothing is cut below testdata or vendor: a fixture is an input as it
+// stands, and the go command builds what vendor holds, be it dependencies or a
+// package of that name.
 func moduleInputPaths(moduleRoot string) ([]string, error) {
 	var out []string
-	var walk func(abs, rel string) error
-	walk = func(abs, rel string) error {
-		entries, err := listDir(abs)
-		if err != nil {
-			return err
-		}
+	var walk func(abs, rel string, entries []dirEntry) error
+	walk = func(abs, rel string, entries []dirEntry) error {
 		for _, entry := range entries {
 			childAbs := abs + string(filepath.Separator) + entry.name
 			childRel := entry.name
@@ -99,19 +97,17 @@ func moduleInputPaths(moduleRoot string) ([]string, error) {
 				childRel = rel + "/" + entry.name
 			}
 			if entry.dir {
-				if strings.HasPrefix(entry.name, ".") || entry.name == "vendor" {
+				if strings.HasPrefix(entry.name, ".") {
 					continue
 				}
-				if !isAuthoredFixturePath(childRel) {
-					children, err := listDir(childAbs)
-					if err != nil {
-						return err
-					}
-					if hasEntry(children, "go.mod") || hasEntry(children, ".git") {
-						continue
-					}
+				children, err := listDir(childAbs)
+				if err != nil {
+					return err
 				}
-				if err := walk(childAbs, childRel); err != nil {
+				if (hasEntry(children, "go.mod") || hasEntry(children, ".git")) && !hasSegment(childRel, "testdata") && !hasSegment(childRel, "vendor") {
+					continue
+				}
+				if err := walk(childAbs, childRel, children); err != nil {
 					return err
 				}
 				continue
@@ -126,7 +122,12 @@ func moduleInputPaths(moduleRoot string) ([]string, error) {
 		}
 		return nil
 	}
-	if err := walk(filepath.Clean(moduleRoot), ""); err != nil {
+	root := filepath.Clean(moduleRoot)
+	entries, err := listDir(root)
+	if err != nil {
+		return nil, err
+	}
+	if err := walk(root, "", entries); err != nil {
 		return nil, err
 	}
 	sort.Strings(out)
