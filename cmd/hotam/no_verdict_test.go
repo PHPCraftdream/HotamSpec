@@ -45,7 +45,7 @@ func TestAllow(t *testing.T) {
 `
 
 // restlessDomain has one requirement proven by TestAllow and its documents
-// written. Its digest leaves out the file the test writes.
+// written. Its digest leaves out the file the test writes and the write lock.
 func restlessDomain(t *testing.T, pattern, word string) (fx *syncDomainFixture, digest func() map[string]string) {
 	t.Helper()
 	if testing.Short() {
@@ -79,7 +79,9 @@ func restlessDomain(t *testing.T, pattern, word string) (fx *syncDomainFixture, 
 	}
 	return fx, func() map[string]string {
 		files := treeDigest(t, fx.root)
-		maps.DeleteFunc(files, func(name, _ string) bool { return filepath.Base(name) == "runs.txt" })
+		maps.DeleteFunc(files, func(name, _ string) bool {
+			return filepath.Base(name) == "runs.txt" || strings.HasPrefix(name, ".hotam-lock/")
+		})
 		return files
 	}
 }

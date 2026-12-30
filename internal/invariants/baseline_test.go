@@ -26,8 +26,10 @@ func TestNoVerdictIsNotOldDebt(t *testing.T) {
 	s.In("ru", "проверки, которые не дали заключения о графе: код продолжал меняться или его не удалось прочитать")
 	refused := true
 	for _, check := range []string{inputsChangedCheck, inputsUnreadCheck} {
-		base, err := NewBaseline([]Violation{{Check: check, ID: "domain", Message: "same words"}})
-		refused = refused && err != nil && base == nil
+		if base, err := NewBaseline([]Violation{{Check: check, ID: "domain", Message: "same words"}}); err == nil || base != nil {
+			refused = false
+			t.Errorf("%s: baseline %v, error %v; want only an error", check, base, err)
+		}
 	}
 	s.When("a write asks what the graph showed before it")
 	s.In("ru", "запись спрашивает, что граф показывал до неё")

@@ -24,14 +24,21 @@ func leave(t *testing.T, name string, flags int) {
 	}
 	f.WriteString("run\n")
 	f.Close()
+}
+
+func TestWritesEveryTime(t *testing.T) {
+	leave(t, "every.txt", os.O_APPEND)
 	if _, err := NewRisk(""); err == nil {
 		t.Fatal("want an error")
 	}
 }
 
-func TestWritesEveryTime(t *testing.T) { leave(t, "every.txt", os.O_APPEND) }
-
-func TestWritesOnce(t *testing.T) { leave(t, "once.txt", os.O_TRUNC) }
+func TestWritesOnce(t *testing.T) {
+	leave(t, "once.txt", os.O_TRUNC)
+	if _, err := NewRisk(""); err == nil {
+		t.Fatal("want an error")
+	}
+}
 `
 
 // A proposal is written only when the checks reached a verdict on the graph both
