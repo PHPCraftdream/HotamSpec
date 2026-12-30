@@ -66,6 +66,8 @@ func (m Machine) IsDeterministic() bool { return len(m.Ambiguous()) == 0 }
 
 // Ambiguous are the moves that share the state and event of an earlier one and
 // may fire together with it: the guards are equal, or one of them is missing.
+//
+//hotam:composite each move is compared with every move before it
 func (m Machine) Ambiguous() []Move {
 	var out []Move
 	for i, move := range m.Moves {
@@ -109,6 +111,8 @@ func (m Machine) CanRest() bool {
 }
 
 // reached are the states a walk from the start visits, the start included.
+//
+//hotam:composite the walk over the moves is the rule itself
 func (m Machine) reached() []string {
 	reached := []string{m.Start}
 	for i := 0; i < len(reached); i++ {

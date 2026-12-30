@@ -17,6 +17,10 @@ No version is released yet; everything below is on the default branch. In short,
 ## [Unreleased]
 
 ### Added
+- `hotam gaps --model` names an object in one state that several tests write out field by field (`shared-state`): build it in one
+  function. Like every hint it never blocks.
+- The framework's own domain declares `"atom_shape": "strict"`: its atoms stay short enough to check at a glance, and the few that
+  are composite on purpose say why (`//hotam:composite`).
 - A pattern for objects in a named state, the state factory (`docs/DESCRIBING-ANY-SPEC.md`): a state several tests need comes from
   one function named after it. `CLAUDE.md` tells the agent so, the worked example `worklog` and the framework's own atoms follow.
 - The framework's own specification reads in English and Russian. The Russian documents carry the suffix `.ru.md`

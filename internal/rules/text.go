@@ -32,6 +32,8 @@ func (a Abridged) Short() string {
 // followed by whitespace and an uppercase letter (or a line break, or the end),
 // or a CJK terminator. In doubt (abbreviation, number, caseless script) the
 // whole trimmed text is returned: a short form never loses meaning.
+//
+//hotam:composite where a sentence ends is found by reading the text rune by rune
 func firstWholeSentence(text string) string {
 	runes := []rune(strings.TrimSpace(text))
 	for i := 0; i < len(runes); i++ {

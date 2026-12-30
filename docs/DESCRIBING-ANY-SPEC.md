@@ -390,11 +390,15 @@ func (d Draw) Replayable() bool { return d.Winner() == d.Winner() }
 ```
 
 `hotam gaps --model` maps the structure instead, without running anything:
-each type with its fields and the atoms that read them, and three holes —
+each type with its fields and the atoms that read them, and four holes —
 `field-unread` (a field no atom reads: a rule is missing, or the field is not
 needed), `state-unreached` (a state value no rule leads into and no example
 starts from), `operation-unguarded` (a method that returns a changed object
-with no case where it is refused).
+with no case where it is refused), `shared-state` (an object in one state that
+several tests write out field by field: give it a
+[state factory](#objects-in-a-named-state-the-state-factory)). The last one asks
+only about an object that sets a state, holds another object or has three fields
+and more; an operand of a value or two may repeat.
 
 Hints never block and never decide. A gap is usually a question for the
 analyst — what happens to an IBAN with a stray symbol? is an unknown operation

@@ -43,6 +43,7 @@ func (p Postponement) MissingConflicts() []string {
 	return slices.DeleteFunc(p.namedConflicts(), func(id string) bool { return slices.Contains(p.Conflicts, id) })
 }
 
+//hotam:composite collects every conflict id the reason names
 func (p Postponement) namedConflicts() []string {
 	var ids []string
 	for _, match := range conflictID.FindAllStringSubmatch(p.Reason, -1) {
