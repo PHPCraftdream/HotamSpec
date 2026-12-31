@@ -291,11 +291,11 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 	// A fresh look; inside a phase of checks that phase takes it.
 	currentHash, err := hashExecutionInputs(g, outside.inputsOf)
 	if err != nil {
-		s.forgetCode()
+		s.refuse()
 		return nil, fmt.Errorf("confirm execution snapshot inputs: %w", err)
 	}
 	if currentHash != hash || executionProfile() != profile {
-		s.forgetCode() // compiled from the files as they became, filed under what they were
+		s.refuse() // compiled from the files as they became, filed under what they were
 		return nil, errors.New("source or execution profile changed while collecting the execution snapshot")
 	}
 	s.snapshot, s.snapshotKey, s.snapshotOf = snapshot, key, nil

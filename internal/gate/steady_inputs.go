@@ -142,19 +142,31 @@ func (s *ExecutionSession) WithSteadyInputs(work func(in *ExecutionSession)) err
 // such as the graph or the documents: no fingerprint covers them. A run already
 // under way answers only those who asked before.
 func (s *ExecutionSession) ForgetRuns() {
-	s.inFlightMu.Lock()
-	s.runGeneration++
-	s.runCache.Clear()
-	s.inFlightCalls = make(map[cacheKey]*inFlightCall)
-	s.inFlightMu.Unlock()
+	s.forgetSharedRuns()
 	s.snapshotMu.Lock()
 	defer s.snapshotMu.Unlock()
 	s.snapshot, s.snapshotKey, s.snapshotOf = nil, "", nil
 }
 
+func (s *ExecutionSession) forgetSharedRuns() {
+	s.inFlightMu.Lock()
+	defer s.inFlightMu.Unlock()
+	s.runGeneration++
+	s.runCache.Clear()
+	s.inFlightCalls = make(map[cacheKey]*inFlightCall)
+}
+
 func (s *ExecutionSession) forgetResults() {
 	s.forgetCode()
 	s.ForgetRuns()
+}
+
+// refuse drops what a refused collection built and ran: it is filed under a state of
+// the code it does not come from. The caller holds snapshotMu.
+func (s *ExecutionSession) refuse() {
+	s.forgetCode()
+	s.forgetSharedRuns()
+	s.snapshot, s.snapshotKey, s.snapshotOf = nil, "", nil
 }
 
 // forgetCode drops what was compiled and parsed; what is being compiled now is not kept.
