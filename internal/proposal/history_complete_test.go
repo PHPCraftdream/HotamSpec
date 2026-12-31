@@ -25,9 +25,6 @@ func TestApply_Requirement_HistorySeesEveryChange(t *testing.T) {
 		}
 		return after.History[len(after.History)-1].Summary
 	}
-	if got := update(func(p *ProposedRequirement) { p.CreatedAt = "2020-02-03" }); !strings.Contains(got, "created_at") || !strings.Contains(got, "2020-02-03") {
-		t.Errorf("history: %q", got)
-	}
 	update(func(p *ProposedRequirement) { p.Evidence = []string{"act A, act B"} })
 	if got := update(func(p *ProposedRequirement) { p.Evidence = []string{"act A", "act B"} }); !strings.Contains(got, `["act A, act B"]→["act A","act B"]`) {
 		t.Errorf("history: %q", got)

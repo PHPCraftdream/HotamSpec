@@ -87,6 +87,9 @@ func FormatConflictCard(c ConflictCard) string {
 	if c.Signoff != nil {
 		fmt.Fprintf(&b, "signoff: %s on %s\n", c.Signoff.DecidedBy, c.Signoff.Date)
 	}
+	for _, entry := range c.History {
+		fmt.Fprintf(&b, "history: %s %s (%s)\n", entry.At, entry.Summary, entry.DecidedBy)
+	}
 	return strings.TrimRight(b.String(), "\n")
 }
 

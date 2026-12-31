@@ -214,6 +214,7 @@ var ConflictLifecycle = Lifecycle{
 		{Src: "DECIDED", Dst: "DETECTED", Event: "condition-fires", Guard: "revisit_marker condition holds"},
 		{Src: "REVISIT_WHEN", Dst: "DETECTED", Event: "condition-fires", Guard: "parked condition holds"},
 		{Src: "HELD", Dst: "DECIDED", Event: "resolver-choose-variant", Guard: "rationale names the chosen variant"},
+		{Src: "HELD", Dst: "DETECTED", Event: "resolver-reopen", Guard: "the sides or the variants change"},
 	},
 	PrefixStates: []string{"DECIDED", "REVISIT_WHEN", "HELD"},
 	Cyclic:       true,

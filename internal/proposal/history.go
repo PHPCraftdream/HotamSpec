@@ -146,7 +146,6 @@ func summarizeFieldDiff(old snapshot, applied snapshot) string {
 		{"enforceability", normDefaultEnforceability(old.Enforceability), normDefaultEnforceability(applied.Enforceability)},
 		{"m_tag", old.MTag, applied.MTag},
 		{"summary", old.Summary, applied.Summary},
-		{"created_at", old.CreatedAt, applied.CreatedAt},
 		{"settled_at", old.SettledAt, applied.SettledAt},
 		{"last_reviewed_at", old.LastReviewedAt, applied.LastReviewedAt},
 		{"review_after", old.ReviewAfter, applied.ReviewAfter},
