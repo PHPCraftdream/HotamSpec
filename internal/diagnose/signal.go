@@ -324,6 +324,18 @@ func Actions(signals []Signal) []Signal {
 	return slices.DeleteFunc(slices.Clone(signals), func(s Signal) bool { return s.Check == featureBlockedCondition })
 }
 
+// ActionsFirst puts what can be done before the roadmap note, so that a short list
+// starts with NextAction.
+func ActionsFirst(signals []Signal) []Signal {
+	ordered := Actions(signals)
+	for _, s := range signals {
+		if s.Check == featureBlockedCondition {
+			ordered = append(ordered, s)
+		}
+	}
+	return ordered
+}
+
 // NextAction is the first of Actions, false when there is nothing to do.
 func NextAction(signals []Signal) (Signal, bool) {
 	if actions := Actions(signals); len(actions) > 0 {

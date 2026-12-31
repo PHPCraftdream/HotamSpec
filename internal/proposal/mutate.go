@@ -325,6 +325,9 @@ func (p ProposedRequirement) mutate(g *ontology.Graph, today string) error {
 		} else if p.Status == ontology.StatusSETTLED && existing.Status != ontology.StatusSETTLED {
 			applied.SettledAt = today
 		}
+		if err := checkReviewDates(existing, p.LastReviewedAt, p.ReviewAfter, today); err != nil {
+			return err
+		}
 		applied.LastReviewedAt = coalesceStr(p.LastReviewedAt, "", existing.LastReviewedAt)
 		applied.ReviewAfter = coalesceStr(p.ReviewAfter, "", existing.ReviewAfter)
 		applied.Evidence = coalesceSlice(p.Evidence, existing.Evidence)
@@ -1007,7 +1010,11 @@ func (p ProposedReviewMark) mutate(g *ontology.Graph, today string) error {
 	r := g.Requirements[idx]
 	old := snapshotFrom(r)
 
-	r.LastReviewedAt = defaultStr(p.ReviewedAt, today)
+	reviewed := defaultStr(p.ReviewedAt, today)
+	if err := checkReviewDates(r, reviewed, p.ReviewAfter, today); err != nil {
+		return err
+	}
+	r.LastReviewedAt = reviewed
 	if strings.TrimSpace(p.ReviewAfter) != "" {
 		r.ReviewAfter = p.ReviewAfter
 	}
@@ -1384,4 +1391,21 @@ func entityTypeBySlugLookup(g *ontology.Graph, slug string) (ontology.EntityType
 		return ontology.EntityType{}, false
 	}
 	return g.EntityTypes[idx], true
+}
+
+// checkReviewDates refuses a review that has not happened yet, one older than the
+// review on record and a next date before the review itself. An old next date stays
+// as it is: a proposal that does not name one moves nothing.
+func checkReviewDates(r ontology.Requirement, reviewed, next, today string) error {
+	switch {
+	case reviewed == "":
+		return nil
+	case reviewed > today:
+		return validationError("requirement %s: a review on %s has not happened by %s.", r.ID, reviewed, today)
+	case reviewed < r.LastReviewedAt:
+		return validationError("requirement %s was reviewed on %s already; %s is an older review.", r.ID, r.LastReviewedAt, reviewed)
+	case next != "" && next < reviewed:
+		return validationError("requirement %s: the next review on %s would come before this one on %s.", r.ID, next, reviewed)
+	}
+	return nil
 }

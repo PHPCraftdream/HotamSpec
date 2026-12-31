@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/token"
 	"os"
 	"path/filepath"
@@ -11,6 +12,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/rules"
@@ -112,7 +115,7 @@ func selectFromRequirement(targetAnchor string, enforcedBy []string, domainDir s
 		return GateResult{
 			Confident: false,
 			Reason: fmt.Sprintf(
-				"target %q: %d enforced_by %s could not be resolved to a Go test function (%v) — fail-closed to full suite.",
+				"target %q: %d enforced_by %s could not be resolved to a Go test function that runs on this platform (%v) — fail-closed to full suite.",
 				targetAnchor, len(selection.Unresolved), noun, selection.Unresolved),
 		}
 	}
@@ -122,7 +125,7 @@ func selectFromRequirement(targetAnchor string, enforcedBy []string, domainDir s
 		Confident: selection.IsConfident(),
 		NodeIDs:   nodeIDs,
 		Reason: fmt.Sprintf(
-			"target %q: resolved %d enforced_by %s to %d Go test function(s) (plus %d always-run).",
+			"target %q: resolved %d enforced_by %s to %d Go test function(s), including %d that always run.",
 			targetAnchor, len(enforcedBy), entryNoun(len(enforcedBy)), len(nodeIDs), len(alwaysRun)),
 	}
 }
@@ -169,10 +172,10 @@ func scanTestDir(testsDir string, session *ExecutionSession) (*testScan, error) 
 		testFuncs:    make(map[string]struct{}),
 	}
 	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), "_test.go") {
+		path := filepath.Join(testsDir, entry.Name())
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), "_test.go") || !runsHere(path) {
 			continue
 		}
-		path := filepath.Join(testsDir, entry.Name())
 		if err := scanTestFile(path, scan, session); err != nil {
 			return nil, err
 		}
@@ -209,6 +212,13 @@ type parsedTestFile struct {
 	checkHits []checkHit
 }
 
+// isTestName is the rule of go test: Test, then nothing or no lower-case letter.
+func isTestName(name string) bool {
+	rest, ok := strings.CutPrefix(name, "Test")
+	first, _ := utf8.DecodeRuneInString(rest)
+	return ok && (rest == "" || !unicode.IsLower(first))
+}
+
 func extractTestFile(file *ast.File) parsedTestFile {
 	var parsed parsedTestFile
 	for _, decl := range file.Decls {
@@ -216,7 +226,7 @@ func extractTestFile(file *ast.File) parsedTestFile {
 		if !ok || fn.Recv != nil {
 			continue
 		}
-		if !strings.HasPrefix(fn.Name.Name, "Test") {
+		if !isTestName(fn.Name.Name) || !isRealTestSignature(fn) {
 			continue
 		}
 		parsed.testFuncs = append(parsed.testFuncs, fn.Name.Name)
@@ -330,7 +340,7 @@ func buildScan(domainDir string, session *ExecutionSession) (*testScan, error) {
 	}
 	funcSet := make(map[string]struct{})
 	for _, root := range testFuncRoots() {
-		if err := walkTestFuncs(root, funcSet, session); err != nil {
+		if err := walkTestFuncs(root, funcSet, session, runsHere); err != nil {
 			return nil, err
 		}
 	}
@@ -365,23 +375,30 @@ func (session *ExecutionSession) TestFuncNames(domainDir string) (map[string]str
 	defer session.users.Done()
 	funcSet := make(map[string]struct{})
 	for _, root := range testFuncRoots() {
-		if err := walkTestFuncs(root, funcSet, session); err != nil {
+		if err := walkTestFuncs(root, funcSet, session, func(string) bool { return true }); err != nil {
 			return nil, err
 		}
 	}
 	return funcSet, nil
 }
 
+// runsHere reports whether go builds the file on this platform (its _windows suffix
+// and build tags). A test left out exists, but selecting it here would run nothing.
+func runsHere(path string) bool {
+	match, err := build.Default.MatchFile(filepath.Dir(path), filepath.Base(path))
+	return err == nil && match
+}
+
 // walkTestFuncs walks root recursively and collects every top-level Test*
 // function name from *_test.go files into funcSet. It deliberately does NOT
 // collect check_ string literals — those are handled per-directory by
 // scanTestFile (scoped to invariants) to avoid fixture pollution.
-func walkTestFuncs(root string, funcSet map[string]struct{}, session *ExecutionSession) error {
+func walkTestFuncs(root string, funcSet map[string]struct{}, session *ExecutionSession, take func(path string) bool) error {
 	return filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || !strings.HasSuffix(path, "_test.go") {
+		if d.IsDir() || !strings.HasSuffix(path, "_test.go") || !take(path) {
 			return nil
 		}
 		return collectTestFuncNames(path, funcSet, session)
