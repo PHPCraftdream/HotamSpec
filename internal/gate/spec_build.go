@@ -378,6 +378,9 @@ func discoverSnapshotAtomTests(specRoot string, packages []string, snapshot *Ato
 		})
 	}
 	for _, walkRoot := range walkRoots {
+		if modelNotStarted(walkRoot, packages) {
+			continue
+		}
 		if err := visit(walkRoot); err != nil {
 			return err
 		}

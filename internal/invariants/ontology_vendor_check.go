@@ -52,7 +52,7 @@ func checkOntologyVendorCurrent(g *ontology.Graph) []Violation {
 		// no-op, mirroring checkRecorderCurrent's identical guard.
 		return nil
 	}
-	var violations []Violation
+	violations := missingOntologyFiles(g.DomainDir)
 	violations = append(violations, checkVendoredOntologyFile(
 		g.DomainDir, "requirement.go",
 		ontologyvendor.RequirementBodyForHash(),
@@ -66,6 +66,28 @@ func checkOntologyVendorCurrent(g *ontology.Graph) []Violation {
 		ontologyvendor.StakeholderBodyForHash(),
 	)...)
 	return violations
+}
+
+// missingOntologyFiles: the files are one mirror. With one of them there, the domain
+// has it, and a registry does not compile without both of these. (stakeholder.go came
+// later; an older copy may lack it.)
+func missingOntologyFiles(domainDir string) []Violation {
+	dir := filepath.Join(domainDir, filepath.FromSlash(vendoredOntologyDirRelPath))
+	there := func(name string) bool {
+		_, err := os.Stat(filepath.Join(dir, name))
+		return !os.IsNotExist(err)
+	}
+	if !there("requirement.go") && !there("registry.go") && !there("stakeholder.go") {
+		return nil
+	}
+	var out []Violation
+	for _, name := range []string{"requirement.go", "registry.go"} {
+		if !there(name) {
+			out = append(out, Violation{Check: "check_ontology_vendor_current", ID: domainDir,
+				Message: fmt.Sprintf("the vendored ontology is incomplete: %s is missing; run `hotam vendor-ontology --domain %s`", filepath.Join(dir, name), domainDir)})
+		}
+	}
+	return out
 }
 
 // checkVendoredOntologyFile checks one vendored file (fileName, one of

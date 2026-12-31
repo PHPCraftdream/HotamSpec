@@ -1,11 +1,14 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
@@ -69,7 +72,7 @@ func cmdInitProject(args []string) error {
 	domainName := fs.String("domain", "", "name of the base domain to scaffold under <dir>/domains/ (default: "+defaultInitProjectDomain+")")
 	todayFlag := fs.String("today", "", "date in YYYY-MM-DD format (default: system date) — embedded in freshness/status lines of the generated docs and root crystal; pin this for reproducible/byte-identical regeneration")
 	requireProvenance := fs.Bool("require-provenance", false, "require source_refs/last_reviewed_at/review_after on every SETTLED requirement landed into the base domain (writes require_provenance: true into its manifest.json; see internal/loader.ResolveRequireProvenance)")
-	discipline := fs.String("discipline", "full", "discipline mode for the scaffolded base domain: \"full\" (default — BORN FULLY OBLIGATED: vendors the hotamspec scenario recorder + spec/go.mod, requires every SETTLED requirement to carry a scenario-narrated verified_by test) or \"\" (off — no discipline field, no spec/ scaffolding; implemented_by/verified_by with a plain go test is enough, matching a bare `hotam init` domain — turn discipline:full on later via `hotam vendor-recorder` if the auto-generated SPEC.md narrative is ever wanted)")
+	discipline := fs.String("discipline", "full", "discipline mode for the scaffolded base domain: \"full\" (default — BORN FULLY OBLIGATED: vendors the hotamspec scenario recorder + spec/go.mod, requires every SETTLED requirement to carry a scenario-narrated verified_by test) or \"\" (off — no discipline field, no spec/ scaffolding; implemented_by/verified_by with a plain go test is enough, matching a bare `hotam init` domain; to turn it on later, see the steps this command prints)")
 	owner := fs.String("owner", "owner", "id of the seed requirement owner scaffolded into spec/stakeholders.go and named in the manifest's atom_defaults (requirements_authority \"code\" projects requirements under this owner; pick the real person/team id here so the first sync-domain passes check_no_dangling_requirement_owner with no manual follow-up)")
 	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
@@ -125,11 +128,14 @@ func cmdInitProject(args []string) error {
 		fmt.Printf("  # method in %s/spec/model/ with its hotamspec.Fact test;\n", domainRel)
 		fmt.Printf("  # %s/spec/requirements.go keeps only REJECTED entries, overrides and prose rules.\n", domainRel)
 		fmt.Printf("  # Then project it (dry-run first; show the diff to the owner):\n")
-		fmt.Printf("  hotam sync-domain --domain %s\n", domainRel)
+		fmt.Printf("  hotam sync-domain --domain %s --today %s\n", domainRel, today)
 		fmt.Printf("  hotam sync-domain --domain %s --today %s --confirm-hash <hex>\n", domainRel, today)
 		fmt.Printf("  hotam gen-spec --domain %s --spec\n", domainRel)
 		fmt.Printf("  # conflicts/assumptions/other nodes: a Proposed* JSON (see PROPOSAL-REFERENCE.md), then:\n")
 	} else {
+		fmt.Printf("  # to turn discipline \"full\" on later: make %s/spec a Go module (go mod init),\n", domainRel)
+		fmt.Printf("  # run `hotam vendor-recorder --domain %s`, add \"discipline\": \"full\" to its\n", domainRel)
+		fmt.Printf("  # manifest.json, then `hotam gen-spec --domain %s --spec`.\n", domainRel)
 		fmt.Printf("  # draft a ProposedRequirement JSON (see PROPOSAL-REFERENCE.md), then:\n")
 	}
 	fmt.Printf("  hotam land <proposal.json> --domain %s --today %s\n", domainRel, today)
@@ -176,8 +182,21 @@ import hotamontology "%[1]s/hotamontology"
 
 var Stakeholders = hotamontology.New[hotamontology.Stakeholder]()
 
-var _ = Stakeholders.MustRegister("%[2]s", hotamontology.Stakeholder{ID: "%[2]s", Name: "%[2]s", Domain: "%[3]s"})
+var _ = Stakeholders.MustRegister(%[2]q, hotamontology.Stakeholder{ID: %[2]q, Name: %[2]q, Domain: %[3]q})
 `
+
+// domainNamePattern: the name is a directory, a Go module and part of its imports.
+var domainNamePattern = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$`)
+
+func checkProjectNames(domainName, owner string) error {
+	if !domainNamePattern.MatchString(domainName) {
+		return fmt.Errorf("--domain %q must be one directory name of letters, digits, '-', '_' and '.', as it also names a Go module", domainName)
+	}
+	if strings.TrimSpace(owner) != owner || owner == "" || strings.ContainsFunc(owner, unicode.IsControl) {
+		return fmt.Errorf("--owner %q must be an id without spaces around it or control characters", owner)
+	}
+	return nil
+}
 
 // refuseExistingScaffold fails, before any write, if a file init-project would overwrite exists.
 func refuseExistingScaffold(dir, domainName string, requireProvenance, disciplineFull bool) error {
@@ -246,6 +265,9 @@ func rootCrystals(dir string) []string {
 // discipline for graph.json — same spirit (never silently destroy existing
 // work), new guard points appropriate to a project-root scaffold.
 func initProject(dir, domainName, today string, requireProvenance bool, disciplineFull bool, owner string) (written []string, retErr error) {
+	if err := checkProjectNames(domainName, owner); err != nil {
+		return nil, err
+	}
 	// (1) Refuse to overwrite an existing project. Check both guard points
 	// BEFORE writing anything, so a refusal leaves the target untouched.
 	markerPath := filepath.Join(dir, paths.MarkerFilename)
@@ -310,12 +332,18 @@ func initProject(dir, domainName, today string, requireProvenance bool, discipli
 	manifestPath := filepath.Join(domainDir, "manifest.json")
 	if disciplineFull || requireProvenance {
 		manifest := "{\"self_hosting\": false, \"parent\": null"
-		if disciplineFull {
+		if !disciplineFull {
+			manifest += ", \"gen_profile\": \"consumer\"" // the atoms profile brings its own
+		} else {
 			manifest += ", \"profile\": \"atoms\""
 			// atom_defaults names the code-discovered requirements' default
 			// owner/lifecycle — without it the first sync-domain blocks on
 			// check_no_dangling_requirement_owner until the user hand-writes it.
-			manifest += fmt.Sprintf(", \"atom_defaults\": {\"owner\": %q, \"status\": \"SETTLED\", \"why\": %q, \"created_at\": %q, \"settled_at\": %q}", owner, "Confirmed by the owner.", today, today)
+			ownerJSON, err := json.Marshal(owner)
+			if err != nil {
+				return written, err
+			}
+			manifest += fmt.Sprintf(", \"atom_defaults\": {\"owner\": %s, \"status\": \"SETTLED\", \"why\": %q, \"created_at\": %q, \"settled_at\": %q}", ownerJSON, "Confirmed by the owner.", today, today)
 		}
 		if requireProvenance {
 			manifest += ", \"require_provenance\": true"

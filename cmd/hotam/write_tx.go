@@ -122,6 +122,19 @@ func (s *writeSnapshot) undo(cause error) error {
 	return errors.Join(cause, s.restore())
 }
 
+// changedOf counts the files of written that differ from the snapshot; one that was
+// not there is a change.
+func (s *writeSnapshot) changedOf(written []string) int {
+	changed := 0
+	for _, path := range written {
+		old, existed := s.files[fsio.JournalPath(path)]
+		if now, err := os.ReadFile(path); err != nil || !existed || !fsio.TextEqual(old, now) {
+			changed++
+		}
+	}
+	return changed
+}
+
 // covers reports whether path, in journal form, belongs to the snapshot.
 func (s *writeSnapshot) covers(path string) bool {
 	for _, file := range s.explicit {

@@ -3,6 +3,7 @@ package invariants
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -21,8 +22,13 @@ func writeVendoredOntologyFixture(t *testing.T, fileName, content string) string
 	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
 	}
-	if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
-		t.Fatalf("WriteFile: %v", err)
+	// The rest of the mirror is as vendored.
+	files := map[string]string{"requirement.go": ontologyvendor.RequirementSource(), "registry.go": ontologyvendor.RegistrySource()}
+	files[fileName] = content
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(filepath.Dir(full), name), []byte(text), 0o644); err != nil {
+			t.Fatalf("WriteFile: %v", err)
+		}
 	}
 	return tmp
 }
@@ -177,5 +183,19 @@ func TestCheckOntologyVendorCurrent_StakeholderFileChecked(t *testing.T) {
 	}
 	if vs := runCheck(t, "check_ontology_vendor_current", g); len(vs) != 0 {
 		t.Fatalf("expected honest no-op for an absent stakeholder.go, got %v", vs)
+	}
+}
+
+func TestCheckOntologyVendorCurrent_IncompleteMirrorIsNamed(t *testing.T) {
+	t.Parallel()
+	for _, lost := range []string{"requirement.go", "registry.go"} {
+		domainDir := writeVendoredOntologyFixture(t, "stakeholder.go", ontologyvendor.StakeholderSource())
+		if err := os.Remove(filepath.Join(domainDir, "spec", "hotamontology", lost)); err != nil {
+			t.Fatal(err)
+		}
+		vs := runCheck(t, "check_ontology_vendor_current", &ontology.Graph{DomainDir: domainDir})
+		if len(vs) != 1 || !strings.Contains(vs[0].Message, lost) || !strings.Contains(vs[0].Message, "hotam vendor-ontology") {
+			t.Errorf("without %s: %v", lost, vs)
+		}
 	}
 }

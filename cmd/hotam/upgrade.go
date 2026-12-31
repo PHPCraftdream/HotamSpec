@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -133,13 +134,13 @@ func runUpgradeSteps(session *gate.ExecutionSession, domainDir, claudeMDPath, to
 	}
 
 	// Ontology mirror re-vendor: only when the domain already vendors it.
-	ontologyReq := filepath.Join(specDir, "hotamontology", "requirement.go")
+	vendored := ontologyFiles(specDir)
 	switch {
 	case !hasSpecModule:
 		lines = append(lines, "skipped: spec/hotamontology (no spec/go.mod — domain has no authored spec/ Go module)")
-	case !fileExists(ontologyReq):
+	case !slices.ContainsFunc(vendored, func(f vendoredFile) bool { return fileExists(f.path) }):
 		lines = append(lines, "skipped: spec/hotamontology (never vendored — run `hotam vendor-ontology` to introduce it)")
-	case ontologyCurrent(specDir):
+	case !slices.ContainsFunc(vendored, func(f vendoredFile) bool { return !fileEquals(f.path, []byte(f.source)) }):
 		lines = append(lines, "already current: spec/hotamontology/")
 	default:
 		if _, err := vendorOntology(domainDir); err != nil {
@@ -169,7 +170,12 @@ func runUpgradeSteps(session *gate.ExecutionSession, domainDir, claudeMDPath, to
 		if err != nil {
 			return lines, fmt.Errorf("upgrade: registrydump refresh: %w", err)
 		}
-		expected := []byte(registrydumpSource(modulePath, declaresStakeholders(specDir)))
+		withStakeholders, err := declaresStakeholders(specDir)
+		if err != nil {
+			lines = append(lines, fmt.Sprintf("kept: spec/registrydump/main.go — whether spec/ declares Stakeholders cannot be told: %v", err))
+			break
+		}
+		expected := []byte(registrydumpSource(modulePath, withStakeholders))
 		changed, err := writeFileIfChanged(rdTarget, expected)
 		if err != nil {
 			return lines, fmt.Errorf("upgrade: registrydump refresh: %w", err)
@@ -193,83 +199,26 @@ func runUpgradeSteps(session *gate.ExecutionSession, domainDir, claudeMDPath, to
 	// the size of the projection, not the change. The summary reports what the
 	// pass actually changed: the rendered files whose bytes differ from what
 	// stood before it (a new file counts as changed).
-	before := snapshotRendered(domainDir, claudeMDPath)
 	written, removed, err := genSpecIn(session, domainDir, claudeMDPath, today, "", specRenderNeeded(domainDir))
 	if err != nil {
 		return lines, fmt.Errorf("upgrade: regenerate docs: %w", err)
 	}
-	changed := changedSince(before, written)
+	changed := snapshot.changedOf(written)
 	lines = append(lines, fmt.Sprintf("regenerated: docs + crystal (%d of %d file(s) changed, %d stale removed)", changed, len(written), len(removed)))
 	return lines, nil
 }
 
-// snapshotRendered reads the bytes of every file genSpec may rewrite: the
-// domain tree and the files beside the crystal (CLAUDE.md and its siblings).
-// Keys are absolute paths, so they match genSpec's results however the
-// domain path was spelled.
-func snapshotRendered(domainDir, claudeMDPath string) map[string][]byte {
-	snap := map[string][]byte{}
-	keep := func(path string) {
-		abs, err := filepath.Abs(path)
-		if err != nil {
-			return
-		}
-		if b, err := os.ReadFile(abs); err == nil {
-			snap[abs] = b
-		}
-	}
-	_ = filepath.WalkDir(domainDir, func(path string, d os.DirEntry, err error) error {
-		if err == nil && d.Type().IsRegular() {
-			keep(path)
-		}
-		return nil
-	})
-	if claudeMDPath != "" {
-		if entries, err := os.ReadDir(filepath.Dir(claudeMDPath)); err == nil {
-			for _, e := range entries {
-				if e.Type().IsRegular() {
-					keep(filepath.Join(filepath.Dir(claudeMDPath), e.Name()))
-				}
-			}
-		}
-	}
-	return snap
-}
+type vendoredFile struct{ path, source string }
 
-// changedSince counts the written files whose bytes differ from the snapshot
-// taken before they were rendered; a file absent from the snapshot is new.
-func changedSince(before map[string][]byte, written []string) int {
-	n := 0
-	for _, path := range written {
-		abs, err := filepath.Abs(path)
-		if err != nil {
-			n++
-			continue
-		}
-		now, err := os.ReadFile(abs)
-		old, had := before[abs]
-		if err != nil || !had || !fsio.TextEqual(old, now) {
-			n++
-		}
+// ontologyFiles are the files of the vendored ontology: one mirror, so one of them
+// missing is a copy to mend, not a domain without it.
+func ontologyFiles(specDir string) []vendoredFile {
+	dir := filepath.Join(specDir, "hotamontology")
+	return []vendoredFile{
+		{filepath.Join(dir, "requirement.go"), ontologyvendor.RequirementSource()},
+		{filepath.Join(dir, "registry.go"), ontologyvendor.RegistrySource()},
+		{filepath.Join(dir, "stakeholder.go"), ontologyvendor.StakeholderSource()},
 	}
-	return n
-}
-
-// ontologyCurrent reports whether all three vendored ontology mirror files
-// already byte-match the engine's canon — the idempotency check that lets a
-// second upgrade run skip the vendorOntology write entirely.
-func ontologyCurrent(specDir string) bool {
-	pairs := [][2]string{
-		{filepath.Join(specDir, "hotamontology", "requirement.go"), ontologyvendor.RequirementSource()},
-		{filepath.Join(specDir, "hotamontology", "registry.go"), ontologyvendor.RegistrySource()},
-		{filepath.Join(specDir, "hotamontology", "stakeholder.go"), ontologyvendor.StakeholderSource()},
-	}
-	for _, p := range pairs {
-		if !fileEquals(p[0], []byte(p[1])) {
-			return false
-		}
-	}
-	return true
 }
 
 func fileExists(path string) bool {

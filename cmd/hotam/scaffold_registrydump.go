@@ -2,9 +2,13 @@ package main
 
 import (
 	"fmt"
+	"go/ast"
+	"go/build"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
-	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
@@ -68,7 +72,7 @@ func cmdScaffoldRegistrydump(args []string) error {
 //
 // Requires <domainDir>/spec/go.mod (the domain's own spec/ Go module must
 // already exist — same hard requirement as vendorOntology/vendorRecorder)
-// AND <domainDir>/spec/hotamontology/requirement.go (the vendored ontology
+// AND requirement.go and registry.go in <domainDir>/spec/hotamontology (the ontology
 // mirror `hotam vendor-ontology` writes — registrydump's generated source
 // imports this package by its module-relative path, so scaffolding it first
 // would leave a non-compiling stub).
@@ -83,8 +87,12 @@ func scaffoldRegistrydump(domainDir string) (string, error) {
 		return "", fmt.Errorf("scaffold-registrydump: %w", err)
 	}
 
-	vendoredOntology := filepath.Join(specDir, "hotamontology", "requirement.go")
-	if _, err := os.Stat(vendoredOntology); err != nil {
+	for _, name := range []string{"requirement.go", "registry.go"} {
+		vendoredOntology := filepath.Join(specDir, "hotamontology", name)
+		_, err := os.Stat(vendoredOntology)
+		if err == nil {
+			continue
+		}
 		if os.IsNotExist(err) {
 			return "", fmt.Errorf("scaffold-registrydump: %s does not exist -- run `hotam vendor-ontology --domain %s` first so registrydump's generated source has a spec/hotamontology package to import", vendoredOntology, domainDir)
 		}
@@ -92,7 +100,10 @@ func scaffoldRegistrydump(domainDir string) (string, error) {
 	}
 
 	target := filepath.Join(specDir, "registrydump", "main.go")
-	withStakeholders := declaresStakeholders(specDir)
+	withStakeholders, err := declaresStakeholders(specDir)
+	if err != nil {
+		return "", fmt.Errorf("scaffold-registrydump: %w", err)
+	}
 	if withStakeholders {
 		vendoredStk := filepath.Join(specDir, "hotamontology", "stakeholder.go")
 		if _, err := os.Stat(vendoredStk); err != nil {
@@ -177,23 +188,41 @@ func main() {
 }
 `
 
-// declaresStakeholders reports whether the domain's spec/ root package
-// declares a `Stakeholders` registry variable (best-effort source scan of
-// non-test *.go files directly in specDir).
-func declaresStakeholders(specDir string) bool {
-	files, _ := filepath.Glob(filepath.Join(specDir, "*.go"))
-	for _, f := range files {
-		if strings.HasSuffix(f, "_test.go") {
+// declaresStakeholders reports whether the package at the root of spec/ declares a
+// variable Stakeholders. It reads the declarations of the files go builds; a file it
+// cannot read is an error, not a package without the variable.
+func declaresStakeholders(specDir string) (bool, error) {
+	files, err := filepath.Glob(filepath.Join(specDir, "*.go"))
+	if err != nil {
+		return false, err
+	}
+	for _, path := range files {
+		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		if data, err := os.ReadFile(f); err == nil && stakeholdersDeclRe.Match(data) {
-			return true
+		if active, err := build.Default.MatchFile(specDir, filepath.Base(path)); err != nil {
+			return false, fmt.Errorf("read %s: %w", path, err)
+		} else if !active {
+			continue
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return false, fmt.Errorf("parse %s: %w", path, err)
+		}
+		for _, decl := range file.Decls {
+			vars, ok := decl.(*ast.GenDecl)
+			if !ok || vars.Tok != token.VAR {
+				continue
+			}
+			for _, spec := range vars.Specs {
+				if slices.ContainsFunc(spec.(*ast.ValueSpec).Names, func(name *ast.Ident) bool { return name.Name == "Stakeholders" }) {
+					return true, nil
+				}
+			}
 		}
 	}
-	return false
+	return false, nil
 }
-
-var stakeholdersDeclRe = regexp.MustCompile(`(?m)^(var\s+|\s+)Stakeholders\s*(=|\*?hotamontology\.)`)
 
 // registrydumpSource returns the full byte-for-byte content
 // spec/registrydump/main.go should hold for a domain whose spec/ module's
