@@ -4,6 +4,9 @@ inputs:
   cache:
     description: name of the cache; the job's own by default, needed where jobs of a matrix build different things
     default: ''
+  save:
+    description: "'false' for a job that borrows the cache of another one"
+    default: 'true'
 runs:
   using: composite
   steps:
@@ -22,13 +25,13 @@ runs:
       run: echo "dir=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
     # Only master saves: a branch restores what master left, and the caches of
     # branches would push it out of the repository's quota.
-    - if: github.ref != 'refs/heads/master'
+    - if: github.ref != 'refs/heads/master' || inputs.save != 'true'
       uses: actions/cache/restore@v4
       with:
         path: ${{ steps.gocache.outputs.dir }}
         key: gobuild-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('go.mod') }}-${{ github.sha }}
         restore-keys: gobuild-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('go.mod') }}-
-    - if: github.ref == 'refs/heads/master'
+    - if: github.ref == 'refs/heads/master' && inputs.save == 'true'
       uses: actions/cache@v4
       with:
         path: ${{ steps.gocache.outputs.dir }}

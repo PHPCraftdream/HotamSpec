@@ -93,6 +93,31 @@
 - `domains/hotam-spec-self/docs/gen/spec/ru/internal/proposal.md` — сгенерированный нормативный текст
 - `domains/hotam-spec-self/docs/gen/spec/ru/internal/recorder/canon.md` — сгенерированный нормативный текст
 - `domains/hotam-spec-self/docs/gen/spec/ru/internal/rules.md` — Спецификация предметной области
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/assumption.md` — Допущения
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/atom.md` — Атомы и записанные сценарии
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/attention.md` — Что требует внимания
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/change.md` — Изменение спецификации
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/code.md` — Собственный код движка
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/conduct.md` — Как работает агент
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/conflict.md` — Конфликты
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/crystal.md` — то, что агент читает первым
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/decision.md` — Решения и подтверждения
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/delegation.md` — Агенты и делегирование
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/document.md` — Создаваемые документы
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/domain.md` — Домены и проекты
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/entity.md` — Сущности, процессы и цели
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/history.md` — История и отклонённые идеи
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/language.md` — Языки
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/lifecycle.md` — Жизненные циклы
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/operator.md` — Операторы и их пределы
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/opt-in.md` — Более строгие правила, которые домен может принять
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/principles.md` — Что такое HotamSpec
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/proof.md` — Как доказывают требование
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/reading.md` — Сверка правила с его кодом
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/requirement.md` — Требования
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/source.md` — Источники и покрытие
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/stage.md` — Поэтапные просмотры
+- `domains/hotam-spec-self/docs/gen/spec/ru/topic/ticket.md` — Тикеты и задачи
 - `domains/hotam-spec-self/docs/gen/DECISIONS.md` — _(не создано: реестр M пуст)_
 - `domains/hotam-spec-self/docs/gen/ENTITIES.md` — _(не создано: entity_types не объявлены)_
 

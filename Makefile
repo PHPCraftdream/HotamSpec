@@ -78,8 +78,11 @@ test-cmd-external:
 test-cmd-corpus:
 	go test -count=1 -timeout 30m -run '$(CMD_CORPUS)' $(CMD_PKGS)
 
+# A list that go could not finish must not pass for a short one.
 test-other:
-	go test -count=1 -timeout 30m $(filter-out $(shell go list $(RACE_PKGS) $(CMD_PKGS)),$(shell go list ./...))
+	@all=$$(go list ./...) && taken=$$(go list $(RACE_PKGS) $(CMD_PKGS)) && \
+	rest=$$(printf '%s\n' "$$all" | grep -vxF "$$taken") && \
+	go test -count=1 -timeout 30m $$rest
 
 # Quick local iteration loop: skips cmd/hotam's slow e2e/killswitch tests
 # entirely (they self-skip under -short, see testing.Short() checks in
@@ -99,9 +102,9 @@ fmt:
 	gofmt -w .
 
 fmt-check:
-	@files=$$(gofmt -l .); \
+	@files=$$(gofmt -l .) || exit 1; \
 	if [ -n "$$files" ]; then \
-		echo "gofmt would reformat:"; echo "$$files"; exit 1; \
+		echo "gofmt would reformat:"; echo "$$files"; gofmt -d .; exit 1; \
 	fi
 
 gen:
@@ -109,7 +112,7 @@ gen:
 
 # Same script as CI's gen-spec-idempotency job, then all-violations. It rewrites stale generated files in place.
 check-gen:
-	@rc=0; bash scripts/check-gen.sh || rc=1; \
+	@rc=0; bash scripts/check-gen.sh || rc=$$?; \
 	go run ./cmd/hotam all-violations --domain domains/hotam-spec-self || rc=1; \
 	exit $$rc
 

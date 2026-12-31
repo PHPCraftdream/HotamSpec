@@ -20,7 +20,7 @@ func TestReviewHappenedBeforeItIsRecorded(t *testing.T) {
 	} {
 		for way, p := range map[string]Proposal{
 			"mark":   ProposedReviewMark{RequirementID: "R-1", ReviewedAt: c.reviewed, ReviewAfter: c.next, Evidence: []string{"docs/audit.md"}},
-			"update": ProposedRequirement{ID: "R-1", Claim: "claim R-1", Owner: "sa", Status: ontology.StatusSETTLED, LastReviewedAt: c.reviewed, ReviewAfter: c.next},
+			"update": ProposedRequirement{ID: "R-1", Claim: "claim R-1", Owner: "sa", Status: ontology.StatusSETTLED, LastReviewedAt: c.reviewed, ReviewAfter: c.next, Evidence: []string{"docs/audit.md"}},
 		} {
 			g := baseGraph()
 			g.Requirements[0].LastReviewedAt = "2026-06-01"

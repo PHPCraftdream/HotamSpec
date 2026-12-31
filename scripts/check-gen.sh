@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Regenerate every committed projection and fail if the tree changes.
-# The difference is left in $PATCH_OUT (apply with `git apply`).
+# Exit 0: nothing changes. Exit 3: something does, and $PATCH_OUT holds the whole
+# difference (apply with `git apply`): a further run would add nothing to it. Exit 1:
+# the generation failed or never settled, and there is no patch.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -8,7 +10,9 @@ self=domains/hotam-spec-self
 git_dir=$(git rev-parse --absolute-git-dir)
 patch=${PATCH_OUT:-$git_dir/regen.patch}
 index=$git_dir/check-gen-index
-trap 'rm -f "$index"' EXIT
+tools=$(mktemp -d)
+trap 'rm -rf "$index" "$tools"' EXIT
+rm -f "$patch" # of an earlier run
 
 # Whole working tree (new and deleted files too) as a tree id; the real index is untouched.
 snapshot() {
@@ -22,7 +26,12 @@ pinned_date() {
 		head -n 1 | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' || true
 }
 
-hotam() { go run ./cmd/hotam "$@"; }
+# Built once: every pass runs it several times. HOTAM names another one (a test does).
+if [ -z "${HOTAM:-}" ]; then
+	HOTAM=$tools/hotam$(go env GOEXE)
+	go build -o "$HOTAM" ./cmd/hotam
+fi
+hotam() { "$HOTAM" "$@"; }
 
 # --spec first, plain last: ordinary files stay in plain mode.
 regen() {
@@ -55,7 +64,7 @@ if ! grep -q '^no differences:' <<<"$report"; then
 fi
 
 prev=$(snapshot)
-converged=
+last=$prev converged=
 for pass in 1 2 3; do
 	echo "gen-spec pass $pass"
 	regen $self "$self_date" --claude-md CLAUDE.md
@@ -64,20 +73,18 @@ for pass in 1 2 3; do
 		converged=1
 		break
 	fi
-	prev=$after
+	last=$prev prev=$after
 done
 
-rm -f "$patch"
-status=0
+if [ -z "$converged" ]; then
+	echo "gen-spec did not converge in 3 passes; the last one still changed:" >&2
+	git diff --name-status "$last" "$prev" >&2
+	exit 1
+fi
 if [ "$before" != "$prev" ]; then
 	git diff --binary "$before" "$prev" >"$patch"
 	echo "Stale generated files:"
 	git diff --name-status "$before" "$prev"
-	status=1
+	exit 3
 fi
-if [ -z "$converged" ]; then
-	echo "gen-spec did not converge in 3 passes" >&2
-	status=1
-fi
-[ $status = 0 ] && echo "check-gen: regeneration changes nothing"
-exit $status
+echo "check-gen: regeneration changes nothing"

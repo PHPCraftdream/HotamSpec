@@ -6,15 +6,12 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - 'cmd/hotam/large_spec_test.go'
-      - 'cmd/hotam/sync_*.go'
-      - 'cmd/hotam/gen_spec*.go'
-      - 'cmd/hotam/all_violations.go'
-      - 'cmd/hotam/what_now.go'
-      - 'internal/gate/**'
-      - 'internal/invariants/**'
-      - 'internal/selfspec/*.go'
+      - 'go.mod'
+      - 'cmd/hotam/**.go'
+      - 'internal/**.go'
+      - '!**_test.go'
       - '!internal/selfspec/requirements_*.go'
+      - 'cmd/hotam/large_spec_test.go'
       - '.github/workflows/large-spec.yml'
 
 concurrency:
@@ -34,6 +31,9 @@ jobs:
 
       - name: Setup Go
         uses: ./.github/actions/setup-go
+        with:
+          cache: test-cmd-corpus # it builds the same binary; no run on master fills one of our own
+          save: 'false'
 
       - name: Measure
         env:

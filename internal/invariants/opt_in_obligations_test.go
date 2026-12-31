@@ -23,7 +23,7 @@ var switchReaders = map[string][]string{
 	"AtomShapeStrict":              {"atomShapeRatchet", "checkAtomShapeStrict"},
 	"SelfExecutingAtoms": {"atomDerived", "checkAtomShapeStrict", "checkClaimMatchesScenario", "checkFactMethodAtomic",
 		"checkFactMethodHasPhrase", "checkOneSubjectPerFact", "checkScenarioExecutesImpl", "checkScenarioQuality",
-		"checkSpecMDCurrent", "compareSpecDocuments", "runVerifiedByTestJobs"},
+		"checkSpecMDCurrent", "runVerifiedByTestJobs"},
 	"Languages":                 {"checkLanguageBundleComplete", "checkSpecMDCurrent"},
 	"Conformance":               {"checkConformanceAudit", "checkNormativeDocumentValid", "sharedCaseProof"},
 	"Topics":                    {"checkRequirementTopicListed"},
