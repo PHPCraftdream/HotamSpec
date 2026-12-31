@@ -335,3 +335,29 @@ func TestAgedFixtureIsTakenUnderTheLockOfTheSweep(t *testing.T) {
 		t.Error("a fixture nobody asks for stays")
 	}
 }
+
+// Two graphs over the same code ask for the same tests: they run once, and again after
+// ForgetRuns or a change.
+func TestSnapshotsOfTwoGraphsShareTheRuns(t *testing.T) {
+	root, ran := markingFixture(t)
+	session := sessionForTest(t)
+	first, second := markingGraph(root, "TestA"), markingGraph(root, "TestA")
+	second.Requirements[0].Why = "worded otherwise"
+	collect := func(want int, when string) {
+		t.Helper()
+		for _, g := range []*ontology.Graph{first, second} {
+			snapshot, err := session.CollectAtomExecutionSnapshotForPackages(g, nil)
+			if err != nil || !passedIn(t, snapshot, "TestA") {
+				t.Fatalf("%s: %v", when, err)
+			}
+		}
+		if got := ran("TestA"); got != want {
+			t.Errorf("%s: ran %d times in all, want %d", when, got, want)
+		}
+	}
+	collect(1, "at first")
+	session.ForgetRuns()
+	collect(2, "after ForgetRuns")
+	rewrite(t, filepath.Join(root, "model", "impl.go"), acceptingSrc+"\nconst Added = 1\n")
+	collect(3, "after a change")
+}

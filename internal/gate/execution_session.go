@@ -280,7 +280,7 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 			running.Go(func() {
 				defer func() { <-workers }()
 				file := snapshot.PackageFiles[dir]
-				run := markVerdictGaps(s.runAtomRecording(root, file, testPattern, covered(file), knownInputs{}), admitted)
+				run := markVerdictGaps(s.runAtomRecording(root, file, testPattern, covered(file), hash), admitted)
 				mu.Lock()
 				defer mu.Unlock()
 				snapshot.PackageRuns[dir] = run

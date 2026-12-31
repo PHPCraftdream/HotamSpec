@@ -229,7 +229,7 @@ func (s *ExecutionSession) RunAtomPackageRecording(specRoot, file string) Record
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
 	defer s.users.Done()
-	return s.runAtomRecording(specRoot, file, "", nil, knownInputs{})
+	return s.runAtomRecording(specRoot, file, "", nil, "")
 }
 
 func (s *ExecutionSession) RunAtomTestRecording(specRoot, file, testName, coverPkgFile string) RecordingResult {
@@ -237,10 +237,14 @@ func (s *ExecutionSession) RunAtomTestRecording(specRoot, file, testName, coverP
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
 	defer s.users.Done()
-	return s.runAtomRecording(specRoot, file, exactTestPattern(testName), []string{coverPkgFile}, knownInputs{})
+	return s.runAtomRecording(specRoot, file, exactTestPattern(testName), []string{coverPkgFile}, "")
 }
 
-func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, coverPkgFiles []string, known knownInputs) (result RecordingResult) {
+// runAtomRecording runs the tests of a package that testPattern names. A caller that
+// knows the state of the code (inputs, never empty) shares the run with the others of
+// the session who ask for the same tests and coverage in that state: a sync looks for
+// atoms and then checks them. Without it the tests run afresh.
+func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, coverPkgFiles []string, inputs string) (result RecordingResult) {
 	if inRecursionGuard() {
 		return RecordingResult{TestRunResult: TestRunResult{Skipped: true, InfraWarning: "recursion guard honored; execution is unproven at this nesting level"}}
 	}
@@ -260,9 +264,15 @@ func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, 
 	if err != nil {
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
-	return s.rememberedRun("atom", root, pattern, testPattern, coverPattern, known, func() RecordingResult {
-		return s.runResolvedAtomRecording(root, pattern, testPattern, coverPattern, known)
-	})
+	run := func() RecordingResult {
+		return s.rememberedRun("atom", root, pattern, testPattern, coverPattern, knownInputs{}, func() RecordingResult {
+			return s.runResolvedAtomRecording(root, pattern, testPattern, coverPattern, knownInputs{})
+		})
+	}
+	if inputs == "" {
+		return run()
+	}
+	return s.singleflightRun(cacheKey{pkgDir: filepath.Dir(path), testName: "atoms " + testPattern, coverPattern: coverPattern}, inputs+executionProfile(), run)
 }
 
 func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, coverPattern string, known knownInputs) (result RecordingResult) {

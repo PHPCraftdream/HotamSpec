@@ -67,6 +67,9 @@ func TestScaffoldRegistrydump_WritesCompilableProgram(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(specDir, "hotamontology", "requirement.go"), []byte(ontologyvendor.RequirementSource()), 0o644); err != nil {
 		t.Fatalf("WriteFile requirement.go: %v", err)
 	}
+	if err := os.WriteFile(filepath.Join(specDir, "hotamontology", "registry.go"), []byte(ontologyvendor.RegistrySource()), 0o644); err != nil {
+		t.Fatalf("WriteFile registry.go: %v", err)
+	}
 
 	written, err := scaffoldRegistrydump(domainDir)
 	if err != nil {
