@@ -410,6 +410,8 @@ var catalogZH = map[string]string{
 	"Cases declared":                          "已声明用例",
 	"Cases observed":                          "已观察用例",
 	"Cases executed":                          "已执行用例",
+	"Cases verified":                          "已验证用例",
+	"Finding cause":                           "原因",
 	"Comparisons executed":                    "已执行比较",
 	"Observed discrepancies":                  "观察到的差异",
 	"Profile qualifications":                  "配置限定",

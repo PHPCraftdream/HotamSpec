@@ -1,6 +1,8 @@
 package evidence
 
 import (
+	"strings"
+
 	"github.com/PHPCraftdream/HotamSpec/internal/conformance"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/source"
@@ -8,6 +10,7 @@ import (
 
 func conformanceFindings(g *ontology.Graph, report Report, existing []Finding, checks []source.Check) []Finding {
 	var findings []Finding
+	taken := make(map[string]bool)
 	for _, issue := range report.Conformance.Issues {
 		if issue.Code == conformance.IssueCaseDiscrepancy && hasCaseDiscrepancy(existing, issue.CaseID, issue.AtomID) {
 			continue
@@ -16,6 +19,7 @@ func conformanceFindings(g *ontology.Graph, report Report, existing []Finding, c
 			RequirementID: issue.AtomID, ClauseID: issue.ClauseID, CaseID: issue.CaseID,
 			Test: "", Subject: "conformance audit", Kind: conformanceFindingKind(issue.Code),
 			ReviewStatus: ReviewUnreviewed, Disposition: issue.Disposition,
+			IssueCode: issue.Code, Scope: issue.Scope, Cause: issue.Message,
 		}
 		if result := findReportRequirement(&report, issue.AtomID); result != nil {
 			finding.Claim = result.Claim
@@ -67,10 +71,22 @@ func conformanceFindings(g *ontology.Graph, report Report, existing []Finding, c
 				break
 			}
 		}
-		finding.ID = findingID(finding, matchingSources(checks, sourceIDsFromLinks(finding.SourceLinks)))
+		finding.ID = conformanceFindingID(finding, issue, matchingSources(checks, sourceIDsFromLinks(finding.SourceLinks)), taken)
 		findings = append(findings, finding)
 	}
 	return findings
+}
+
+// conformanceFindingID keeps the id a finding had before its cause was recorded, as
+// reviews refer to it. Two issues that would share it are told apart by their cause.
+func conformanceFindingID(finding Finding, issue conformance.Issue, checks []source.Check, taken map[string]bool) string {
+	id := findingID(finding, checks)
+	if taken[id] {
+		finding.Rationale = strings.Join([]string{issue.Code, issue.Scope, issue.Profile, issue.Operation, issue.Target, issue.Producer, issue.Message}, "\x00")
+		id = findingID(finding, checks)
+	}
+	taken[id] = true
+	return id
 }
 
 func declaredAssessmentContext(g *ontology.Graph, assessment *conformance.CaseAssessment) Context {

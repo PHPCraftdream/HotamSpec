@@ -19,6 +19,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -275,10 +276,18 @@ func loadAtoms(g *ontology.Graph, specRoot string) ([]*atomReq, map[string]bool,
 			notAtoms[r.ID] = true
 			continue
 		}
-		for _, v := range r.VerifiedBy {
+		references := slices.Clone(r.VerifiedBy)
+		for _, definition := range r.Cases {
+			references = append(references, definition.Test)
+		}
+		for _, v := range references {
 			file, name, ok := splitRef(v)
-			if ok && strings.HasSuffix(file, "_test.go") {
-				found.tests = append(found.tests, testRef{file, name})
+			if !ok || !strings.HasSuffix(file, "_test.go") {
+				continue
+			}
+			name, _, _ = strings.Cut(name, "/") // a case may name a subtest
+			if test := (testRef{file, name}); !slices.Contains(found.tests, test) {
+				found.tests = append(found.tests, test)
 			}
 		}
 		out = append(out, found)
@@ -456,7 +465,8 @@ func runOne(session *gate.ExecutionSession, specRoot string, k runKey) runOutcom
 	sort.SliceStable(recorded, func(i, j int) bool { return recorded[i].FileName < recorded[j].FileName })
 	for _, raw := range recorded {
 		var a artifact
-		if err := json.Unmarshal(raw.RawJSON, &a); err == nil {
+		// A subtest may be skipped after its example passed.
+		if err := json.Unmarshal(raw.RawJSON, &a); err == nil && !slices.Contains(res.TestVerdicts, gate.TestVerdict{Test: a.Test, Verdict: "skip"}) {
 			out.artifacts = append(out.artifacts, a)
 		}
 	}
@@ -492,7 +502,7 @@ func buildCard(specRoot string, a *atomReq, users map[*gate.PackageFunc][]*atomR
 			problems = append(problems, run.problem)
 		}
 		for _, art := range run.artifacts {
-			if art.ReqID != a.req.ID {
+			if !a.records(art) {
 				continue
 			}
 			switch art.Mode {
@@ -551,6 +561,15 @@ func buildCard(specRoot string, a *atomReq, users map[*gate.PackageFunc][]*atomR
 	card.Hints = append(card.Hints, enumHints(a, model, tests, passing)...)
 	card.Hints = append(card.Hints, noInputHints(passing)...)
 	return card, nil
+}
+
+// records: an atom is named by its method, as the requirement may have an id of its
+// own; a story is named by the id.
+func (a *atomReq) records(art artifact) bool {
+	if art.Mode == "" || len(art.Steps) == 0 || art.Steps[0].Subject == "" {
+		return art.ReqID == a.req.ID
+	}
+	return gate.SubjectIsMethod(art.Steps[0].Subject, a.atom.Ref)
 }
 
 func dedupe(in []string) []string {

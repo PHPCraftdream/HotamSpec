@@ -394,6 +394,26 @@ func (index *AtomSourceIndex) Resolve(subject string) (AtomSource, error) {
 	return found[0], nil
 }
 
+// SubjectIsMethod reports whether a recorded subject (import path, type, method) is
+// the method link names (file:Type.Method). A method of the same name in another
+// package is not; a subject recorded without a path is compared by name.
+func SubjectIsMethod(subject, link string) bool {
+	file, symbol, ok := ParseFileColonSymbol(strings.TrimSpace(link))
+	if !ok || symbol == "" {
+		return false
+	}
+	pkg, ok := strings.CutSuffix(subject, "."+symbol)
+	if !ok {
+		return subject == symbol
+	}
+	dir := filepath.ToSlash(filepath.Dir(filepath.FromSlash(file)))
+	if !strings.Contains(pkg, "/") || dir == "." || dir == "spec" {
+		return true
+	}
+	// A consumer's module starts at spec/.
+	return strings.HasSuffix(pkg, "/"+dir) || strings.HasSuffix(pkg, "/"+strings.TrimPrefix(dir, "spec/"))
+}
+
 // Records reports whether artifact is an example of r: the recorder names it after
 // the method, while r may keep an older id and point at the method. For a
 // discovered atom only the method counts: its id may be the name of another one.

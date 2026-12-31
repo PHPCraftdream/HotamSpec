@@ -602,6 +602,8 @@ var catalogRU = map[string]string{
 	"Cases declared":                          "Объявлено случаев",
 	"Cases observed":                          "Наблюдались случаи",
 	"Cases executed":                          "Выполнено случаев",
+	"Cases verified":                          "Подтверждено случаев",
+	"Finding cause":                           "Причина",
 	"Comparisons executed":                    "Выполнено сравнений",
 	"Observed discrepancies":                  "Наблюдались расхождения",
 	"Profile qualifications":                  "Квалификации профилей",
