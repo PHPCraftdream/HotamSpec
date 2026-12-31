@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"time"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 )
 
 // The machine marker is locale-independent. Only the comparative publication
@@ -25,8 +27,8 @@ func publicationStampedDate(contents []byte) (string, bool) {
 // boot views, so midnight never invalidates content-identical logical outputs.
 func domainGenerationDate(domainDir string) (string, bool) {
 	genDir := filepath.Join(domainDir, "docs", "gen")
-	for _, pattern := range []string{"live-state*.md", "AGENT-CONTEXT*.md"} {
-		paths, _ := filepath.Glob(filepath.Join(genDir, pattern))
+	for _, name := range []string{"live-state", "AGENT-CONTEXT"} {
+		paths, _ := fsio.Files(genDir, name, ".md")
 		for _, path := range paths {
 			if contents, err := os.ReadFile(path); err == nil {
 				if date, ok := publicationStampedDate(contents); ok {

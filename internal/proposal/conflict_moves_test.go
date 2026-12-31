@@ -114,3 +114,87 @@ func TestReopenedConflictKeepsItsDecisionInTheHistory(t *testing.T) {
 		t.Errorf("after the new decision: %+v", again)
 	}
 }
+
+// What the old decision rested on is kept in the history and does not justify the next.
+func TestReopenedConflictNeedsAJustificationOfItsOwn(t *testing.T) {
+	t.Parallel()
+	step := func(path string, p ProposedConflictTransition) error { return Apply(path, today, p) }
+	path, id := baseConflictGraph(t, "ACKNOWLEDGED", ontology.Variant{ID: "V-A", Behavior: "allow"}, ontology.Variant{ID: "V-B", Behavior: "forbid"})
+	for _, p := range []ProposedConflictTransition{
+		{NewLifecycle: "REVISIT_WHEN", RevisitMarker: "launch", DecidedBy: "outsider"},
+		{NewLifecycle: "DETECTED"},
+		{NewLifecycle: "ACKNOWLEDGED"},
+		{NewLifecycle: "DECIDED", DecidedBy: "outsider", Derived: []string{"R-3"}, ChosenVariant: "V-A"},
+		{NewLifecycle: "DETECTED"},
+		{NewLifecycle: "ACKNOWLEDGED"},
+	} {
+		p.ConflictID = id
+		if err := step(path, p); err != nil {
+			t.Fatalf("%s: %v", p.NewLifecycle, err)
+		}
+	}
+	c := conflictIn(t, path)
+	if len(c.History) != 2 || !strings.Contains(c.History[0].Summary, "to revisit when launch") ||
+		!strings.Contains(c.History[1].Summary, "led to R-3") || !strings.Contains(c.History[1].Summary, "chose V-A: allow") {
+		t.Errorf("history %+v", c.History)
+	}
+	bare := ProposedConflictTransition{ConflictID: id, NewLifecycle: "DECIDED", DecidedBy: "outsider"}
+	if err := step(path, bare); err == nil || !strings.Contains(err.Error(), "check_decided_has_rationale_or_derived") {
+		t.Errorf("the old derived requirement justified a new decision: %v", err)
+	}
+	bare.Derived = []string{"R-3"}
+	if err := step(path, bare); err != nil {
+		t.Errorf("named again, it does: %v", err)
+	}
+}
+
+// Every signature that another one replaces stays readable.
+func TestReplacedSignatureStaysInTheHistory(t *testing.T) {
+	t.Parallel()
+	a, b := ontology.Variant{ID: "V-A", Behavior: "a"}, ontology.Variant{ID: "V-B", Behavior: "b"}
+	path, id := baseConflictGraph(t, "HELD(wait)", a, b)
+	if err := Apply(path, today, ProposedConflictTransition{ConflictID: id, NewLifecycle: "DECIDED(a)", DecidedBy: "outsider", Verbatim: "take a", ChosenVariant: "V-A"}); err != nil {
+		t.Fatal(err)
+	}
+	c := conflictIn(t, path)
+	if len(c.History) != 1 || c.History[0].Signoff == nil || c.History[0].Signoff.Verbatim != "so be it" || c.History[0].Signoff.Date != "2026-01-02" ||
+		!strings.Contains(c.History[0].Summary, "replaced by DECIDED(a); it was HELD(wait)") || c.Signoff.Verbatim != "take a" {
+		t.Errorf("history %+v, signoff %+v", c.History, c.Signoff)
+	}
+}
+
+func TestVariantsHaveIDsOfTheirOwn(t *testing.T) {
+	t.Parallel()
+	allow, forbid, wait := ontology.Variant{ID: "V-A", Behavior: "allow"}, ontology.Variant{ID: "V-A", Behavior: "forbid"}, ontology.Variant{ID: "V-B", Behavior: "wait"}
+	path, id := baseConflictGraph(t, "ACKNOWLEDGED")
+	hold := ProposedConflictTransition{ConflictID: id, NewLifecycle: "HELD(wait)", DecidedBy: "outsider", Variants: []ontology.Variant{allow, forbid, wait}}
+	if err := Apply(path, today, hold); err == nil || !strings.Contains(err.Error(), "Variant") {
+		t.Errorf("two variants under one id: %v", err)
+	}
+	path, id = baseConflictGraph(t, "HELD(wait)", allow, forbid, wait)
+	choose := ProposedConflictTransition{ConflictID: id, NewLifecycle: "DECIDED(a)", DecidedBy: "outsider", ChosenVariant: "V-A"}
+	if err := Apply(path, today, choose); err == nil || !strings.Contains(err.Error(), "2 by that id") {
+		t.Errorf("an ambiguous choice: %v", err)
+	}
+}
+
+// A conflict is born detected; the exception is a spec that refuses open ones.
+func TestNewConflictStartsDetected(t *testing.T) {
+	t.Parallel()
+	p := ProposedConflict{Axis: "cost-vs-flexibility", Context: "another", Members: []string{"R-1", "R-3"}, Resolver: "outsider",
+		InitialLifecycle: "DECIDED(agreed)", DecidedBy: "outsider"}
+	g := baseGraph()
+	if err := p.mutate(g, today); err == nil || !strings.Contains(err.Error(), "starts as DETECTED") {
+		t.Errorf("an ordinary domain: %v", err)
+	}
+	g = baseGraph()
+	g.SelfHosting = true
+	g.Requirements = append(g.Requirements, reqFull("R-constituting-requirements-converge", "sa"))
+	if err := p.mutate(g, today); err != nil {
+		t.Errorf("the framework's own spec: %v", err)
+	}
+	p.InitialLifecycle, p.DecidedBy = "", ""
+	if err := p.mutate(baseGraph(), today); err != nil {
+		t.Errorf("detected: %v", err)
+	}
+}

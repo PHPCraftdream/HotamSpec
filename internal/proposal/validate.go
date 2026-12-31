@@ -3,6 +3,7 @@ package proposal
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -256,8 +257,8 @@ func (p ProposedConflictTransition) validate() error {
 		}
 		if !(rules.Choice{Lifecycle: newLifecycle, Variants: ids}).IsOpen() {
 			return validationError(
-				"new_lifecycle starts with HELD but fewer than 2 distinct " +
-					"Variant ids were supplied (requires >= 2).")
+				"new_lifecycle starts with HELD but fewer than 2 Variants " +
+					"with ids of their own were supplied (requires >= 2, none repeated).")
 		}
 	}
 	return nil
@@ -535,6 +536,20 @@ func (p ProposedEntityType) validate() error {
 			return validationError("field kind %q is not valid.", f.Kind)
 		}
 	}
+	names := make([]string, len(p.Fields))
+	for i, f := range p.Fields {
+		names[i] = f.Name
+	}
+	return checkNamedOnce("fields", names)
+}
+
+// checkNamedOnce refuses a name given twice: the graph would not load again.
+func checkNamedOnce(where string, names []string) error {
+	for i, name := range names {
+		if slices.Contains(names[:i], name) {
+			return validationError("%s names %q twice.", where, name)
+		}
+	}
 	return nil
 }
 
@@ -776,7 +791,11 @@ func (p ProposedEntityInstance) validate() error {
 	if strings.TrimSpace(p.State) == "" {
 		return validationError("'state' is required and must be non-empty.")
 	}
-	return nil
+	names := make([]string, len(p.FieldValues))
+	for i, pair := range p.FieldValues {
+		names[i] = pair[0]
+	}
+	return checkNamedOnce("field_values", names)
 }
 
 // Validate runs a proposal's own kind-specific validation (the same check

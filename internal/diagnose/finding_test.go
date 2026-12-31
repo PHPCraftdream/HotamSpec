@@ -862,3 +862,21 @@ func TestReflectOrphanEntityType_RoutesToPAdvisoryInDiagnoseSignals(t *testing.T
 		t.Fatal("expected DiagnoseSignals to surface the orphan-entity-type advisory signal")
 	}
 }
+
+// Every advised next step is one the lifecycle allows from there.
+func TestReflectAllMembersRejected_AdvisesAPossibleMove(t *testing.T) {
+	t.Parallel()
+	for lifecycle, c := range map[string]struct{ says, not string }{
+		"DETECTED":     {"ACKNOWLEDGE it, then DECIDE", ""},
+		"ACKNOWLEDGED": {"gone; DECIDE it (mark exhausted) or REVISIT_WHEN", "ACKNOWLEDGE it"},
+		"HELD(wait)":   {"choosing one of its variants, or reopen it as DETECTED", "REVISIT_WHEN"},
+	} {
+		fs := ReflectAllMembersRejected(&ontology.Graph{
+			Conflicts:    []ontology.Conflict{{ID: "C-1", Lifecycle: lifecycle, Members: []string{"R-a"}}},
+			Requirements: []ontology.Requirement{rejectedReq("R-a")},
+		})
+		if len(fs) != 1 || !strings.Contains(fs[0].Imperative, c.says) || c.not != "" && strings.Contains(fs[0].Imperative, c.not) {
+			t.Errorf("%s: %+v", lifecycle, fs)
+		}
+	}
+}

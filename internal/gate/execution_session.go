@@ -247,6 +247,7 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 			}
 		}
 	}
+	placeDeclaredTests(root, snapshot)
 	if g.SelfExecutingAtoms || (g.Conformance != nil && len(g.Conformance.DocumentSections) != 0) {
 		snapshot.SourceIndex, snapshot.SourceErr = s.sourceIndexForGraph(g, hash)
 		if snapshot.SourceErr == nil {
@@ -280,7 +281,7 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 			running.Go(func() {
 				defer func() { <-workers }()
 				file := snapshot.PackageFiles[dir]
-				run := markVerdictGaps(s.runAtomRecording(root, file, testPattern, covered(file), hash), admitted)
+				run := markVerdictGaps(s.runAtomRecording(root, file, testPattern, covered(file), hash).indexed(), admitted)
 				mu.Lock()
 				defer mu.Unlock()
 				snapshot.PackageRuns[dir] = run
@@ -300,7 +301,7 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 	}
 	s.snapshot, s.snapshotKey, s.snapshotOf = snapshot, key, nil
 	var unread *fs.PathError
-	passing := errors.As(snapshot.SourceErr, &unread)
+	passing := errors.As(snapshot.SourceErr, &unread) || errors.As(snapshot.DiscoveryErr, &unread)
 	for _, run := range snapshot.PackageRuns {
 		passing = passing || run.PackageErr() != nil
 	}
@@ -321,7 +322,26 @@ func executionProfile() string {
 		hash.Write([]byte(entry))
 		hash.Write([]byte{0})
 	}
+	hash.Write(userGoConfig())
 	return hex.EncodeToString(hash.Sum(nil))
+}
+
+// userGoConfig is the text of the file `go env -w` writes to: its settings hold where
+// the environment is silent.
+func userGoConfig() []byte {
+	path := os.Getenv("GOENV")
+	if path == "off" {
+		return nil
+	}
+	if path == "" {
+		dir, err := os.UserConfigDir()
+		if err != nil {
+			return nil
+		}
+		path = filepath.Join(dir, "go", "env")
+	}
+	text, _ := os.ReadFile(path)
+	return text
 }
 
 func (s *ExecutionSession) ensureCompileTmpDir() error {

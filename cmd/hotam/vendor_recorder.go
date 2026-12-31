@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	recordervendor "github.com/PHPCraftdream/HotamSpec/internal/recorder/vendor"
 
@@ -75,11 +76,11 @@ func cmdVendorRecorder(args []string) error {
 func vendorRecorder(domainDir string) (string, error) {
 	specDir := filepath.Join(domainDir, "spec")
 	specGoMod := filepath.Join(specDir, "go.mod")
-	if _, err := os.Stat(specGoMod); err != nil {
+	if err := fsio.NeedFile(specGoMod); err != nil {
 		if os.IsNotExist(err) {
 			return "", fmt.Errorf("vendor-recorder: %s does not exist -- the domain's spec/ tree must already be its own Go module (its own go.mod) before the recorder can be vendored into it", specGoMod)
 		}
-		return "", fmt.Errorf("vendor-recorder: stat %s: %w", specGoMod, err)
+		return "", fmt.Errorf("vendor-recorder: %w", err)
 	}
 
 	target := filepath.Join(specDir, "hotamspec", "hotamspec.go")

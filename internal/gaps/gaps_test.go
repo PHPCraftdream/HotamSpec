@@ -479,3 +479,57 @@ func TestClosed(t *testing.T) {
 		}
 	}
 }
+
+// An assigned subtest has the examples and the coverage of its own run; a shared case
+// is a test of every atom it names.
+func TestCollect_AssignedSubtestStandsAlone(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs the demo domain's tests; skipped in -short")
+	}
+	const examples = `package model
+
+import (
+	"testing"
+
+	"gapsdemo-spec/hotamspec"
+)
+
+func TestAll(t *testing.T) {
+	t.Run("x", func(t *testing.T) { hotamspec.Holds(t, Member{State: Open}.Active) })
+	t.Run("y", func(t *testing.T) { hotamspec.Fact(t, Member{State: Closed}.BorrowError, ErrClosed) })
+	t.Run("xy", func(t *testing.T) { hotamspec.Fact(t, Member{Loans: 101}.BorrowError, ErrAbsurd) })
+}
+`
+	const test = "spec/model/model_test.go:TestAll/"
+	atom := func(id, symbol, verified string, cases ...ontology.CaseDefinition) ontology.Requirement {
+		return ontology.Requirement{ID: id, Status: "SETTLED", Claim: id, ImplementedBy: []string{"spec/model/model.go:" + symbol}, VerifiedBy: []string{verified}, Cases: cases}
+	}
+	g := writeDemoDomain(t, demoModel, examples)
+	g.Requirements = []ontology.Requirement{atom("R-error", "Member.BorrowError", test+"x")}
+	rep, err := Collect(g, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if card := rep.Cards[0]; len(card.Examples) != 0 || !slices.ContainsFunc(card.Hints, func(h Hint) bool { return h.Code == CodeNoExamples }) {
+		t.Errorf("a sibling lent its example: %+v", card)
+	}
+	g.Requirements = []ontology.Requirement{atom("R-error", "Member.BorrowError", test+"y")}
+	if rep, err = Collect(g, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if card := rep.Cards[0]; len(card.Examples) != 1 || !slices.ContainsFunc(card.Hints, func(h Hint) bool {
+		return h.Code == CodeUncovered && strings.Contains(h.Text, "return ErrAbsurd")
+	}) {
+		t.Errorf("a sibling lent its coverage: %+v", card)
+	}
+	shared := atom("R-active", "Member.Active", test+"x", ontology.CaseDefinition{ID: "K", Test: test + "y", AtomIDs: []string{"R-active", "R-error"}})
+	other := atom("R-error", "Member.BorrowError", "")
+	other.VerifiedBy = nil
+	g.Requirements = []ontology.Requirement{shared, other}
+	if rep, err = Collect(g, Options{IDs: []string{"R-error"}}); err != nil {
+		t.Fatal(err)
+	}
+	if card := rep.Cards[0]; len(card.Examples) != 1 || len(card.Tests) != 1 || card.Tests[0] != test+"y" {
+		t.Errorf("the shared case is not the atom's: %+v", card)
+	}
+}

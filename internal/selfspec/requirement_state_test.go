@@ -434,3 +434,21 @@ func TestBrdPackage_SignOff_RejectsBlockers(t *testing.T) {
 		t.Fatalf("step 5 (proven): got %q, want PROVEN", got)
 	}
 }
+
+// Go runs the test of that name that is built here; one in a file that is not proves
+// nothing, though it is written there.
+func TestRequirementState_CountsOnlyTheFileThatIsBuilt(t *testing.T) {
+	if testing.Short() {
+		t.Skip("compiles and runs a fixture module; skipped in -short")
+	}
+	root := writeClaimDeriveFixtureModule(t, map[string]string{
+		"here_test.go": "package model\n\nimport tt \"testing\"\n\nfunc TestPolicy(t *tt.T) {\n\tif 1 != 1 {\n\t\tt.Fatal()\n\t}\n}\n",
+		"away_test.go": "//go:build ignore\n\npackage model\n\nimport \"testing\"\n\nfunc TestPolicy(t *testing.T) { t.Fatal() }\n",
+	})
+	for file, want := range map[string]string{"here_test.go": "PROVEN", "away_test.go": "UNVERIFIED"} {
+		r := requirementStateFixtureReq("R-policy", "policy", []string{"model/" + file + ":TestPolicy"})
+		if got, reason := RequirementState(r, root, nil); got != want || want == "UNVERIFIED" && !strings.Contains(reason, "not built here") {
+			t.Errorf("%s: %s (%s), want %s", file, got, reason, want)
+		}
+	}
+}

@@ -52,3 +52,25 @@ func TestUndecidedConflictShowsNoSignoff(t *testing.T) {
 		t.Fatalf("an undecided conflict must show no sign-off:\n%s", doc)
 	}
 }
+
+// Both ways to park show the condition and who parked; a decision that was reopened
+// is former, not standing.
+func TestHistoryShowsParkedAndFormerDecisions(t *testing.T) {
+	g := decidedConflictGraph()
+	c := &g.Conflicts[0]
+	for lifecycle, marker := range map[string]string{"REVISIT_WHEN(launch)": "", "REVISIT_WHEN": "launch"} {
+		c.Lifecycle, c.RevisitMarker = lifecycle, marker
+		doc := BuildHistory(g)
+		if !strings.Contains(doc, "**condition:** launch\n") || !strings.Contains(doc, "**decided by:** `director`") || strings.Contains(doc, "Former decisions") {
+			t.Errorf("%s: %s", lifecycle, doc)
+		}
+	}
+	c.History = []ontology.HistoryEntry{{At: "2026-12-20", Summary: "reopened as DETECTED; it was REVISIT_WHEN(launch)", DecidedBy: "director", Signoff: c.Signoff}}
+	c.Lifecycle, c.RevisitMarker, c.Signoff = "DETECTED", "", nil
+	doc := BuildHistory(g)
+	standing, former, found := strings.Cut(doc, "## Former decisions")
+	if !found || strings.Contains(standing, "launch") || !strings.Contains(former, "2026-12-20: reopened as DETECTED; it was REVISIT_WHEN(launch)") ||
+		!strings.Contains(former, "**verbatim:** Booking closes 24 hours ahead.") {
+		t.Error(doc)
+	}
+}

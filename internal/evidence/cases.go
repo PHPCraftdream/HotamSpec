@@ -504,12 +504,12 @@ func retiredAtomIDs(g *ontology.Graph, artifact decodedArtifact) []string {
 			continue
 		}
 		for _, method := range requirement.ImplementedBy {
-			if artifact.ReqID != "" && methodMatches(artifact.ReqID, method) {
+			if artifact.ReqID != "" && methodMatches(g, artifact.ReqID, method) {
 				add(requirement.ID)
 				break
 			}
 			for _, step := range artifact.Steps {
-				if methodMatches(step.Subject, method) {
+				if methodMatches(g, step.Subject, method) {
 					add(requirement.ID)
 					break
 				}
@@ -559,7 +559,7 @@ func primaryCaseAtomID(g *ontology.Graph, artifact decodedArtifact) string {
 		if len(methodIDs) > 0 && !containsAtomID(methodIDs, directID) {
 			return ""
 		}
-		if len(explicitIDs) > 0 && !containsAtomID(activeExplicitIDs, directID) || !namesOwnMethod(artifact, requirementByID(g, directID)) {
+		if len(explicitIDs) > 0 && !containsAtomID(activeExplicitIDs, directID) || !namesOwnMethod(g, artifact, requirementByID(g, directID)) || !namesOwnMethodLink(g, artifact, requirementByID(g, directID)) {
 			return ""
 		}
 		return directID
@@ -584,7 +584,7 @@ func primaryCaseAtomID(g *ontology.Graph, artifact decodedArtifact) string {
 	}
 	if len(activeExplicitIDs) == 1 {
 		// The case names the atom, but its method was not the one that ran.
-		if named := requirementByIDOrNil(g, activeExplicitIDs[0]); named != nil && !namesOwnMethodLink(artifact, named) {
+		if named := requirementByIDOrNil(g, activeExplicitIDs[0]); named != nil && !namesOwnMethodLink(g, artifact, named) {
 			return ""
 		}
 		return activeExplicitIDs[0]
@@ -607,11 +607,11 @@ func requirementByIDOrNil(g *ontology.Graph, id string) *ontology.Requirement {
 
 // namesOwnMethodLink is false when r links methods and the recorded one is not
 // among them. A requirement that links functions says nothing about methods.
-func namesOwnMethodLink(artifact decodedArtifact, r *ontology.Requirement) bool {
+func namesOwnMethodLink(g *ontology.Graph, artifact decodedArtifact, r *ontology.Requirement) bool {
 	if len(artifact.Steps) == 0 || artifact.Steps[0].Subject == "" || !gate.AtomLinkShaped(r.ImplementedBy) {
 		return true
 	}
-	return slices.ContainsFunc(r.ImplementedBy, func(method string) bool { return methodMatches(artifact.Steps[0].Subject, method) })
+	return slices.ContainsFunc(r.ImplementedBy, func(method string) bool { return methodMatches(g, artifact.Steps[0].Subject, method) })
 }
 
 func methodLinkedAtomIDs(g *ontology.Graph, artifact decodedArtifact, projectedAtomIDs []string) ([]string, bool) {
@@ -626,11 +626,11 @@ func methodLinkedAtomIDs(g *ontology.Graph, artifact decodedArtifact, projectedA
 		}
 		matched := false
 		for _, method := range requirement.ImplementedBy {
-			if artifact.ReqID != "" && methodMatches(artifact.ReqID, method) {
+			if artifact.ReqID != "" && methodMatches(g, artifact.ReqID, method) {
 				matched = true
 				break
 			}
-			if len(artifact.Steps) > 0 && methodMatches(artifact.Steps[0].Subject, method) {
+			if len(artifact.Steps) > 0 && methodMatches(g, artifact.Steps[0].Subject, method) {
 				matched = true
 			}
 			if matched {

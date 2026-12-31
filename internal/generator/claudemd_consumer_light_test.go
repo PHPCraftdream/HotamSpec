@@ -8,6 +8,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
@@ -104,7 +105,7 @@ func TestConsumerCrystal_OverBudgetIndexesAtomPackages(t *testing.T) {
 			g.Requirements[i].ImplementedBy = []string{"model/roles/role.go:Role.Name"}
 		}
 	}
-	out := renderConsumerRequirements(g, "acme")
+	out := renderConsumerRequirements(g, "acme", "domains/acme/")
 	for _, pkg := range []string{"model/people", "model/roles"} {
 		want := "| [" + pkg + "](domains/acme/docs/gen/spec/" + pkg + ".md) | 30 | 10 | 10 | 10 |"
 		if !strings.Contains(out, want) {
@@ -135,7 +136,7 @@ func TestConsumerCrystalCompressedLinksSelectLanguageShardDirectory(t *testing.T
 	for _, language := range g.Languages {
 		t.Run(language, func(t *testing.T) {
 			g.RenderLanguage = language
-			output := renderConsumerRequirements(g, "acme")
+			output := renderConsumerRequirements(g, "acme", "domains/acme/")
 			target := "domains/acme/docs/gen/spec/" + language + "/model/people.md"
 			if language == g.DefaultLanguage {
 				target = "domains/acme/docs/gen/spec/model/people.md"
@@ -288,5 +289,81 @@ func TestConsumerDocPredicates_OwnData(t *testing.T) {
 	all.Requirements[1].Status = ontology.StatusREJECTED
 	if !ConsumerHistoryMDHasContent(all) {
 		t.Error("a REJECTED requirement feeds HISTORY.md")
+	}
+}
+
+// A link of the package table starts at the crystal and ends at a page there is.
+func TestConsumerCrystal_PackageLinksLeadToPages(t *testing.T) {
+	t.Parallel()
+	graph := func(change func(*ontology.Graph)) *ontology.Graph {
+		g := consumerTestGraph(60, strings.Repeat(" long claim padding words", 8))
+		for i := range g.Requirements {
+			g.Requirements[i].ImplementedBy = []string{"spec/model/item.go:Item.Name"}
+			if i >= 30 {
+				g.Requirements[i].ImplementedBy, g.Requirements[i].VerifiedBy = nil, nil
+			}
+		}
+		change(g)
+		return g
+	}
+	pageOf := func(pkg string) string {
+		layout, err := docbundle.NewLayout(nil, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		page, err := layout.SpecShardPath("en", pkg+".md")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return filepath.ToSlash(page)
+	}
+	root := t.TempDir()
+	atRoot, inDomain := filepath.Join(root, "CLAUDE.md"), filepath.Join(root, "domains", "acme", "CLAUDE.ru.md")
+	for name, c := range map[string]struct {
+		change       func(*ontology.Graph)
+		model, other string // from the domain; "": no link
+	}{
+		"atoms": {func(g *ontology.Graph) { g.SelfExecutingAtoms = true }, pageOf("spec/model"), pageOf("root")},
+		"topics": {func(g *ontology.Graph) {
+			g.SelfExecutingAtoms, g.Topics = true, []ontology.Topic{{ID: "a", Title: "A"}}
+		}, pageOf("spec/model"), "docs/gen/SPEC.md"},
+		"json": {func(g *ontology.Graph) {}, "docs/gen/REQUIREMENTS.md", "docs/gen/REQUIREMENTS.md"},
+		"code": {func(g *ontology.Graph) { g.RequirementsAuthorityCode, g.Discipline = true, "full" }, "docs/gen/SPEC.md", "docs/gen/SPEC.md"},
+	} {
+		g := graph(c.change)
+		for crystal, base := range map[string]string{"": "domains/acme/", atRoot: "domains/acme/", inDomain: ""} {
+			out := renderConsumerRequirements(g, "acme", linkBase(root, "acme", crystal))
+			for pkg, page := range map[string]string{"spec/model": c.model, "root": c.other} {
+				if want := "| [" + pkg + "](" + base + page + ") | 30 |"; !strings.Contains(out, want) {
+					t.Errorf("%s, crystal %q: no %q in\n%s", name, filepath.Base(crystal), want, out)
+				}
+			}
+		}
+	}
+}
+
+func TestIsCrystalBeside(t *testing.T) {
+	t.Parallel()
+	main := filepath.Join("domains", "b", "CLAUDE.md")
+	for path, want := range map[string]bool{
+		"": false, main: true, filepath.Join("domains", "b", "CLAUDE.ru.md"): true, filepath.Join("domains", "c", "CLAUDE.ru.md"): false,
+		filepath.Join("domains", "b", "AGENTS.md"): false, filepath.Join("domains", "b", "CLAUDE.old.ru.md"): false,
+	} {
+		if got := isCrystalBeside(path, main); got != want {
+			t.Errorf("%q: %v", path, got)
+		}
+	}
+}
+
+// A decision that was reopened is history, and the only place to read it.
+func TestConsumerHistory_KeepsReopenedDecisions(t *testing.T) {
+	t.Parallel()
+	g := &ontology.Graph{Conflicts: []ontology.Conflict{{ID: "C-1", Lifecycle: "DETECTED"}}}
+	if ConsumerHistoryMDHasContent(g) {
+		t.Error("nothing was decided yet")
+	}
+	g.Conflicts[0].History = []ontology.HistoryEntry{{At: "2026-12-31", Summary: "reopened"}}
+	if !ConsumerHistoryMDHasContent(g) {
+		t.Error("the former decision has no page")
 	}
 }

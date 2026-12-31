@@ -34,6 +34,9 @@ type findingReviewFileData struct {
 type findingView struct {
 	Finding evidence.Finding `json:"finding"`
 	Review  *findingReview   `json:"review,omitempty"`
+	// EarlierReview was recorded for the id the finding had before. It is shown, not
+	// taken over: a person says again that it is about this finding.
+	EarlierReview *findingReview `json:"earlier_review,omitempty"`
 	// ReportStatus: current, stale or unknown.
 	ReportStatus string `json:"report_status"`
 }
@@ -142,6 +145,8 @@ func cmdFindingsList(args []string) error {
 		review := "human-review=none; raw-status=" + view.Finding.ReviewStatus
 		if view.Review != nil {
 			review = "human-review=" + view.Review.Kind + "/" + view.Review.Status
+		} else if view.EarlierReview != nil {
+			review = "human-review=none; earlier-id=" + view.Finding.EarlierID + " was " + view.EarlierReview.Kind + "/" + view.EarlierReview.Status
 		}
 		fmt.Printf("%s  raw-kind=%s  disposition=%s  case=%s  target=%s  producer=%s  %s  %s\n",
 			view.Finding.ID, view.Finding.Kind, view.Finding.Disposition,
@@ -169,7 +174,8 @@ func cmdFindingsShow(args []string) error {
 	if !ok {
 		return staleFindingError(fs.Arg(0))
 	}
-	view := findingView{Finding: finding, Review: reviewFor(reviews, finding.ID), ReportStatus: reportStatus(domainDir, report)}
+	view := viewOf(finding, reviews)
+	view.ReportStatus = reportStatus(domainDir, report)
 	if *asJSON {
 		return writeJSON(os.Stdout, view)
 	}
@@ -336,9 +342,17 @@ func writeJSON(w *os.File, value any) error {
 func findingViews(report evidence.Report, reviews []findingReview) []findingView {
 	views := make([]findingView, 0, len(report.Findings))
 	for _, finding := range report.Findings {
-		views = append(views, findingView{Finding: finding, Review: reviewFor(reviews, finding.ID)})
+		views = append(views, viewOf(finding, reviews))
 	}
 	return views
+}
+
+func viewOf(finding evidence.Finding, reviews []findingReview) findingView {
+	view := findingView{Finding: finding, Review: reviewFor(reviews, finding.ID)}
+	if view.Review == nil && finding.EarlierID != "" {
+		view.EarlierReview = reviewFor(reviews, finding.EarlierID)
+	}
+	return view
 }
 
 func findReportFinding(report evidence.Report, id string) (evidence.Finding, bool) {
@@ -427,8 +441,15 @@ func printFindingDetail(view findingView) {
 			fmt.Printf("  %s: %s\n", language, f.ClaimTexts[language])
 		}
 	}
+	if f.Scope != "" || f.Cause != "" {
+		fmt.Printf("Profile: %s\nScope: %s\nCause: %s %s\n", valueOrNone(f.Profile), valueOrNone(f.Scope), f.IssueCode, f.Cause)
+	}
 	if view.Review == nil {
 		fmt.Println("Human review: none")
+		if earlier := view.EarlierReview; earlier != nil {
+			fmt.Printf("Reviewed under its earlier id %s: %s/%s, %s (reference: %s). If that is about this finding, record it again under the new id.\n",
+				f.EarlierID, earlier.Kind, earlier.Status, earlier.Rationale, earlier.DecisionReference)
+		}
 	} else {
 		fmt.Printf("Human review: %s/%s\nRationale: %s\nDecision reference: %s (reference only; not a verified signoff)\n", view.Review.Kind, view.Review.Status, view.Review.Rationale, view.Review.DecisionReference)
 	}

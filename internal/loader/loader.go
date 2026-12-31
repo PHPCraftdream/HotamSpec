@@ -60,6 +60,9 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 	if err := json.Unmarshal(data, &probe); err != nil {
 		return nil, fmt.Errorf("load graph: decode %s: %w", path, err)
 	}
+	if err := CheckRepeatedKeys(data); err != nil {
+		return nil, fmt.Errorf("load graph: %s: %w", path, err)
+	}
 	sv := probe.SchemaVersion
 	if sv == 0 {
 		// Missing/zero schema_version → treat as the current version for
@@ -108,8 +111,10 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 	if err := dec.Decode(&dto); err != nil {
 		return nil, fmt.Errorf("load graph: decode %s: %w", path, err)
 	}
-	if err := checkFieldValuePairs(data); err != nil {
-		return nil, fmt.Errorf("load graph: %s: %w", path, err)
+	if len(dto.Entities) > 0 {
+		if err := checkFieldValuePairs(data); err != nil {
+			return nil, fmt.Errorf("load graph: %s: %w", path, err)
+		}
 	}
 	manifest, err := LoadManifestIfPresent(ManifestPath(path))
 	if err != nil {
@@ -174,9 +179,6 @@ func isJSONObject(data []byte) bool { return bytes.HasPrefix(bytes.TrimSpace(dat
 // checkFieldValuePairs refuses what the Go array [2]string would bend into shape: a
 // third element is dropped, a missing one or a null becomes "".
 func checkFieldValuePairs(data []byte) error {
-	if !bytes.Contains(data, []byte(`"field_values"`)) {
-		return nil
-	}
 	var dto struct {
 		Entities []struct {
 			ID          string

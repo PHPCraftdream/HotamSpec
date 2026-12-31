@@ -495,10 +495,8 @@ func (p ProposedGoal) TargetAnchor() string { return p.ID }
 //
 // FieldValues carries the wire array-of-2-element-arrays shape
 // ontology.EntityInstance.FieldValues already uses on graph.json
-// ([][2]string, e.g. [["owner", "sa"], ["linked_release", "ENT-release-1"]])
-// -- no wire-shape decoupling struct is introduced here (unlike
-// EntityTypeField for ontology.EntityField) because [][2]string already
-// round-trips through JSON directly with no intermediate type needed.
+// ([][2]string, e.g. [["owner", "sa"], ["linked_release", "ENT-release-1"]]),
+// read strictly: see ontology.FieldPairs.
 //
 // There is no UPDATE mode: a duplicate ID is always rejected as a
 // re-declaration via errDuplicate, no UPDATE use case
@@ -509,10 +507,10 @@ func (p ProposedGoal) TargetAnchor() string { return p.ID }
 // provenance is not a wire concept this proposal can invent without a place
 // in the landed node to hold it.
 type ProposedEntityInstance struct {
-	ID          string      `json:"id"`
-	EntityType  string      `json:"entity_type"`
-	State       string      `json:"state"`
-	FieldValues [][2]string `json:"field_values"`
+	ID          string              `json:"id"`
+	EntityType  string              `json:"entity_type"`
+	State       string              `json:"state"`
+	FieldValues ontology.FieldPairs `json:"field_values"`
 }
 
 func (p ProposedEntityInstance) Kind() string         { return KindEntityInstance }

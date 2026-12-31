@@ -312,6 +312,9 @@ func parseManifest(path string, data []byte) (*DomainManifest, error) {
 	if err := errors.Join(json.Unmarshal(data, &m), json.Unmarshal(data, &fields)); err != nil {
 		return nil, fmt.Errorf("load manifest: decode %s: %w", path, err)
 	}
+	if err := CheckRepeatedKeys(data); err != nil {
+		return nil, fmt.Errorf("load manifest: %s: %w", path, err)
+	}
 	if err := expandManifestProfile(&m, fields); err != nil {
 		return nil, fmt.Errorf("load manifest: profile %s: %w", path, err)
 	}

@@ -133,6 +133,15 @@ var _ = All.MustRegister("check_conflict_min_two_members", Invariant{
 	Check: checkConflictMinTwoMembers,
 })
 
+// MayStartDecided reports whether a new conflict between members has no other way
+// in than already decided: the framework's own spec refuses an open one between two
+// of its settled requirements.
+func MayStartDecided(g *ontology.Graph, members []string) bool {
+	trial := ontology.Graph{SelfHosting: g.SelfHosting, Requirements: g.Requirements,
+		Conflicts: []ontology.Conflict{{Lifecycle: ontology.ConflictDETECTED, Members: members}}}
+	return len(checkConstitutingNotInUnresolvedConflict(&trial)) > 0
+}
+
 func checkConstitutingNotInUnresolvedConflict(g *ontology.Graph) []Violation {
 	settledIDs := map[string]struct{}{}
 	for _, r := range g.Requirements {

@@ -506,6 +506,15 @@ func renderDomainMapBlockWithViolations(repoRoot string, domainGraphs map[string
 	return renderDomainMapBlockWithLanguage("", repoRoot, domainGraphs, today, violations, selfCrystalPath)
 }
 
+// isCrystalBeside reports whether path is main or its version in another language.
+func isCrystalBeside(path, main string) bool {
+	if path == "" || filepath.Dir(path) != filepath.Dir(main) {
+		return false
+	}
+	language, ok := strings.CutPrefix(filepath.Base(path), "CLAUDE")
+	return ok && (language == ".md" || strings.Count(language, ".") == 2 && strings.HasSuffix(language, ".md"))
+}
+
 func renderDomainMapBlockWithLanguage(language, repoRoot string, domainGraphs map[string]*ontology.Graph, today string, violations *ViolationsOverride, selfCrystalPath string) string {
 	lines := []string{
 		localization.Text(language, generatedHeaderComment),
@@ -651,9 +660,11 @@ func renderDomainMapBlockWithLanguage(language, repoRoot string, domainGraphs ma
 		// is always domains/<name>/CLAUDE.md, a path the active domain never
 		// writes to (its crystal lives at repoRoot instead), so it can never
 		// equal selfCrystalPath and always falls through to the real
-		// (permanently-false, not racy) os.Stat check.
+		// (permanently-false, not racy) os.Stat check. A crystal in another
+		// language (CLAUDE.<lang>.md) is written together with the main one,
+		// which crystal_languages may not leave out.
 		crystalPath := filepath.Join(domainsRoot, name, "CLAUDE.md")
-		if crystalPath == selfCrystalPath {
+		if isCrystalBeside(selfCrystalPath, crystalPath) {
 			lines = append(lines, localization.Text(language, "- **crystal** — `domains/%s/CLAUDE.md`", name))
 		} else if _, err := os.Stat(crystalPath); err == nil {
 			lines = append(lines, localization.Text(language, "- **crystal** — `domains/%s/CLAUDE.md`", name))

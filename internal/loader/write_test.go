@@ -196,7 +196,7 @@ func TestWriteGraph_LockPinsTheCheckedBytes(t *testing.T) {
 			return writeLock(graphPath, note, graph, pins)
 		}
 		err := WriteGraph(path, g)
-		if fails != errors.Is(err, ErrPartialWrite) {
+		if !errors.Is(err, ErrPartialWrite) {
 			t.Errorf("%s: %v", name, err)
 		}
 		if !bytes.Equal(readBytes(t, path), foreign) {
@@ -205,6 +205,40 @@ func TestWriteGraph_LockPinsTheCheckedBytes(t *testing.T) {
 		if ok, err := VerifyLock(path); ok || err != nil {
 			t.Errorf("%s: the lock vouches for a graph nobody checked (%v)", name, err)
 		}
+	}
+}
+
+// The lock is replaced only as the check read it; a pin someone else set stays.
+// Not parallel: it replaces writeLockFile.
+func TestWriteGraph_KeepsALockChangedMeanwhile(t *testing.T) {
+	defer func() { writeLockFile = writeLock }()
+	path := writtenGraph(t)
+	before, g := readBytes(t, path), loaded(t, path)
+	g.Stakeholders = append(g.Stakeholders, ontology.Stakeholder{ID: "new", Name: "new", Domain: "d"})
+	theirs := bytes.Replace(readBytes(t, LockPath(path)), []byte("{"), []byte(`{"discipline_full_observed": true,`), 1)
+	writeLockFile = func(graphPath, note string, graph []byte, pins *lockData) error {
+		if err := os.WriteFile(LockPath(graphPath), theirs, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return writeLock(graphPath, note, graph, pins)
+	}
+	if err := WriteGraph(path, g); !errors.Is(err, ErrGraphLockMismatch) {
+		t.Errorf("want ErrGraphLockMismatch, got %v", err)
+	}
+	if !bytes.Equal(readBytes(t, LockPath(path)), theirs) || !bytes.Equal(readBytes(t, path), before) {
+		t.Error("the lock of someone else or the graph it pins changed")
+	}
+	// Changed right after the write: no success either.
+	path = writtenGraph(t)
+	g = loaded(t, path)
+	writeLockFile = func(graphPath, note string, graph []byte, pins *lockData) error {
+		if err := writeLock(graphPath, note, graph, pins); err != nil {
+			return err
+		}
+		return os.WriteFile(graphPath, []byte("{}"), 0o644)
+	}
+	if err := WriteGraph(path, g); !errors.Is(err, ErrGraphChanged) {
+		t.Errorf("want ErrGraphChanged, got %v", err)
 	}
 }
 

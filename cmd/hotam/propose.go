@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
+	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
@@ -27,7 +28,7 @@ import (
 // normal command error (non-zero exit, clear message), no file written.
 //
 // The optional --land flag composes apply+regen+reverify in the same call
-// (reusing landProposalFile, shared with `hotam land`'s single-file mode, so
+// (reusing landProposalValue, shared with `hotam land`'s single-file mode, so
 // both paths are provably identical).
 //
 // Implemented kinds: requirement, rejection, stakeholder, axis, assumption,
@@ -392,7 +393,7 @@ func runPropose(
 		return err
 	}
 
-	// If --land is requested, --today is required (landProposalFile needs it).
+	// If --land is requested, --today is required (landProposalValue needs it).
 	// Check BEFORE any I/O so a missing --today doesn't leave a written draft
 	// on disk from a command that ultimately failed.
 	if land && today == "" {
@@ -430,7 +431,8 @@ func runPropose(
 	if err != nil {
 		return err
 	}
-	if err := writeFileMkdir(outPath, data); err != nil {
+	// The draft is a record: what lands is p, whatever another propose leaves there.
+	if err := loader.WriteFileAtomic(outPath, data); err != nil {
 		return err
 	}
 
@@ -438,7 +440,7 @@ func runPropose(
 		// JSON path: run the land step (if any) FIRST, in stderr-routed mode,
 		// then emit exactly ONE JSON document to stdout with the land outcome
 		// populated. This is the fix for the review-8 R8-c bug where the early
-		// printJSON left a JSON document on stdout BEFORE landProposalFile
+		// printJSON left a JSON document on stdout BEFORE landProposalValue
 		// printed its own prose to the same stream.
 		result := proposeResult{
 			Kind:     p.Kind(),
@@ -448,7 +450,7 @@ func runPropose(
 			Landed:   land,
 		}
 		if land {
-			lr, err := landProposalFile(outPath, domainDir, claudeMDPath, today, ackOpts, true)
+			lr, err := landProposalValue(p, domainDir, claudeMDPath, today, ackOpts, true)
 			if err != nil {
 				return err
 			}
@@ -465,7 +467,7 @@ func runPropose(
 	fmt.Printf("wrote %s %s proposal to %s\n", p.Kind(), p.TargetAnchor(), relPathForDisplay(outPath))
 
 	if land {
-		if _, err := landProposalFile(outPath, domainDir, claudeMDPath, today, ackOpts, false); err != nil {
+		if _, err := landProposalValue(p, domainDir, claudeMDPath, today, ackOpts, false); err != nil {
 			return err
 		}
 	}

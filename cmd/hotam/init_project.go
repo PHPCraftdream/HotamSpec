@@ -71,7 +71,7 @@ func cmdInitProject(args []string) error {
 	fs := newFlagSet("init-project")
 	domainName := fs.String("domain", "", "name of the base domain to scaffold under <dir>/domains/ (default: "+defaultInitProjectDomain+")")
 	todayFlag := fs.String("today", "", "date in YYYY-MM-DD format (default: system date) — embedded in freshness/status lines of the generated docs and root crystal; pin this for reproducible/byte-identical regeneration")
-	requireProvenance := fs.Bool("require-provenance", false, "require source_refs/last_reviewed_at/review_after on every SETTLED requirement landed into the base domain (writes require_provenance: true into its manifest.json; see internal/loader.ResolveRequireProvenance)")
+	requireProvenance := fs.Bool("require-provenance", false, "require source_refs/last_reviewed_at/review_after on every SETTLED requirement that lands as a JSON proposal; requirements written by sync-domain, the way of the default discipline, are not checked (writes require_provenance: true into its manifest.json; see internal/loader.ResolveRequireProvenance)")
 	discipline := fs.String("discipline", "full", "discipline mode for the scaffolded base domain: \"full\" (default — BORN FULLY OBLIGATED: vendors the hotamspec scenario recorder + spec/go.mod, requires every SETTLED requirement to carry a scenario-narrated verified_by test) or \"\" (off — no discipline field, no spec/ scaffolding; implemented_by/verified_by with a plain go test is enough, matching a bare `hotam init` domain; to turn it on later, see the steps this command prints)")
 	owner := fs.String("owner", "owner", "id of the seed requirement owner scaffolded into spec/stakeholders.go and named in the manifest's atom_defaults (requirements_authority \"code\" projects requirements under this owner; pick the real person/team id here so the first sync-domain passes check_no_dangling_requirement_owner with no manual follow-up)")
 	if err := parseCommandFlags(fs, args, 1); err != nil {
@@ -131,9 +131,13 @@ func cmdInitProject(args []string) error {
 		fmt.Printf("  hotam sync-domain --domain %s --today %s\n", domainRel, today)
 		fmt.Printf("  hotam sync-domain --domain %s --today %s --confirm-hash <hex>\n", domainRel, today)
 		fmt.Printf("  hotam gen-spec --domain %s --spec\n", domainRel)
+		if *requireProvenance {
+			fmt.Printf("  # --require-provenance is asked of JSON proposals only: sync-domain does not check it.\n")
+		}
 		fmt.Printf("  # conflicts/assumptions/other nodes: a Proposed* JSON (see PROPOSAL-REFERENCE.md), then:\n")
 	} else {
-		fmt.Printf("  # to turn discipline \"full\" on later: make %s/spec a Go module (go mod init),\n", domainRel)
+		fmt.Printf("  # to turn discipline \"full\" on later: make %s/spec a Go module (in that\n", domainRel)
+		fmt.Printf("  # directory, new or not: go mod init %s-spec),\n", domainNameResolved)
 		fmt.Printf("  # run `hotam vendor-recorder --domain %s`, add \"discipline\": \"full\" to its\n", domainRel)
 		fmt.Printf("  # manifest.json, then `hotam gen-spec --domain %s --spec`.\n", domainRel)
 		fmt.Printf("  # draft a ProposedRequirement JSON (see PROPOSAL-REFERENCE.md), then:\n")
@@ -294,6 +298,7 @@ func initProject(dir, domainName, today string, requireProvenance bool, discipli
 	if err != nil {
 		return nil, fmt.Errorf("init-project: %w", err)
 	}
+	defer snapshot.release()
 	defer func() {
 		if retErr != nil {
 			retErr = snapshot.undo(retErr)

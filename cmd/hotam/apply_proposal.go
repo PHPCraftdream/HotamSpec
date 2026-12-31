@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
+	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
@@ -97,22 +98,17 @@ func cmdApplyProposal(args []string) error {
 	// Formal-conflict gate: refuse when an unresolved Conflict carrier names
 	// this candidate requirement and another member, unless a matching carrier
 	// citation or recorded decision overrides it. Lexical findings are advisory.
-	hadConflict, err := semanticConflictGate(domainDir, p, ackOpts)
-	if err != nil {
-		return err
-	}
-	// Provenance gate (opt-in, task #158): same placement/rationale as
-	// landProposalValue's — refuses BEFORE applyProposalValue mutates the
-	// graph, no-op unless this domain's manifest.json sets
-	// require_provenance: true.
-	if err := provenanceGate(domainDir, p); err != nil {
+	// The provenance gate is as in landProposalValue.
+	gates := &singleGates{domainDir: domainDir, today: *today, p: p, ack: ackOpts}
+	if err := gates.judgeStored(); err != nil {
 		return err
 	}
 	snapshot, err := snapshotDomain(domainDir, "")
 	if err != nil {
 		return err
 	}
-	gp, _, err := applyProposalValue(nil, p, domainDir, *today)
+	defer snapshot.release()
+	gp, _, err := applyProposalValue(nil, gates)
 	if err != nil {
 		return snapshot.abort("apply step failed", err)
 	}
@@ -122,7 +118,7 @@ func cmdApplyProposal(args []string) error {
 	// it is safe to call here. Guarded on hadConflict AND ackOpts.hasAck(): ack
 	// flags without a real conflict must NOT write a false audit entry. A
 	// failure here restores the pre-apply bytes.
-	if hadConflict && ackOpts.hasAck() {
+	if gates.hadConflict && ackOpts.hasAck() {
 		if err := appendAckHistory(gp, p, *today, ackOpts); err != nil {
 			return snapshot.abort("ack history append failed", err)
 		}
@@ -134,7 +130,7 @@ func cmdApplyProposal(args []string) error {
 
 // parseProposalFile reads a proposal JSON file from disk and strictly decodes
 // it into a Proposed* value via the same parseProposal path. Shared by
-// landProposalFile and by the command-level branches that parse the proposal
+// the command-level branches that parse the proposal
 // ONCE for an advisory confront check before applying (so the file is read a
 // single time, not twice).
 func parseProposalFile(path string) (proposal.Proposal, error) {
@@ -152,9 +148,9 @@ func parseProposalFile(path string) (proposal.Proposal, error) {
 // violations the graph showed before the proposal. Shared by the land pipeline
 // and apply-proposal, which parse once + run a confront check + apply. The
 // checks run in the command's session, if it has one.
-func applyProposalValue(session *gate.ExecutionSession, p proposal.Proposal, domainDir, today string) (string, proposal.Baseline, error) {
-	gp := graphPathForDomain(domainDir)
-	baseline, err := proposal.ApplyWithBaseline(session, gp, today, p)
+func applyProposalValue(session *gate.ExecutionSession, gates *singleGates) (string, proposal.Baseline, error) {
+	gp := graphPathForDomain(gates.domainDir)
+	baseline, err := proposal.ApplyWithBaseline(session, gp, gates.today, gates.p, gates.judge)
 	if err != nil {
 		return "", nil, err
 	}
@@ -283,6 +279,9 @@ func parseProposal(data []byte) (proposal.Proposal, error) {
 func unmarshalProposal(data []byte, target any) error {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(data, &fields); err != nil {
+		return fmt.Errorf("parse proposal fields: %w", err)
+	}
+	if err := loader.CheckRepeatedKeys(data); err != nil {
 		return fmt.Errorf("parse proposal fields: %w", err)
 	}
 	delete(fields, "kind")

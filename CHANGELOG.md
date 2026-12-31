@@ -79,6 +79,30 @@ No version is released yet; everything below is on the default branch. In short,
   evidence are only spaces.
 
 ### Fixed
+- An edit made while a command runs is not written over: the command stops, says which file changed and puts its own files back.
+  `propose --land` lands the proposal it showed, whatever another `propose` leaves in the draft; a changed `graph.lock` is never replaced.
+- What is applied can be loaded again: a field named twice, a third value in a pair, a key given twice (graph, manifest, lock and
+  proposal) and `null` for a flag of the profile are refused with their place.
+- One proposal is judged like a batch, by the day of the write and on the graph it changes. A new requirement cannot be reviewed in the
+  future, a next review date given alone cannot precede the last review, and `--ack-conflict` covers only the members of that conflict.
+- A new conflict starts as `DETECTED`; the variants of a held one have ids of their own. Reopening takes the condition and `derived` off
+  the conflict and into its `history`, and so does another signature; `HISTORY.md` shows former decisions and who parked a conflict.
+- A pass needs the file, the package and the environment it was given for: a `go.work` is read as text, with the replaces of every module
+  it uses; `go env -w` settings and build tags count; a test in a file that is not built here proves nothing; a method of the same name in
+  another package of the module is another method; a run outside a check confirms its code.
+- A server or a permission that failed is no fault of the code, printed words are no time-out, and events cut off are no verdict.
+- The recorder compares and prints data that leads back to itself, maps with `NaN` keys and pointers inside maps, and never writes one
+  scenario over another. The kind of input given to `Observe` does not change its verdict.
+- Every scenario is read or refused, in any package of the model and whatever way its id is written.
+- An observed choice without an operation is audited beside those with one, only the selected run witnesses a precedence, and a finding
+  keeps its id whatever other findings there are (`earlier_id` names the one it had).
+- `gaps` runs an assigned subtest alone, so its siblings lend it neither examples nor coverage; a shared case is a test of every atom
+  it names, declared once or more.
+- The crystals of a new local domain are current after their first publication, each of them is checked even when `CLAUDE.md` is written by
+  hand, and the links of the package table lead to pages there are, from where the crystal lies.
+- Leftover temporary files do not change the exit code. A project may lie in a directory called `shop[1]`; `init --parent` refuses the
+  domain itself; `what-now` keeps messages apart that differ in more than the id.
+- `scripts/check-gen.sh` fails when git does, and a pull request is offered only a patch of its own branch.
 - What a command undoes is what it wrote. A failed `land`, `sync-*`, `gen-spec`, `upgrade` or `init-project` leaves the files an
   editor changed meanwhile alone, names those it could not put back and restores the rest; `graph.lock` pins the graph that was
   checked, not one saved a moment later.

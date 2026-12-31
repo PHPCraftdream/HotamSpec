@@ -122,7 +122,8 @@ replace (
 	"example.org/d" => "./d"
 )
 `)
-	dirs, err := localModules(root)
+	outer, err := outerInputsOf(root)
+	dirs := outer.dirs
 	want := []string{filepath.Join(filepath.Dir(root), "a"), filepath.Join(root, "c"), filepath.Join(root, "d")}
 	slices.Sort(want)
 	if err != nil || strings.Join(dirs, "|") != strings.Join(want, "|") {

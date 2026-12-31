@@ -497,11 +497,15 @@ func EqualCaseDefinitions(a, b []CaseDefinition) bool {
 	return true
 }
 
+func sameMembers(a, b []string) bool {
+	return slices.Equal(slices.Compact(slices.Sorted(slices.Values(a))), slices.Compact(slices.Sorted(slices.Values(b))))
+}
+
 func equalCaseDefinition(a, b CaseDefinition) bool {
 	if a.ID != b.ID || a.Test != b.Test ||
 		a.Profile != b.Profile || a.Target != b.Target ||
 		a.Operation != b.Operation || a.Producer != b.Producer ||
-		!slices.Equal(a.AtomIDs, b.AtomIDs) ||
+		!sameMembers(a.AtomIDs, b.AtomIDs) || // the atoms of a case are a set
 		!sameSliceValues(a.ClauseIDs, b.ClauseIDs) ||
 		!EqualObservedValues(a.Input, b.Input) ||
 		!EqualObservedValues(a.Expected, b.Expected) ||

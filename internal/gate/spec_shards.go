@@ -110,6 +110,17 @@ func BuildSpecDocumentsFromRows(g *ontology.Graph, rows map[string]SpecRow) (map
 	return docs, err
 }
 
+func hasPackagePages(g *ontology.Graph, layout docbundle.Layout) bool {
+	return g.SelfExecutingAtoms || layout.Multilingual() || len(g.Topics) > 0
+}
+
+// HasSpecPackagePage reports whether the SPEC bundle has a page for package pkg. With
+// topics, requirements without code are read on the topic pages; a normative document
+// has pages of its own.
+func HasSpecPackagePage(g *ontology.Graph, layout docbundle.Layout, pkg string) bool {
+	return hasPackagePages(g, layout) && !hasSpecDocument(g) && !(len(g.Topics) > 0 && pkg == "root")
+}
+
 // renderSpecDocuments strictly renders a full language bundle from one
 // already-collected execution snapshot. No output is returned on any catalog
 // or claim translation error.
@@ -121,14 +132,12 @@ func renderSpecDocuments(g *ontology.Graph, rows map[string]SpecRow) (map[string
 	if err != nil {
 		return nil, err
 	}
-	hasAtoms := g.SelfExecutingAtoms
 	hasTopics := len(g.Topics) > 0
-	includePackages := hasAtoms || layout.Multilingual() || hasTopics
+	includePackages := hasPackagePages(g, layout)
 	groups := make(map[string][]ontology.Requirement)
 	if includePackages {
 		for _, req := range g.Requirements {
-			// With topics, requirements without code are read on the topic pages.
-			if req.Status != ontology.StatusREJECTED && !(hasTopics && SpecPackage(req) == "root") {
+			if req.Status != ontology.StatusREJECTED && HasSpecPackagePage(g, layout, SpecPackage(req)) {
 				groups[SpecPackage(req)] = append(groups[SpecPackage(req)], req)
 			}
 		}

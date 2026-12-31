@@ -240,6 +240,7 @@ func loadAtoms(g *ontology.Graph, specRoot string) ([]*atomReq, map[string]bool,
 	pkgs := map[string]*gate.PackageFuncs{}
 	notAtoms := map[string]bool{}
 	var out []*atomReq
+	caseTests := testsOfCases(g)
 	for _, r := range g.Requirements {
 		if r.Status == "REJECTED" {
 			continue
@@ -276,20 +277,16 @@ func loadAtoms(g *ontology.Graph, specRoot string) ([]*atomReq, map[string]bool,
 			notAtoms[r.ID] = true
 			continue
 		}
-		references := slices.Clone(r.VerifiedBy)
-		for _, definition := range r.Cases {
-			references = append(references, definition.Test)
-		}
-		for _, v := range references {
+		for _, v := range slices.Concat(r.VerifiedBy, caseTests[r.ID]) {
 			file, name, ok := splitRef(v)
 			if !ok || !strings.HasSuffix(file, "_test.go") {
 				continue
 			}
-			name, _, _ = strings.Cut(name, "/") // a case may name a subtest
 			if test := (testRef{file, name}); !slices.Contains(found.tests, test) {
 				found.tests = append(found.tests, test)
 			}
 		}
+		found.tests = withoutCovered(found.tests)
 		out = append(out, found)
 	}
 	// The atoms of requirements stop the helper walk, as in the mirror pair: a
@@ -304,6 +301,33 @@ func loadAtoms(g *ontology.Graph, specRoot string) ([]*atomReq, map[string]bool,
 		a.helpers = a.pkg.Helpers(a.atom)
 	}
 	return out, notAtoms, nil
+}
+
+// testsOfCases are the tests of the cases of each atom. A case declared once is of
+// every atom it names.
+func testsOfCases(g *ontology.Graph) map[string][]string {
+	tests := map[string][]string{}
+	for _, r := range g.Requirements {
+		if r.Status == "REJECTED" {
+			continue
+		}
+		for _, definition := range r.Cases {
+			for _, id := range dedupe(append([]string{r.ID}, definition.AtomIDs...)) {
+				tests[id] = append(tests[id], definition.Test)
+			}
+		}
+	}
+	return tests
+}
+
+// withoutCovered drops a subtest whose test is there too: it runs with it. A subtest
+// alone is run alone, so that its siblings lend it neither examples nor coverage.
+func withoutCovered(tests []testRef) []testRef {
+	return slices.DeleteFunc(slices.Clone(tests), func(t testRef) bool {
+		return slices.ContainsFunc(tests, func(other testRef) bool {
+			return other.file == t.file && strings.HasPrefix(t.name, other.name+"/")
+		})
+	})
 }
 
 // splitRef splits "file:symbol" at the first colon after the file's ".go".
@@ -497,12 +521,13 @@ func buildCard(specRoot string, a *atomReq, users map[*gate.PackageFunc][]*atomR
 	var problems []string
 	var passing []artifact
 	narratedCondition := false
-	for _, run := range a.runs {
+	for i, run := range a.runs {
 		if run.problem != "" {
 			problems = append(problems, run.problem)
 		}
 		for _, art := range run.artifacts {
-			if !a.records(art) {
+			// The test around an assigned subtest runs too; its records are its own.
+			if own := a.tests[i].name; !a.records(specRoot, art) || art.Test != own && !strings.HasPrefix(art.Test, own+"/") {
 				continue
 			}
 			switch art.Mode {
@@ -565,11 +590,11 @@ func buildCard(specRoot string, a *atomReq, users map[*gate.PackageFunc][]*atomR
 
 // records: an atom is named by its method, as the requirement may have an id of its
 // own; a story is named by the id.
-func (a *atomReq) records(art artifact) bool {
+func (a *atomReq) records(specRoot string, art artifact) bool {
 	if art.Mode == "" || len(art.Steps) == 0 || art.Steps[0].Subject == "" {
 		return art.ReqID == a.req.ID
 	}
-	return gate.SubjectIsMethod(art.Steps[0].Subject, a.atom.Ref)
+	return gate.SubjectIsMethod(specRoot, art.Steps[0].Subject, a.atom.Ref)
 }
 
 func dedupe(in []string) []string {

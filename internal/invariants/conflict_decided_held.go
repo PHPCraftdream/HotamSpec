@@ -146,7 +146,7 @@ func checkHeldHasMinTwoVariants(g *ontology.Graph) []Violation {
 			out = append(out, Violation{
 				Check:   "check_held_has_min_two_variants",
 				ID:      c.ID,
-				Message: "HELD conflict must carry >= 2 distinct Variant ids (the resolver needs at least two sides to choose between)",
+				Message: "HELD conflict must carry >= 2 Variants, each with an id of its own (the resolver needs at least two sides to choose between)",
 			})
 		}
 	}

@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 )
 
 // ModulePath reads the module directive of a go.mod.
@@ -62,20 +64,20 @@ func modWords(text string) []string {
 	return words
 }
 
-// readModuleInputs is the fingerprint of the module at root and of the modules on
-// this disk its build takes in: a replace by a path, or a go.work around it.
+// readModuleInputs is the fingerprint of the module at root and of what its build
+// takes in from this disk: modules replaced by a path and the go.work around it.
 func readModuleInputs(root string) (string, error) {
 	own, err := hashPackageInputs(root, root)
 	if err != nil {
 		return "", err
 	}
-	local, err := localModules(root)
-	if err != nil || len(local) == 0 {
+	outer, err := outerInputsOf(root)
+	if err != nil || len(outer.dirs) == 0 && outer.work == "" {
 		return own, err
 	}
 	digest := sha256.New()
-	digest.Write([]byte(own + "\n"))
-	for _, dir := range local {
+	digest.Write([]byte(own + "\n" + outer.work + "\n"))
+	for _, dir := range outer.dirs {
 		hash, err := hashPackageInputs(dir, dir)
 		if errors.Is(err, fs.ErrNotExist) {
 			hash = "absent" // go will say so
@@ -87,37 +89,64 @@ func readModuleInputs(root string) (string, error) {
 	return hex.EncodeToString(digest.Sum(nil)), nil
 }
 
-func localModules(root string) ([]string, error) {
+// outerInputs is what a build of a module reads outside it.
+type outerInputs struct {
+	dirs []string // sorted, each once
+	work string   // the text of the go.work and where the module stands to it
+}
+
+// outerInputsOf: which version a replace is for, and which modules a workspace uses,
+// stand only in its text, so the text counts and not just the directories it names.
+// Every module a workspace uses is a main module: its replaces hold too.
+func outerInputsOf(root string) (outerInputs, error) {
+	var outer outerInputs
 	root = filepath.Clean(root)
-	goMod := filepath.Join(root, "go.mod")
-	data, err := os.ReadFile(goMod)
+	data, err := os.ReadFile(filepath.Join(root, "go.mod"))
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
+		return outer, nil
 	}
 	if err != nil {
-		return nil, err
+		return outer, err
 	}
-	dirs := localPaths(root, data)
+	_, dirs := localPaths(root, data)
 	work, err := workspaceOf(root)
 	if err != nil {
-		return nil, err
+		return outer, err
 	}
 	if work != "" {
 		data, err := os.ReadFile(work)
 		if err != nil {
-			return nil, err
+			return outer, err
 		}
-		dirs = append(dirs, localPaths(filepath.Dir(work), data)...)
+		base := filepath.Dir(work)
+		outer.work = checkoutRelativeOwner(root, base) + "\x00" + fsio.TextSHA256(data)
+		used, replaced := localPaths(base, data)
+		dirs = append(append(dirs, used...), replaced...)
+		for _, dir := range used {
+			data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+			if errors.Is(err, fs.ErrNotExist) {
+				continue // go will say so
+			}
+			if err != nil {
+				return outer, err
+			}
+			_, replaced := localPaths(dir, data)
+			dirs = append(dirs, replaced...)
+		}
+		if vendor := filepath.Join(base, "vendor"); base != root {
+			if info, err := os.Stat(vendor); err == nil && info.IsDir() {
+				dirs = append(dirs, vendor)
+			}
+		}
 	}
 	slices.Sort(dirs)
-	dirs = slices.Compact(dirs)
-	return slices.DeleteFunc(dirs, func(dir string) bool { return dir == root }), nil
+	outer.dirs = slices.DeleteFunc(slices.Compact(dirs), func(dir string) bool { return dir == root })
+	return outer, nil
 }
 
 // localPaths are the directories a go.mod or go.work at base names: what follows
 // use, and what stands behind the arrow of a replace.
-func localPaths(base string, data []byte) []string {
-	var dirs []string
+func localPaths(base string, data []byte) (used, replaced []string) {
 	for _, line := range modLines(data) {
 		path := ""
 		if line[0] == "use" && len(line) == 2 {
@@ -125,15 +154,19 @@ func localPaths(base string, data []byte) []string {
 		} else if arrow := slices.Index(line, "=>"); line[0] == "replace" && arrow > 0 && arrow == len(line)-2 {
 			path = line[arrow+1]
 		}
-		switch {
-		case path == "":
-		case filepath.IsAbs(path):
-			dirs = append(dirs, filepath.Clean(path))
-		case line[0] == "use" || strings.HasPrefix(path, "."):
-			dirs = append(dirs, filepath.Join(base, filepath.FromSlash(path)))
+		if path == "" || line[0] == "replace" && !filepath.IsAbs(path) && !strings.HasPrefix(path, ".") {
+			continue
+		}
+		if path = filepath.FromSlash(path); !filepath.IsAbs(path) {
+			path = filepath.Join(base, path)
+		}
+		if path = filepath.Clean(path); line[0] == "use" {
+			used = append(used, path)
+		} else {
+			replaced = append(replaced, path)
 		}
 	}
-	return dirs
+	return used, replaced
 }
 
 // workspaceOf finds the go.work the go command would use for root, "" without one.

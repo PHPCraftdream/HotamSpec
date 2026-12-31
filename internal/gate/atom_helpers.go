@@ -11,6 +11,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 )
 
 // PackageFunc is one function or method declared in an authored package.
@@ -82,11 +84,10 @@ func (p *PackageFuncs) Funcs() []*PackageFunc {
 // LoadPackageFuncs parses every non-test .go file of the package directory
 // dir (absolute) and indexes its functions; refs are made relative to specRoot.
 func LoadPackageFuncs(specRoot, dir string) (*PackageFuncs, error) {
-	paths, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	paths, err := fsio.Files(dir, "", ".go")
 	if err != nil {
 		return nil, err
 	}
-	sort.Strings(paths)
 	p := &PackageFuncs{Fset: token.NewFileSet(), funcs: map[string]*PackageFunc{}, named: map[string][]*PackageFunc{}}
 	for _, path := range paths {
 		if strings.HasSuffix(path, "_test.go") {

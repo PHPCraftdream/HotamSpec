@@ -10,7 +10,6 @@ import (
 
 func conformanceFindings(g *ontology.Graph, report Report, existing []Finding, checks []source.Check) []Finding {
 	var findings []Finding
-	taken := make(map[string]bool)
 	for _, issue := range report.Conformance.Issues {
 		if issue.Code == conformance.IssueCaseDiscrepancy && hasCaseDiscrepancy(existing, issue.CaseID, issue.AtomID) {
 			continue
@@ -21,11 +20,15 @@ func conformanceFindings(g *ontology.Graph, report Report, existing []Finding, c
 			ReviewStatus: ReviewUnreviewed, Disposition: issue.Disposition,
 			IssueCode: issue.Code, Scope: issue.Scope, Cause: issue.Message,
 		}
+		// An edge of precedence or an issue of no case is only where it says it is.
+		if issue.Scope != "" || issue.CaseID == "" {
+			finding.Profile, finding.Operation, finding.Target, finding.Producer = issue.Profile, issue.Operation, issue.Target, issue.Producer
+		}
 		if result := findReportRequirement(&report, issue.AtomID); result != nil {
 			finding.Claim = result.Claim
 			finding.ClaimTexts = cloneClaimTexts(result.ClaimTexts)
 			finding.SourceLinks = append([]ontology.SourceLink(nil), result.SourceLinks...)
-			if finding.Profile == "" {
+			if finding.Profile == "" && issue.Scope == "" {
 				finding.Profile = result.Profile
 			}
 		}
@@ -46,10 +49,10 @@ func conformanceFindings(g *ontology.Graph, report Report, existing []Finding, c
 		assessment := findCaseAssessment(report.Conformance.Cases, issue.CaseID, issue.AtomID)
 		if assessment != nil {
 			finding.Test = assessment.Test
-			if finding.Profile == "" {
+			if finding.Profile == "" && issue.Scope == "" {
 				finding.Profile = assessment.Profile
 			}
-			if finding.Operation == "" {
+			if finding.Operation == "" && issue.Scope == "" {
 				finding.Operation = assessment.Operation
 			}
 			if finding.Target == "" {
@@ -59,34 +62,44 @@ func conformanceFindings(g *ontology.Graph, report Report, existing []Finding, c
 				finding.Producer = assessment.Producer
 			}
 			finding.Context = declaredAssessmentContext(g, assessment)
-			for _, execution := range assessment.Executions {
-				if issue.Producer != "" && execution.Producer != issue.Producer {
-					continue
-				}
+			// The run the issue is about, not another one of the same producer.
+			execution := issue.Execution
+			if execution == nil && len(assessment.Executions) > 0 {
+				execution = &assessment.Executions[0]
+			}
+			if execution != nil {
 				finding.Context.Profile = execution.ObservedProfile
 				finding.Context.Operation = execution.Operation
 				finding.Context.Target = execution.Target
 				finding.Context.Producer = execution.Producer
 				finding.Context.MeasuredComponents = normalizeComponents(execution.Components)
-				break
 			}
 		}
-		finding.ID = conformanceFindingID(finding, issue, matchingSources(checks, sourceIDsFromLinks(finding.SourceLinks)), taken)
+		sources := matchingSources(checks, sourceIDsFromLinks(finding.SourceLinks))
+		finding.EarlierID = findingID(finding, sources)
+		finding.ID = conformanceFindingID(finding, issue, sources)
 		findings = append(findings, finding)
+	}
+	having := map[string]map[string]bool{} // earlier id -> findings that had it
+	for _, finding := range findings {
+		if having[finding.EarlierID] == nil {
+			having[finding.EarlierID] = map[string]bool{}
+		}
+		having[finding.EarlierID][finding.ID] = true
+	}
+	for i := range findings {
+		if len(having[findings[i].EarlierID]) > 1 {
+			findings[i].EarlierID = ""
+		}
 	}
 	return findings
 }
 
-// conformanceFindingID keeps the id a finding had before its cause was recorded, as
-// reviews refer to it. Two issues that would share it are told apart by their cause.
-func conformanceFindingID(finding Finding, issue conformance.Issue, checks []source.Check, taken map[string]bool) string {
-	id := findingID(finding, checks)
-	if taken[id] {
-		finding.Rationale = strings.Join([]string{issue.Code, issue.Scope, issue.Profile, issue.Operation, issue.Target, issue.Producer, issue.Message}, "\x00")
-		id = findingID(finding, checks)
-	}
-	taken[id] = true
-	return id
+// conformanceFindingID always includes the cause and the place of the issue, so that
+// it is the same whatever other issues there are.
+func conformanceFindingID(finding Finding, issue conformance.Issue, checks []source.Check) string {
+	finding.Rationale = strings.Join([]string{issue.Code, issue.Scope, issue.Profile, issue.Operation, issue.Target, issue.Producer, issue.Message}, "\x00")
+	return findingID(finding, checks)
 }
 
 func declaredAssessmentContext(g *ontology.Graph, assessment *conformance.CaseAssessment) Context {

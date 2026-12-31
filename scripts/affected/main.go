@@ -74,11 +74,14 @@ func main() {
 	// A document outside every package can still be named by a test, so the
 	// narrowing runs even when no package was selected.
 	plan := testPlan{whole: selected}
-	if !*whole && !buildDefinitionChanged(changed) {
+	if !buildDefinitionChanged(changed) {
 		plan, err = narrow(pkgs, root, *base, changed, selected)
 		if err != nil {
 			fatal(err)
 		}
+	}
+	if *whole {
+		plan = plan.everyTest()
 	}
 	if len(plan.whole) == 0 && len(plan.narrowed) == 0 {
 		fmt.Println("nothing to run (no Go-relevant change); the full `make test` still runs at sprint end")

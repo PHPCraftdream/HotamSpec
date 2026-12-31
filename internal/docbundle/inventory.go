@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 )
 
 // Layout is the single naming contract for human-readable generated documents.
@@ -330,9 +332,9 @@ func DomainCandidates(genDir string) ([]string, error) {
 			}
 			continue
 		}
-		matches, err := filepath.Glob(filepath.Join(root, "*.md"))
+		matches, err := fsio.Files(root, "", ".md")
 		if err != nil {
-			return nil, fmt.Errorf("glob generated %s documents: %w", sub, err)
+			return nil, fmt.Errorf("list generated %s documents: %w", sub, err)
 		}
 		candidates = append(candidates, matches...)
 	}
@@ -355,9 +357,9 @@ func ProjectCandidates(frameworkDir string) ([]string, error) {
 	for _, locale := range knownLocales {
 		candidates = append(candidates, filepath.Join(frameworkDir, "GLOSSARY."+locale+".md"))
 	}
-	matches, err := filepath.Glob(filepath.Join(frameworkDir, "tools", "*.md"))
+	matches, err := fsio.Files(filepath.Join(frameworkDir, "tools"), "", ".md")
 	if err != nil {
-		return nil, fmt.Errorf("glob generated framework tools: %w", err)
+		return nil, fmt.Errorf("list generated framework tools: %w", err)
 	}
 	candidates = append(candidates, matches...)
 	return uniqueSorted(candidates), nil

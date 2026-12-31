@@ -247,6 +247,7 @@ var catalogRU = map[string]string{
 	"## OPEN requirements":                                              "## Требования OPEN",
 	"## Unresolved conflicts (no resolver resolution yet)":              "## Неразрешённые конфликты (решение resolver ещё не принято)",
 	"## REJECTED requirements (what we tried and discarded)":            "## Требования REJECTED (что было опробовано и отклонено)",
+	"## Former decisions (reopened or replaced)":                         "## Прежние решения (пересмотренные или заменённые)",
 	"## DECIDED conflicts (resolutions on record)":                      "## Решённые конфликты DECIDED",
 	"## Parked decisions (REVISIT_WHEN)":                                "## Отложенные решения (REVISIT_WHEN)",
 	"## Layer":                                                          "## Уровень",

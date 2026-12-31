@@ -174,28 +174,28 @@ jobs:
         uses: ./.github/actions/setup-go
 
       - name: Regenerated tree equals committed tree
+        id: merged
         env:
-          PATCH_OUT: ${{ runner.temp }}/regen.patch
+          PATCH_OUT: ${{ runner.temp }}/merged.patch
         run: |
-          if ! bash scripts/check-gen.sh; then
+          code=0
+          bash scripts/check-gen.sh || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" != 0 ]; then
             echo "::error::Generated files are stale or regeneration failed. If the run has the regen-patch artifact: gh run download $GITHUB_RUN_ID -n regen-patch -D regen-patch && git apply regen-patch/regen.patch (read the sync-self diff in this log first), then commit."
             exit 1
           fi
 
       # The patch above is of the merge. A branch behind its base gets its own.
       - name: Patch for the branch
-        if: failure() && github.event_name == 'pull_request'
+        if: failure() && steps.merged.outputs.code == '3' && github.event_name == 'pull_request'
         env:
           HEAD: ${{ github.event.pull_request.head.sha }}
-          PATCH_OUT: ${{ runner.temp }}/regen.patch
-        run: |
-          git fetch --quiet --depth=1 origin "$HEAD"
-          if ! git diff --quiet HEAD "$HEAD"; then
-            git worktree add --quiet --detach "$RUNNER_TEMP/branch" "$HEAD"
-            cd "$RUNNER_TEMP/branch"
-            bash scripts/check-gen.sh || [ $? = 3 ]
-            [ -s "$PATCH_OUT" ] || echo "::error::The branch is fresh by itself and stale together with its base: merge the base into it and regenerate."
-          fi
+        run: bash scripts/branch-patch.sh "$HEAD" "$RUNNER_TEMP/merged.patch" "$RUNNER_TEMP/regen.patch"
+
+      - name: Patch for a pushed commit
+        if: failure() && steps.merged.outputs.code == '3' && github.event_name != 'pull_request'
+        run: cp "$RUNNER_TEMP/merged.patch" "$RUNNER_TEMP/regen.patch"
 
       - name: Upload regen.patch
         if: failure()

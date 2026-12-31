@@ -264,12 +264,18 @@ func ReflectAllMembersRejected(g *ontology.Graph) []Finding {
 			}
 		}
 		if allRejected {
-			out = append(out, Finding{
-				Condition: "reflect_all_members_rejected",
-				Target:    c.ID,
-				Advisory:  true,
-			}.saying("Conflict '%s' is live (%s) but ALL its members are REJECTED (%s). The tension's parties are gone; DECIDE it (mark exhausted) or REVISIT_WHEN (park) so the graph stops holding a ghost connector. Advisory; never a gate (the resolver closes a conflict, never the harness — R-decided-needs-human-signoff).",
-				c.ID, c.Lifecycle, pyListRepr(c.Members)))
+			ghost := Finding{Condition: "reflect_all_members_rejected", Target: c.ID, Advisory: true}
+			members := pyListRepr(c.Members)
+			// The advice is a move the lifecycle has from here.
+			switch {
+			case c.IsHeld():
+				ghost = ghost.saying("Conflict '%s' is live (%s) but ALL its members are REJECTED (%s). The tension's parties are gone; DECIDE it by choosing one of its variants, or reopen it as DETECTED so the graph stops holding a ghost connector. Advisory; never a gate (the resolver closes a conflict, never the harness — R-decided-needs-human-signoff).", c.ID, c.Lifecycle, members)
+			case c.Lifecycle == ontology.ConflictACKNOWLEDGED:
+				ghost = ghost.saying("Conflict '%s' is live (%s) but ALL its members are REJECTED (%s). The tension's parties are gone; DECIDE it (mark exhausted) or REVISIT_WHEN (park) so the graph stops holding a ghost connector. Advisory; never a gate (the resolver closes a conflict, never the harness — R-decided-needs-human-signoff).", c.ID, c.Lifecycle, members)
+			default:
+				ghost = ghost.saying("Conflict '%s' is live (%s) but ALL its members are REJECTED (%s). The tension's parties are gone; ACKNOWLEDGE it, then DECIDE it (mark exhausted) or park it with REVISIT_WHEN so the graph stops holding a ghost connector. Advisory; never a gate (the resolver closes a conflict, never the harness — R-decided-needs-human-signoff).", c.ID, c.Lifecycle, members)
+			}
+			out = append(out, ghost)
 		}
 	}
 	return out

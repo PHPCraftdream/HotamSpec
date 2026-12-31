@@ -126,10 +126,8 @@ func formatSingleSignal(s diagnose.Signal) string {
 //
 //	[P7] ADVISORY ×16: <representative message> — ids: R-a, R-b, ... (and N more)
 //
-// The representative message is the first member's message: within a single
-// (check, priority) group every message is the same template (it only differs
-// by the embedded target id), so the first one explains the whole class while
-// the id list gives the full scope.
+// The representative message is the first member's: within a group messages differ
+// only by the target id, so it speaks for all and the id list gives the scope.
 func formatCollapsedGroup(grp signalGroup) string {
 	first := grp.signals[0]
 	return fmt.Sprintf("[P%d] %s ×%d: %s — ids: %s",
@@ -153,6 +151,7 @@ func collapsedIDList(signals []diagnose.Signal) string {
 type groupKey struct {
 	check    string
 	priority int
+	says     string // the message without its target: another owner or question is another line
 }
 
 type signalGroup struct {
@@ -160,7 +159,7 @@ type signalGroup struct {
 	signals []diagnose.Signal
 }
 
-// groupSignals collects signals into (check, priority) groups in first-appearance
+// groupSignals collects signals that say the same of different nodes into groups in first-appearance
 // order. Because DiagnoseSignals returns a slice sorted by priority (then target,
 // then message), first-appearance order keeps priority bands contiguous and
 // ascending, so the rendered output stays priority-sorted.
@@ -168,7 +167,7 @@ func groupSignals(signals []diagnose.Signal) []signalGroup {
 	var groups []signalGroup
 	index := map[groupKey]int{}
 	for _, s := range signals {
-		k := groupKey{check: s.Check, priority: s.Priority}
+		k := groupKey{s.Check, s.Priority, strings.ReplaceAll(s.Message, s.Target, "\x00")}
 		if idx, ok := index[k]; ok {
 			groups[idx].signals = append(groups[idx].signals, s)
 		} else {

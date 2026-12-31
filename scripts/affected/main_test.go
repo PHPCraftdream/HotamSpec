@@ -136,3 +136,21 @@ func TestRenameReportsBothNames(t *testing.T) {
 		t.Fatalf("got %v", got)
 	}
 }
+
+// WHOLE=1 asks for more tests, so it may not lose a package: a script outside every
+// package is read by the tests that check the tree.
+func TestWholePlanHasEveryPackageOfTheNarrowOne(t *testing.T) {
+	counts := map[string]int{"internal/repohygiene": 3, "internal/gate": 5, "internal/loader": 2}
+	sel := selection{tests: map[string][]string{"internal/gate": {"TestA"}}, whole: map[string]bool{}}
+	plan := planFrom(sel, []string{"./internal/loader"}, counts, true)
+	whole := plan.everyTest()
+	if len(whole.narrowed) != 0 {
+		t.Errorf("still narrowed: %+v", whole.narrowed)
+	}
+	if got := strings.Join(whole.whole, " "); got != "./internal/gate ./internal/loader ./internal/repohygiene" {
+		t.Errorf("packages %s", got)
+	}
+	if got := planFrom(selection{}, nil, counts, true).everyTest().whole; len(got) != 1 || got[0] != "./internal/repohygiene" {
+		t.Errorf("only scripts/check-gen.sh changed: %v", got)
+	}
+}

@@ -121,6 +121,8 @@ type Issue struct {
 	Scope       string `json:"scope,omitempty"`
 	Operation   string `json:"operation,omitempty"`
 	Message     string `json:"message"`
+	// Execution is the run the issue is about, when it is about one.
+	Execution *Execution `json:"-"`
 }
 
 type ClauseAssessment struct {
@@ -254,6 +256,7 @@ type audit struct {
 	requireExplicitScope  bool
 
 	witnesses        map[string]map[string]bool // clause -> cases that verified it
+	sound            map[int]bool               // runs (by index) of what their case selects, where the atom applies
 	selectedProfiles map[string]bool
 }
 
@@ -276,6 +279,7 @@ func (a *audit) index() {
 	a.invalidCaseScopes = make(map[string]bool)
 	a.witnesses = make(map[string]map[string]bool, len(a.config.Clauses))
 	a.selectedProfiles = make(map[string]bool, len(a.profiles))
+	a.sound = make(map[int]bool, len(a.executions))
 }
 
 // linkClauses registers the declared source clauses and checks their source links.
@@ -485,11 +489,22 @@ func (a *audit) tallyExecutions() {
 	}
 }
 
+// declaredExecution is a run of a declared case. An unsound one may still show a wrong
+// choice; it proves no right one.
+type declaredExecution struct {
+	Execution
+	sound bool
+}
+
 // declaredExecutions are the runs of declared cases that reached a verdict.
-func (a *audit) declaredExecutions() []Execution {
-	return slices.DeleteFunc(slices.Clone(a.executions), func(execution Execution) bool {
-		return !a.caseAtoms[execution.CaseID][execution.AtomID] || execution.Verdict != "pass" && execution.Verdict != "fail"
-	})
+func (a *audit) declaredExecutions() []declaredExecution {
+	var declared []declaredExecution
+	for i, execution := range a.executions {
+		if a.caseAtoms[execution.CaseID][execution.AtomID] && (execution.Verdict == "pass" || execution.Verdict == "fail") {
+			declared = append(declared, declaredExecution{execution, a.sound[i]})
+		}
+	}
+	return declared
 }
 
 // reportOnlyCases are runs without a declared case: shown, never counted as proof.
@@ -500,11 +515,11 @@ type reportOnlyCases struct {
 }
 
 func (r reportOnlyCases) add(execution Execution) {
-	r.a.out.add(Issue{Code: IssueCaseUnknownExecution, AtomID: execution.AtomID, CaseID: execution.CaseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "execution has no graph-declared case; observations remain report-only"})
+	r.a.out.add(Issue{Code: IssueCaseUnknownExecution, AtomID: execution.AtomID, CaseID: execution.CaseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "execution has no graph-declared case; observations remain report-only"})
 	if execution.CaseMetadata != nil {
 		if prior, exists := r.metadata[execution.CaseID]; exists {
 			if !sameCase(prior, *execution.CaseMetadata) {
-				r.a.out.add(Issue{Code: IssueCaseMetadataConflict, AtomID: execution.AtomID, CaseID: execution.CaseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "report-only executions reuse a case ID with conflicting metadata"})
+				r.a.out.add(Issue{Code: IssueCaseMetadataConflict, AtomID: execution.AtomID, CaseID: execution.CaseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "report-only executions reuse a case ID with conflicting metadata"})
 			}
 		} else {
 			r.metadata[execution.CaseID] = *cloneCaseDefinition(*execution.CaseMetadata)
@@ -533,7 +548,7 @@ func (r reportOnlyCases) add(execution Execution) {
 		r.rows[rowKey] = len(r.a.out.Cases) - 1
 	}
 	if execution.Verdict == "fail" || hasFailedComparison(execution.Comparisons) {
-		r.a.out.add(Issue{Code: IssueCaseDiscrepancy, AtomID: execution.AtomID, CaseID: execution.CaseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "report-only execution or comparison failed"})
+		r.a.out.add(Issue{Code: IssueCaseDiscrepancy, AtomID: execution.AtomID, CaseID: execution.CaseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "report-only execution or comparison failed"})
 	}
 }
 
@@ -579,9 +594,11 @@ func (c *caseAudit) assess() CaseAssessment {
 		ClauseIDs: slices.Clone(c.definition.ClauseIDs),
 	}
 	c.selectProfile()
-	for _, execution := range c.a.executions {
+	// Why the case itself proves nothing, whatever ran.
+	unusable := c.selectionConflict || !c.applicable || c.definition.Profile != "" && !c.hasProfile
+	for i, execution := range c.a.executions {
 		if execution.CaseID == c.caseID && execution.AtomID == c.atomID {
-			c.observe(execution)
+			c.a.sound[i] = c.observe(execution) && !unusable
 		}
 	}
 	switch {
@@ -637,9 +654,10 @@ func (c *caseAudit) selectProfile() {
 	}
 }
 
-// observe adds one run and its verdict.
-func (c *caseAudit) observe(execution Execution) {
-	c.compareSelection(execution)
+// observe adds one run and its verdict; it reports whether the run is of what the
+// case selects.
+func (c *caseAudit) observe(execution Execution) bool {
+	matches := c.compareSelection(execution)
 	c.assessment.Executions = append(c.assessment.Executions, cloneExecution(execution))
 	if execution.Producer != "" && !contains(c.assessment.ObservedProducers, execution.Producer) {
 		c.assessment.ObservedProducers = append(c.assessment.ObservedProducers, execution.Producer)
@@ -656,42 +674,47 @@ func (c *caseAudit) observe(execution Execution) {
 	switch {
 	case execution.Verdict == "fail" || hasFailedComparison(execution.Comparisons):
 		c.failed = true
-		c.a.out.add(Issue{Code: IssueCaseDiscrepancy, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed execution or comparison failed"})
+		c.a.out.add(Issue{Code: IssueCaseDiscrepancy, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "observed execution or comparison failed"})
 	case execution.Verdict == "pass" && len(execution.Comparisons) > 0:
 		c.passed = true
 	default:
 		c.unproven = true
-		c.a.out.add(Issue{Code: IssueCaseUnverified, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "execution has no passing recorded comparison or a non-passing terminal verdict"})
+		c.a.out.add(Issue{Code: IssueCaseUnverified, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "execution has no passing recorded comparison or a non-passing terminal verdict"})
 	}
 	c.a.selectedProfiles[c.definition.Profile] = true
 	c.a.out.assessProfile(c.atomID, c.definition, execution, c.profile, c.applicable, c.hasProfile)
+	return matches
 }
 
 // compareSelection reports how a run differs from what the case selects.
-func (c *caseAudit) compareSelection(execution Execution) {
+func (c *caseAudit) compareSelection(execution Execution) (matches bool) {
+	before := c.selectionConflict
+	c.selectionConflict = false
+	defer func() { matches, c.selectionConflict = !c.selectionConflict, before || c.selectionConflict }()
 	if c.definition.Test != "" && execution.Test != c.definition.Test {
 		c.selectionConflict = true
-		c.a.out.add(Issue{Code: IssueCaseTestMismatch, AtomID: c.atomID, CaseID: c.caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed test/subtest differs from the declared case execution reference"})
+		c.a.out.add(Issue{Code: IssueCaseTestMismatch, AtomID: c.atomID, CaseID: c.caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "observed test/subtest differs from the declared case execution reference"})
 	}
 	if execution.CaseMetadata != nil && !sameCase(c.definition, *execution.CaseMetadata) {
 		c.selectionConflict = true
-		c.a.out.add(Issue{Code: IssueCaseMetadataConflict, AtomID: c.atomID, CaseID: c.caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "recorded input, expectation, or case selection differs from the graph case descriptor"})
+		c.a.out.add(Issue{Code: IssueCaseMetadataConflict, AtomID: c.atomID, CaseID: c.caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "recorded input, expectation, or case selection differs from the graph case descriptor"})
 	}
 	if (c.definition.Profile != execution.Profile && (c.definition.Profile != "" || execution.Profile != "")) || (execution.ObservedProfile != "" && execution.ObservedProfile != c.definition.Profile) {
 		c.selectionConflict = true
-		c.a.out.add(Issue{Code: IssueCaseProfileMismatch, AtomID: c.atomID, CaseID: c.caseID, Profile: execution.ObservedProfile, Target: execution.Target, Producer: execution.Producer, Message: "observed profile differs from the case profile selection"})
+		c.a.out.add(Issue{Code: IssueCaseProfileMismatch, AtomID: c.atomID, CaseID: c.caseID, Profile: execution.ObservedProfile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "observed profile differs from the case profile selection"})
 	}
 	if c.definition.Operation != "" && execution.Operation != "" && execution.Operation != c.definition.Operation {
 		c.selectionConflict = true
-		c.a.out.add(Issue{Code: IssueCaseOperationMismatch, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed operation differs from the case operation selection"})
+		c.a.out.add(Issue{Code: IssueCaseOperationMismatch, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "observed operation differs from the case operation selection"})
 	}
 	if c.definition.Target != "" && execution.Target != "" && execution.Target != c.definition.Target {
 		c.selectionConflict = true
-		c.a.out.add(Issue{Code: IssueCaseTargetMismatch, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed target differs from the case target selection"})
+		c.a.out.add(Issue{Code: IssueCaseTargetMismatch, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "observed target differs from the case target selection"})
 	}
 	if execution.Producer != "" && c.definition.Producer != execution.Producer {
-		c.a.out.add(Issue{Code: IssueProducerIdentityDiffers, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed producer identity differs from the declared producer; no component is assigned blame"})
+		c.a.out.add(Issue{Code: IssueProducerIdentityDiffers, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "observed producer identity differs from the declared producer; no component is assigned blame"})
 	}
+	return
 }
 
 // qualify applies the coverage the author declared for the atom.
@@ -801,6 +824,11 @@ func (a *audit) assessInventory() {
 	}
 }
 
+func observed(execution Execution) *Execution {
+	copy := cloneExecution(execution)
+	return &copy
+}
+
 func (r *Report) add(issue Issue) {
 	if issue.Disposition == "" {
 		issue.Disposition = issueDisposition(issue.Code)
@@ -835,7 +863,7 @@ func (r *Report) assessProfile(atomID string, definition ontology.CaseDefinition
 	r.Profiles = append(r.Profiles, assessment)
 }
 
-func (r *Report) auditPrecedence(g *ontology.Graph, profiles map[string]ontology.Profile, executions []Execution) {
+func (r *Report) auditPrecedence(g *ontology.Graph, profiles map[string]ontology.Profile, executions []declaredExecution) {
 	type edge struct {
 		from string
 		link ontology.PrecedenceLink
@@ -885,7 +913,7 @@ func (r *Report) auditPrecedence(g *ontology.Graph, profiles map[string]ontology
 		if execution.Profile != "" {
 			profileIDs[execution.Profile] = true
 		}
-		if operation := executionOperation(execution); operation != "" {
+		if operation := executionOperation(execution.Execution); operation != "" {
 			operationIDs[operation] = true
 		}
 	}
@@ -896,7 +924,7 @@ func (r *Report) auditPrecedence(g *ontology.Graph, profiles map[string]ontology
 	for _, scope := range sortedKeys(byScope) {
 		for _, profileID := range mapKeys(profileIDs) {
 			profile, hasProfile := profiles[profileID]
-			for _, operation := range operations {
+			for _, operation := range withUnnamed(operations, profileID, executions) {
 				adjacent := make(map[string][]string)
 				var active []edge
 				for _, item := range byScope[scope] {
@@ -913,13 +941,13 @@ func (r *Report) auditPrecedence(g *ontology.Graph, profiles map[string]ontology
 					status := "unwitnessed"
 					witnessFound := false
 					for _, execution := range executions {
-						if execution.Profile != profileID || executionOperation(execution) != operation || execution.Selection == nil {
+						if execution.Profile != profileID || executionOperation(execution.Execution) != operation || execution.Selection == nil {
 							continue
 						}
 						if !contains(execution.Selection.Matched, item.from) || !contains(execution.Selection.Matched, item.link.Target) {
 							continue
 						}
-						proven := execution.Verdict == "pass" && len(execution.Comparisons) > 0 && !hasFailedComparison(execution.Comparisons)
+						proven := execution.sound && execution.Verdict == "pass" && len(execution.Comparisons) > 0 && !hasFailedComparison(execution.Comparisons)
 						// A third rule may have won over both: that says nothing of these two.
 						if execution.Selection.Selected != item.link.Target && (execution.Selection.Selected != item.from || !proven) {
 							continue
@@ -927,10 +955,13 @@ func (r *Report) auditPrecedence(g *ontology.Graph, profiles map[string]ontology
 						witnessFound = true
 						if execution.Selection.Selected == item.link.Target {
 							status = "discrepancy"
-							r.add(Issue{Code: IssuePrecedenceDiscrepancy, AtomID: item.from, CaseID: execution.CaseID, Profile: profileID, Operation: operation, Target: execution.Selection.Selected, Producer: execution.Producer, Scope: scope, Message: "observed competing selection did not select the declared higher-precedence atom"})
+							r.add(Issue{Code: IssuePrecedenceDiscrepancy, AtomID: item.from, CaseID: execution.CaseID, Profile: profileID, Operation: operation, Target: execution.Selection.Selected, Producer: execution.Producer, Scope: scope, Execution: observed(execution.Execution), Message: "observed competing selection did not select the declared higher-precedence atom"})
 						} else if status != "discrepancy" {
 							status = "witnessed"
 						}
+					}
+					if !witnessFound && operation == "" && len(operationIDs) > 0 {
+						continue // the named operations say what is missing
 					}
 					if !witnessFound {
 						r.add(Issue{Code: IssuePrecedenceUnwitnessed, AtomID: item.from, Target: item.link.Target, Scope: scope, Profile: profileID, Operation: operation, Message: "no observed case selected with both precedence conditions matched"})
@@ -940,6 +971,18 @@ func (r *Report) auditPrecedence(g *ontology.Graph, profiles map[string]ontology
 			}
 		}
 	}
+}
+
+// withUnnamed adds the runs that name no operation to the operations others name: they
+// are a context of their own.
+func withUnnamed(operations []string, profileID string, executions []declaredExecution) []string {
+	unnamed := func(e declaredExecution) bool {
+		return e.Profile == profileID && e.Selection != nil && executionOperation(e.Execution) == ""
+	}
+	if slices.Contains(operations, "") || !slices.ContainsFunc(executions, unnamed) {
+		return operations
+	}
+	return append([]string{""}, operations...)
 }
 
 func (r *Report) auditCompositions(declarations []ontology.Composition, cases map[string]ontology.CaseDefinition, executions []Execution) {
@@ -963,12 +1006,12 @@ func (r *Report) auditCompositions(declarations []ontology.Composition, cases ma
 				selected = true
 				if execution.Target != declaration.ID {
 					assessment.worse("unmeasured", nil)
-					r.add(Issue{Code: IssueCompositionUnmeasured, CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "declared composed target was selected but no matching measured target identity was recorded"})
+					r.add(Issue{Code: IssueCompositionUnmeasured, AtomID: execution.AtomID, CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "declared composed target was selected but no matching measured target identity was recorded"})
 					continue
 				}
 				if len(execution.Components) == 0 {
 					assessment.worse("unmeasured", nil)
-					r.add(Issue{Code: IssueCompositionUnmeasured, AtomID: strings.Join(definition.AtomIDs, ","), CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "selected composition has no caller-recorded component evidence"})
+					r.add(Issue{Code: IssueCompositionUnmeasured, AtomID: execution.AtomID, CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "selected composition has no caller-recorded component evidence"})
 					continue
 				}
 				measuredComponents := orderedComponents(execution.Components)
@@ -981,10 +1024,10 @@ func (r *Report) auditCompositions(declarations []ontology.Composition, cases ma
 				switch {
 				case !allMeasured:
 					assessment.worse("unmeasured", measuredComponents)
-					r.add(Issue{Code: IssueCompositionUnmeasured, CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "one or more caller-recorded composition components are marked as declared, not measured"})
+					r.add(Issue{Code: IssueCompositionUnmeasured, AtomID: execution.AtomID, CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "one or more caller-recorded composition components are marked as declared, not measured"})
 				case !componentsMatch(declaredComponents, measuredComponents):
 					assessment.worse("changed", measuredComponents)
-					r.add(Issue{Code: IssueCompositionFingerprint, CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "measured component identity differs from its composition declaration; no component is assigned blame"})
+					r.add(Issue{Code: IssueCompositionFingerprint, AtomID: execution.AtomID, CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Execution: observed(execution), Message: "measured component identity differs from its composition declaration; no component is assigned blame"})
 				default:
 					assessment.worse("measured_match", measuredComponents)
 				}

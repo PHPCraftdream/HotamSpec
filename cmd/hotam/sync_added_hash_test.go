@@ -1,8 +1,6 @@
 package main
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -14,10 +12,6 @@ import (
 // showed. Changing the claim of a requirement that is only being ADDED must
 // change that hash, or unread content lands under an old approval.
 func TestSyncDiffHashCoversTheContentOfAddedRequirements(t *testing.T) {
-	graphPath := filepath.Join(t.TempDir(), "graph.json")
-	if err := os.WriteFile(graphPath, []byte("{}"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 	hashFor := func(claim string) string {
 		t.Helper()
 		reg := registry.New[ontology.Requirement]()
@@ -26,7 +20,7 @@ func TestSyncDiffHashCoversTheContentOfAddedRequirements(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		hash, err := computeSyncDiffHash(graphPath, report, nil)
+		hash, err := computeSyncDiffHash("base", report, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

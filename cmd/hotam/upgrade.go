@@ -103,7 +103,10 @@ func cmdUpgrade(args []string) (finalErr error) {
 // command has one.
 func runUpgradeSteps(session *gate.ExecutionSession, domainDir, claudeMDPath, today string) (lines []string, err error) {
 	specDir := filepath.Join(domainDir, "spec")
-	_, specGoModErr := os.Stat(filepath.Join(specDir, "go.mod"))
+	specGoModErr := fsio.NeedFile(filepath.Join(specDir, "go.mod"))
+	if specGoModErr != nil && !os.IsNotExist(specGoModErr) {
+		return nil, fmt.Errorf("upgrade: %w", specGoModErr)
+	}
 	hasSpecModule := specGoModErr == nil
 
 	// A failed step must not leave the earlier ones applied.
@@ -111,6 +114,7 @@ func runUpgradeSteps(session *gate.ExecutionSession, domainDir, claudeMDPath, to
 	if err != nil {
 		return nil, fmt.Errorf("upgrade: %w", err)
 	}
+	defer snapshot.release()
 	defer func() {
 		if err != nil {
 			err = snapshot.undo(err)

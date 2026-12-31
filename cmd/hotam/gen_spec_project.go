@@ -137,9 +137,9 @@ func cleanupStaleDomainFrameworkDir(domainFrameworkDir string) ([]string, error)
 	for _, name := range topLevelFiles {
 		candidates = append(candidates, filepath.Join(domainFrameworkDir, name))
 	}
-	matches, err := filepath.Glob(filepath.Join(domainFrameworkDir, "tools", "*.md"))
+	matches, err := fsio.Files(filepath.Join(domainFrameworkDir, "tools"), "", ".md")
 	if err != nil {
-		return nil, fmt.Errorf("glob domain framework/tools: %w", err)
+		return nil, fmt.Errorf("list domain framework/tools: %w", err)
 	}
 	candidates = append(candidates, matches...)
 

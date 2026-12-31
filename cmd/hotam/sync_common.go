@@ -6,14 +6,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
-	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
@@ -89,6 +87,9 @@ func syncRequirements(cmd, domainHelp string, args []string, stdout, stderr io.W
 	if err != nil {
 		return fmt.Errorf("%s: load working graph: %w", cmd, err)
 	}
+	if before.SourceSHA256 != after.SourceSHA256 {
+		return fmt.Errorf("%s: %w while it was being read; run the command again", cmd, loader.ErrGraphChanged)
+	}
 	// One session for the whole command: the same code is compiled once.
 	session := gate.NewExecutionSession()
 	defer func() { finalErr = closeSession(finalErr, session) }()
@@ -112,7 +113,7 @@ func syncRequirements(cmd, domainHelp string, args []string, stdout, stderr io.W
 	if err := loader.ValidateGraph(after); err != nil {
 		return fmt.Errorf("%s: validate projected graph: %w", cmd, err)
 	}
-	diffHash, err := computeSyncDiffHash(gp, report, addedStk)
+	diffHash, err := computeSyncDiffHash(before.SourceSHA256, report, addedStk)
 	if err != nil {
 		return fmt.Errorf("%s: compute diff hash: %w", cmd, err)
 	}
@@ -188,19 +189,13 @@ func domainRatchetViolations(before *ontology.Graph, today string) []invariants.
 
 // computeSyncDiffHash is gate 5 (the "hash of the diff"): sha256 over the
 // canonical JSON of {base_graph_sha256, diff}, where base_graph_sha256 is the
-// sha256 of the CURRENT on-disk graph.json (the same algorithm
-// internal/loader/lock.go's sha256File uses) and diff is the *SyncReport
+// sha256 of the graph.json the report was computed from and diff is the *SyncReport
 // as-is — full, un-truncated FieldDiff.Old/New values, entries sorted by ID
 // for determinism (SyncGraph already iterates registeredIDsSorted(), so
 // report.Entries is already ID-sorted on entry; this function sorts a COPY
 // defensively so the hash's own contract does not silently depend on that
 // upstream ordering never changing).
-func computeSyncDiffHash(graphPath string, report *selfspec.SyncReport, addedStk []ontology.Stakeholder) (string, error) {
-	baseHash, err := sha256HexFile(graphPath)
-	if err != nil {
-		return "", fmt.Errorf("hash base graph %s: %w", graphPath, err)
-	}
-
+func computeSyncDiffHash(baseHash string, report *selfspec.SyncReport, addedStk []ontology.Stakeholder) (string, error) {
 	entries := append([]selfspec.SyncReportEntry(nil), report.Entries...)
 	sort.Slice(entries, func(i, j int) bool { return entries[i].ID < entries[j].ID })
 
@@ -220,19 +215,6 @@ func computeSyncDiffHash(graphPath string, report *selfspec.SyncReport, addedStk
 	}
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:]), nil
-}
-
-// sha256HexFile hashes the bytes at path with sha256, hex-encoded — the same
-// algorithm internal/loader/lock.go's unexported sha256File uses, duplicated
-// here (that helper is unexported and loader has no reason to expose it) so
-// computeSyncDiffHash's base_graph_sha256 is computed identically to what a
-// future graph.lock re-verification would compute.
-func sha256HexFile(path string) (string, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
-	}
-	return fsio.TextSHA256(data), nil
 }
 
 // syncGateReport carries the outcome of gates 7 (confront), 8 (pre/post
@@ -602,6 +584,7 @@ func (r *syncRun) write(today, reason string) error {
 	if err != nil {
 		return fmt.Errorf("%s: pre-write snapshot failed, nothing synced: %w", r.cmd, err)
 	}
+	defer snapshot.release()
 	if err := loader.WriteGraphWithNote(r.graphPath, r.after, r.lockNote(reason)); err != nil {
 		return snapshot.abort(r.cmd+": write failed", err)
 	}

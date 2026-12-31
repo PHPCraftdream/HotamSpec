@@ -43,7 +43,7 @@ func RequirementsMDWritten(g *ontology.Graph, consumer bool) bool {
 }
 
 // ConsumerHistoryMDHasContent: HISTORY.md has its own data only when a
-// requirement was REJECTED or a conflict is decided/parked.
+// requirement was REJECTED or a conflict is, or was, decided or parked.
 func ConsumerHistoryMDHasContent(g *ontology.Graph) bool {
 	for _, r := range g.Requirements {
 		if (rules.Discard{Status: r.Status}).IsHistory() {
@@ -51,7 +51,7 @@ func ConsumerHistoryMDHasContent(g *ontology.Graph) bool {
 		}
 	}
 	for _, c := range g.Conflicts {
-		if (rules.Ruling{Lifecycle: c.Lifecycle}).IsHistory() {
+		if (rules.Ruling{Lifecycle: c.Lifecycle}).IsHistory() || len(c.History) > 0 {
 			return true
 		}
 	}
@@ -142,8 +142,45 @@ func consumerFullTextPointer(g *ontology.Graph, domainName string) string {
 	return fmt.Sprintf("`hotam req list --domain domains/%s`", domainName)
 }
 
-// renderConsumerRequirements renders the requirement list block body.
-func renderConsumerRequirements(g *ontology.Graph, domainName string) string {
+// linkBase is the way from the directory of the crystal at selfCrystalPath to the
+// domain: a Markdown link starts at the file that holds it.
+func linkBase(repoRoot, domainName, selfCrystalPath string) string {
+	base := "domains/" + domainName
+	if selfCrystalPath != "" {
+		if rel, err := filepath.Rel(filepath.Dir(selfCrystalPath), filepath.Join(repoRoot, "domains", domainName)); err == nil {
+			base = filepath.ToSlash(rel)
+		}
+	}
+	return strings.TrimPrefix(base+"/", "./")
+}
+
+// packagePage is the page a reader of package pkg opens, from the domain directory;
+// "" when none is published.
+func packagePage(g *ontology.Graph, pkg string) string {
+	layout, err := docbundle.NewLayout(g.Languages, g.DefaultLanguage)
+	if err != nil {
+		panic(err)
+	}
+	switch {
+	case !g.SelfExecutingAtoms && !layout.Multilingual() && g.Discipline != loader.DisciplineFull:
+		// SPEC.md is there only if someone asked for it.
+		if RequirementsMDWritten(g, true) {
+			return localizedDocumentPath(g, "docs/gen/REQUIREMENTS.md")
+		}
+		return ""
+	case !gate.HasSpecPackagePage(g, layout, pkg):
+		return localizedDocumentPath(g, "docs/gen/SPEC.md")
+	}
+	page, err := layout.SpecShardPath(renderLanguage(g), pkg+".md")
+	if err != nil {
+		panic(err)
+	}
+	return filepath.ToSlash(page)
+}
+
+// renderConsumerRequirements renders the requirement list block body; base is the way
+// to the domain from the crystal (linkBase).
+func renderConsumerRequirements(g *ontology.Graph, domainName, base string) string {
 	reqs := consumerLiveRequirements(g)
 	if len(reqs) == 0 {
 		return serviceText(g, "## Requirements") + "\n\n" + serviceText(g, "_(none yet)_")
@@ -193,14 +230,6 @@ func renderConsumerRequirements(g *ontology.Graph, domainName string) string {
 	}
 	sort.Strings(packages)
 	out = append(out, "", serviceText(g, "| Package | Requirements | E | S | P |"), "|---|---:|---:|---:|---:|")
-	var layout docbundle.Layout
-	if g.SelfExecutingAtoms {
-		var err error
-		layout, err = docbundle.NewLayout(g.Languages, g.DefaultLanguage)
-		if err != nil {
-			panic(err)
-		}
-	}
 	for _, pkg := range packages {
 		var enforced, structural, prose int
 		for _, r := range groups[pkg] {
@@ -213,15 +242,11 @@ func renderConsumerRequirements(g *ontology.Graph, domainName string) string {
 				prose++
 			}
 		}
-		link := localizedDomainDocPath(g, domainName, "SPEC.md")
-		if g.SelfExecutingAtoms {
-			shardPath, pathErr := layout.SpecShardPath(renderLanguage(g), pkg+".md")
-			if pathErr != nil {
-				panic(pathErr)
-			}
-			link = "domains/" + domainName + "/" + filepath.ToSlash(shardPath)
+		name := pkg
+		if page := packagePage(g, pkg); page != "" {
+			name = fmt.Sprintf("[%s](%s)", pkg, base+page)
 		}
-		out = append(out, fmt.Sprintf("| [%s](%s) | %d | %d | %d | %d |", pkg, link, len(groups[pkg]), enforced, structural, prose))
+		out = append(out, fmt.Sprintf("| %s | %d | %d | %d | %d |", name, len(groups[pkg]), enforced, structural, prose))
 	}
 	if len(notEnforced) == 0 {
 		out = append(out, serviceText(g, "DRAFT or not ENFORCED: none."))
@@ -468,7 +493,7 @@ func renderConsumerCrystal(g *ontology.Graph, domainName, repoRoot string, domai
 		add("STAKEHOLDERS", serviceText(g, "Stakeholders: %s", strings.Join(st, " · ")))
 	}
 
-	add("REQUIREMENTS", renderConsumerRequirements(g, domainName))
+	add("REQUIREMENTS", renderConsumerRequirements(g, domainName, linkBase(repoRoot, domainName, selfCrystalPath)))
 	add("STATUS", renderConsumerStatus(g, viol))
 	add("TENSIONS", renderConsumerTensions(g))
 

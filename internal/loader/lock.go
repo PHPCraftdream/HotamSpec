@@ -1,6 +1,7 @@
 package loader
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -75,6 +76,8 @@ type lockData struct {
 	// AtomShapeStrictObserved pins atom_shape:"strict" one-way, like the pins
 	// above (check_atom_shape_ratchet).
 	AtomShapeStrictObserved bool `json:"atom_shape_strict_observed,omitempty"`
+
+	raw []byte // the file it was read from
 }
 
 func LockPath(graphPath string) string {
@@ -118,8 +121,9 @@ func WriteLock(graphPath string, note string) error {
 	return writeLock(graphPath, note, graph, pins)
 }
 
-// writeLock pins graph, the bytes that were checked, not whatever lies at
-// graphPath by now. Pins carry over from the previous lock: once true, always true.
+// writeLock pins graph, the bytes that were checked, and fails if graphPath holds
+// others by now or the lock is no longer the one pins (nil: none) were read from.
+// Pins carry over from the previous lock: once true, always true.
 func writeLock(graphPath, note string, graph []byte, pins *lockData) error {
 	var lock lockData
 	if pins != nil {
@@ -145,7 +149,20 @@ func writeLock(graphPath, note string, graph []byte, pins *lockData) error {
 		return fmt.Errorf("write lock: marshal: %w", err)
 	}
 	data = append(data, '\n')
-	if err := atomicWriteFile(LockPath(graphPath), data); err != nil {
+	unchanged := func() error {
+		if now, err := os.ReadFile(graphPath); err != nil || !bytes.Equal(now, graph) {
+			return fmt.Errorf("%w: graph.json is not the one being pinned", ErrGraphChanged)
+		}
+		now, err := os.ReadFile(LockPath(graphPath))
+		if err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		if (err == nil) != (pins != nil) || pins != nil && !bytes.Equal(now, pins.raw) {
+			return fmt.Errorf("%w: someone else changed graph.lock meanwhile", ErrGraphLockMismatch)
+		}
+		return nil
+	}
+	if err := atomicWriteFile(LockPath(graphPath), data, unchanged); err != nil {
 		return fmt.Errorf("write lock: %s: %w", LockPath(graphPath), err)
 	}
 	return nil
@@ -162,10 +179,19 @@ func readLockData(graphPath string) (*lockData, error) {
 	if err != nil {
 		return nil, err
 	}
+	return parseLock(raw)
+}
+
+func parseLock(raw []byte) (*lockData, error) {
 	var lock lockData
 	if err := json.Unmarshal(raw, &lock); err != nil {
 		return nil, err
 	}
+	// A pin given twice would read as the last one: true, then false is no pin.
+	if err := CheckRepeatedKeys(raw); err != nil {
+		return nil, err
+	}
+	lock.raw = raw
 	return &lock, nil
 }
 
@@ -213,8 +239,8 @@ func VerifyLock(graphPath string) (bool, error) {
 		}
 		return false, fmt.Errorf("verify lock: read %s: %w", lockPath, err)
 	}
-	var lock lockData
-	if err := json.Unmarshal(raw, &lock); err != nil {
+	lock, err := parseLock(raw)
+	if err != nil {
 		return false, fmt.Errorf("verify lock: parse %s: %w", lockPath, err)
 	}
 	if lock.SHA256 == "" {

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"go/ast"
-	"go/build"
 	"go/token"
 	"os"
 	"path/filepath"
@@ -221,12 +220,13 @@ func isTestName(name string) bool {
 
 func extractTestFile(file *ast.File) parsedTestFile {
 	var parsed parsedTestFile
+	testing := testingPackageAliases(file)
 	for _, decl := range file.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || fn.Recv != nil {
 			continue
 		}
-		if !isTestName(fn.Name.Name) || !isRealTestSignature(fn) {
+		if !isTestName(fn.Name.Name) || !isRealTestSignature(fn, testing) {
 			continue
 		}
 		parsed.testFuncs = append(parsed.testFuncs, fn.Name.Name)
@@ -385,7 +385,7 @@ func (session *ExecutionSession) TestFuncNames(domainDir string) (map[string]str
 // runsHere reports whether go builds the file on this platform (its _windows suffix
 // and build tags). A test left out exists, but selecting it here would run nothing.
 func runsHere(path string) bool {
-	match, err := build.Default.MatchFile(filepath.Dir(path), filepath.Base(path))
+	match, err := BuildsHere(path)
 	return err == nil && match
 }
 

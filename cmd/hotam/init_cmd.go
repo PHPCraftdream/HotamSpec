@@ -1,10 +1,13 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
@@ -88,7 +91,7 @@ func cmdInit(args []string) error {
 	name := fs.String("name", "", "domain name (default: the last path segment of <dir>)")
 	profile := fs.String("profile", "", "gen-spec profile: consumer|full (default: consumer, matching init-project; full produces the heavier framework-self-hosting doc set)")
 	todayFlag := fs.String("today", "", "date in YYYY-MM-DD format (default: system date) — accepted for symmetry with the other commands; nothing written by init carries a date")
-	requireProvenance := fs.Bool("require-provenance", false, "require source_refs/last_reviewed_at/review_after on every SETTLED requirement landed into this domain (writes require_provenance: true into manifest.json; see internal/loader.ResolveRequireProvenance)")
+	requireProvenance := fs.Bool("require-provenance", false, "require source_refs/last_reviewed_at/review_after on every SETTLED requirement that lands as a JSON proposal; requirements written by sync-domain are not checked (writes require_provenance: true into manifest.json; see internal/loader.ResolveRequireProvenance)")
 	parentFlag := fs.String("parent", "", "name of this domain's parent domain (default: none — this is a root domain, written as \"parent\": null). Not validated against a live filesystem lookup.")
 	if err := parseCommandFlags(fs, args, 1); err != nil {
 		return err
@@ -136,6 +139,10 @@ func cmdInit(args []string) error {
 		}
 	}
 
+	if err := checkParentName(*parentFlag, domainDir); err != nil {
+		return err
+	}
+
 	graphPath := graphPathForDomain(domainDir)
 	snapshot, err := snapshotFiles([]string{graphPath, loader.LockPath(graphPath),
 		filepath.Join(domainDir, "manifest.json"), filepath.Join(domainDir, "README.md"),
@@ -143,6 +150,7 @@ func cmdInit(args []string) error {
 	if err != nil {
 		return fmt.Errorf("init: %w", err)
 	}
+	defer snapshot.release()
 	written, err := initDomain(domainDir, domainName, today)
 	if err != nil {
 		return snapshot.undo(err)
@@ -168,7 +176,11 @@ func cmdInit(args []string) error {
 			manifest += ", \"require_provenance\": true"
 		}
 		if *parentFlag != "" {
-			manifest += fmt.Sprintf(", \"parent\": %q", *parentFlag)
+			parent, err := json.Marshal(*parentFlag)
+			if err != nil {
+				return snapshot.undo(err)
+			}
+			manifest += ", \"parent\": " + string(parent)
 		} else {
 			manifest += ", \"parent\": null"
 		}
@@ -193,6 +205,20 @@ func cmdInit(args []string) error {
 	}
 	fmt.Printf("initialized domain %q at %s\n", domainName, relPathForDisplay(domainDir))
 	fmt.Println("next: hotam gen-spec --domain " + rawDir)
+	return nil
+}
+
+// checkParentName refuses what check_project_parent_declared would refuse in the new
+// domain: its own name is that of its directory, whatever --name says.
+func checkParentName(parent, domainDir string) error {
+	switch {
+	case parent == "":
+		return nil
+	case strings.TrimSpace(parent) != parent || strings.ContainsFunc(parent, func(r rune) bool { return !unicode.IsPrint(r) }):
+		return fmt.Errorf("--parent %q is no domain name; nothing was written", parent)
+	case parent == filepath.Base(domainDir):
+		return fmt.Errorf("--parent %q names the domain itself: a root domain takes no --parent; nothing was written", parent)
+	}
 	return nil
 }
 
@@ -315,9 +341,10 @@ itself. Grow a new domain in this order, never bottom-up from requirements
 7. Assumptions and conflicts.
 8. Generated documentation and coverage audit — ` + "`hotam gen-spec`" + `.
 
-Close every step with ` + "`hotam gen-spec`" + ` and read
-` + "`docs/gen/PIPELINE.md`" + ` — the generated domain overview
-(R-domain-overview-projection), your second document after the Domain Map.
+Close every step with ` + "`hotam gen-spec`" + `. Once step 2 has landed a Process, read
+` + "`docs/gen/PIPELINE.md`" + ` after each step — the generated domain overview
+(R-domain-overview-projection), your second document after the Domain Map; without a
+Process it is not written.
 
 ## Making changes
 

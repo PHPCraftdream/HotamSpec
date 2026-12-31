@@ -1,6 +1,9 @@
 package gate
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
 
 func TestSubjectIsMethod(t *testing.T) {
 	t.Parallel()
@@ -18,8 +21,42 @@ func TestSubjectIsMethod(t *testing.T) {
 		{"Parcel.Price", "spec/model/parcel.go:Parcel.Price", true},
 		{"post-spec/model.Parcel.Price", "spec/model/parcel.go", false},
 	} {
-		if got := SubjectIsMethod(c.subject, c.link); got != c.want {
+		if got := SubjectIsMethod("", c.subject, c.link); got != c.want {
 			t.Errorf("%s is %s: %v, want %v", c.subject, c.link, got, c.want)
+		}
+	}
+}
+
+// Two packages of one module end alike; on disk the whole path tells them apart.
+func TestSubjectIsMethod_ComparesTheWholePath(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	rewrite(t, filepath.Join(root, "spec", "go.mod"), "module example.org/d\n")
+	for _, dir := range []string{"model/a", "model/archive/model/a", "model/v1.2", "."} {
+		rewrite(t, filepath.Join(root, "spec", filepath.FromSlash(dir), "order.go"), "package a\n")
+	}
+	for _, c := range []struct {
+		subject, link string
+		want          bool
+	}{
+		{"example.org/d/model/a.Order.Total", "spec/model/a/order.go:Order.Total", true},
+		{"example.org/d/model/archive/model/a.Order.Total", "spec/model/a/order.go:Order.Total", false},
+		{"example.org/d/model/archive/model/a.Order.Total", "spec/model/archive/model/a/order.go:Order.Total", true},
+		{"example.org/d/model/v1%2e2.Order.Total", "spec/model/v1.2/order.go:Order.Total", true},
+		{"example.org/d.Order.Total", "spec/order.go:Order.Total", true},
+		{"example.org/d/model/a.Order.Total", "spec/order.go:Order.Total", false},
+	} {
+		if got := SubjectIsMethod(root, c.subject, c.link); got != c.want {
+			t.Errorf("%s is %s: %v, want %v", c.subject, c.link, got, c.want)
+		}
+	}
+}
+
+func TestExactTestPattern(t *testing.T) {
+	t.Parallel()
+	for test, want := range map[string]string{"": "", "TestA": "^TestA$", "TestA/x.y/z": `^TestA$/^x\\.y$/^z$`} {
+		if got := exactTestPattern(test); got != want {
+			t.Errorf("%q: %s, want %s", test, got, want)
 		}
 	}
 }

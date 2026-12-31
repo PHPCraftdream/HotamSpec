@@ -13,6 +13,8 @@ func TestChosenWayIsOnRecord(t *testing.T) {
 	canon.Holds(t, listed.IsOnRecord, yes("chosen-listed", listed)...)
 	canon.Holds(t, none.IsOnRecord, yes("chosen-none", none)...)
 	canon.Holds(t, absent.IsOnRecord, no("chosen-absent", absent)...)
+	twice := ChosenWay{Chosen: "V-weekly", Variants: []string{"V-weekly", "V-weekly", "V-daily"}}
+	canon.Holds(t, twice.IsOnRecord, no("chosen-twice", twice)...)
 }
 
 func TestSignedDecisionIsConsistent(t *testing.T) {

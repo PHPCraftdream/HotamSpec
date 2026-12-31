@@ -82,6 +82,13 @@ func WriteGraphWithNote(path string, g *ontology.Graph, note string) error {
 		}
 		return fmt.Errorf("write graph: lock: %w (graph.json was put back, nothing was written)", lockErr)
 	}
+	// Success means the pair on disk is the one written here.
+	if now, err := os.ReadFile(path); err != nil || !bytes.Equal(now, data) {
+		return fmt.Errorf("write graph: %w: graph.json was changed by someone else right after it; both files were left as they are", ErrGraphChanged)
+	}
+	if ok, err := VerifyLock(path); err != nil || !ok {
+		return errors.Join(fmt.Errorf("write graph: %w: graph.lock was changed by someone else right after the write; both files were left as they are", ErrGraphLockMismatch), err)
+	}
 	g.SourcePath, g.SourceSHA256 = filepath.Clean(path), fsio.TextSHA256(data)
 	return nil
 }
@@ -170,6 +177,10 @@ func atomicWriteFile(path string, data []byte, checks ...func() error) error {
 			cleanup()
 			return err
 		}
+	}
+	if err := fsio.CheckExpected(path); err != nil {
+		cleanup()
+		return err
 	}
 	if err := os.Rename(tmp, path); err != nil {
 		cleanup()

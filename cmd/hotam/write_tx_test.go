@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
+	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
@@ -304,5 +305,40 @@ func TestRefusedWriteKeepsTheChangeItWasRefusedFor(t *testing.T) {
 	}
 	if now, err := os.ReadFile(path); err != nil || string(now) != edited {
 		t.Errorf("the edit is gone: %q (%v)", now, err)
+	}
+}
+
+// Notes saved while a command runs survive it, whether it then succeeds or fails.
+func TestCrystalNotesSavedMeanwhileSurvive(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	crystal := filepath.Join(root, "CLAUDE.md")
+	save := func(notes string) string {
+		t.Helper()
+		text := "generated\n" + generator.DurableNotesMarkerLine + "\n" + notes
+		if err := os.WriteFile(crystal, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return text
+	}
+	save("A")
+	snap, err := snapshotDomain(filepath.Join(root, "domains", "d"), crystal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer snap.release()
+	paths, contents, err := crystalOutputs([]string{crystal}, "new\n"+generator.DurableNotesMarkerLine+"\n")
+	if err != nil || len(paths) != 1 || !strings.HasSuffix(string(contents[0]), "\nA") {
+		t.Fatalf("%v %q %v", paths, contents, err)
+	}
+	edited := save("B")
+	if err := writeFilesParallel(paths, contents); !errors.Is(err, fsio.ErrChangedMeanwhile) {
+		t.Errorf("the notes were written over: %v", err)
+	}
+	if err := snap.restore(); err != nil {
+		t.Errorf("nothing to undo: %v", err)
+	}
+	if now, err := os.ReadFile(crystal); err != nil || string(now) != edited {
+		t.Errorf("notes %q (%v)", now, err)
 	}
 }

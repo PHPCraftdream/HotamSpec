@@ -248,6 +248,7 @@ var catalogZH = map[string]string{
 	"## OPEN requirements":                                              "## OPEN 需求",
 	"## Unresolved conflicts (no resolver resolution yet)":              "## 未解决冲突（resolver 尚未处理）",
 	"## REJECTED requirements (what we tried and discarded)":            "## REJECTED 需求（已尝试并舍弃）",
+	"## Former decisions (reopened or replaced)":                        "## 先前的决策（已重新审视或被取代）",
 	"## DECIDED conflicts (resolutions on record)":                      "## DECIDED 冲突（已有决议）",
 	"## Parked decisions (REVISIT_WHEN)":                                "## 搁置决策（REVISIT_WHEN）",
 	"## Layer":                                                          "## 层级",
