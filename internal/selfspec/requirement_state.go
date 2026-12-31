@@ -28,6 +28,7 @@
 package selfspec
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
@@ -45,9 +46,11 @@ import (
 // already require (gate.SpecRootForGraph(g) for an ordinary domain, the
 // engine repository root for a self-hosting one).
 //
-// COST: identical to freshDerivedClaim / deriveClaimFromVerifiedBy -- one
-// real `go test` subprocess execution per verified_by entry
-// (gate.RunVerifiedByTestRecording). Callers that need this for MANY
+// sources gives the methods the atoms' text is read from; nil in a domain
+// without self-executing atoms. reason says what stands between r and PROVEN.
+//
+// COST: one real `go test` subprocess execution per verified_by entry; the
+// verdict and the text come from that one run. Callers that need this for MANY
 // requirements at once (a doc generator rendering a whole roster) pay this
 // cost per requirement, the same per-entry price COVERAGE.md's own
 // computeScenarioRatchet and SPEC.md's `--spec` rendering already accept --
@@ -61,97 +64,122 @@ import (
 // check_settled_requires_scenario carrier demands elsewhere); State() answers
 // "is the evidence that exists actually current and passing", a strictly
 // narrower question than "is this requirement in Claim-derivation scope".
-func RequirementState(r ontology.Requirement, specRoot string, atoms *gate.AtomSourceIndex) string {
+func RequirementState(r ontology.Requirement, specRoot string, sources AtomSources) (state, reason string) {
 	if len(r.VerifiedBy) == 0 {
-		return "NO_CARRIER"
+		return "NO_CARRIER", ""
 	}
-
-	// One session: each test is compiled and run once for the verdict and the text.
 	session := gate.NewExecutionSession()
 	defer func() { _ = session.Close() }()
-	run := func(file, test string) gate.RecordingResult { return session.RunLinkedTest(specRoot, file, test, nil) }
+	if err := session.WithSteadyInputs(func() {
+		state, reason = proofState(session, r, specRoot, sources)
+	}); err != nil {
+		return "UNVERIFIED", err.Error()
+	}
+	return state, reason
+}
 
-	failing, unverified := false, false
+// AtomSources reads the atoms' methods in the session of the runs.
+type AtomSources func(*gate.ExecutionSession) (*gate.AtomSourceIndex, error)
+
+func proofState(session *gate.ExecutionSession, r ontology.Requirement, specRoot string, sources AtomSources) (state, reason string) {
+	results := map[string]gate.RecordingResult{}
+	recorded := func(file, test string) gate.RecordingResult { return results[file+":"+test] }
+
+	failing, unverified := "", ""
 	for _, entry := range r.VerifiedBy {
 		file, testName, ok := gate.ParseFileColonSymbol(strings.TrimSpace(entry))
 		if !ok {
-			unverified = true
+			unverified = entry + " is not a file:test link"
 			continue
 		}
-		result := run(file, testName)
+		key := file + ":" + testName
+		result, known := results[key]
+		if !known {
+			result = session.RunLinkedTest(specRoot, file, testName, nil)
+			results[key] = result
+		}
 		switch {
 		case result.CompileFailed:
-			failing = true
-		case result.Skipped || result.Err != nil || result.Verdict(testName) == "skip":
-			// No proof either way: not run, skipped, or no verdict of its own.
-			unverified = true
+			failing = key + " does not compile"
+		case result.Err != nil:
+			unverified = fmt.Sprintf("%s: %v", key, result.Err)
+		case result.Skipped || result.Verdict(testName) == "skip":
+			unverified = key + " was skipped"
 		case !result.Passed:
-			failing = true
+			failing = key + " does not pass"
 		}
 	}
 	// PROVEN and STALE need every entry's own pass.
-	if failing {
-		return "FAILING"
+	if failing != "" {
+		return "FAILING", failing
 	}
-	if unverified {
-		return "UNVERIFIED"
+	if unverified != "" {
+		return "UNVERIFIED", unverified
 	}
 
 	var fresh string
-	var ok bool
-	if atoms != nil {
-		fresh, ok = deriveAtomClaimFromVerifiedBy(run, r.ID, r.VerifiedBy, atoms)
+	if sources == nil {
+		fresh, _ = deriveClaimFromVerifiedBy(recorded, r.VerifiedBy, nil)
 	} else {
-		fresh, ok = deriveClaimFromVerifiedBy(run, r.VerifiedBy, nil)
+		atoms, err := sources(session)
+		if err != nil {
+			return "UNVERIFIED", fmt.Sprintf("the text of the atoms could not be read: %v", err)
+		}
+		claim, missing, err := AtomClaim(atoms, r, func(file, test string) []gate.AtomArtifact {
+			return passedAtoms(recorded(file, test))
+		})
+		if err != nil {
+			return "UNVERIFIED", fmt.Sprintf("the text of the atom could not be derived: %v", err)
+		}
+		if missing != "" && r.AtomDiscovered {
+			return "UNVERIFIED", missing + " passes and records no example of this atom"
+		}
+		fresh = claim
 	}
-	if !ok || fresh == r.Claim {
-		// Either nothing narrated (a plain, non-scenario passing test -- no
-		// drift is even computable, so the passing evidence alone is enough
-		// to call this PROVEN, mirroring check_claim_matches_scenario's own
-		// "cannot prove drift either way right now" skip), or the committed
-		// Claim already agrees with a fresh re-derivation.
-		return "PROVEN"
+	// A passing test that narrates nothing leaves no text to drift from.
+	if fresh != "" && fresh != r.Claim {
+		return "STALE", fmt.Sprintf("the tests now say %q", fresh)
 	}
-	return "STALE"
+	return "PROVEN", ""
 }
 
-// deriveAtomClaimFromVerifiedBy re-derives the Claim of requirement id the way
-// a self-executing-atoms domain authors it: from the passing atom artifacts
-// recorded for id alone. A scenario narrated in the same test accompanies its
-// atom (a scenario with no atom is refused at sync) and never authors the
-// Claim there — DeriveClaimsFromScenarios is off for such domains — so
-// counting its title made every narrated atom read as STALE. Atoms of other
-// requirements recorded by the same test are not this requirement's text.
-func deriveAtomClaimFromVerifiedBy(run testRun, id string, verifiedBy []string, atoms *gate.AtomSourceIndex) (string, bool) {
-	var titles []string
-	seen := map[string]bool{}
-	for _, entry := range verifiedBy {
-		file, testName, parsedOK := gate.ParseFileColonSymbol(strings.TrimSpace(entry))
-		if !parsedOK {
-			continue
+// AtomClaim is the text of the atom r stands for, derived from what its linked
+// tests recorded. The card and check_claim_matches_scenario both read it, so they
+// cannot disagree. missing is a linked test that recorded no example of the atom.
+// Other atoms and scenarios of the same test are not r's text.
+func AtomClaim(index *gate.AtomSourceIndex, r ontology.Requirement, recorded func(file, test string) []gate.AtomArtifact) (claim, missing string, err error) {
+	for _, entry := range r.VerifiedBy {
+		file, test, ok := gate.ParseFileColonSymbol(strings.TrimSpace(entry))
+		matched := false
+		if ok {
+			for _, artifact := range recorded(file, test) {
+				if !index.Records(artifact, r) {
+					continue
+				}
+				text, err := index.DeriveClaim(artifact)
+				if err != nil {
+					return "", "", err
+				}
+				if claim != "" && text != claim {
+					return "", "", fmt.Errorf("atom %s has conflicting executed claims %q and %q across its verified_by carriers", r.ID, claim, text)
+				}
+				claim, matched = text, true
+			}
 		}
-		result := run(file, testName)
-		if result.Skipped || result.Err != nil || result.CompileFailed || !result.Passed {
-			continue
-		}
-		for _, art := range result.Artifacts {
-			if _, verdictOK := scenarioArtifactTitleIfPass(art.RawJSON); !verdictOK {
-				continue
-			}
-			atom, err := gate.DecodeAtomArtifact(art.RawJSON)
-			if err != nil || atom.Mode == "" || atom.ReqID != id {
-				continue
-			}
-			title, err := atoms.DeriveClaim(atom)
-			if err != nil || strings.TrimSpace(title) == "" || seen[title] {
-				continue
-			}
-			seen[title] = true
-			titles = append(titles, title)
+		if !matched && missing == "" {
+			missing = entry
 		}
 	}
-	if len(titles) == 0 {
-		return "", false
+	return claim, missing, nil
+}
+
+func passedAtoms(result gate.RecordingResult) []gate.AtomArtifact {
+	var atoms []gate.AtomArtifact
+	for _, recorded := range result.Artifacts {
+		atom, err := gate.DecodeAtomArtifact(recorded.RawJSON)
+		if err == nil && atom.Verdict == "pass" && atom.Mode != "" {
+			atoms = append(atoms, atom)
+		}
 	}
-	return strings.Join(titles, ClaimDerivationSeparator), true
+	return atoms
 }

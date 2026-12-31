@@ -196,7 +196,9 @@ example is [worklog](../cmd/hotam/testdata/corpus/worklog/spec/model/states_test
 
 - **A function, not a variable.** Every call builds the object anew. A slice or
   map inside a shared variable is shared too, and one test could change it for
-  the next.
+  the next. Where a state holds a slice or a map, a short test shows it: call the
+  function twice, change one object, look at the other (`TestStatesAreBuiltAnew`
+  in the example).
 - **One function, one state.** Write `paidShop()`, not `shop(paid, stocked, …)`: a
   factory with switches is a second model nobody checks. A parameter is for a value
   that does not change what the state is, such as how many units are in stock.

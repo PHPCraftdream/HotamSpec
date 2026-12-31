@@ -149,7 +149,8 @@ var RequirementStatusLifecycle = Lifecycle{
 //     could not produce a verdict at all -- every entry fails to parse/
 //     resolve, or the run was Skipped (gate's recursion guard) or hit an
 //     infrastructure Err (gate.TestRunResult) -- "declared, never actually
-//     proven, for reasons short of a real red bar."
+//     proven, for reasons short of a real red bar." Also: a discovered atom
+//     whose passing test no longer records it, or whose text cannot be read.
 //   - FAILING: verified_by resolved and ran, but at least one entry's `go
 //     test` invocation did not pass (CompileFailed or Passed==false) -- a
 //     real, currently-red bar.
@@ -173,7 +174,7 @@ var RequirementProofLifecycle = Lifecycle{
 	Slug: "requirement-proof",
 	States: []State{
 		{Name: "NO_CARRIER", Kind: StateKindInitial, Why: "no verified_by entry declared -- nothing to prove or disprove yet"},
-		{Name: "UNVERIFIED", Kind: StateKindNormal, Why: "verified_by declared but the freshest attempt produced no verdict (unresolvable entry, Skipped, or infra Err)"},
+		{Name: "UNVERIFIED", Kind: StateKindNormal, Why: "verified_by declared but the freshest attempt produced no verdict (unresolvable entry, Skipped, infra Err, or a test that no longer records the atom)"},
 		{Name: "FAILING", Kind: StateKindNormal, Why: "verified_by resolved and ran, but at least one entry does not currently pass"},
 		{Name: "STALE", Kind: StateKindNormal, Why: "every verified_by entry passes, but the committed Claim no longer matches a fresh re-derivation (drift)"},
 		{Name: "PROVEN", Kind: StateKindQuiescent, Why: "every verified_by entry passes AND the committed Claim matches a fresh re-derivation right now"},

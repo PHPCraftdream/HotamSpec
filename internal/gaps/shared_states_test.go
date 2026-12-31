@@ -56,7 +56,8 @@ func TestModelMap_NamesTheStateSeveralTestsWriteOut(t *testing.T) {
 // The packages that show how it is done: the engine's own atoms and the worked
 // example of behaviour (docs/DESCRIBING-ANY-SPEC.md). They are held to the letter:
 // two fields are enough, and no variable of the package keeps an object, a slice or
-// a map, so nothing one call returns is shared with the next.
+// a map, written out or built by a function of the tests. That two calls share nothing
+// is shown by the example itself (TestStatesAreBuiltAnew).
 func TestSharedTestStatesHaveOneFactory(t *testing.T) {
 	t.Parallel()
 	raw, err := os.ReadFile("../../domains/hotam-spec-self/manifest.json")
@@ -100,6 +101,7 @@ func TestUnsharedStatesAreHeldToTheLetter(t *testing.T) {
 		"a shared slice inside one": {"var rest = []Task{{}, {}}\nfunc free() Work { return Work{Next: 1, Rest: rest} }\n" + uses, 1},
 		"a shared map inside one":   {"var rest = make(map[int]Task)\nfunc free() Work { return Work{Next: 1, Rest: rest} }\n" + uses, 1},
 		"a shared pointer":          {"var rest = &Task{}\nfunc free() Work { return Work{Next: 1, Rest: rest} }\n" + uses, 1},
+		"a shared slice by a call":  {"func tasks() []Task { return []Task{{}, {}} }\nvar rest = tasks()\nfunc free() Work { return Work{Next: 1, Rest: rest} }\n" + uses, 1},
 		"a variable":                {"var free = Work{Next: 1, Rest: 2}\nfunc TestA() { use(free) }\n", 1},
 		"two fields, twice":         {"func TestA() { use(Sale{1, 2}) }\nfunc TestB() { use(Sale{1, 2}) }\n", 1},
 		"a pattern":                 {"var verb = regexp.MustCompile(`%d`)\nconst limit = 3\n" + uses, 0},
@@ -122,6 +124,14 @@ func unsharedStateProblems(fset *token.FileSet, files []*ast.File) []string {
 			out = append(out, fmt.Sprintf("%s: %s is written out in %s: build it in one function named after the state", object.at, object.text, strings.Join(object.places, ", ")))
 		}
 	}
+	builders := map[string]bool{"make": true, "new": true}
+	for _, file := range files {
+		for _, decl := range file.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil {
+				builders[fn.Name.Name] = true
+			}
+		}
+	}
 	for _, file := range files {
 		for _, decl := range file.Decls {
 			gen, ok := decl.(*ast.GenDecl)
@@ -133,7 +143,7 @@ func unsharedStateProblems(fset *token.FileSet, files []*ast.File) []string {
 				call, isCall := n.(*ast.CallExpr)
 				if isCall {
 					made, ok := call.Fun.(*ast.Ident)
-					literal = ok && made.Name == "make"
+					literal = ok && builders[made.Name]
 				}
 				if literal {
 					out = append(out, fmt.Sprintf("%s: a package variable is shared by every test: build the object in a function", fset.Position(n.Pos())))

@@ -10,6 +10,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/selfspec"
 )
 
 // Atom checks prove source and carrier shape only; semantic correspondence remains
@@ -237,43 +238,10 @@ func checkOneSubjectPerFact(g *ontology.Graph) (out []Violation) {
 }
 
 func freshAtomClaim(index *gate.AtomSourceIndex, runs map[string]gate.RecordingResult, requirement ontology.Requirement) (string, bool, error) {
-	claim := ""
-	found := false
-	for _, entry := range requirement.VerifiedBy {
-		file, test, ok := gate.ParseFileColonSymbol(entry)
-		if !ok {
-			return "", false, nil
-		}
-		matched := false
-		for _, artifact := range recordedAtoms(file, test, runs) {
-			if !atomMatchesRequirementIndexed(index, artifact, requirement) {
-				continue
-			}
-			title, err := index.DeriveClaim(artifact)
-			if err != nil {
-				return "", false, err
-			}
-			if found && title != claim {
-				return "", false, fmt.Errorf("atom %s has conflicting executed claims %q and %q across its verified_by carriers", requirement.ID, claim, title)
-			}
-			claim, found, matched = title, true, true
-		}
-		if !matched {
-			return "", false, nil
-		}
-	}
-	return claim, found, nil
-}
-
-func atomMatchesRequirementIndexed(index *gate.AtomSourceIndex, artifact gate.AtomArtifact, requirement ontology.Requirement) bool {
-	if artifact.ReqID == requirement.ID {
-		return true
-	}
-	if len(artifact.Steps) == 0 || len(requirement.ImplementedBy) == 0 {
-		return false
-	}
-	source, err := index.Resolve(artifact.Steps[0].Subject)
-	return err == nil && source.Link() == requirement.ImplementedBy[0]
+	claim, missing, err := selfspec.AtomClaim(index, requirement, func(file, test string) []gate.AtomArtifact {
+		return recordedAtoms(file, test, runs)
+	})
+	return claim, missing == "" && claim != "", err
 }
 
 var _ = All.MustRegister("check_fact_method_has_phrase", Invariant{Name: "check_fact_method_has_phrase", Canon: methodology.Domain, Claim: "atom subjects have doc phrases and no conflicting manual title", Rule: "In self_executing_atoms domains resolve each subject and derive doc plus value text.", Why: "A fact's text has one source, not a parallel authored title.", Check: checkFactMethodHasPhrase})

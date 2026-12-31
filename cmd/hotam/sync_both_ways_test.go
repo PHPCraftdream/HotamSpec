@@ -14,6 +14,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"github.com/PHPCraftdream/HotamSpec/internal/query"
 	hotamspec "github.com/PHPCraftdream/HotamSpec/internal/recorder/canon"
 	recordervendor "github.com/PHPCraftdream/HotamSpec/internal/recorder/vendor"
 	"github.com/PHPCraftdream/HotamSpec/internal/registry"
@@ -337,6 +338,7 @@ func TestSelfHostingGoesThroughTheSameCommands(t *testing.T) {
 			t.Fatalf("gen-spec after %s: %v", w.command, err)
 		}
 		got[w.command] = publishedByWay(t, w)
+		checkCardFollowsPhrase(t, w)
 	}
 	mine, theirs := got[self.command], got[consumer.command]
 	var names []string
@@ -376,6 +378,40 @@ func TestSelfHostingGoesThroughTheSameCommands(t *testing.T) {
 	if len(names) < 12 || !strings.Contains(mine["spec/ru/model.md"], "Посылку тяжелее 30 килограммов отправить нельзя") {
 		t.Errorf("the comparison saw too little: %v", names)
 	}
+}
+
+// checkCardFollowsPhrase: `hotam req show` judges an atom whose requirement has an
+// id of its own by the phrase in the code, before and after a sync.
+func checkCardFollowsPhrase(t *testing.T, w syncWay) {
+	t.Helper()
+	want := func(when, state string) {
+		t.Helper()
+		g, err := loadReqDomain(w.domainDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		card, err := query.ShowRequirement(g, "R-shipping-price")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if card.State != state {
+			t.Errorf("%s, %s: the card says %s (%s), want %s", w.command, when, card.State, card.StateReason, state)
+		}
+	}
+	want("after a sync", "PROVEN")
+	path := filepath.Join(w.root, "domains", "post", "spec", "model", "parcel.go")
+	if w.command == "sync-self" {
+		path = filepath.Join(w.root, "internal", "model", "parcel.go")
+	}
+	reworded := strings.Replace(bothWaysModel, "Shipping price in cents", "Price of shipping in cents", 1)
+	if err := os.WriteFile(path, []byte(reworded), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want("with a reworded phrase", "STALE")
+	if err := w.confirm(t, extractDiffHash(t, w.show(t))); err != nil {
+		t.Fatalf("%s: %v", w.command, err)
+	}
+	want("after the next sync", "PROVEN")
 }
 
 // modelSection is the part of MODELS.md about the model's file.

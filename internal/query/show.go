@@ -22,6 +22,7 @@ type RequirementCard struct {
 	Enforcement    string                  `json:"enforcement"`
 	Enforceability string                  `json:"enforceability"`
 	State          string                  `json:"state"`
+	StateReason    string                  `json:"state_reason,omitempty"`
 	EnforcedBy     []string                `json:"enforced_by"`
 	ImplementedBy  []string                `json:"implemented_by"`
 	VerifiedBy     []string                `json:"verified_by"`
@@ -86,12 +87,13 @@ func ShowRequirement(g *ontology.Graph, id string) (RequirementCard, error) {
 		return RequirementCard{}, &ErrNotFound{ID: id}
 	}
 	card := requirementToCard(r)
-	specRoot := gate.SpecRootForGraph(g)
-	var atoms *gate.AtomSourceIndex
+	var sources selfspec.AtomSources
 	if g.SelfExecutingAtoms {
-		atoms, _ = gate.NewAtomSourceIndexForGraph(g)
+		sources = func(session *gate.ExecutionSession) (*gate.AtomSourceIndex, error) {
+			return session.SourceIndexForGraph(g)
+		}
 	}
-	card.State = selfspec.RequirementState(r, specRoot, atoms)
+	card.State, card.StateReason = selfspec.RequirementState(r, gate.SpecRootForGraph(g), sources)
 	return card, nil
 }
 

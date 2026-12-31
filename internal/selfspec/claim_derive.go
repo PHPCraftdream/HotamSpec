@@ -136,19 +136,31 @@ func DeriveClaimsFromScenariosIn(session *gate.ExecutionSession, reg *registry.R
 		defer func() { finalErr = errors.Join(finalErr, session.Close()) }()
 	}
 	all := reg.All()
-	covered := gate.LinkedCoverage(&ontology.Graph{DomainDir: specRoot, Requirements: all})
-	run := func(file, test string) gate.RecordingResult {
-		return session.RunLinkedTest(specRoot, file, test, covered(file))
+	var derived map[string]string
+	// The registry changes only after the runs are known to describe one state of the code.
+	if err := session.WithSteadyInputs(func() {
+		derived = map[string]string{}
+		covered := gate.LinkedCoverage(&ontology.Graph{DomainDir: specRoot, Requirements: all})
+		run := func(file, test string) gate.RecordingResult {
+			return session.RunLinkedTest(specRoot, file, test, covered(file))
+		}
+		for _, r := range all {
+			if !RequirementInClaimDerivationScope(r) {
+				continue
+			}
+			if claim, ok := deriveClaimFromVerifiedBy(run, r.VerifiedBy, nil); ok {
+				derived[r.ID] = claim
+			}
+		}
+	}); err != nil {
+		return nil, err
 	}
 	for _, r := range all {
-		if !RequirementInClaimDerivationScope(r) {
+		claim, ok := derived[r.ID]
+		if !ok || claim == r.Claim {
 			continue
 		}
-		derived, ok := deriveClaimFromVerifiedBy(run, r.VerifiedBy, nil)
-		if !ok || derived == r.Claim {
-			continue
-		}
-		r.Claim = derived
+		r.Claim = claim
 		reg.Update(r.ID, r)
 		changed = append(changed, r.ID)
 	}
