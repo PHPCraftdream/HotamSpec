@@ -164,3 +164,40 @@ func TestRenderValue_ShowsNoAddressAndOneOrder(t *testing.T) {
 		}
 	}
 }
+
+type eqRing struct {
+	Name string
+	Next *eqRing
+}
+
+// Data that leads back to itself is shown once; the same value twice is no cycle.
+func TestRenderValue_StopsAtACycle(t *testing.T) {
+	ring := &eqRing{Name: "a"}
+	ring.Next = &eqRing{Name: "b", Next: ring}
+	twice := &eqRing{Name: "c"}
+	own := map[string]any{"n": 1}
+	own["self"] = own
+	list := []any{1, nil}
+	list[1] = list
+	for want, value := range map[string]any{
+		"{Name:a Next:{Name:b Next:<cycle>}}":       ring,
+		"[{Name:c Next:<nil>} {Name:c Next:<nil>}]": []*eqRing{twice, twice},
+		"[1 <cycle>]":           list,
+		"map[n:1 self:<cycle>]": own,
+	} {
+		if got := renderValue(value); got != want {
+			t.Errorf("rendered %q, want %q", got, want)
+		}
+	}
+	if typed := typedValue(ring); typed.Fields["Next"].Fields["Next"].ScalarKind != "cycle" {
+		t.Errorf("typed form %+v", typed)
+	}
+	if typed := typedValue(list); typed.Items[1].ScalarKind != "cycle" {
+		t.Errorf("typed form %+v", typed)
+	}
+	for name, value := range map[string]any{"ring": ring, "map": own, "list": list} {
+		if !NewScenario(&fakeT{}, "R-x", "x").Eq(name, value, value) {
+			t.Errorf("a %s equals itself", name)
+		}
+	}
+}

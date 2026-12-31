@@ -1286,6 +1286,9 @@ func sameValue(a, b reflect.Value, seen map[visit]bool) bool {
 		if a.Len() != b.Len() {
 			return false
 		}
+		if a.Kind() == reflect.Slice && a.Pointer() == b.Pointer() {
+			return true
+		}
 		for i := 0; i < a.Len(); i++ {
 			if !sameValue(a.Index(i), b.Index(i), seen) {
 				return false
@@ -1296,7 +1299,7 @@ func sameValue(a, b reflect.Value, seen map[visit]bool) bool {
 		if a.Len() != b.Len() {
 			return false
 		}
-		return sameEntries(a, b, seen)
+		return a.Pointer() == b.Pointer() || sameEntries(a, b, seen)
 	case reflect.Ptr:
 		if a.IsNil() || b.IsNil() {
 			return a.IsNil() && b.IsNil()
@@ -1405,7 +1408,9 @@ func typedValuePointer(value any) *TypedValue {
 	return &typed
 }
 
-func typedValue(value any) TypedValue {
+func typedValue(value any) TypedValue { return (&walk{}).typed(value) }
+
+func (w *walk) typed(value any) TypedValue {
 	if typed, ok := value.(TypedValue); ok {
 		return cloneTypedValue(typed)
 	}
@@ -1425,12 +1430,18 @@ func typedValue(value any) TypedValue {
 		text := err.Error()
 		return TypedValue{Kind: "text", Text: &text, ScalarKind: "error"}
 	}
+	leave, ok := w.enter(rv)
+	if !ok {
+		text := cycleText
+		return TypedValue{Kind: "text", Text: &text, ScalarKind: "cycle"}
+	}
+	defer leave()
 	switch rv.Kind() {
 	case reflect.Interface, reflect.Ptr:
 		if rv.IsNil() {
 			return TypedValue{Kind: "null"}
 		}
-		return typedValue(rv.Elem().Interface())
+		return w.typed(rv.Elem().Interface())
 	case reflect.String:
 		return Text(rv.String())
 	case reflect.Bool:
@@ -1448,13 +1459,13 @@ func typedValue(value any) TypedValue {
 		}
 		items := make([]TypedValue, rv.Len())
 		for i := range items {
-			items[i] = typedValue(rv.Index(i).Interface())
+			items[i] = w.typed(rv.Index(i).Interface())
 		}
 		return TypedValue{Kind: "array", Items: items}
 	case reflect.Array:
 		items := make([]TypedValue, rv.Len())
 		for i := range items {
-			items[i] = typedValue(rv.Index(i).Interface())
+			items[i] = w.typed(rv.Index(i).Interface())
 		}
 		return TypedValue{Kind: "array", Items: items}
 	case reflect.Map:
@@ -1462,7 +1473,7 @@ func typedValue(value any) TypedValue {
 			fields := make(map[string]TypedValue, rv.Len())
 			iter := rv.MapRange()
 			for iter.Next() {
-				fields[iter.Key().String()] = typedValue(iter.Value().Interface())
+				fields[iter.Key().String()] = w.typed(iter.Value().Interface())
 			}
 			return TypedValue{Kind: "object", Fields: fields}
 		}
@@ -1470,7 +1481,7 @@ func typedValue(value any) TypedValue {
 		if displayStruct(rv.Type()) {
 			fields := make(map[string]TypedValue, rv.NumField())
 			for i := 0; i < rv.NumField(); i++ {
-				fields[rv.Type().Field(i).Name] = typedValue(rv.Field(i).Interface())
+				fields[rv.Type().Field(i).Name] = w.typed(rv.Field(i).Interface())
 			}
 			return TypedValue{Kind: "object", Fields: fields}
 		}
@@ -1585,7 +1596,34 @@ func pairsToFacts(kvPairs []any) ([]ValueFact, bool) {
 // Anything else (string, bool, int*, uint*, a struct/slice with no pointer/
 // float inside) falls through to fmt.Sprintf("%v", v), which is already
 // deterministic for those kinds.
-func renderValue(v any) string {
+func renderValue(v any) string { return (&walk{}).render(v) }
+
+// cycleText stands where a value leads back to one it is inside of.
+const cycleText = "<cycle>"
+
+// walk remembers the pointers, maps and slices it is inside of.
+type walk struct{ inside []visit }
+
+// enter is false when rv is already being walked; leave ends it.
+func (w *walk) enter(rv reflect.Value) (leave func(), ok bool) {
+	switch rv.Kind() {
+	case reflect.Ptr, reflect.Map:
+	case reflect.Slice:
+		if rv.Len() == 0 {
+			return func() {}, true
+		}
+	default:
+		return func() {}, true
+	}
+	at := visit{a: rv.Pointer(), b: uintptr(rv.Kind()), t: rv.Type()}
+	if slices.Contains(w.inside, at) {
+		return nil, false
+	}
+	w.inside = append(w.inside, at)
+	return func() { w.inside = w.inside[:len(w.inside)-1] }, true
+}
+
+func (w *walk) render(v any) string {
 	if v == nil {
 		return "<nil>"
 	}
@@ -1602,27 +1640,32 @@ func renderValue(v any) string {
 		return err.Error()
 	}
 	rv := reflect.ValueOf(v)
+	leave, ok := w.enter(rv)
+	if !ok {
+		return cycleText
+	}
+	defer leave()
 	switch rv.Kind() {
 	case reflect.Ptr:
 		if rv.IsNil() {
 			return "<nil>"
 		}
-		return renderValue(rv.Elem().Interface())
+		return w.render(rv.Elem().Interface())
 	case reflect.Float32:
 		return strconv.FormatFloat(rv.Float(), 'g', -1, 32)
 	case reflect.Float64:
 		return strconv.FormatFloat(rv.Float(), 'g', -1, 64)
 	case reflect.Map:
-		return renderMap(rv)
+		return w.renderMap(rv)
 	case reflect.Struct:
 		if displayStruct(rv.Type()) {
-			return renderStruct(rv)
+			return w.renderStruct(rv)
 		}
 	case reflect.Slice, reflect.Array:
-		if elem := rv.Type().Elem(); displayStruct(elem) || (elem.Kind() == reflect.Ptr && displayStruct(elem.Elem())) || printsAddress(rv) {
+		if elem := rv.Type().Elem(); displayStruct(elem) || (elem.Kind() == reflect.Ptr && displayStruct(elem.Elem())) || printsAddress(rv, 0) {
 			parts := make([]string, rv.Len())
 			for i := range parts {
-				parts[i] = renderValue(rv.Index(i).Interface())
+				parts[i] = w.render(rv.Index(i).Interface())
 			}
 			return "[" + strings.Join(parts, " ") + "]"
 		}
@@ -1637,16 +1680,19 @@ var (
 )
 
 // printsAddress reports whether %v would show a pointer inside rv as an address.
-func printsAddress(rv reflect.Value) bool {
+func printsAddress(rv reflect.Value, depth int) bool {
+	if depth > 100 {
+		return true // a list that holds itself
+	}
 	switch rv.Kind() {
 	case reflect.Ptr:
 		t := rv.Type()
 		return !rv.IsNil() && !t.Implements(formatterType) && !t.Implements(stringerType) && !t.Implements(errorType)
 	case reflect.Interface:
-		return !rv.IsNil() && printsAddress(rv.Elem())
+		return !rv.IsNil() && printsAddress(rv.Elem(), depth+1)
 	case reflect.Slice, reflect.Array:
 		for i := 0; i < rv.Len(); i++ {
-			if printsAddress(rv.Index(i)) {
+			if printsAddress(rv.Index(i), depth+1) {
 				return true
 			}
 		}
@@ -1678,7 +1724,7 @@ func displayStruct(t reflect.Type) bool {
 	return true
 }
 
-func renderStruct(rv reflect.Value) string {
+func (w *walk) renderStruct(rv reflect.Value) string {
 	var b strings.Builder
 	b.WriteByte('{')
 	for i := 0; i < rv.NumField(); i++ {
@@ -1687,7 +1733,7 @@ func renderStruct(rv reflect.Value) string {
 		}
 		b.WriteString(rv.Type().Field(i).Name)
 		b.WriteByte(':')
-		b.WriteString(renderValue(rv.Field(i).Interface()))
+		b.WriteString(w.render(rv.Field(i).Interface()))
 	}
 	b.WriteByte('}')
 	return b.String()
@@ -1796,14 +1842,14 @@ func renderTypedValue(value TypedValue) string {
 // RENDERED key string (not the raw key, which may not even be orderable --
 // e.g. a struct key) is what makes this total for any map key type Go
 // allows (comparable, but not necessarily ordered).
-func renderMap(rv reflect.Value) string {
+func (w *walk) renderMap(rv reflect.Value) string {
 	type entry struct{ k, v string }
 	entries := make([]entry, 0, rv.Len())
 	iter := rv.MapRange()
 	for iter.Next() {
 		entries = append(entries, entry{
-			k: renderValue(iter.Key().Interface()),
-			v: renderValue(iter.Value().Interface()),
+			k: w.render(iter.Key().Interface()),
+			v: w.render(iter.Value().Interface()),
 		})
 	}
 	// Different keys may read alike (1 and "1"); their values then decide.
