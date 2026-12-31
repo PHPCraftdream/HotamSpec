@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -123,6 +124,7 @@ replace (
 `)
 	dirs, err := localModules(root)
 	want := []string{filepath.Join(filepath.Dir(root), "a"), filepath.Join(root, "c"), filepath.Join(root, "d")}
+	slices.Sort(want)
 	if err != nil || strings.Join(dirs, "|") != strings.Join(want, "|") {
 		t.Errorf("local modules %v (%v), want %v", dirs, err, want)
 	}

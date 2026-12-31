@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
-	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/localization"
@@ -254,35 +253,6 @@ func renderLocalizedView(outputs map[string]string, g *ontology.Graph, layout do
 		frameworkDocs = append(frameworkDocs, GenDocEntry{Filename: filepath.Base(localizedPath("framework/GLOSSARY.md")), Content: glossary})
 		putShared("framework/GLOSSARY.md", glossary)
 	}
-	specIndexPath, err := layout.SpecIndexPath(language)
-	if err != nil {
-		return fmt.Errorf("render %s SPEC index path: %w", language, err)
-	}
-	specOutputPaths := make(map[string]struct{})
-	specOutputPaths[filepath.ToSlash(specIndexPath)] = struct{}{}
-	if g.SelfExecutingAtoms {
-		packageSet := make(map[string]struct{})
-		for _, req := range g.Requirements {
-			if req.Status != ontology.StatusREJECTED {
-				packageSet[gate.SpecPackage(req)] = struct{}{}
-			}
-		}
-		packagePaths := make([]string, 0, len(packageSet))
-		for packagePath := range packageSet {
-			packagePaths = append(packagePaths, packagePath+".md")
-		}
-		sort.Strings(packagePaths)
-		if _, err := docbundle.SpecShardNames(packagePaths); err != nil {
-			return fmt.Errorf("render SPEC shard paths: %w", err)
-		}
-		for packagePath := range packageSet {
-			shardPath, err := layout.SpecShardPath(language, packagePath+".md")
-			if err != nil {
-				return fmt.Errorf("render %s SPEC shard path for %s: %w", language, packagePath, err)
-			}
-			specOutputPaths[filepath.ToSlash(shardPath)] = struct{}{}
-		}
-	}
 	specKeys := make([]string, 0, len(specDocs))
 	for key := range specDocs {
 		specKeys = append(specKeys, key)
@@ -290,8 +260,7 @@ func renderLocalizedView(outputs map[string]string, g *ontology.Graph, layout do
 	sort.Strings(specKeys)
 	for _, key := range specKeys {
 		relative := filepath.ToSlash(key)
-		candidate := filepath.ToSlash(filepath.Join("docs", "gen", filepath.FromSlash(relative)))
-		if _, ok := specOutputPaths[candidate]; ok {
+		if pageLanguage, ok := layout.SpecLanguage(relative); ok && pageLanguage == language {
 			repoMapDocs = append(repoMapDocs, GenDocEntry{Filename: relative, Content: specDocs[key]})
 		}
 	}
@@ -333,7 +302,9 @@ func renderLocalizedView(outputs map[string]string, g *ontology.Graph, layout do
 		for command, content := range toolDocs {
 			putShared("framework/tools/"+command+".md", content)
 		}
-		index, err := BuildToolDocsIndexLocalized(language, false)
+		index, err := BuildToolDocsIndexLocalized(language, false, func(command string) string {
+			return filepath.Base(localizedPath("framework/tools/" + command + ".md"))
+		})
 		if err != nil {
 			return fmt.Errorf("render %s tool index: %w", language, err)
 		}

@@ -748,7 +748,7 @@ var catalogZH = map[string]string{
 	"This index splits the tool registry so a browser of `framework/tools/` can tell at a glance which entries are real commands versus aspirational methodology surface. The root crystal's Tool reference block (`EMBEDDED-TOOLS`) collapses the Planned tools into a one-line summary; each command below has its own page with usage and purpose.": "此索引划分工具注册表，让浏览 `framework/tools/` 的读者一眼区分真实命令与方法论中的计划项。根晶体的 Tool 参考块（`EMBEDDED-TOOLS`）将计划项压缩为一行摘要；下方每个命令都有自己的页面，说明用法和用途。",
 	"## Implemented (real commands)": "## 已实现（真实命令）",
 	"These %d are real `hotam` CLI subcommands wired in `cmd/hotam/main.go` — running them does something.": "这 %d 个 `hotam` CLI 子命令已接入 `cmd/hotam/main.go`，运行时会执行实际操作。",
-	"- [`hotam %s`](%s.md) — %s":                                "- [`hotam %s`](%s.md) — %s",
+	"- [`hotam %s`](%s) — %s":                                   "- [`hotam %s`](%s) — %s",
 	"## Planned (methodology surface only — no command exists)": "## 计划中（仅方法论描述 — 暂无命令）",
 	"_(none — all registered tools are implemented.)_":          "_（无 — 所有已注册工具均已实现。）_",
 	"These %d are registered in the methodology registry as future-work surface (see `hotam -h` / `hotam status` for the real command set). Invoking any of them as `hotam <name>` fails with \"unknown command\".": "这 %d 个工具在方法论注册表中列为未来工作（真实命令列表参见 `hotam -h` / `hotam status`）。以 `hotam <name>` 调用会返回“unknown command”。",

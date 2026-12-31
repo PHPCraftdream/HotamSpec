@@ -143,6 +143,29 @@ func (l Layout) languageDirectory(shard string) (string, bool) {
 	return first, nested && l.Multilingual() && (knownLocale(first) || l.hasLanguage(first))
 }
 
+// SpecLanguage is the language of a page of the SPEC bundle, given relative to
+// docs/gen; false for a path outside the bundle or of a language the layout lacks.
+func (l Layout) SpecLanguage(relative string) (string, bool) {
+	for _, language := range l.LanguagesForViews() {
+		if index, err := l.SpecIndexPath(language); err == nil && index == "docs/gen/"+relative {
+			return language, true
+		}
+	}
+	shard, ok := strings.CutPrefix(relative, "spec/")
+	if !ok {
+		return "", false
+	}
+	if language, ok := l.languageDirectory(shard); ok {
+		return language, l.hasLanguage(language) && !l.unsuffixed(language)
+	}
+	for _, language := range l.LanguagesForViews() {
+		if l.unsuffixed(language) {
+			return language, true
+		}
+	}
+	return "", false
+}
+
 // IsSpecPath reports whether a candidate under genDir is a SPEC index or
 // shard for this layout. It lets a non---spec run preserve only the currently
 // declared SPEC bundle while cleanup still removes outputs for removed locales.

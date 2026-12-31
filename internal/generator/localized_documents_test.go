@@ -2,7 +2,9 @@ package generator
 
 import (
 	"errors"
+	"maps"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -207,6 +209,77 @@ func TestSharedFrameworkPagesDoNotDependOnTheWritingDomain(t *testing.T) {
 	for path := range english {
 		if _, clash := russian[path]; clash {
 			t.Errorf("English and Russian domains both write %s", path)
+		}
+	}
+}
+
+// Every link of the command index leads to a page of the same bundle and language.
+func TestToolIndexLinksToThePagesOfItsLanguage(t *testing.T) {
+	t.Parallel()
+	link := regexp.MustCompile(`\]\(([^)#]+\.md)\)`)
+	for _, languages := range [][]string{{"en"}, {"ru"}, {"zh"}, {"ru", "en"}, {"en", "ru"}} {
+		g := loadFixtureGraph(t)
+		g.Languages, g.DefaultLanguage = languages, languages[0]
+		for i := range g.Requirements {
+			g.Requirements[i].ClaimTexts = ontology.LocalizedText{}
+			for _, language := range languages {
+				g.Requirements[i].ClaimTexts[language] = g.Requirements[i].Claim
+			}
+		}
+		docs, err := BuildLocalizedDocumentsWithSnapshot(g, "fixture-domain", t.TempDir(), "2026-10-04", nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		indexes := 0
+		for path, text := range docs {
+			suffix, isIndex := strings.CutPrefix(path, "framework/tools/INDEX")
+			if !isIndex {
+				continue
+			}
+			indexes++
+			links := link.FindAllStringSubmatch(text, -1)
+			if len(links) == 0 {
+				t.Errorf("%v: %s links nowhere", languages, path)
+			}
+			for _, found := range links {
+				if _, exists := docs["framework/tools/"+found[1]]; !exists || !strings.HasSuffix(found[1], suffix) {
+					t.Errorf("%v: %s links to %s", languages, path, found[1])
+					break
+				}
+			}
+		}
+		if indexes != len(languages) {
+			t.Errorf("%v: %d indexes", languages, indexes)
+		}
+	}
+}
+
+// The map lists every SPEC page of its language that was published, and no other.
+func TestLocalizedRepoMapListsEverySpecPage(t *testing.T) {
+	t.Parallel()
+	g := loadFixtureGraph(t)
+	g.Languages, g.DefaultLanguage = []string{"en", "ru"}, "en"
+	for i := range g.Requirements {
+		g.Requirements[i].ClaimTexts = ontology.LocalizedText{"en": g.Requirements[i].Claim, "ru": g.Requirements[i].Claim}
+	}
+	pages := map[string]map[string]string{
+		"docs/gen/REPO-MAP.md":    {"SPEC.md": "# a\n", "spec/model.md": "# b\n", "spec/topic/orders.md": "# c\n"},
+		"docs/gen/REPO-MAP.ru.md": {"SPEC.ru.md": "# a\n", "spec/ru/model.md": "# b\n", "spec/ru/topic/orders.md": "# c\n"},
+	}
+	specDocs := map[string]string{}
+	for _, own := range pages {
+		maps.Copy(specDocs, own)
+	}
+	docs, err := BuildLocalizedDocumentsWithSnapshot(g, "fixture-domain", t.TempDir(), "2026-10-04", nil, specDocs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, own := range pages {
+		for page := range specDocs {
+			_, want := own[page]
+			if got := strings.Contains(docs[path], "docs/gen/"+page+"`"); got != want {
+				t.Errorf("%s lists %s: %v, want %v", path, page, got, want)
+			}
 		}
 	}
 }

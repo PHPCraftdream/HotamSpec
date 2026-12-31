@@ -55,3 +55,26 @@ func TestTopicPagesReadOnTheirOwn(t *testing.T) {
 		}
 	}
 }
+
+// A topic and a package may ask for one page: neither may take it from the other.
+func TestTopicAndPackageOfOneNameAreRefused(t *testing.T) {
+	t.Parallel()
+	in := func(id, topic, file string) ontology.Requirement {
+		return ontology.Requirement{ID: id, Claim: id, Status: ontology.StatusSETTLED, Topic: topic, ImplementedBy: []string{file + ":F"}}
+	}
+	g := &ontology.Graph{
+		Topics:       []ontology.Topic{{ID: "transfers", Title: "Transfers"}, {ID: "people", Title: "People"}},
+		Requirements: []ontology.Requirement{in("R-a", "transfers", "spec/model/a.go"), in("R-b", "people", "spec/topic/transfers/b.go")},
+	}
+	_, err := BuildSpecDocumentsFromRows(g, nil)
+	for _, want := range []string{"package spec/topic/transfers", "topic transfers", "docs/gen/spec/topic/transfers.md"} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("the refusal must name %q: %v", want, err)
+		}
+	}
+	g.Requirements[1].ImplementedBy = []string{"spec/topics/b.go:F"}
+	docs, err := BuildSpecDocumentsFromRows(g, nil)
+	if err != nil || docs["spec/topic/transfers.md"] == "" || docs["spec/topics.md"] == "" {
+		t.Errorf("two pages, two names: %v", err)
+	}
+}
