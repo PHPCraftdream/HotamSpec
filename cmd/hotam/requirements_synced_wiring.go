@@ -117,7 +117,7 @@ func projectDomainSync(g *ontology.Graph) (*ontology.Graph, *selfspec.SyncReport
 				continue
 			}
 			if r.Claim != "" {
-				if derived, ok := invariants.InvocationScenarioClaim(g, r.VerifiedBy); ok {
+				if derived, ok := invariants.InvocationScenarioClaim(g, r); ok {
 					claim = derived
 				} else {
 					continue

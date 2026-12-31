@@ -334,22 +334,12 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 		result.Err = errors.Join(result.Err, fmt.Errorf("decoding test JSON output: %w", decodeErr))
 	}
 	for _, line := range strings.Split(stdoutText, "\n") {
-		const marker = "HOTAMSPEC_ARTIFACT:"
-		// Not only at line start: the test may have printed without a newline.
-		at := strings.LastIndex(line, marker)
-		if at < 0 {
-			continue
-		}
-		raw := []byte(strings.TrimSpace(line[at+len(marker):]))
-		if !looksLikeRecorderArtifact(raw) {
-			// Mid-line, the marker may be the test's own prose.
-			if at > 0 {
-				continue
-			}
+		raw, damaged := recordedLine(line)
+		if damaged {
 			result.Err = errors.Join(result.Err, fmt.Errorf("invalid atom recording artifact"))
-			continue
+		} else if raw != nil {
+			result.Artifacts = append(result.Artifacts, newRecordedArtifact("", raw))
 		}
-		result.Artifacts = append(result.Artifacts, newRecordedArtifact("", raw))
 	}
 	if timedOut {
 		// already reported
@@ -364,6 +354,23 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 		result.Passed = true
 	}
 	return result
+}
+
+// recordedLine finds the record in one line of output. The test may have printed
+// before it without a newline, and the marker may be the test's own prose or a
+// value inside the record: the first one a whole record follows counts.
+func recordedLine(line string) (raw []byte, damaged bool) {
+	const marker = "HOTAMSPEC_ARTIFACT:"
+	for rest := line; ; {
+		_, after, found := strings.Cut(rest, marker)
+		if !found {
+			return nil, strings.HasPrefix(line, marker)
+		}
+		if raw := []byte(strings.TrimSpace(after)); looksLikeRecorderArtifact(raw) {
+			return raw, false
+		}
+		rest = after
+	}
 }
 
 func parseAtomEvents(data []byte) (string, []TestVerdict, error) {

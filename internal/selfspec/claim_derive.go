@@ -19,7 +19,7 @@
 //     trivial n=1 case of the same rule — not a separately coded branch.
 //     Within one verified_by entry, a title repeated by two or more
 //     subscenarios contributes only ONCE (first-occurrence order kept) —
-//     task #389/W0.2, see deriveClaimFromVerifiedBy's own doc comment for
+//     task #389/W0.2, see ScenarioClaim's own doc comment for
 //     why this dedup is scoped to a single entry and deliberately NOT
 //     applied across two different verified_by entries.
 //  2. Separator: a single space (" "). Chosen over a newline because Claim
@@ -54,7 +54,6 @@
 package selfspec
 
 import (
-	"encoding/json"
 	"errors"
 	"path/filepath"
 	"strings"
@@ -148,7 +147,7 @@ func DeriveClaimsFromScenariosIn(session *gate.ExecutionSession, reg *registry.R
 			if !RequirementInClaimDerivationScope(r) {
 				continue
 			}
-			if claim, ok := deriveClaimFromVerifiedBy(run, r.VerifiedBy, nil); ok {
+			if claim, ok := ScenarioClaim(run, r); ok {
 				derived[r.ID] = claim
 			}
 		}
@@ -192,17 +191,11 @@ func RequirementInClaimDerivationScope(r ontology.Requirement) bool {
 	return len(r.VerifiedBy) > 0
 }
 
-// testRun runs one linked test and returns what it recorded.
-type testRun func(file, test string) gate.RecordingResult
-
-// deriveClaimFromVerifiedBy runs every verifiedBy entry (in its own declared
-// order) with run and concatenates every
-// recorded scenario's title (hotamspec.NewScenario's own description
-// argument, carried through as gate's RecordedArtifact -> the Title field of
-// its decoded Artifact JSON) with ClaimDerivationSeparator. ok is false only
-// when NOT ONE entry produced any narrated scenario at all (nothing to
-// derive a Claim from) — the caller then leaves the Requirement's existing
-// Claim untouched rather than overwriting it with an empty string.
+// ScenarioClaim runs every linked test of r in its declared order and joins the
+// titles of the scenarios recorded for r with ClaimDerivationSeparator. A test may
+// tell stories of several requirements; only those that name r are its text, as in
+// SPEC.md. The sync, check_claim_matches_scenario and the card all use it. ok is
+// false when no story of r was recorded: the claim then stays as it is.
 //
 // DEDUPLICATION SCOPE (task #389, W0.2 — resolver-settled, see this file's
 // own CHANGELOG entry for the full worked example): titles are deduplicated
@@ -234,9 +227,9 @@ type testRun func(file, test string) gate.RecordingResult
 //     property callers (and human readers comparing verified_by's length
 //     to Claim's clause count) may reasonably lean on. Cross-entry
 //     duplication is therefore left visible on purpose, not swallowed here.
-func deriveClaimFromVerifiedBy(run testRun, verifiedBy []string, atoms *gate.AtomSourceIndex) (claim string, ok bool) {
+func ScenarioClaim(run func(file, test string) gate.RecordingResult, r ontology.Requirement) (claim string, ok bool) {
 	var titles []string
-	for _, entry := range verifiedBy {
+	for _, entry := range r.VerifiedBy {
 		file, testName, parsedOK := gate.ParseFileColonSymbol(strings.TrimSpace(entry))
 		if !parsedOK {
 			continue
@@ -245,63 +238,18 @@ func deriveClaimFromVerifiedBy(run testRun, verifiedBy []string, atoms *gate.Ato
 		if result.Skipped || result.Err != nil || result.CompileFailed || !result.Passed {
 			continue
 		}
-		var entryTitles []string
 		seen := make(map[string]bool, len(result.Artifacts))
-		for _, art := range result.Artifacts {
-			title, verdictOK := scenarioArtifactTitleIfPass(art.RawJSON)
-			if !verdictOK {
+		for _, recorded := range result.ArtifactsOf(testName) {
+			story, err := gate.DecodeAtomArtifact(recorded.RawJSON)
+			if err != nil || story.Mode != "" || story.Verdict != "pass" || story.ReqID != r.ID {
 				continue
 			}
-			if strings.TrimSpace(title) == "" {
-				// Atoms carry no recorded title: their text is derived from the method source.
-				if atoms == nil {
-					continue
-				}
-				atom, err := gate.DecodeAtomArtifact(art.RawJSON)
-				if err != nil || atom.Mode == "" {
-					continue
-				}
-				if title, err = atoms.DeriveClaim(atom); err != nil || strings.TrimSpace(title) == "" {
-					continue
-				}
-			}
-			if seen[title] {
+			if strings.TrimSpace(story.Title) == "" || seen[story.Title] {
 				continue
 			}
-			seen[title] = true
-			entryTitles = append(entryTitles, title)
+			seen[story.Title] = true
+			titles = append(titles, story.Title)
 		}
-		titles = append(titles, entryTitles...)
 	}
-	if len(titles) == 0 {
-		return "", false
-	}
-	return strings.Join(titles, ClaimDerivationSeparator), true
-}
-
-// scenarioArtifact is this file's own local decode target for one
-// gate.RecordedArtifact's RawJSON bytes — the same shape internal/gate/
-// spec_build.go's own unexported specArtifact decodes (this package cannot
-// reach that unexported type across the package boundary, so it declares an
-// equivalent local shape rather than widening gate's public API for a
-// single extra field read). Only ReqID/Title/Verdict are needed here (unlike
-// specArtifact, which also decodes Steps for full narrative rendering).
-type scenarioArtifact struct {
-	ReqID   string `json:"req_id"`
-	Title   string `json:"title"`
-	Verdict string `json:"verdict"`
-}
-
-// scenarioArtifactTitleIfPass selects a claim title only from independently
-// passing recorded evidence. Failed scenarios may be published as diagnostics,
-// but cannot supply a passing claim. Malformed recorder data has no usable title.
-func scenarioArtifactTitleIfPass(raw []byte) (title string, ok bool) {
-	var parsed scenarioArtifact
-	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return "", false
-	}
-	if parsed.Verdict != "pass" {
-		return "", false
-	}
-	return parsed.Title, true
+	return strings.Join(titles, ClaimDerivationSeparator), len(titles) > 0
 }

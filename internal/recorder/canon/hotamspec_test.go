@@ -45,10 +45,12 @@ type fakeRecordT struct {
 	name      string
 	cleanups  []func()
 	failedVal bool
+	skipped   bool
 }
 
 func (f *fakeRecordT) Name() string      { return f.name }
 func (f *fakeRecordT) Failed() bool      { return f.failedVal || len(f.errors) > 0 || f.fatal_ }
+func (f *fakeRecordT) Skipped() bool     { return f.skipped }
 func (f *fakeRecordT) Cleanup(fn func()) { f.cleanups = append(f.cleanups, fn) }
 
 // runCleanups invokes every registered Cleanup in LIFO order, mirroring Go's
@@ -1283,5 +1285,50 @@ func TestScenario_In_RefusesWhatHasNoPlace(t *testing.T) {
 		if !ft.fatal_ {
 			t.Errorf("%s: In must refuse", name)
 		}
+	}
+}
+
+// Scenarios are written last first, and "/" and "_" of a test name read alike.
+func TestRecord_KeepsEveryScenarioInOrder(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv(RecordDirEnv, dir)
+	record := func(test string, titles ...string) {
+		ft := &fakeRecordT{name: test}
+		for _, title := range titles {
+			NewScenario(ft, "R-pay", title)
+		}
+		ft.runCleanups()
+	}
+	record("TestPay/a_b", "first", "second")
+	record("TestPay/a/b", "third")
+	files, err := filepath.Glob(filepath.Join(dir, "*.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var titles []string
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var artifact Artifact
+		if err := json.Unmarshal(data, &artifact); err != nil {
+			t.Fatal(err)
+		}
+		titles = append(titles, artifact.Title)
+	}
+	if got := strings.Join(titles, " "); got != "first second third" {
+		t.Errorf("recorded %q", got)
+	}
+}
+
+func TestRecord_SkippedTestLeavesNoProof(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv(RecordDirEnv, dir)
+	ft := &fakeRecordT{name: "TestPay", skipped: true}
+	NewScenario(ft, "R-pay", "paid").Then("it is paid", true)
+	ft.runCleanups()
+	if files, _ := filepath.Glob(filepath.Join(dir, "*")); len(files) != 0 {
+		t.Errorf("a skipped test recorded %v", files)
 	}
 }

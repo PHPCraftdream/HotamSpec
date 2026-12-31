@@ -184,8 +184,20 @@ func (d *atomDiscovery) scanTests() error {
 		}
 		sort.Strings(testFiles)
 		for _, testFile := range testFiles {
-			if err := d.scanTestFile(dir, testFile); err != nil {
+			if err := d.scanTestFile(dir, testFile, true); err != nil {
 				return err
+			}
+		}
+		// A story may have a file of its own, with no atom in it.
+		others, err := filepath.Glob(filepath.Join(d.specRoot, filepath.FromSlash(dir), "*_test.go"))
+		if err != nil {
+			return err
+		}
+		for _, other := range others {
+			if testFile := dir + "/" + filepath.Base(other); !seenFiles[testFile] {
+				if err := d.scanTestFile(dir, testFile, false); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -195,7 +207,7 @@ func (d *atomDiscovery) scanTests() error {
 	return nil
 }
 
-func (d *atomDiscovery) scanTestFile(dir, testFile string) error {
+func (d *atomDiscovery) scanTestFile(dir, testFile string, atoms bool) error {
 	fset := token.NewFileSet()
 	path := filepath.Join(d.specRoot, filepath.FromSlash(testFile))
 	f, err := parser.ParseFile(fset, path, nil, 0)
@@ -206,12 +218,16 @@ func (d *atomDiscovery) scanTestFile(dir, testFile string) error {
 	if err != nil {
 		return err
 	}
+	constants := stringConstants(f)
 	for _, decl := range f.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || !isAtomTest(fn, testingAliases) {
 			continue
 		}
-		collectScenarioIDs(fn, recorderAliases, testFile, d.scenarioTests)
+		collectScenarioIDs(fn, recorderAliases, constants, testFile, d.scenarioTests)
+		if !atoms {
+			continue
+		}
 		mapped, recorded := d.tests[dir][fn.Name.Name]
 		if !recorded && !callsAtomRecorder(fn, recorderAliases) {
 			// A plain test or a scenario-only test: it records no atom, so
@@ -647,6 +663,10 @@ func (d *atomDiscovery) registry() (*registry.Registry[ontology.Requirement], er
 			// entries implement via package-level invariant funcs (no
 			// method dot) and pass through unchanged; only overrides whose
 			// implemented_by names a method must keep an executed atom.
+			if atom, taken := out.Get(o.ID); taken {
+				return nil, fmt.Errorf("requirement %s is written by hand (implemented_by %s) and recorded as an atom (%s): give one of them another ID, or point the hand-written one at the method to override the atom",
+					o.ID, strings.Join(o.ImplementedBy, ", "), strings.Join(atom.ImplementedBy, ", "))
+			}
 			out.MustRegister(o.ID, o)
 		}
 	}
@@ -928,8 +948,8 @@ func containsString(values []string, target string) bool {
 }
 
 // collectScenarioIDs records, for every hotamspec.NewScenario(t, "<id>", ...) call
-// in fn with a literal ID, the test that makes it.
-func collectScenarioIDs(fn *ast.FuncDecl, recorderAliases map[string]bool, testFile string, into map[string]string) {
+// in fn whose ID is a literal or a constant of the file, the test that makes it.
+func collectScenarioIDs(fn *ast.FuncDecl, recorderAliases map[string]bool, constants map[string]string, testFile string, into map[string]string) {
 	if fn.Body == nil {
 		return
 	}
@@ -945,13 +965,51 @@ func collectScenarioIDs(fn *ast.FuncDecl, recorderAliases map[string]bool, testF
 		if id, ok := sel.X.(*ast.Ident); !ok || !recorderAliases[id.Name] {
 			return true
 		}
-		if lit, ok := ast.Unparen(call.Args[1]).(*ast.BasicLit); ok && lit.Kind == token.STRING {
-			if value, err := strconv.Unquote(lit.Value); err == nil && value != "" {
-				into[value] = testFile + ":" + fn.Name.Name
+		id := stringLiteral(call.Args[1])
+		if name, ok := ast.Unparen(call.Args[1]).(*ast.Ident); ok {
+			id = constants[name.Name]
+		}
+		if id != "" {
+			into[id] = testFile + ":" + fn.Name.Name
+		}
+		return true
+	})
+}
+
+func stringLiteral(expr ast.Expr) string {
+	if lit, ok := ast.Unparen(expr).(*ast.BasicLit); ok && lit.Kind == token.STRING {
+		if value, err := strconv.Unquote(lit.Value); err == nil {
+			return value
+		}
+	}
+	return ""
+}
+
+// stringConstants reads the string constants of f. A name with two values is left
+// out: which one a call means depends on its scope.
+func stringConstants(f *ast.File) map[string]string {
+	values := map[string]string{}
+	ast.Inspect(f, func(n ast.Node) bool {
+		decl, ok := n.(*ast.GenDecl)
+		if !ok || decl.Tok != token.CONST {
+			return true
+		}
+		for _, spec := range decl.Specs {
+			names := spec.(*ast.ValueSpec)
+			for i, name := range names.Names {
+				value := ""
+				if i < len(names.Values) {
+					value = stringLiteral(names.Values[i])
+				}
+				if old, seen := values[name.Name]; seen && old != value {
+					value = ""
+				}
+				values[name.Name] = value
 			}
 		}
 		return true
 	})
+	return values
 }
 
 // callsAtomRecorder reports whether fn's body records an atom through one of the

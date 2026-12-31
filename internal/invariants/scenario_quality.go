@@ -107,7 +107,7 @@ const (
 // and every resulting PASS-verdict artifact (a Scenario constructed inside a
 // test whose OTHER assertions failed produces a "fail"-verdict artifact that
 // must never be trusted as proof of anything -- mirrors
-// scenarioArtifactTitleIfPass's own precedent, internal/selfspec/
+// selfspec.ScenarioClaim's own precedent, internal/selfspec/
 // claim_derive.go) is evaluated against four rules:
 //
 //  1. Non-empty title: strings.TrimSpace(Title) != "".
@@ -246,7 +246,7 @@ func checkScenarioQuality(g *ontology.Graph) (out []Violation) {
 				}
 				if parsed.Verdict != "pass" {
 					// Never trusted as proof of anything -- mirrors
-					// scenarioArtifactTitleIfPass's own precedent.
+					// selfspec.ScenarioClaim's own precedent.
 					diagnostics = append(diagnostics, fmt.Sprintf("%s: artifact %s has verdict %q, not \"pass\" -- skipped", e.raw, art.FileName, parsed.Verdict))
 					continue
 				}
@@ -298,7 +298,7 @@ func checkScenarioQuality(g *ontology.Graph) (out []Violation) {
 // into scenarioQualityArtifact. A malformed/undecodable artifact
 // (structurally impossible for a genuine recorder-produced file, but handled
 // defensively exactly as internal/selfspec/claim_derive.go's own
-// scenarioArtifactTitleIfPass does) returns ok=false.
+// selfspec.ScenarioClaim does) returns ok=false.
 func decodeScenarioQualityArtifact(raw []byte) (scenarioQualityArtifact, bool) {
 	var parsed scenarioQualityArtifact
 	if err := json.Unmarshal(raw, &parsed); err != nil {

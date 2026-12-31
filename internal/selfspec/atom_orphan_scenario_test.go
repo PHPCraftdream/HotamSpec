@@ -55,3 +55,41 @@ func TestLifeStory(t *testing.T) {
 		}
 	}
 }
+
+func TestDiscoverAtoms_NamesStoriesAndIDsItCannotPlace(t *testing.T) {
+	if testing.Short() {
+		t.Skip("atom discovery integration: executes fixture package tests; skipped in -short")
+	}
+	files := func(story string) map[string]string {
+		return map[string]string{
+			"manifest.json":               plainAtomManifest,
+			"spec/hotamspec/hotamspec.go": vendor.Source(),
+			"spec/model/human.go":         "package model\n\ntype Human struct{}\n\n// age of the human\nfunc (h Human) Age() int { return 30 }\n",
+			"spec/model/human_test.go":    "package model\n\nimport (\n\t\"testing\"\n\n\t\"example.test/domain/hotamspec\"\n)\n\nfunc TestAge(t *testing.T) { hotamspec.Fact(t, Human{}.Age, 30) }\n",
+			"spec/model/story_test.go":    "package model\n\nimport (\n\t\"testing\"\n\n\t\"example.test/domain/hotamspec\"\n)\n\nconst life = \"R-human-life-story\"\n\nfunc TestLifeStory(t *testing.T) {\n\ts := hotamspec.NewScenario(t, " + story + ", \"A life story\")\n\ts.Then(\"the human is thirty\", Human{}.Age() == 30)\n}\n\nvar _ = life\n",
+		}
+	}
+	byHand := registry.New[ontology.Requirement]()
+	byHand.MustRegister("R-human-age", ontology.Requirement{ID: "R-human-age", Status: "SETTLED", ImplementedBy: []string{"spec/model/human.go:checkAge"}})
+	for name, c := range map[string]struct {
+		story     string
+		overrides *registry.Registry[ontology.Requirement]
+		want      []string
+	}{
+		"a story in a file of its own": {`"R-human-life-story"`, registry.New[ontology.Requirement](), []string{"R-human-life-story", "story_test.go:TestLifeStory"}},
+		"its id is a constant":         {`life`, registry.New[ontology.Requirement](), []string{"R-human-life-story", "story_test.go:TestLifeStory"}},
+		"an id written by hand too":    {`"R-human-age"`, byHand, []string{"R-human-age", "human.go:checkAge", "human.go:Human.Age"}},
+	} {
+		root := atomSourceFixture(t, files(c.story))
+		_, err := DiscoverAtoms(root, root, c.overrides)
+		if err == nil {
+			t.Errorf("%s must be refused", name)
+			continue
+		}
+		for _, want := range c.want {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("%s: the refusal must name %q: %v", name, want, err)
+			}
+		}
+	}
+}
