@@ -56,6 +56,8 @@ type ConflictCard struct {
 	Signoff          *ontology.Signoff  `json:"signoff"`
 	CreatedAt        string             `json:"created_at"`
 	DecidedAt        string             `json:"decided_at"`
+
+	History []ontology.HistoryEntry `json:"history,omitempty"`
 }
 
 // AssumptionCard is the full agent-facing card for one Assumption node.
@@ -189,6 +191,7 @@ func conflictToCard(c ontology.Conflict) ConflictCard {
 		Signoff:          c.Signoff,
 		CreatedAt:        c.CreatedAt,
 		DecidedAt:        c.DecidedAt,
+		History:          c.History,
 	}
 }
 

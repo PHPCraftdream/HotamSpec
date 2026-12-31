@@ -442,3 +442,40 @@ func TestModelMap_AsksForTheStateNoExampleShows(t *testing.T) {
 	s.Then("the held state is no longer named", !asked(demoTest+"\nvar onHold = Member{State: Held}\n"))
 	s.In("ru", "состояние «приостановлен» больше не названо")
 }
+
+// The requirement has an id of its own and one example is linked only by its case.
+func TestCollect_FindsExamplesByMethodAndCase(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs the demo domain's tests; skipped in -short")
+	}
+	const examples = `package model
+
+import (
+	"testing"
+
+	"gapsdemo-spec/hotamspec"
+)
+
+func TestActive(t *testing.T) { hotamspec.Holds(t, Member{State: Open}.Active) }
+
+func TestClosed(t *testing.T) {
+	t.Run("closed", func(t *testing.T) { hotamspec.Holds(t, Member{State: Closed}.Active, hotamspec.Expect(false)) })
+}
+`
+	g := writeDemoDomain(t, demoModel, examples)
+	g.Requirements = []ontology.Requirement{{ID: "R-account-in-use", Status: "SETTLED", Claim: "x", AtomDiscovered: true,
+		ImplementedBy: []string{"spec/model/model.go:Member.Active"}, VerifiedBy: []string{"spec/model/model_test.go:TestActive"},
+		Cases: []ontology.CaseDefinition{{ID: "closed", Test: "spec/model/model_test.go:TestClosed/closed"}}}}
+	rep, err := Collect(g, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Cards) != 1 || len(rep.Cards[0].Examples) != 2 {
+		t.Fatalf("both examples must be found: %+v", rep.Cards)
+	}
+	for _, hint := range rep.Cards[0].Hints {
+		if hint.Code == CodeNoExamples || hint.Code == CodeOneAnswer {
+			t.Errorf("both answers are shown: %+v", hint)
+		}
+	}
+}

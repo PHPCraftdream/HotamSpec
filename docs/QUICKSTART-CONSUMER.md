@@ -247,7 +247,8 @@ scaffolds only the domain (no project marker, no root crystal, and unlike
 `init-project` no `spec/` scaffolding). For executable requirements there, copy
 from `domains/main` the manifest's `profile` and `atom_defaults`, and
 `spec/go.mod`, `spec/requirements.go` and `spec/stakeholders.go`, renaming
-`main-spec` in them to `<name>-spec`; then run `hotam vendor-recorder`,
+`main-spec` in them to `<name>-spec` and, in `spec/stakeholders.go`, `Domain: "main"`
+to the new name; then run `hotam vendor-recorder`,
 `hotam vendor-ontology` and `hotam scaffold-registrydump` with its `--domain`. Passing `--discipline ""` to
 `init-project` gives a domain without `spec/` whose requirements go through
 the JSON-proposal path (`hotam apply-proposal` / `hotam land`) — see

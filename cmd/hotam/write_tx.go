@@ -11,17 +11,20 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 )
 
 // writeSnapshot holds the bytes of every file a writing command may change,
 // create or delete. Restoring copies bytes back and renders nothing, so it
-// works when the code no longer renders the old state.
+// works when the code no longer renders the old state. Only the files the command
+// wrote are put back, and only while they are as it left them: an editor does not
+// take the write lock.
 type writeSnapshot struct {
 	explicit []string
 	trees    []snapshotTree
 	files    map[string][]byte
-	dirs     map[string]bool
+	mark     uint64 // of the journal of writes
 }
 
 type snapshotTree struct {
@@ -61,15 +64,16 @@ func snapshotFiles(explicit []string, trees ...snapshotTree) (*writeSnapshot, er
 }
 
 func (s *writeSnapshot) take() (*writeSnapshot, error) {
-	var err error
-	if s.files, s.dirs, err = s.scan(); err != nil {
+	files, err := s.scan()
+	if err != nil {
 		return nil, fmt.Errorf("snapshot: %w", err)
 	}
+	s.files, s.mark = files, fsio.Mark()
 	return s, nil
 }
 
-func (s *writeSnapshot) scan() (map[string][]byte, map[string]bool, error) {
-	files, dirs := map[string][]byte{}, map[string]bool{}
+func (s *writeSnapshot) scan() (map[string][]byte, error) {
+	files := map[string][]byte{}
 	read := func(path string) error {
 		info, err := os.Stat(path)
 		if os.IsNotExist(err) || (err == nil && !info.Mode().IsRegular()) {
@@ -82,12 +86,12 @@ func (s *writeSnapshot) scan() (map[string][]byte, map[string]bool, error) {
 		if err != nil {
 			return err
 		}
-		files[filepath.Clean(path)] = data
+		files[fsio.JournalPath(path)] = data
 		return nil
 	}
 	for _, path := range s.explicit {
 		if err := read(path); err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 	}
 	for _, tree := range s.trees {
@@ -99,7 +103,6 @@ func (s *writeSnapshot) scan() (map[string][]byte, map[string]bool, error) {
 				return err
 			}
 			if entry.IsDir() {
-				dirs[filepath.Clean(path)] = true
 				return nil
 			}
 			if !entry.Type().IsRegular() || !strings.HasSuffix(path, tree.suffix) {
@@ -108,10 +111,10 @@ func (s *writeSnapshot) scan() (map[string][]byte, map[string]bool, error) {
 			return read(path)
 		})
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 	}
-	return files, dirs, nil
+	return files, nil
 }
 
 // undo restores the snapshot and returns why the command failed.
@@ -119,42 +122,108 @@ func (s *writeSnapshot) undo(cause error) error {
 	return errors.Join(cause, s.restore())
 }
 
-// restore puts every snapshotted file back and removes what appeared since.
-// It tries every file and reports all that failed.
-func (s *writeSnapshot) restore() error {
-	current, dirs, err := s.scan()
-	if err != nil {
-		return err
-	}
-	var failed []error
-	for path := range current {
-		if _, existed := s.files[path]; !existed {
-			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-				failed = append(failed, err)
-			}
+// changedOf counts the files of written that differ from the snapshot; one that was
+// not there is a change.
+func (s *writeSnapshot) changedOf(written []string) int {
+	changed := 0
+	for _, path := range written {
+		old, existed := s.files[fsio.JournalPath(path)]
+		if now, err := os.ReadFile(path); err != nil || !existed || !fsio.TextEqual(old, now) {
+			changed++
 		}
 	}
-	for path, data := range s.files {
-		if now, ok := current[path]; ok && bytes.Equal(now, data) {
+	return changed
+}
+
+// covers reports whether path, in journal form, belongs to the snapshot.
+func (s *writeSnapshot) covers(path string) bool {
+	for _, file := range s.explicit {
+		if fsio.JournalPath(file) == path {
+			return true
+		}
+	}
+	for _, tree := range s.trees {
+		if strings.HasSuffix(path, tree.suffix) && fsio.Within(path, fsio.JournalPath(tree.root)) {
+			return true
+		}
+	}
+	return false
+}
+
+// concerns reports whether dir lies in the snapshot or on the way to it.
+func (s *writeSnapshot) concerns(dir string) bool {
+	for _, file := range s.explicit {
+		if fsio.Within(fsio.JournalPath(file), dir) {
+			return true
+		}
+	}
+	for _, tree := range s.trees {
+		if root := fsio.JournalPath(tree.root); fsio.Within(dir, root) || fsio.Within(root, dir) {
+			return true
+		}
+	}
+	return false
+}
+
+// restore undoes what the command wrote since the snapshot, the graph and its lock
+// first. A file someone else changed after the command did is kept and reported. It
+// tries every file and reports all that failed.
+func (s *writeSnapshot) restore() error {
+	left := fsio.Since(s.mark)
+	var files, dirs []string
+	for path, state := range left {
+		if state.Dir {
+			if s.concerns(path) {
+				dirs = append(dirs, path)
+			}
+		} else if s.covers(path) {
+			files = append(files, path)
+		}
+	}
+	isGraph := func(path string) bool {
+		name := filepath.Base(path)
+		return name == "graph.json" || name == "graph.lock"
+	}
+	sort.Slice(files, func(i, j int) bool {
+		if isGraph(files[i]) != isGraph(files[j]) {
+			return isGraph(files[i])
+		}
+		return files[i] < files[j]
+	})
+	var failed []error
+	for _, path := range files {
+		old, existed := s.files[path]
+		if info, err := os.Stat(path); err == nil && !info.Mode().IsRegular() && !existed {
+			continue // it stood in the way of the write
+		}
+		now, err := os.ReadFile(path)
+		if err != nil && !os.IsNotExist(err) {
+			failed = append(failed, err)
 			continue
 		}
-		write := writeFileMkdir
-		if name := filepath.Base(path); name == "graph.json" || name == "graph.lock" {
-			write = loader.WriteFileAtomic
+		present := err == nil
+		if present == existed && bytes.Equal(now, old) {
+			continue
 		}
-		if err := write(path, data); err != nil {
+		if !left[path].Holds(now, present) {
+			failed = append(failed, fmt.Errorf("%s was changed by someone else after this command wrote it and was left as it is", path))
+			continue
+		}
+		switch {
+		case !existed:
+			err = fsio.Remove(path)
+		case isGraph(path):
+			err = loader.WriteFileAtomic(path, old)
+		default:
+			err = writeFileMkdir(path, old)
+		}
+		if err != nil {
 			failed = append(failed, err)
 		}
 	}
-	var created []string
-	for dir := range dirs {
-		if !s.dirs[dir] {
-			created = append(created, dir)
-		}
-	}
-	sort.Sort(sort.Reverse(sort.StringSlice(created)))
-	for _, dir := range created {
-		// Fails only on a directory that still holds something foreign.
+	sort.Sort(sort.Reverse(sort.StringSlice(dirs)))
+	for _, dir := range dirs {
+		// Fails on a directory that still holds something.
 		_ = os.Remove(dir)
 	}
 	return errors.Join(failed...)

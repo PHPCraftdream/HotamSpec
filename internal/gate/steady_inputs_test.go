@@ -197,11 +197,11 @@ func TestSteadyInputsAreTakenOnceAndConfirmed(t *testing.T) {
 	root, _ := markingFixture(t)
 	session := sessionForTest(t)
 	walks, worked := InputWalkCount(), 0
-	confirmed := session.WithSteadyInputs(func() {
+	confirmed := session.WithSteadyInputs(func(in *ExecutionSession) {
 		worked++
-		inner := session.WithSteadyInputs(func() { // shares the fingerprint, confirms its own result
+		inner := in.WithSteadyInputs(func(in *ExecutionSession) { // shares the fingerprint, confirms its own result
 			for _, test := range []string{"TestA", "TestB", "TestA"} {
-				if run := session.RunLinkedTest(root, markingTest, test, nil); !run.Passed {
+				if run := in.RunLinkedTest(root, markingTest, test, nil); !run.Passed {
 					t.Errorf("%s: %+v", test, run.TestRunResult)
 				}
 			}
@@ -221,16 +221,16 @@ func TestSteadyInputsRepeatTheWorkWhenTheCodeChanged(t *testing.T) {
 	root, _ := markingFixture(t)
 	session := sessionForTest(t)
 	worked, passed := 0, false
-	confirmed := session.WithSteadyInputs(func() {
+	confirmed := session.WithSteadyInputs(func(in *ExecutionSession) {
 		worked++
-		passed = session.RunLinkedTest(root, markingTest, "TestA", nil).Passed
+		passed = in.RunLinkedTest(root, markingTest, "TestA", nil).Passed
 		if worked == 1 {
 			if !passed {
 				t.Error("the first pass must see the right code")
 			}
 			rewrite(t, filepath.Join(root, "model", "impl.go"), refusingSrc)
 		}
-		passed = session.RunLinkedTest(root, markingTest, "TestA", nil).Passed
+		passed = in.RunLinkedTest(root, markingTest, "TestA", nil).Passed
 	})
 	if worked != 2 || passed || confirmed != nil {
 		t.Errorf("work ran %d times and ended with passed=%t, %v; want a second pass that fails", worked, passed, confirmed)
@@ -248,9 +248,9 @@ func bareModule(t *testing.T) (root string) {
 // describes one state of it, and there is no third try.
 func TestSteadyInputsGiveUpWhenTheCodeKeepsChanging(t *testing.T) {
 	root, session, worked := bareModule(t), sessionForTest(t), 0
-	err := session.WithSteadyInputs(func() {
+	err := session.WithSteadyInputs(func(in *ExecutionSession) {
 		worked++
-		if _, err := session.inputsOf(root); err != nil {
+		if _, err := in.inputsOf(root); err != nil {
 			t.Error(err)
 		}
 		rewrite(t, filepath.Join(root, "code.go"), fmt.Sprintf("package bare // %d\n", worked))
@@ -265,12 +265,12 @@ func TestSteadyInputsGiveUpWhenTheCodeKeepsChanging(t *testing.T) {
 func TestSteadyInputsTellAReadFailureFromAChange(t *testing.T) {
 	for name, back := range map[string]bool{"gone after each look": true, "gone for good": false} {
 		root, session, worked := bareModule(t), sessionForTest(t), 0
-		err := session.WithSteadyInputs(func() {
+		err := session.WithSteadyInputs(func(in *ExecutionSession) {
 			worked++
 			if worked > 1 && back {
 				rewrite(t, filepath.Join(root, "go.mod"), "module bare\n")
 			}
-			if _, err := session.inputsOf(root); err != nil && back {
+			if _, err := in.inputsOf(root); err != nil && back {
 				t.Error(err)
 			}
 			if err := os.RemoveAll(root); err != nil {
@@ -310,10 +310,10 @@ func TestSteadyInputsNeedEveryModuleRead(t *testing.T) {
 			}
 			return readModuleInputs(root)
 		}
-		err := session.WithSteadyInputs(func() {
+		err := session.WithSteadyInputs(func(in *ExecutionSession) {
 			worked++
 			for _, root := range []string{other, good} {
-				_, _ = session.inputsOf(root)
+				_, _ = in.inputsOf(root)
 			}
 		})
 		if worked != c.worked || c.unread != errors.Is(err, ErrInputsUnread) || c.unread != errors.Is(err, broken) || !c.unread && err != nil {
@@ -326,8 +326,8 @@ func TestSteadyInputsNeedEveryModuleRead(t *testing.T) {
 // its own module after the first has gone.
 func TestOverlappingPhasesConfirmThemselves(t *testing.T) {
 	first, second, third, session := bareModule(t), bareModule(t), bareModule(t), sessionForTest(t)
-	look := func(root string) {
-		if _, err := session.inputsOf(root); err != nil {
+	look := func(in *ExecutionSession, root string) {
+		if _, err := in.inputsOf(root); err != nil {
 			t.Error(err)
 		}
 	}
@@ -336,9 +336,9 @@ func TestOverlappingPhasesConfirmThemselves(t *testing.T) {
 	var phases sync.WaitGroup
 	phases.Go(func() {
 		defer close(firstDone)
-		if err := session.WithSteadyInputs(func() {
+		if err := session.WithSteadyInputs(func(in *ExecutionSession) {
 			firstWorked++
-			look(first)
+			look(in, first)
 			if firstWorked == 1 {
 				close(firstIn)
 				<-secondIn
@@ -349,12 +349,12 @@ func TestOverlappingPhasesConfirmThemselves(t *testing.T) {
 	})
 	phases.Go(func() {
 		<-firstIn
-		if err := session.WithSteadyInputs(func() {
+		if err := session.WithSteadyInputs(func(in *ExecutionSession) {
 			secondWorked++
-			look(second)
+			look(in, second)
 			if secondWorked == 1 {
 				close(secondIn)
-				look(third) // while the first phase confirms its inputs
+				look(in, third) // while the first phase confirms its inputs
 				<-firstDone
 				rewrite(t, filepath.Join(second, "code.go"), "package bare\n")
 			}

@@ -35,6 +35,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/localization"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -146,6 +147,14 @@ func renderSpecDocuments(g *ontology.Graph, rows map[string]SpecRow) (map[string
 	}
 	languages := layout.LanguagesForViews()
 	docs := make(map[string]string, len(packages)*len(languages)+len(languages))
+	owners := make(map[string]string, len(docs))
+	put := func(key, owner, document string) error {
+		if other, taken := owners[key]; taken {
+			return fmt.Errorf("%s and %s are both published as docs/gen/%s: rename one of them", other, owner, key)
+		}
+		docs[key], owners[key] = document, owner
+		return nil
+	}
 	for _, language := range languages {
 		indexPath, err := layout.SpecIndexPath(language)
 		if err != nil {
@@ -182,7 +191,9 @@ func renderSpecDocuments(g *ontology.Graph, rows map[string]SpecRow) (map[string
 			if err != nil {
 				return nil, err
 			}
-			docs[shardKey] = document
+			if err := put(shardKey, "package "+pkg, document); err != nil {
+				return nil, err
+			}
 		}
 		if hasTopics {
 			pages, contents, err := renderTopicPages(&view, rows, layout, language, indexPath)
@@ -194,7 +205,9 @@ func renderSpecDocuments(g *ontology.Graph, rows map[string]SpecRow) (map[string
 				if err != nil {
 					return nil, err
 				}
-				docs[key] = page
+				if err := put(key, "topic "+strings.TrimSuffix(path.Base(pagePath), ".md"), page); err != nil {
+					return nil, err
+				}
 			}
 			index, err := buildSpecPackageIndex(&view, language, indexPath, packages, shardPaths, groups, contents)
 			if err != nil {

@@ -284,7 +284,7 @@ func TestCheckClaimMatchesScenario_MUTATION_StaleAfterTitleEditWithoutResync(t *
 	}()
 	view := &ontology.Graph{}
 	UseSession(view, session)
-	fresh, ok := freshDerivedClaim(view, root, r.VerifiedBy)
+	fresh, ok := freshDerivedClaim(view, root, r)
 	if !ok {
 		t.Fatalf("re-derivation: expected ok=true, got false")
 	}
@@ -299,9 +299,7 @@ func TestCheckClaimMatchesScenario_MUTATION_StaleAfterTitleEditWithoutResync(t *
 
 // TestCheckClaimMatchesScenario_MatchesSelfspecDerivation cross-checks this
 // package's own freshDerivedClaim against internal/selfspec's exported
-// DeriveClaimsFromScenarios on the SAME fixture -- proves the two
-// independent (deliberately duplicated, see freshDerivedClaim's own doc
-// comment) implementations can never silently disagree.
+// DeriveClaimsFromScenarios on the SAME fixture: the check and the sync agree.
 func TestCheckClaimMatchesScenario_MatchesSelfspecDerivation(t *testing.T) {
 	if testing.Short() {
 		t.Skip("claim-scenario e2e: cross-checks freshDerivedClaim against selfspec.DeriveClaimsFromScenarios, each driving a real go build/go test subprocess via gate.RunVerifiedByTestRecording; skipped in -short")
@@ -319,7 +317,7 @@ func TestCheckClaimMatchesScenario_MatchesSelfspecDerivation(t *testing.T) {
 	}()
 	view := &ontology.Graph{}
 	UseSession(view, session)
-	viaCheck, ok := freshDerivedClaim(view, root, verifiedBy)
+	viaCheck, ok := freshDerivedClaim(view, root, ontology.Requirement{ID: reqID, VerifiedBy: verifiedBy})
 	if !ok {
 		t.Fatalf("freshDerivedClaim: expected ok=true")
 	}

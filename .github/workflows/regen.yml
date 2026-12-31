@@ -20,12 +20,13 @@ jobs:
         uses: ./.github/actions/setup-go
         with:
           cache: gen-spec-idempotency
+          save: 'false'
 
       - name: Regenerate
         env:
           PATCH_OUT: ${{ runner.temp }}/regen.patch
         run: |
-          bash scripts/check-gen.sh || [ -s "$PATCH_OUT" ]
+          bash scripts/check-gen.sh || [ $? = 3 ] # 3: there is a patch, and it is final
 
       - name: Upload regen.patch
         uses: actions/upload-artifact@v4

@@ -37,14 +37,14 @@ func resolveSpecSymbolRangeForGraph(g *ontology.Graph, specRoot, file, symbol st
 	return gate.ResolveSpecSymbolRange(specRoot, file, symbol)
 }
 
-// InvocationScenarioClaim is the claim verifiedBy's scenarios derive today,
-// run through g's invocation session.
-func InvocationScenarioClaim(g *ontology.Graph, verifiedBy []string) (string, bool) {
+// InvocationScenarioClaim is the claim r's scenarios derive today, run through g's
+// invocation session.
+func InvocationScenarioClaim(g *ontology.Graph, r ontology.Requirement) (string, bool) {
 	view, session, owned := invocationSession(g)
 	if owned {
 		defer func() { _ = session.Close() }()
 	}
-	return freshDerivedClaim(view, gate.SpecRootForGraph(view), verifiedBy)
+	return freshDerivedClaim(view, gate.SpecRootForGraph(view), r)
 }
 
 func testFuncNamesForGraph(g *ontology.Graph, domainDir string) (map[string]struct{}, error) {

@@ -468,3 +468,22 @@ func TestDeriveClaimsFromScenarios_UnusableManifestIsError(t *testing.T) {
 		t.Fatal("want an error for an unusable manifest, got nil")
 	}
 }
+
+// One test may tell the stories of two requirements: each takes its own title.
+func TestScenarioClaim_TakesOnlyTheStoriesOfTheRequirement(t *testing.T) {
+	t.Parallel()
+	story := func(id, title, verdict string) gate.RecordedArtifact {
+		return gate.RecordedArtifact{RawJSON: []byte(`{"req_id":"` + id + `","test":"TestCheckout","title":"` + title + `","steps":[],"verdict":"` + verdict + `"}`)}
+	}
+	run := func(string, string) gate.RecordingResult {
+		return gate.RecordingResult{TestRunResult: gate.TestRunResult{Passed: true}, Artifacts: []gate.RecordedArtifact{
+			story("R-pay", "Paid", "pass"), story("R-ship", "Sent", "pass"), story("R-pay", " ", "pass"), story("R-pay", "Refused", "fail"), story("R-pay", "Paid", "pass"),
+		}}
+	}
+	for id, want := range map[string]string{"R-pay": "Paid", "R-ship": "Sent", "R-other": ""} {
+		got, ok := ScenarioClaim(run, ontology.Requirement{ID: id, VerifiedBy: []string{"model/a_test.go:TestCheckout"}})
+		if got != want || ok != (want != "") {
+			t.Errorf("%s: %q, %v; want %q", id, got, ok, want)
+		}
+	}
+}

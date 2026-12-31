@@ -70,8 +70,8 @@ func RequirementState(r ontology.Requirement, specRoot string, sources AtomSourc
 	}
 	session := gate.NewExecutionSession()
 	defer func() { _ = session.Close() }()
-	if err := session.WithSteadyInputs(func() {
-		state, reason = proofState(session, r, specRoot, sources)
+	if err := session.WithSteadyInputs(func(in *gate.ExecutionSession) {
+		state, reason = proofState(in, r, specRoot, sources)
 	}); err != nil {
 		return "UNVERIFIED", err.Error()
 	}
@@ -93,6 +93,11 @@ func proofState(session *gate.ExecutionSession, r ontology.Requirement, specRoot
 			continue
 		}
 		key := file + ":" + testName
+		// Go finds a test by its package: the file has to be asked separately.
+		if declared, err := gate.ResolveSpecTest(specRoot, file, testName); err != nil || !declared.Found {
+			unverified = key + " is not there"
+			continue
+		}
 		result, known := results[key]
 		if !known {
 			result = session.RunLinkedTest(specRoot, file, testName, nil)
@@ -119,7 +124,7 @@ func proofState(session *gate.ExecutionSession, r ontology.Requirement, specRoot
 
 	var fresh string
 	if sources == nil {
-		fresh, _ = deriveClaimFromVerifiedBy(recorded, r.VerifiedBy, nil)
+		fresh, _ = ScenarioClaim(recorded, r)
 	} else {
 		atoms, err := sources(session)
 		if err != nil {

@@ -1,8 +1,11 @@
 package loader
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -50,17 +53,13 @@ var manifestProfiles = map[string]map[string]json.RawMessage{
 // "profile" field is returned unchanged; an unknown profile name is an error.
 // Called from LoadManifest after the decode, so every downstream consumer —
 // typed or probe — sees the resolved flags.
-func expandManifestProfile(m *DomainManifest, data []byte) error {
+func expandManifestProfile(m *DomainManifest, fields map[string]json.RawMessage) error {
 	if m.Profile == "" {
 		return nil
 	}
 	defaults, known := manifestProfiles[m.Profile]
 	if !known {
 		return fmt.Errorf("unknown manifest profile %q (known profiles: %s)", m.Profile, knownProfileNames())
-	}
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(data, &fields) != nil {
-		fields = nil // tolerate; data already decoded once in LoadManifest
 	}
 	apply := func(key string, dst any) {
 		if _, explicit := fields[key]; explicit {
@@ -86,4 +85,31 @@ func knownProfileNames() string {
 	}
 	sort.Strings(names)
 	return strings.Join(names, ", ")
+}
+
+// withProfileOverrides writes out the values of m that turn a flag of its profile
+// off: left out as empty, they would come back as the profile's own.
+func withProfileOverrides(m *DomainManifest, encoded []byte) ([]byte, error) {
+	defaults := manifestProfiles[m.Profile]
+	if len(defaults) == 0 {
+		return encoded, nil
+	}
+	var written map[string]json.RawMessage
+	if err := json.Unmarshal(encoded, &written); err != nil {
+		return nil, err
+	}
+	var lines strings.Builder
+	for _, key := range slices.Sorted(maps.Keys(defaults)) {
+		if _, present := written[key]; present {
+			continue
+		}
+		off := `""`
+		if string(defaults[key]) == "true" {
+			off = "false"
+		}
+		fmt.Fprintf(&lines, "  %q: %s,\n", key, off)
+	}
+	// Top-level keys stand at two spaces.
+	profile := []byte("\n  \"profile\": ")
+	return bytes.Replace(encoded, profile, append([]byte("\n"+lines.String()), profile[1:]...), 1), nil
 }

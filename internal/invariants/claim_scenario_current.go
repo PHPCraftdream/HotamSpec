@@ -19,7 +19,6 @@
 package invariants
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -70,7 +69,7 @@ import (
 //     INHERENTLY_PROSE branch.
 //   - A Requirement in scope whose verified_by entries currently produce NO
 //     narrated scenario at all (every entry fails to resolve/compile/pass,
-//     or genuinely records nothing) -- deriveClaimFromVerifiedBy's own "ok"
+//     or genuinely records nothing) -- selfspec.ScenarioClaim's own "ok"
 //     return is false in that case (see internal/selfspec/claim_derive.go),
 //     which this check treats as "cannot prove drift either way right now"
 //     and skips, rather than firing a confusing violation about an empty
@@ -141,7 +140,7 @@ func checkClaimMatchesScenario(g *ontology.Graph) (out []Violation) {
 				continue
 			}
 		} else {
-			fresh, ok = freshDerivedClaim(g, specRoot, r.VerifiedBy)
+			fresh, ok = freshDerivedClaim(g, specRoot, r)
 		}
 		if !ok {
 			// Nothing currently derivable (every verified_by entry fails to
@@ -167,55 +166,11 @@ func checkClaimMatchesScenario(g *ontology.Graph) (out []Violation) {
 	return out
 }
 
-// freshDerivedClaim mirrors internal/selfspec's own unexported
-// deriveClaimFromVerifiedBy exactly (same RunVerifiedByTestRecording +
-// concatenation logic, INCLUDING its per-entry title deduplication -- task
-// #389/W0.2, see deriveClaimFromVerifiedBy's own doc comment for the full
-// local-vs-global dedup rationale this mirrors byte-for-byte: dedup titles
-// WITHIN one verified_by entry's own artifacts only, never across two
-// different verified_by entries) -- duplicated at this package boundary
-// (internal/invariants cannot reach an unexported function in
-// internal/selfspec, and exporting deriveClaimFromVerifiedBy from selfspec
-// purely for this one cross-package call would widen that package's public
-// surface for a single caller) via the SAME exported building blocks selfspec.
-// DeriveClaimsFromScenarios itself is built from: gate.RunVerifiedByTestRecording,
-// gate.ParseFileColonSymbol, and selfspec.ClaimDerivationSeparator (the one
-// exported constant naming the join separator, so the two copies can never
-// silently disagree on IT even though the surrounding loop is duplicated).
-// This function's own drift-detection purpose (checkClaimMatchesScenario
-// compares its return value against the graph's committed Claim) makes
-// keeping this dedup logic symmetric with selfspec's copy a HARD
-// requirement, not a nicety: an asymmetric fix here would make `hotam
-// sync-domain` (which writes via selfspec.DeriveClaimsFromScenarios) and
-// `check_claim_matches_scenario` (which reads via this function) permanently
-// disagree on the very same requirement's derived Claim.
-func freshDerivedClaim(g *ontology.Graph, specRoot string, verifiedBy []string) (claim string, ok bool) {
-	var titles []string
-	for _, entry := range verifiedBy {
-		file, testName, parsedOK := gate.ParseFileColonSymbol(strings.TrimSpace(entry))
-		if !parsedOK {
-			continue
-		}
-		result := linkedRun(g, specRoot, file, testName)
-		if result.Skipped || result.Err != nil || result.CompileFailed || !result.Passed {
-			continue
-		}
-		var entryTitles []string
-		seen := make(map[string]bool, len(result.Artifacts))
-		for _, art := range result.Artifacts {
-			title, verdictOK := scenarioArtifactTitleForClaimCheck(art.RawJSON)
-			if !verdictOK || seen[title] {
-				continue
-			}
-			seen[title] = true
-			entryTitles = append(entryTitles, title)
-		}
-		titles = append(titles, entryTitles...)
-	}
-	if len(titles) == 0 {
-		return "", false
-	}
-	return strings.Join(titles, selfspec.ClaimDerivationSeparator), true
+// freshDerivedClaim is what a sync would write for r now.
+func freshDerivedClaim(g *ontology.Graph, specRoot string, r ontology.Requirement) (claim string, ok bool) {
+	return selfspec.ScenarioClaim(func(file, test string) gate.RecordingResult {
+		return linkedRun(g, specRoot, file, test)
+	}, r)
 }
 
 var _ = All.MustRegister("check_claim_matches_scenario", Invariant{
@@ -272,22 +227,3 @@ var _ = All.MustRegister("check_claim_matches_scenario", Invariant{
 		"not merely have discipline:full for unrelated reasons.",
 	Check: checkClaimMatchesScenario,
 })
-
-// scenarioArtifactTitleForClaimCheck mirrors internal/selfspec's own
-// unexported scenarioArtifactTitleIfPass exactly (decode raw JSON, return
-// Title only when Verdict == "pass") -- duplicated at this package boundary
-// for the identical unexported-symbol reason freshDerivedClaim's own doc
-// comment gives.
-func scenarioArtifactTitleForClaimCheck(raw []byte) (title string, ok bool) {
-	var parsed struct {
-		Title   string `json:"title"`
-		Verdict string `json:"verdict"`
-	}
-	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return "", false
-	}
-	if parsed.Verdict != "pass" {
-		return "", false
-	}
-	return parsed.Title, true
-}

@@ -12,6 +12,7 @@ import (
 
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
@@ -241,7 +242,7 @@ func writeEvidenceBundle(domainDir string, documents map[string]string, machine 
 		if !exists || !generated {
 			continue
 		}
-		if err := os.Remove(path); err != nil {
+		if err := fsio.Remove(path); err != nil {
 			return fmt.Errorf("remove obsolete evidence view %s: %w", path, err)
 		}
 	}

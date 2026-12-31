@@ -3,10 +3,12 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
+	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
@@ -86,5 +88,39 @@ func TestCrystalIsWrittenOnlyInItsLanguages(t *testing.T) {
 	limited := localizedCrystalPaths(&ontology.Graph{CrystalLanguages: []string{"en"}}, layout, "CLAUDE.md")
 	if limited["en"] != "CLAUDE.md" || limited["ru"] != "" {
 		t.Errorf("crystal_languages [en] must leave only CLAUDE.md, got %v", limited)
+	}
+}
+
+// The three boot files hold one text; a change in any of them is seen.
+func TestStaleCrystalTwins(t *testing.T) {
+	t.Parallel()
+	const generated = "# Text\n" + generator.DurableNotesMarkerLine + "\n"
+	for name, c := range map[string]struct {
+		agents, gemini string // "" is no file
+		stale          []string
+	}{
+		"equal":           {generated, generated + "my notes\n", nil},
+		"no such files":   {"", "", nil},
+		"written by hand": {"# Mine\n", generated, nil},
+		"one is changed":  {"# Changed\n" + generated, generated, []string{"AGENTS.md"}},
+		"both, and notes": {"# Changed\n" + generated + "notes\n", "# Old\n" + generated, []string{"AGENTS.md", "GEMINI.md"}},
+	} {
+		dir := t.TempDir()
+		for file, text := range map[string]string{"CLAUDE.md": generated, "AGENTS.md": c.agents, "GEMINI.md": c.gemini} {
+			if text == "" {
+				continue
+			}
+			if err := os.WriteFile(filepath.Join(dir, file), []byte(text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		own, _, _ := generator.SplitAtDurableNotesMarker(generated)
+		var got []string
+		for _, path := range staleCrystalTwins(filepath.Join(dir, "CLAUDE.md"), own) {
+			got = append(got, filepath.Base(path))
+		}
+		if !slices.Equal(got, c.stale) {
+			t.Errorf("%s: stale %v, want %v", name, got, c.stale)
+		}
 	}
 }

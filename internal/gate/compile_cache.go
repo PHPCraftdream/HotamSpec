@@ -8,6 +8,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -95,14 +97,17 @@ func (s *ExecutionSession) compileTestBinaryFor(ctx context.Context, moduleRoot,
 	}
 	call := &compileInFlightCall{done: make(chan struct{})}
 	s.compileInFlight[key] = call
+	generation := s.generation.Load()
 	s.compileSingleflightMu.Unlock()
 	bin := s.doCompileTestBinary(moduleRoot, pkgPattern, coverPkgPattern)
 	call.bin = bin
-	if bin.err == nil {
+	s.compileSingleflightMu.Lock()
+	if bin.err == nil && s.generation.Load() == generation {
 		s.compileCache.Store(key, bin)
 	}
-	s.compileSingleflightMu.Lock()
-	delete(s.compileInFlight, key)
+	if s.compileInFlight[key] == call {
+		delete(s.compileInFlight, key)
+	}
 	close(call.done)
 	s.compileSingleflightMu.Unlock()
 	return bin
@@ -122,7 +127,7 @@ func (s *ExecutionSession) doCompileTestBinary(moduleRoot, pkgPattern, coverPkgP
 	if coverPkgPattern != "" {
 		args = append(args, "-coverpkg="+coverPkgPattern)
 	}
-	if !goFlagsSetLinker(moduleRoot) {
+	if !goFlagsSetLinker(ctx, moduleRoot) {
 		args = append(args, "-ldflags=-w") // the binary is run once, never debugged
 	}
 	args = append(args, pkgPattern)
@@ -144,6 +149,9 @@ func (s *ExecutionSession) doCompileTestBinary(moduleRoot, pkgPattern, coverPkgP
 		if !isExitError(err, &exitErr) {
 			return &compiledBinary{output: output, err: fmt.Errorf("could not run go test -c: %w", err)}
 		}
+		if !blamesSources(buf.String()) {
+			return &compiledBinary{output: output, err: fmt.Errorf("go test -c for %s in %s failed without naming a fault in the code: %w\n%s", pkgPattern, moduleRoot, err, output)}
+		}
 		return &compiledBinary{compileFailed: true, output: output}
 	}
 	if _, err := os.Stat(binaryPath); err != nil {
@@ -156,17 +164,44 @@ var goFlags sync.Map // GOFLAGS environment value -> bool
 
 // goFlagsSetLinker: the user's own -ldflags (from the environment or `go env -w`)
 // must not be replaced by ours.
-func goFlagsSetLinker(moduleRoot string) bool {
+func goFlagsSetLinker(ctx context.Context, moduleRoot string) bool {
 	key := os.Getenv("GOFLAGS")
 	if known, ok := goFlags.Load(key); ok {
 		return known.(bool)
 	}
-	cmd := exec.Command("go", "env", "GOFLAGS")
+	cmd := goEnv(ctx, "GOFLAGS")
 	cmd.Dir = moduleRoot
-	out, err := cmd.Output()
-	set := err != nil || strings.Contains(string(out), "-ldflags")
+	var out limitedExecutionBuffer
+	cmd.Stdout = &out
+	if err := RunBounded(cmd); err != nil {
+		return true // not known, so not remembered: leave the user's flags alone
+	}
+	set := strings.Contains(out.String(), "-ldflags")
 	goFlags.Store(key, set)
 	return set
+}
+
+// goEnv is replaced by a test that makes it hang.
+var goEnv = func(ctx context.Context, name string) *exec.Cmd {
+	return exec.CommandContext(ctx, "go", "env", name)
+}
+
+var (
+	// go and the compiler name the file or the module at fault.
+	sourceDiagnostic = regexp.MustCompile(`(?m)^\S*\.(go|mod|sum|work|s|c|h):\d+(:\d+)?: `)
+	sourceProblems   = []string{"build constraints exclude all Go files", "cannot find package", "no Go files in", "no required module provides",
+		"cannot find module", "directory not found", "does not contain package", "requires go >=", "malformed module path", "is not in std", "import cycle not allowed", "found packages ", "missing go.sum entry", "updates to go.mod needed",
+		"use of internal package", "no such file or directory", "The system cannot find", "[setup failed]", "[build failed]", "relocation target"}
+	machineProblems = []string{"no space left on device", "not enough space on the disk", "cannot allocate memory", "out of memory", "too many open files",
+		"signal: killed", "resource temporarily unavailable", "being used by another process", "input/output error", "i/o timeout", "connection refused",
+		"dial tcp", "TLS handshake timeout", "paging file is too small"}
+)
+
+// blamesSources reports whether a failed build is the fault of the code. Only then
+// is it a verdict that holds until the code changes: a full disk is not.
+func blamesSources(output string) bool {
+	in := func(problem string) bool { return strings.Contains(output, problem) }
+	return !slices.ContainsFunc(machineProblems, in) && (sourceDiagnostic.MatchString(output) || slices.ContainsFunc(sourceProblems, in))
 }
 
 // Unique filenames retain binaries already held by running users after a source

@@ -39,7 +39,7 @@ func whatNowCommand(args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	signals := diagnose.DiagnoseSignals(g, today)
+	signals := diagnose.ActionsFirst(diagnose.DiagnoseSignals(g, today))
 	if *asJSON {
 		return printJSONTo(stdout, limitSignals(signals, *limit))
 	}
@@ -64,7 +64,7 @@ func whatNow(domainDir string, limit int, today string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return formatSignals(diagnose.DiagnoseSignals(g, today), limit), nil
+	return formatSignals(diagnose.ActionsFirst(diagnose.DiagnoseSignals(g, today)), limit), nil
 }
 
 // limitSignals applies the same truncation logic as formatSignals but returns

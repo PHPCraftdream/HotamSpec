@@ -217,7 +217,11 @@ func Undecided(vs []Violation) error {
 // If it changed again, the results describe different states of the code: they are
 // dropped and that is the one violation.
 func runViolations(g *ontology.Graph, candidates []Invariant, today string) (out []Violation) {
-	run := func() { out = runChecks(g, candidates, today) }
+	run := func(in *gate.ExecutionSession) {
+		view := *g
+		view.InvocationState = &graphInvocation{session: in, borrowed: true}
+		out = runChecks(&view, candidates, today)
+	}
 	if session := graphExecutionSession(g); session != nil {
 		if err := session.WithSteadyInputs(run); errors.Is(err, gate.ErrInputsUnread) {
 			return []Violation{{Check: inputsUnreadCheck, ID: g.DomainDir, Message: err.Error() + ". Run the command again when the module can be read"}}
@@ -226,7 +230,7 @@ func runViolations(g *ontology.Graph, candidates []Invariant, today string) (out
 				". Run the command again when nothing writes to the module; a test that writes a file into its own module does this every time"}}
 		}
 	} else {
-		run()
+		out = runChecks(g, candidates, today)
 	}
 	return out
 }

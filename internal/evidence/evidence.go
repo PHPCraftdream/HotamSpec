@@ -13,6 +13,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/source"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -124,6 +125,10 @@ type Finding struct {
 	SourceLinks   []ontology.SourceLink  `json:"source_links,omitempty"`
 	Observations  []Observation          `json:"observations,omitempty"`
 	Context       Context                `json:"context,omitempty"`
+	// The issue of the conformance audit the finding reports. Not part of its id.
+	IssueCode string `json:"issue_code,omitempty"`
+	Scope     string `json:"scope,omitempty"`
+	Cause     string `json:"cause,omitempty"`
 }
 
 // Finding disposition values classify a conformance finding as blocking or
@@ -613,7 +618,7 @@ func artifactMatchesRequirement(g *ontology.Graph, artifact decodedArtifact, r *
 	if artifact.Case != nil {
 		return containsAtomID(reportAtomIDs(g, artifact), r.ID)
 	}
-	if artifact.ReqID == r.ID {
+	if artifact.ReqID == r.ID && (artifact.Mode == "" || namesOwnMethod(artifact, r)) {
 		return true
 	}
 	if artifact.Mode != "fact" && artifact.Mode != "holds" && artifact.Mode != "rule" {
@@ -629,12 +634,15 @@ func artifactMatchesRequirement(g *ontology.Graph, artifact decodedArtifact, r *
 	return false
 }
 
-func methodMatches(subject, entry string) bool {
-	_, symbol, ok := gate.ParseFileColonSymbol(entry)
-	if !ok || symbol == "" {
-		return false
+func methodMatches(subject, entry string) bool { return gate.SubjectIsMethod(subject, entry) }
+
+// namesOwnMethod: the methods of a discovered atom say what it is, and its id may
+// be the recorded name of another one. The id of any other requirement is enough.
+func namesOwnMethod(artifact decodedArtifact, r *ontology.Requirement) bool {
+	if !r.AtomDiscovered || len(r.ImplementedBy) == 0 || len(artifact.Steps) == 0 || artifact.Steps[0].Subject == "" {
+		return true
 	}
-	return subject == symbol || strings.HasSuffix(subject, "."+symbol)
+	return slices.ContainsFunc(r.ImplementedBy, func(method string) bool { return methodMatches(artifact.Steps[0].Subject, method) })
 }
 
 func makeArtifactEvidence(g *ontology.Graph, artifact decodedArtifact, verdicts []gate.TestVerdict) (ArtifactEvidence, string, string) {
@@ -741,7 +749,7 @@ func collectAtoms(g *ontology.Graph, index *gate.AtomSourceIndex, testFiles map[
 			retiredIDs := retiredAtomIDs(g, artifact)
 			linked := atomLinkedRequirements(g, report, artifact)
 			if artifact.Case == nil {
-				if exact := requirementByID(g, artifact.ReqID); exact != nil && exact.Status != ontology.StatusREJECTED {
+				if exact := requirementByID(g, artifact.ReqID); exact != nil && exact.Status != ontology.StatusREJECTED && namesOwnMethod(artifact, exact) {
 					if result := findReportRequirement(report, exact.ID); result != nil {
 						linked = appendUniqueRequirement(linked, result)
 					}
@@ -762,8 +770,11 @@ func collectAtoms(g *ontology.Graph, index *gate.AtomSourceIndex, testFiles map[
 			}
 			if len(linked) == 0 {
 				reportIDs := reportAtomIDs(g, artifact)
+				if artifact.Case == nil && requirementByID(g, artifact.ReqID) != nil {
+					reportIDs = nil // the name of another requirement
+				}
 				if len(reportIDs) == 0 {
-					limitations = append(limitations, "report-only recorder artifact has no stable atom ID")
+					limitations = append(limitations, "a record of "+artifactEvidence.Test+" fits no requirement by its method: "+strings.Join(atomSubjects(artifact), ", "))
 					continue
 				}
 				methods := atomSubjects(artifact)
@@ -1062,8 +1073,9 @@ func hasFailedObservation(tests []TestEvidence) bool {
 func hasPassingObservation(tests []TestEvidence) bool {
 	for _, test := range tests {
 		for _, artifact := range test.Artifacts {
+			// A subtest may be skipped after it compared something.
 			for _, observation := range artifact.Observations {
-				if observation.Passed {
+				if observation.Passed && artifact.Verdict == VerdictPass {
 					return true
 				}
 			}

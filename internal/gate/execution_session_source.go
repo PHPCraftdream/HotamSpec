@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
@@ -40,7 +41,7 @@ func (s *ExecutionSession) sourceIndexForGraph(g *ontology.Graph, contentHash st
 	key := contentHash + string(configuration)
 	s.sourceMu.Lock()
 	defer s.sourceMu.Unlock()
-	if s.sourceKey == key {
+	if s.sourceKey == key && (s.sourceOf == nil || s.sourceOf == s.held) {
 		return s.sourceIndex, s.sourceErr
 	}
 	s.sourceIndex, s.sourceErr = newAtomSourceIndex(SpecRootForGraph(g), atomSourceOptions{
@@ -49,6 +50,13 @@ func (s *ExecutionSession) sourceIndexForGraph(g *ontology.Graph, contentHash st
 		packages:  g.SelfExecutingAtomPackages, recorderImportPath: g.AtomRecorderImportPath,
 		parseSource: s.parseSourceFile,
 	})
-	s.sourceKey = key
+	s.sourceKey, s.sourceOf = key, nil
+	var unread *fs.PathError
+	if errors.As(s.sourceErr, &unread) {
+		s.sourceOf = s.held
+		if s.held == nil {
+			s.sourceKey = "" // ask the disk again next time
+		}
+	}
 	return s.sourceIndex, s.sourceErr
 }

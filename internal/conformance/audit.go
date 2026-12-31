@@ -96,8 +96,9 @@ type Report struct {
 	AtomsWithMethods      int                     `json:"atoms_with_methods"`
 	CasesDeclared         int                     `json:"cases_declared"`
 	CasesObserved         int                     `json:"cases_observed"`
-	CasesExecuted         int                     `json:"cases_executed"`
-	ComparisonsExecuted   int                     `json:"comparisons_executed"`
+	CasesExecuted         int                     `json:"cases_executed"`       // declared cases a test ran to pass or fail
+	CasesVerified         int                     `json:"cases_verified"`       // declared cases verified for every atom they name
+	ComparisonsExecuted   int                     `json:"comparisons_executed"` // comparisons of declared cases
 	Discrepancies         int                     `json:"discrepancies"`
 	ProfileQualifications int                     `json:"profile_qualifications"`
 	Clauses               []ClauseAssessment      `json:"clauses,omitempty"`
@@ -225,7 +226,7 @@ func AuditFromSources(g *ontology.Graph, executions []Execution, sourceChecks []
 	a.tallyExecutions()
 	a.assessCases()
 	a.assessInventory()
-	a.out.auditPrecedence(g, a.profiles, executions)
+	a.out.auditPrecedence(g, a.profiles, a.declaredExecutions())
 	a.out.auditCompositions(a.config.Compositions, a.caseDefinitions, executions)
 	a.out.sort()
 	return a.out
@@ -318,9 +319,6 @@ func (a *audit) collectCases() {
 		if (len(requirement.ClauseLinks) > 0 || requirement.AtomKind == "rule" || len(requirement.Cases) > 0) && len(requirement.ImplementedBy) == 0 {
 			a.out.add(Issue{Code: IssueAtomMissingMethod, AtomID: requirement.ID, Message: "inventory-linked or rule atom has no implementation method"})
 		}
-		if requirement.AtomKind == "rule" && len(requirement.Cases) == 0 {
-			a.out.add(Issue{Code: IssueAtomMissingCases, AtomID: requirement.ID, Message: "rule atom has no declared cases"})
-		}
 		for _, definition := range requirement.Cases {
 			prior, exists := a.caseDefinitions[definition.ID]
 			if exists && !sameCase(prior, definition) {
@@ -353,6 +351,12 @@ func (a *audit) collectCases() {
 				}
 				a.atomCases[atomID][definition.ID] = true
 			}
+		}
+	}
+	// Another atom may declare the case and name this one in it.
+	for _, requirement := range a.g.Requirements {
+		if requirement.Status != ontology.StatusREJECTED && requirement.AtomKind == "rule" && len(a.atomCases[requirement.ID]) == 0 {
+			a.out.add(Issue{Code: IssueAtomMissingCases, AtomID: requirement.ID, Message: "rule atom has no declared cases"})
 		}
 	}
 }
@@ -461,11 +465,6 @@ func (a *audit) tallyExecutions() {
 			a.out.CasesObserved++
 			seenObservedCases[execution.CaseID] = true
 		}
-		comparisonKey := comparisonSnapshotKey(execution)
-		if !seenComparisonSnapshot[comparisonKey] {
-			a.out.ComparisonsExecuted += len(execution.Comparisons)
-			seenComparisonSnapshot[comparisonKey] = true
-		}
 		if _, known := a.caseDefinitions[execution.CaseID]; !known {
 			reportOnly.add(execution)
 			continue
@@ -474,11 +473,23 @@ func (a *audit) tallyExecutions() {
 			a.out.add(Issue{Code: IssueCaseUnknownAtom, AtomID: execution.AtomID, CaseID: execution.CaseID, Message: "execution atom is not declared for this case"})
 			continue
 		}
-		if !seenExecution[execution.CaseID] {
+		comparisonKey := comparisonSnapshotKey(execution)
+		if !seenComparisonSnapshot[comparisonKey] {
+			a.out.ComparisonsExecuted += len(execution.Comparisons)
+			seenComparisonSnapshot[comparisonKey] = true
+		}
+		if !seenExecution[execution.CaseID] && (execution.Verdict == "pass" || execution.Verdict == "fail") {
 			a.out.CasesExecuted++
 			seenExecution[execution.CaseID] = true
 		}
 	}
+}
+
+// declaredExecutions are the runs of declared cases that reached a verdict.
+func (a *audit) declaredExecutions() []Execution {
+	return slices.DeleteFunc(slices.Clone(a.executions), func(execution Execution) bool {
+		return !a.caseAtoms[execution.CaseID][execution.AtomID] || execution.Verdict != "pass" && execution.Verdict != "fail"
+	})
 }
 
 // reportOnlyCases are runs without a declared case: shown, never counted as proof.
@@ -529,9 +540,15 @@ func (r reportOnlyCases) add(execution Execution) {
 // assessCases judges every declared case for every atom it proves.
 func (a *audit) assessCases() {
 	for _, caseID := range sortedKeys(a.caseDefinitions) {
+		verified := true
 		for _, atomID := range mapKeys(a.caseAtoms[caseID]) {
 			c := caseAudit{a: a, caseID: caseID, atomID: atomID, definition: a.caseDefinitions[caseID]}
-			a.out.Cases = append(a.out.Cases, c.assess())
+			assessment := c.assess()
+			verified = verified && assessment.Status == "verified_case" && assessment.Qualification == ""
+			a.out.Cases = append(a.out.Cases, assessment)
+		}
+		if verified && len(a.caseAtoms[caseID]) > 0 {
+			a.out.CasesVerified++
 		}
 	}
 }
@@ -546,7 +563,9 @@ type caseAudit struct {
 	hasProfile        bool
 	applicable        bool
 	selectionConflict bool // what ran is not what the case selects
-	assessment        CaseAssessment
+
+	failed, passed, unproven bool // what the runs said, whatever their order
+	assessment               CaseAssessment
 }
 
 func (c *caseAudit) assess() CaseAssessment {
@@ -565,8 +584,13 @@ func (c *caseAudit) assess() CaseAssessment {
 			c.observe(execution)
 		}
 	}
-	if c.selectionConflict && c.assessment.Status != "discrepancy" {
+	switch {
+	case c.failed:
+		c.assessment.Status = "discrepancy"
+	case c.unproven || c.selectionConflict:
 		c.assessment.Status = "unverified"
+	case c.passed && c.applicable:
+		c.assessment.Status = "verified_case"
 	}
 	c.qualify()
 	c.finish()
@@ -631,16 +655,12 @@ func (c *caseAudit) observe(execution Execution) {
 	}
 	switch {
 	case execution.Verdict == "fail" || hasFailedComparison(execution.Comparisons):
-		c.assessment.Status = "discrepancy"
+		c.failed = true
 		c.a.out.add(Issue{Code: IssueCaseDiscrepancy, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "observed execution or comparison failed"})
 	case execution.Verdict == "pass" && len(execution.Comparisons) > 0:
-		if c.assessment.Status != "discrepancy" && c.applicable && !c.selectionConflict {
-			c.assessment.Status = "verified_case"
-		}
+		c.passed = true
 	default:
-		if c.assessment.Status != "discrepancy" {
-			c.assessment.Status = "unverified"
-		}
+		c.unproven = true
 		c.a.out.add(Issue{Code: IssueCaseUnverified, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Target: execution.Target, Producer: execution.Producer, Message: "execution has no passing recorded comparison or a non-passing terminal verdict"})
 	}
 	c.a.selectedProfiles[c.definition.Profile] = true
@@ -899,8 +919,13 @@ func (r *Report) auditPrecedence(g *ontology.Graph, profiles map[string]ontology
 						if !contains(execution.Selection.Matched, item.from) || !contains(execution.Selection.Matched, item.link.Target) {
 							continue
 						}
+						proven := execution.Verdict == "pass" && len(execution.Comparisons) > 0 && !hasFailedComparison(execution.Comparisons)
+						// A third rule may have won over both: that says nothing of these two.
+						if execution.Selection.Selected != item.link.Target && (execution.Selection.Selected != item.from || !proven) {
+							continue
+						}
 						witnessFound = true
-						if execution.Selection.Selected != item.from {
+						if execution.Selection.Selected == item.link.Target {
 							status = "discrepancy"
 							r.add(Issue{Code: IssuePrecedenceDiscrepancy, AtomID: item.from, CaseID: execution.CaseID, Profile: profileID, Operation: operation, Target: execution.Selection.Selected, Producer: execution.Producer, Scope: scope, Message: "observed competing selection did not select the declared higher-precedence atom"})
 						} else if status != "discrepancy" {
@@ -926,7 +951,8 @@ func (r *Report) auditCompositions(declarations []ontology.Composition, cases ma
 			DeclaredFingerprint: declaredHash, Status: "declared",
 		}
 		selected := false
-		for caseID, definition := range cases {
+		for _, caseID := range sortedKeys(cases) {
+			definition := cases[caseID]
 			if definition.Target != declaration.ID {
 				continue
 			}
@@ -936,18 +962,16 @@ func (r *Report) auditCompositions(declarations []ontology.Composition, cases ma
 				}
 				selected = true
 				if execution.Target != declaration.ID {
-					assessment.Status = "unmeasured"
+					assessment.worse("unmeasured", nil)
 					r.add(Issue{Code: IssueCompositionUnmeasured, CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "declared composed target was selected but no matching measured target identity was recorded"})
 					continue
 				}
 				if len(execution.Components) == 0 {
-					assessment.Status = "unmeasured"
+					assessment.worse("unmeasured", nil)
 					r.add(Issue{Code: IssueCompositionUnmeasured, AtomID: strings.Join(definition.AtomIDs, ","), CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "selected composition has no caller-recorded component evidence"})
 					continue
 				}
 				measuredComponents := orderedComponents(execution.Components)
-				assessment.ObservedComponents = measuredComponents
-				assessment.MeasuredFingerprint = fingerprint(componentIdentity(measuredComponents))
 				allMeasured := true
 				for _, component := range measuredComponents {
 					if !component.Measured {
@@ -956,13 +980,13 @@ func (r *Report) auditCompositions(declarations []ontology.Composition, cases ma
 				}
 				switch {
 				case !allMeasured:
-					assessment.Status = "unmeasured"
+					assessment.worse("unmeasured", measuredComponents)
 					r.add(Issue{Code: IssueCompositionUnmeasured, CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "one or more caller-recorded composition components are marked as declared, not measured"})
 				case !componentsMatch(declaredComponents, measuredComponents):
-					assessment.Status = "changed"
+					assessment.worse("changed", measuredComponents)
 					r.add(Issue{Code: IssueCompositionFingerprint, CaseID: caseID, Profile: execution.Profile, Target: execution.Target, Producer: execution.Producer, Message: "measured component identity differs from its composition declaration; no component is assigned blame"})
 				default:
-					assessment.Status = "measured_match"
+					assessment.worse("measured_match", measuredComponents)
 				}
 			}
 		}
@@ -972,6 +996,20 @@ func (r *Report) auditCompositions(declarations []ontology.Composition, cases ma
 		r.Compositions = append(r.Compositions, assessment)
 	}
 }
+
+// worse keeps the worst of several measurements with the components it was made on:
+// a changed composition, then one not measured, then a match.
+func (c *CompositionAssessment) worse(status string, components []ontology.Component) {
+	rank := map[string]int{"measured_match": 1, "unmeasured": 2, "changed": 3}
+	if rank[status] <= rank[c.Status] {
+		return
+	}
+	c.Status, c.ObservedComponents, c.MeasuredFingerprint = status, components, ""
+	if components != nil {
+		c.MeasuredFingerprint = fingerprint(componentIdentity(components))
+	}
+}
+
 func clauseApplicabilityMatches(g *ontology.Graph, atomID string, definition ontology.CaseDefinition, profile ontology.Profile, hasProfile bool) bool {
 	if g.Conformance == nil {
 		return true
@@ -1075,6 +1113,8 @@ func sameCase(a, b ontology.CaseDefinition) bool {
 	}
 	a.Input, b.Input = nil, nil
 	a.Expected, b.Expected = nil, nil
+	// The atoms of a case are a set.
+	a.AtomIDs, b.AtomIDs = sortedStrings(a.AtomIDs), sortedStrings(b.AtomIDs)
 	return ontology.EqualCaseDefinitions([]ontology.CaseDefinition{a}, []ontology.CaseDefinition{b})
 }
 

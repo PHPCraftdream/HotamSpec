@@ -43,6 +43,10 @@ func cmdApplyProposal(args []string) error {
 	if *today == "" {
 		return fmt.Errorf("--today is required (YYYY-MM-DD)")
 	}
+	ackOpts, err := newLandAckOptions(*ackConflict, *decisionRef)
+	if err != nil {
+		return err
+	}
 
 	domainDir, err := resolveDomain(*domain)
 	if err != nil {
@@ -93,7 +97,6 @@ func cmdApplyProposal(args []string) error {
 	// Formal-conflict gate: refuse when an unresolved Conflict carrier names
 	// this candidate requirement and another member, unless a matching carrier
 	// citation or recorded decision overrides it. Lexical findings are advisory.
-	ackOpts := landAckOptions{AckConflict: *ackConflict, DecisionRef: *decisionRef}
 	hadConflict, err := semanticConflictGate(domainDir, p, ackOpts)
 	if err != nil {
 		return err

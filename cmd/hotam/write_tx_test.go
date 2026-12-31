@@ -8,6 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
+	"github.com/PHPCraftdream/HotamSpec/internal/loader"
+	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
@@ -76,7 +79,7 @@ func TestWriteSnapshot_RestoresChangedCreatedAndDeletedFiles(t *testing.T) {
 	put("new", "domains", "d", "graph.lock")
 	put("new", "AGENTS.md")
 	put("new", "CLAUDE.md")
-	if err := os.Remove(deleted); err != nil {
+	if err := fsio.Remove(deleted); err != nil {
 		t.Fatal(err)
 	}
 	if err := snap.restore(); err != nil {
@@ -180,5 +183,126 @@ func TestScaffoldCommandsUndoAHalfDoneWrite(t *testing.T) {
 			continue
 		}
 		assertSameTree(t, before, treeBytes(t, root))
+	}
+}
+
+// An editor works while a command runs: the rollback puts back what the command
+// wrote and nothing else.
+func TestWriteSnapshot_LeavesTheEditsOfOthers(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	domainDir := filepath.Join(root, "domains", "d")
+	at := func(parts ...string) string { return filepath.Join(append([]string{root}, parts...)...) }
+	edit := func(path, data string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ours, theirs := at("domains", "d", "docs", "gen", "SPEC.md"), at("domains", "d", "docs", "gen", "NOTES.md")
+	model, note, both := at("domains", "d", "spec", "model", "a.go"), at("framework", "notes.md"), at("CLAUDE.md")
+	for _, path := range []string{ours, theirs, model, both} {
+		edit(path, "old")
+	}
+	snap, err := snapshotDomain(domainDir, both, snapshotTree{root: at("domains", "d", "spec"), suffix: ".go"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	edit(theirs, "edited")
+	edit(model, "edited")
+	edit(note, "a new note")
+	for _, path := range []string{ours, both} {
+		if err := writeFileMkdir(path, []byte("generated")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	edit(both, "edited after the command")
+	err = snap.restore()
+	if err == nil || !strings.Contains(err.Error(), both) || strings.Contains(err.Error(), ours) {
+		t.Errorf("the kept edit must be named: %v", err)
+	}
+	for path, want := range map[string]string{ours: "old", theirs: "edited", model: "edited", note: "a new note", both: "edited after the command"} {
+		if data, err := os.ReadFile(path); err != nil || string(data) != want {
+			t.Errorf("%s holds %q, want %q (%v)", path, data, want, err)
+		}
+	}
+}
+
+// One file that cannot be put back does not keep the graph changed.
+func TestWriteSnapshot_RestoresWhatItCan(t *testing.T) {
+	t.Parallel()
+	domainDir := filepath.Join(t.TempDir(), "d")
+	graph, lock := graphPathForDomain(domainDir), loader.LockPath(graphPathForDomain(domainDir))
+	stuck := filepath.Join(domainDir, "docs", "gen", "SPEC.md")
+	for _, path := range []string{graph, lock, stuck} {
+		if err := writeFileMkdir(path, []byte("old")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	snap, err := snapshotDomain(domainDir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{graph, lock, stuck} {
+		if err := writeFileMkdir(path, []byte("new")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A directory in its place: reading fails and so does writing.
+	if err := os.Remove(stuck); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(stuck, "x"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := snap.restore(); err == nil || !strings.Contains(err.Error(), "SPEC.md") {
+		t.Errorf("the file that was not restored must be named: %v", err)
+	}
+	for _, path := range []string{graph, lock} {
+		if data, err := os.ReadFile(path); err != nil || string(data) != "old" {
+			t.Errorf("%s holds %q (%v)", path, data, err)
+		}
+	}
+}
+
+// The graph is refused because someone changed it: the refusal must not undo that.
+func TestRefusedWriteKeepsTheChangeItWasRefusedFor(t *testing.T) {
+	t.Parallel()
+	domainDir := filepath.Join(t.TempDir(), "d")
+	path := graphPathForDomain(domainDir)
+	if err := loader.WriteGraph(path, &ontology.Graph{Stakeholders: []ontology.Stakeholder{{ID: "a", Name: "a", Domain: "d"}}}); err != nil {
+		t.Fatal(err)
+	}
+	g, err := loader.LoadGraph(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snap, err := snapshotDomain(domainDir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edited := strings.Replace(string(data), `"name": "a"`, `"name": "b"`, 1)
+	if edited == string(data) {
+		t.Fatal("nothing to edit")
+	}
+	if err := os.WriteFile(path, []byte(edited), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err = loader.WriteGraph(path, g)
+	if !errors.Is(err, loader.ErrGraphChanged) {
+		t.Fatalf("want ErrGraphChanged, got %v", err)
+	}
+	if err := snap.abort("write failed", err); !strings.Contains(err.Error(), "nothing landed") {
+		t.Errorf("nothing was written: %v", err)
+	}
+	if now, err := os.ReadFile(path); err != nil || string(now) != edited {
+		t.Errorf("the edit is gone: %q (%v)", now, err)
 	}
 }

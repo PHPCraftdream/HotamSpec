@@ -377,8 +377,34 @@ func checkLocalizedCrystalsCurrent(pr projection) []invariants.Violation {
 		if !freshOK || !actualOK || freshGenerated != actualGenerated {
 			violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: "localized boot crystal generated portion is stale; run `hotam gen-spec`"})
 		}
+		if path == basePath && freshOK {
+			for _, twin := range staleCrystalTwins(basePath, freshGenerated) {
+				violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: twin, Message: "boot crystal generated portion is stale; run `hotam gen-spec`"})
+			}
+		}
 	}
 	return violations
+}
+
+// staleCrystalTwins are the files beside basePath that gen-spec writes the same text
+// to (AGENTS.md, GEMINI.md) and that no longer hold it. A missing or hand-written one
+// is not judged, nor are the notes below the marker.
+func staleCrystalTwins(basePath, generated string) []string {
+	var stale []string
+	for _, path := range crystalGroup(basePath) {
+		if path == basePath {
+			continue
+		}
+		content, err := fsio.ReadText(path)
+		if os.IsNotExist(err) {
+			continue
+		}
+		own, _, marked := generator.SplitAtDurableNotesMarker(string(content))
+		if err != nil || marked && own != generated {
+			stale = append(stale, path)
+		}
+	}
+	return stale
 }
 
 // crystalLanguages are the languages the boot crystal is written in.

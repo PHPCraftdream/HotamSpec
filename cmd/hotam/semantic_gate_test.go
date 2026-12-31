@@ -229,6 +229,11 @@ func TestSemanticGate_DecidedConflictDoesNotBlock(t *testing.T) {
 		"R-formal-b", "build agents calculate package checksums",
 	)
 	if err := proposal.Apply(graphPathForDomain(domainDir), "2026-07-14", proposal.ProposedConflictTransition{
+		ConflictID: conflictID, NewLifecycle: ontology.ConflictACKNOWLEDGED,
+	}); err != nil {
+		t.Fatalf("acknowledge the conflict: %v", err)
+	}
+	if err := proposal.Apply(graphPathForDomain(domainDir), "2026-07-14", proposal.ProposedConflictTransition{
 		ConflictID: conflictID, NewLifecycle: "DECIDED(tension resolved)",
 		DecidedBy: "resolver-gate",
 	}); err != nil {

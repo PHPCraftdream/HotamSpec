@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -237,14 +238,46 @@ func checkNoDanglingOperatorRefs(g *ontology.Graph) []Violation {
 			}
 		}
 	}
+	return append(out, operatorCycles(g)...)
+}
+
+// operatorCycles: each operator of a ring answers to another known one, yet none of
+// them reaches the root.
+func operatorCycles(g *ontology.Graph) []Violation {
+	parent := map[string]string{}
+	for _, op := range g.Operators {
+		if op.Parent != nil && *op.Parent != op.ID {
+			parent[op.ID] = *op.Parent
+		}
+	}
+	var out []Violation
+	done := map[string]bool{}
+	for _, op := range g.Operators {
+		var path []string
+		at := op.ID
+		for at != "" && !done[at] && !slices.Contains(path, at) {
+			path = append(path, at)
+			at = parent[at]
+		}
+		if start := slices.Index(path, at); start >= 0 {
+			out = append(out, Violation{
+				Check:   "check_no_dangling_operator_refs",
+				ID:      at,
+				Message: "operators answer to each other in a ring and none to the root: " + strings.Join(append(path[start:], at), " -> "),
+			})
+		}
+		for _, id := range path {
+			done[id] = true
+		}
+	}
 	return out
 }
 
 var _ = All.MustRegister("check_no_dangling_operator_refs", Invariant{
 	Name:  "check_no_dangling_operator_refs",
 	Canon: methodology.Invariants,
-	Claim: "every operator passes rules.Actor.ActsForStakeholder and rules.Delegate.HasPlace",
-	Rule:  "see rules.Actor.ActsForStakeholder and rules.Delegate.HasPlace",
+	Claim: "every operator passes rules.Actor.ActsForStakeholder and rules.Delegate.HasPlace, and its parents lead to a root",
+	Rule:  "see rules.Actor.ActsForStakeholder and rules.Delegate.HasPlace; the parents of an operator form no ring",
 	Why: "the operator tree is the recursive delegation structure (R-operator-crystal-is-claude-md); a dangling parent " +
 		"or stakeholder collapses the tree invisibly.",
 	Check: checkNoDanglingOperatorRefs,

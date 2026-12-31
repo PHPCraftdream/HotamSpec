@@ -4,6 +4,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"path"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -244,17 +246,22 @@ func cloneSelection(selection *ontology.SelectionEvidence) *ontology.SelectionEv
 	return &copy
 }
 
+// caseTestReference names the test that recorded the case. The declared one only
+// lends its file to a test of the same name in the same package: a record of any
+// other test must not pass for it.
 func caseTestReference(g *ontology.Graph, caseID, actual, packageDir string, testFiles map[string]map[string]string) string {
-	if g != nil {
-		for _, requirement := range g.Requirements {
-			for _, definition := range requirement.Cases {
-				if definition.ID == caseID && definition.Test != "" {
-					return qualifiedTestReference(definition.Test, actual)
-				}
+	if reference := atomTestReference(packageDir, actual, testFiles); reference != actual || g == nil {
+		return reference
+	}
+	for _, requirement := range g.Requirements {
+		for _, definition := range requirement.Cases {
+			file, test, ok := gate.ParseFileColonSymbol(definition.Test)
+			if definition.ID == caseID && ok && test == actual && path.Dir(filepath.ToSlash(file)) == filepath.ToSlash(packageDir) {
+				return definition.Test
 			}
 		}
 	}
-	return atomTestReference(packageDir, actual, testFiles)
+	return actual
 }
 
 func requirementTestReferences(requirement ontology.Requirement) []string {
@@ -552,7 +559,7 @@ func primaryCaseAtomID(g *ontology.Graph, artifact decodedArtifact) string {
 		if len(methodIDs) > 0 && !containsAtomID(methodIDs, directID) {
 			return ""
 		}
-		if len(explicitIDs) > 0 && !containsAtomID(activeExplicitIDs, directID) {
+		if len(explicitIDs) > 0 && !containsAtomID(activeExplicitIDs, directID) || !namesOwnMethod(artifact, requirementByID(g, directID)) {
 			return ""
 		}
 		return directID
@@ -576,6 +583,10 @@ func primaryCaseAtomID(g *ontology.Graph, artifact decodedArtifact) string {
 		return ""
 	}
 	if len(activeExplicitIDs) == 1 {
+		// The case names the atom, but its method was not the one that ran.
+		if named := requirementByIDOrNil(g, activeExplicitIDs[0]); named != nil && !namesOwnMethodLink(artifact, named) {
+			return ""
+		}
 		return activeExplicitIDs[0]
 	}
 	if retiredMethodMatch || (len(explicitIDs) > 0 && len(activeExplicitIDs) == 0) {
@@ -585,6 +596,22 @@ func primaryCaseAtomID(g *ontology.Graph, artifact decodedArtifact) string {
 		return artifact.ReqID
 	}
 	return ""
+}
+
+func requirementByIDOrNil(g *ontology.Graph, id string) *ontology.Requirement {
+	if g == nil {
+		return nil
+	}
+	return requirementByID(g, id)
+}
+
+// namesOwnMethodLink is false when r links methods and the recorded one is not
+// among them. A requirement that links functions says nothing about methods.
+func namesOwnMethodLink(artifact decodedArtifact, r *ontology.Requirement) bool {
+	if len(artifact.Steps) == 0 || artifact.Steps[0].Subject == "" || !gate.AtomLinkShaped(r.ImplementedBy) {
+		return true
+	}
+	return slices.ContainsFunc(r.ImplementedBy, func(method string) bool { return methodMatches(artifact.Steps[0].Subject, method) })
 }
 
 func methodLinkedAtomIDs(g *ontology.Graph, artifact decodedArtifact, projectedAtomIDs []string) ([]string, bool) {

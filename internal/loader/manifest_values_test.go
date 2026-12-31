@@ -50,7 +50,7 @@ func TestLoadManifest_KnownAndEmptyEnumValuesLoad(t *testing.T) {
 func TestUnknownManifestKeys(t *testing.T) {
 	t.Parallel()
 	dir := writeValuesManifest(t, `{"disciplin": "full", "Purpose": "p", "parent": null, "_note": 1}`)
-	if got, want := UnknownManifestKeys(dir), []string{"_note", "disciplin"}; !slices.Equal(got, want) {
+	if got, want := UnknownManifestKeys(dir), []string{"Purpose", "_note", "disciplin"}; !slices.Equal(got, want) {
 		t.Fatalf("UnknownManifestKeys = %v, want %v", got, want)
 	}
 	if got := UnknownManifestKeys(t.TempDir()); got != nil {

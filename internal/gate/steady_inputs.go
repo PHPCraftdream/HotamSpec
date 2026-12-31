@@ -7,6 +7,7 @@ import (
 	"maps"
 	"os"
 	"sync"
+	"sync/atomic"
 )
 
 // heldInputs keeps the fingerprint of each module while phases of checks run:
@@ -18,13 +19,12 @@ type heldInputs struct {
 	hashes map[string]string // module root -> fingerprint
 	unread error             // a module that is there and could not be looked over
 	absent error             // a module that is not there
+	over   atomic.Bool
 }
 
 // ErrInputsUnread: the files of a module could not be read, so nothing says which
 // code the checks were about.
 var ErrInputsUnread = errors.New("the code could not be looked over")
-
-func readModuleInputs(root string) (string, error) { return hashPackageInputs(root, root) }
 
 func (s *ExecutionSession) newHeldInputs() *heldInputs {
 	return &heldInputs{read: s.readInputs, hashes: map[string]string{}}
@@ -76,46 +76,23 @@ func (h *heldInputs) confirm(again bool) error {
 	return nil
 }
 
-func (s *ExecutionSession) heldNow() *heldInputs {
-	s.heldMu.Lock()
-	defer s.heldMu.Unlock()
-	return s.held
+// running: the phase that holds the fingerprints has not ended.
+func (h *heldInputs) running() bool { return h != nil && !h.over.Load() }
+
+func (h *heldInputs) end() { h.over.Store(true) }
+
+// view is the session as the phase that holds held works in it.
+func (s *ExecutionSession) view(held *heldInputs) *ExecutionSession {
+	return &ExecutionSession{sessionState: s.sessionState, held: held}
 }
 
-// inputsOf is the fingerprint of the module at root: the one held while a phase
-// runs, a fresh one otherwise.
+// inputsOf is the fingerprint of the module at root: the one its phase holds, a
+// fresh one outside a phase.
 func (s *ExecutionSession) inputsOf(root string) (string, error) {
-	if held := s.heldNow(); held != nil {
-		return held.of(root)
+	if s.held.running() {
+		return s.held.of(root)
 	}
 	return s.readInputs(root)
-}
-
-// joinPhase holds the fingerprints until every phase that joined has left.
-func (s *ExecutionSession) joinPhase() (held *heldInputs, leave func()) {
-	s.heldMu.Lock()
-	defer s.heldMu.Unlock()
-	if s.held == nil {
-		s.held = s.newHeldInputs()
-	}
-	s.phases++
-	return s.held, sync.OnceFunc(func() {
-		s.heldMu.Lock()
-		defer s.heldMu.Unlock()
-		if s.phases--; s.phases == 0 {
-			s.held = nil
-		}
-	})
-}
-
-// renewHeld replaces outdated fingerprints, unless another phase already did.
-func (s *ExecutionSession) renewHeld(outdated *heldInputs) *heldInputs {
-	s.heldMu.Lock()
-	defer s.heldMu.Unlock()
-	if s.held == outdated {
-		s.held = s.newHeldInputs()
-	}
-	return s.held
 }
 
 // WithSteadyInputs runs work with one fingerprint per module and confirms them
@@ -124,21 +101,35 @@ func (s *ExecutionSession) renewHeld(outdated *heldInputs) *heldInputs {
 // means the code changed that time too, or could not be read (ErrInputsUnread):
 // the result describes no one state.
 //
-// Phases may overlap or nest: they share fingerprints, and each confirms its own
-// result. A snapshot collected while a phase runs is confirmed by that phase.
-func (s *ExecutionSession) WithSteadyInputs(work func()) error {
-	held, leave := s.joinPhase()
-	defer leave()
+// work must use the session it is given: only through it do its requests share the
+// fingerprints. Phases may overlap or nest. A nested one shares the fingerprints of
+// the outer, and each confirms its own result.
+func (s *ExecutionSession) WithSteadyInputs(work func(in *ExecutionSession)) error {
+	if err := s.begin(); err != nil {
+		return err
+	}
+	defer s.users.Done()
+	held := s.held
+	if !held.running() {
+		held = s.newHeldInputs()
+		defer func() { held.end() }()
+	}
 	var cause error
 	for attempt := range 2 {
-		work()
-		if s.heldNow() != held {
-			cause = errors.New("another phase saw the files change")
-		} else if cause = held.confirm(attempt > 0); cause == nil {
+		work(s.view(held))
+		if cause = held.confirm(attempt > 0); cause == nil {
 			return nil
 		}
 		s.forgetResults()
-		held = s.renewHeld(held)
+		if attempt == 0 {
+			outdated := held
+			held = s.newHeldInputs()
+			if outdated == s.held {
+				defer func() { held.end() }()
+			} else {
+				outdated.end()
+			}
+		}
 	}
 	if errors.Is(cause, ErrInputsUnread) {
 		return cause
@@ -148,18 +139,44 @@ func (s *ExecutionSession) WithSteadyInputs(work func()) error {
 
 // ForgetRuns makes the next check run the tests again, with the binaries it has.
 // A command asks for it after writing files a test may read outside its module,
-// such as the graph or the documents: no fingerprint covers them.
+// such as the graph or the documents: no fingerprint covers them. A run already
+// under way answers only those who asked before.
 func (s *ExecutionSession) ForgetRuns() {
-	s.runCache.Clear()
+	s.forgetSharedRuns()
 	s.snapshotMu.Lock()
 	defer s.snapshotMu.Unlock()
-	s.snapshot, s.snapshotKey = nil, ""
+	s.snapshot, s.snapshotKey, s.snapshotOf = nil, "", nil
+}
+
+func (s *ExecutionSession) forgetSharedRuns() {
+	s.inFlightMu.Lock()
+	defer s.inFlightMu.Unlock()
+	s.runGeneration++
+	s.runCache.Clear()
+	s.inFlightCalls = make(map[cacheKey]*inFlightCall)
 }
 
 func (s *ExecutionSession) forgetResults() {
-	s.compileCache.Clear()
+	s.forgetCode()
 	s.ForgetRuns()
+}
+
+// refuse drops what a refused collection built and ran: it is filed under a state of
+// the code it does not come from. The caller holds snapshotMu.
+func (s *ExecutionSession) refuse() {
+	s.forgetCode()
+	s.forgetSharedRuns()
+	s.snapshot, s.snapshotKey, s.snapshotOf = nil, "", nil
+}
+
+// forgetCode drops what was compiled and parsed; what is being compiled now is not kept.
+func (s *ExecutionSession) forgetCode() {
+	s.compileSingleflightMu.Lock()
+	s.generation.Add(1)
+	s.compileCache.Clear()
+	s.compileInFlight = make(map[compileCacheKey]*compileInFlightCall)
+	s.compileSingleflightMu.Unlock()
 	s.sourceMu.Lock()
-	s.sourceIndex, s.sourceErr, s.sourceKey = nil, nil, ""
-	s.sourceMu.Unlock()
+	defer s.sourceMu.Unlock()
+	s.sourceIndex, s.sourceErr, s.sourceKey, s.sourceOf = nil, nil, "", nil
 }

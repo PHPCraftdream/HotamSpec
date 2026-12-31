@@ -79,6 +79,32 @@ No version is released yet; everything below is on the default branch. In short,
   evidence are only spaces.
 
 ### Fixed
+- What a command undoes is what it wrote. A failed `land`, `sync-*`, `gen-spec`, `upgrade` or `init-project` leaves the files an
+  editor changed meanwhile alone, names those it could not put back and restores the rest; `graph.lock` pins the graph that was
+  checked, not one saved a moment later.
+- Builds, snapshots and runs answer only for the state of the code they came from: nothing is reused from a refused collection,
+  another phase or a run started before a document changed, and a change in a local `replace` or a `go.work` module asks for a new
+  run. A full disk or a crash is not remembered as a verdict, a test's output is not read as one, and on Windows no child of a test
+  can slip out of its job.
+- The recorder keeps every scenario of a test, records nothing for a skipped one, and no longer takes `-1` for the largest unsigned
+  number, one map entry for two, or an integer for the float next to it. A pointer in a list is shown by its value.
+- A claim comes only from the scenarios that name its requirement. A scenario in a file without atoms is found, and an id used by hand
+  and by an atom is refused with both places.
+- Evidence and `gaps` credit the test and the method that ran, not the declared ones; the audit judges three competing rules, shared
+  cases and compositions alike in any order, and every issue is a finding of its own with its cause (`cases_verified` counts proof).
+- A conflict moves only as its lifecycle says: it is acknowledged before it is decided or parked, parking names its condition, a held
+  one is decided by choosing one of its variants, and the sides of a signed one do not change until it is reopened. Reopening keeps
+  the decision in the conflict's `history`.
+- `sync-self` and `sync-domain` work after a change of languages, say of every gate whether it passed, refused or did not run, and take
+  no blank `--decision-ref`. Files that could not be cleaned up no longer make a landed change look failed.
+- Graphs and manifests are refused where the decoder would lose something: a pair of three values, a name given twice, `null`, a
+  second document, a key in another case. Operators in a ring and ambiguous entity lifecycles are reported.
+- A review cannot be recorded before it happened; `what-now --limit 1` shows the next action; `hotam gate` selects only tests that run
+  on this platform.
+- Two pages never share a path; `AGENTS.md` and `GEMINI.md` are checked in a domain with languages; the translated command index and
+  the repository map lead to the pages of their language; leftover SPEC pages are found without atoms.
+- A new project works after a clone made before its first model, takes any owner id as typed, and stays in the consumer profile whatever
+  the flags. `upgrade` mends a partly lost ontology, and `docs/AUTHORED-SPEC-CONTRACT.md` §11 shows a registry that compiles.
 - `hotam req show` finds an atom the way the checks do, by its id or by its method. An atom whose requirement keeps an id of its
   own was shown as `PROVEN` after its phrase had changed; it is `STALE` until the next sync.
 - An atom its passing test no longer records, or whose text cannot be read, is `UNVERIFIED`, not `PROVEN`. The card says why a

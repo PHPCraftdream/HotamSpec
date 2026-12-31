@@ -229,7 +229,7 @@ func (s *ExecutionSession) RunAtomPackageRecording(specRoot, file string) Record
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
 	defer s.users.Done()
-	return s.runAtomRecording(specRoot, file, "", nil, knownInputs{})
+	return s.runAtomRecording(specRoot, file, "", nil, "")
 }
 
 func (s *ExecutionSession) RunAtomTestRecording(specRoot, file, testName, coverPkgFile string) RecordingResult {
@@ -237,10 +237,14 @@ func (s *ExecutionSession) RunAtomTestRecording(specRoot, file, testName, coverP
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
 	defer s.users.Done()
-	return s.runAtomRecording(specRoot, file, exactTestPattern(testName), []string{coverPkgFile}, knownInputs{})
+	return s.runAtomRecording(specRoot, file, exactTestPattern(testName), []string{coverPkgFile}, "")
 }
 
-func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, coverPkgFiles []string, known knownInputs) (result RecordingResult) {
+// runAtomRecording runs the tests of a package that testPattern names. A caller that
+// knows the state of the code (inputs, never empty) shares the run with the others of
+// the session who ask for the same tests and coverage in that state: a sync looks for
+// atoms and then checks them. Without it the tests run afresh.
+func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, coverPkgFiles []string, inputs string) (result RecordingResult) {
 	if inRecursionGuard() {
 		return RecordingResult{TestRunResult: TestRunResult{Skipped: true, InfraWarning: "recursion guard honored; execution is unproven at this nesting level"}}
 	}
@@ -260,9 +264,15 @@ func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, 
 	if err != nil {
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
-	return s.rememberedRun("atom", root, pattern, testPattern, coverPattern, known, func() RecordingResult {
-		return s.runResolvedAtomRecording(root, pattern, testPattern, coverPattern, known)
-	})
+	run := func() RecordingResult {
+		return s.rememberedRun("atom", root, pattern, testPattern, coverPattern, knownInputs{}, func() RecordingResult {
+			return s.runResolvedAtomRecording(root, pattern, testPattern, coverPattern, knownInputs{})
+		})
+	}
+	if inputs == "" {
+		return run()
+	}
+	return s.singleflightRun(cacheKey{pkgDir: filepath.Dir(path), testName: "atoms " + testPattern, coverPattern: coverPattern}, inputs+executionProfile(), run)
 }
 
 func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, coverPattern string, known knownInputs) (result RecordingResult) {
@@ -306,6 +316,8 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 	var data limitedExecutionBuffer
 	cmd.Stdout, cmd.Stderr = &data, &data
 	runErr := RunBounded(cmd)
+	ranOut := runErr != nil && execCtx.Err() != nil // before the output is read: that has its own time
+	cancel()
 	result.Output = boundOutput(string(data.Bytes()))
 	if data.overflow {
 		result.Err = fmt.Errorf("atom execution output exceeds %d bytes", maxExecutionOutput)
@@ -325,7 +337,7 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 	if decodeErr == nil {
 		result.Output = boundOutput(stdoutText)
 	}
-	timedOut := execCtx.Err() != nil || strings.Contains(stdoutText, "panic: test timed out after")
+	timedOut := ranOut || runErr != nil && strings.Contains(stdoutText, "panic: test timed out after")
 	if timedOut {
 		result.Err = errors.Join(result.Err, executionLimitError(pattern, limit))
 	}
@@ -334,22 +346,12 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 		result.Err = errors.Join(result.Err, fmt.Errorf("decoding test JSON output: %w", decodeErr))
 	}
 	for _, line := range strings.Split(stdoutText, "\n") {
-		const marker = "HOTAMSPEC_ARTIFACT:"
-		// Not only at line start: the test may have printed without a newline.
-		at := strings.LastIndex(line, marker)
-		if at < 0 {
-			continue
-		}
-		raw := []byte(strings.TrimSpace(line[at+len(marker):]))
-		if !looksLikeRecorderArtifact(raw) {
-			// Mid-line, the marker may be the test's own prose.
-			if at > 0 {
-				continue
-			}
+		raw, damaged := recordedLine(line)
+		if damaged {
 			result.Err = errors.Join(result.Err, fmt.Errorf("invalid atom recording artifact"))
-			continue
+		} else if raw != nil {
+			result.Artifacts = append(result.Artifacts, newRecordedArtifact("", raw))
 		}
-		result.Artifacts = append(result.Artifacts, newRecordedArtifact("", raw))
 	}
 	if timedOut {
 		// already reported
@@ -364,6 +366,23 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 		result.Passed = true
 	}
 	return result
+}
+
+// recordedLine finds the record in one line of output. The test may have printed
+// before it without a newline, and the marker may be the test's own prose or a
+// value inside the record: the first one a whole record follows counts.
+func recordedLine(line string) (raw []byte, damaged bool) {
+	const marker = "HOTAMSPEC_ARTIFACT:"
+	for rest := line; ; {
+		_, after, found := strings.Cut(rest, marker)
+		if !found {
+			return nil, strings.HasPrefix(line, marker)
+		}
+		if raw := []byte(strings.TrimSpace(after)); looksLikeRecorderArtifact(raw) {
+			return raw, false
+		}
+		rest = after
+	}
 }
 
 func parseAtomEvents(data []byte) (string, []TestVerdict, error) {
@@ -465,6 +484,8 @@ func (s *ExecutionSession) runGoTestRecording(moduleRoot, pkgPattern, testName, 
 	cmd.Stdout = &buf
 	cmd.Stderr = &buf
 	err := RunBounded(cmd)
+	ranOut := err != nil && execCtx.Err() != nil // before the output is read: that has its own time
+	execCancel()
 	if buf.overflow {
 		return TestRunResult{Output: boundOutput(buf.String()), Err: fmt.Errorf("recording output exceeds %d bytes", maxExecutionOutput)}, nil, nil
 	}
@@ -476,7 +497,7 @@ func (s *ExecutionSession) runGoTestRecording(moduleRoot, pkgPattern, testName, 
 	if err != nil {
 		verdicts = reportedVerdicts(verdicts, text)
 	}
-	if strings.Contains(output, "panic: test timed out after") {
+	if ranOut || err != nil && strings.Contains(text, "panic: test timed out after") {
 		return TestRunResult{Output: output, Err: executionLimitError(testName+" in "+pkgPattern, limit)}, verdicts, nil
 	}
 
@@ -495,31 +516,15 @@ func (s *ExecutionSession) runGoTestRecording(moduleRoot, pkgPattern, testName, 
 		// itself; CoverProfile simply stays nil.
 	}
 
-	if execCtx.Err() == context.DeadlineExceeded {
-		return TestRunResult{
-			Output: output,
-			Err:    executionLimitError(testName+" in "+pkgPattern, limit),
-		}, verdicts, coverProfile
-	}
 	if err != nil {
 		var exitErr *exec.ExitError
 		if !isExitError(err, &exitErr) {
 			return TestRunResult{Output: output, Err: fmt.Errorf("could not run go test (record-mode): %w", err)}, verdicts, coverProfile
 		}
-		// A directly-invoked .test binary has already been compiled, so
-		// looksLikeCompileFailure(output) should not fire in practice;
-		// retained only as a defensive diagnostic classification.
-		compileFailed := looksLikeCompileFailure(output)
-		result := TestRunResult{CompileFailed: compileFailed, Output: output}
-		if !compileFailed {
-			result.Err = packageFailure(err, verdicts)
-		}
-		return result, verdicts, coverProfile
+		return TestRunResult{Output: output, Err: packageFailure(err, verdicts)}, verdicts, coverProfile
 	}
-	if strings.Contains(output, "\nFAIL") || strings.HasPrefix(output, "FAIL") {
-		return TestRunResult{Passed: false, Output: output}, verdicts, coverProfile
-	}
-	// Exit 0 alone proves nothing: the test may be absent or skipped.
+	// Exit 0 alone proves nothing: the test may be absent or skipped. What the test
+	// printed says nothing either.
 	result := TestRunResult{Output: output}
 	switch (RecordingResult{TestVerdicts: verdicts}).Verdict(testName) {
 	case "pass":

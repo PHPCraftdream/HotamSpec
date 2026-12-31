@@ -6,11 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
@@ -18,7 +20,15 @@ import (
 // ExecutionSession owns source snapshots, compiled artifacts and observed results
 // for one invocation. Close rejects new work, waits for existing users, then
 // releases only this owner's paths. No verdict is persisted between sessions.
+//
+// A phase of checks (WithSteadyInputs) works in a view of the session: the same
+// state, with the fingerprints the phase holds.
 type ExecutionSession struct {
+	*sessionState
+	held *heldInputs // nil outside a phase
+}
+
+type sessionState struct {
 	mu                    sync.Mutex
 	users                 sync.WaitGroup
 	closing               bool
@@ -36,29 +46,30 @@ type ExecutionSession struct {
 	snapshotMu            sync.Mutex
 	snapshot              *AtomExecutionSnapshot
 	snapshotKey           string
+	snapshotOf            *heldInputs // the phase a snapshot with a broken run is good for
 	sourceMu              sync.Mutex
 	sourceKey             string
 	sourceIndex           *AtomSourceIndex
 	sourceErr             error
+	sourceOf              *heldInputs  // the same for sources that could not be read
+	generation            atomic.Int64 // of the code: what an older one compiles is not kept
+	runGeneration         int64        // of the runs, under inFlightMu
 	astMu                 sync.Mutex
 	astFiles              map[string]parsedSourceFile
-	heldMu                sync.Mutex
-	held                  *heldInputs // nil while no phase runs
-	phases                int
 	readInputs            func(root string) (string, error) // a test may make it fail
 }
 
 var executionSessions sync.Map // live owners, including owners with failed Close
 
 func NewExecutionSession() *ExecutionSession {
-	s := &ExecutionSession{
+	s := &ExecutionSession{sessionState: &sessionState{
 		paths:             make(map[string]struct{}),
 		astFiles:          make(map[string]parsedSourceFile),
 		compileInFlight:   make(map[compileCacheKey]*compileInFlightCall),
 		compileModuleHash: make(map[string]string),
 		inFlightCalls:     make(map[cacheKey]*inFlightCall),
 		readInputs:        readModuleInputs,
-	}
+	}}
 	executionSessions.Store(s, struct{}{})
 	return s
 }
@@ -69,7 +80,8 @@ func (s *ExecutionSession) begin() error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.closing {
+	// A phase admitted before Close finishes its work: Close waits for it.
+	if s.closing && !s.held.running() {
 		return errors.New("execution session is closed")
 	}
 	s.users.Add(1)
@@ -109,13 +121,7 @@ func (s *ExecutionSession) Close() error {
 	s.closing = true
 	s.mu.Unlock()
 	s.users.Wait()
-	s.compileCache.Clear()
-	s.runCache.Clear()
-	s.snapshot = nil
-	s.snapshotKey = ""
-	s.sourceIndex = nil
-	s.sourceKey = ""
-	s.sourceErr = nil
+	s.forgetResults()
 	s.astFiles = nil
 	s.compileModuleHash = nil
 	s.mu.Lock()
@@ -190,8 +196,13 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 	s.snapshotMu.Lock()
 	defer s.snapshotMu.Unlock()
 	root := SpecRootForGraph(g)
-	_, leave := s.joinPhase()
-	defer leave()
+	outside := s
+	if !s.held.running() {
+		// A collection of its own: another phase of the session does not answer for it.
+		held := s.newHeldInputs()
+		defer held.end()
+		s = s.view(held)
+	}
 	hash, err := hashExecutionInputs(g, s.inputsOf)
 	if err != nil {
 		return nil, fmt.Errorf("hash execution snapshot inputs: %w", err)
@@ -213,7 +224,7 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 	}
 	digest := sha256.Sum256(append([]byte(hash), config...))
 	key := hex.EncodeToString(digest[:])
-	if s.snapshot != nil && s.snapshotKey == key {
+	if s.snapshot != nil && s.snapshotKey == key && (s.snapshotOf == nil || s.snapshotOf == s.held) {
 		return s.snapshot, nil
 	}
 	snapshot := &AtomExecutionSnapshot{
@@ -269,7 +280,7 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 			running.Go(func() {
 				defer func() { <-workers }()
 				file := snapshot.PackageFiles[dir]
-				run := markVerdictGaps(s.runAtomRecording(root, file, testPattern, covered(file), knownInputs{}), admitted)
+				run := markVerdictGaps(s.runAtomRecording(root, file, testPattern, covered(file), hash), admitted)
 				mu.Lock()
 				defer mu.Unlock()
 				snapshot.PackageRuns[dir] = run
@@ -277,15 +288,26 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 		}
 		running.Wait()
 	}
-	leave() // the last to leave confirms by a fresh look; inside a phase of checks that phase does
-	currentHash, err := hashExecutionInputs(g, s.inputsOf)
+	// A fresh look; inside a phase of checks that phase takes it.
+	currentHash, err := hashExecutionInputs(g, outside.inputsOf)
 	if err != nil {
+		s.refuse()
 		return nil, fmt.Errorf("confirm execution snapshot inputs: %w", err)
 	}
 	if currentHash != hash || executionProfile() != profile {
+		s.refuse() // compiled from the files as they became, filed under what they were
 		return nil, errors.New("source or execution profile changed while collecting the execution snapshot")
 	}
-	s.snapshot, s.snapshotKey = snapshot, key
+	s.snapshot, s.snapshotKey, s.snapshotOf = snapshot, key, nil
+	var unread *fs.PathError
+	passing := errors.As(snapshot.SourceErr, &unread)
+	for _, run := range snapshot.PackageRuns {
+		passing = passing || run.PackageErr() != nil
+	}
+	if passing {
+		// The next request may have better luck; the checks of this phase read one result.
+		s.snapshotOf = s.held
+	}
 	return snapshot, nil
 }
 

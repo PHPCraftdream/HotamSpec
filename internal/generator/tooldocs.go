@@ -142,21 +142,21 @@ func implementedTools() []methodology.Tool {
 // linked to its page, and the Planned names, which have none. consumer drops
 // references to the framework's own source files.
 func BuildToolDocsIndex(consumer bool) string {
-	doc, _ := BuildToolDocsIndexLocalized("", consumer)
+	doc, _ := BuildToolDocsIndexLocalized("", consumer, func(command string) string { return command + ".md" })
 	return doc
 }
 
 // BuildToolDocsIndexLocalized renders the registry navigation page for one
 // explicit locale, returning a typed refusal if any fixed template is absent.
-func BuildToolDocsIndexLocalized(language string, consumer bool) (doc string, err error) {
+func BuildToolDocsIndexLocalized(language string, consumer bool, page func(command string) string) (doc string, err error) {
 	err = localization.SafeRender(func() error {
-		doc = buildToolDocsIndex(language, consumer)
+		doc = buildToolDocsIndex(language, consumer, page)
 		return nil
 	})
 	return doc, err
 }
 
-func buildToolDocsIndex(language string, consumer bool) string {
+func buildToolDocsIndex(language string, consumer bool, page func(command string) string) string {
 	tools := methodology.Tools.All()
 	sorted := make([]methodology.Tool, len(tools))
 	copy(sorted, tools)
@@ -191,7 +191,7 @@ func buildToolDocsIndex(language string, consumer bool) string {
 		if consumer {
 			desc = stripInternalPkgRefs(desc)
 		}
-		lines = append(lines, localization.Text(language, "- [`hotam %s`](%s.md) — %s", displayName, t.Command, desc))
+		lines = append(lines, localization.Text(language, "- [`hotam %s`](%s) — %s", displayName, page(t.Command), desc))
 	}
 
 	lines = append(lines, "", localization.Text(language, "## Planned (methodology surface only — no command exists)"), "")

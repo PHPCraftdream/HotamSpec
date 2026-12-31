@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -41,12 +40,16 @@ func syncRequirements(cmd, domainHelp string, args []string, stdout, stderr io.W
 	fs := newFlagSet(cmd)
 	domain := fs.String("domain", "", domainHelp)
 	today := fs.String("today", "", "date in YYYY-MM-DD format (required in --confirm-hash mode)")
-	confirmHash := fs.String("confirm-hash", "", "the diff-hash printed by a prior --dry-run; supplying it switches "+cmd+" from dry-run into the real, disk-writing mode")
+	confirmHash := fs.String("confirm-hash", "", "the diff-hash printed by a run without this flag; supplying it switches "+cmd+" from showing the change to writing it")
 	reason := fs.String("reason", "", "free-text reason recorded in the graph.lock note alongside the sync summary (optional)")
 	ackConflict := fs.String("ack-conflict", "", "cite an existing Conflict node (C-...) whose members cover a confront-gate hit — overrides the confront-gate refusal")
 	decisionRef := fs.String("decision-ref", "", "free-text reference to where a human decision was recorded — overrides the confront-gate refusal and is persisted as a HistoryEntry on each affected requirement")
 	asJSON := fs.Bool("json", false, "emit machine-readable JSON")
 	if err := parseCommandFlags(fs, args, 0); err != nil {
+		return err
+	}
+	ackOpts, err := newLandAckOptions(*ackConflict, *decisionRef)
+	if err != nil {
 		return err
 	}
 
@@ -88,7 +91,7 @@ func syncRequirements(cmd, domainHelp string, args []string, stdout, stderr io.W
 	}
 	// One session for the whole command: the same code is compiled once.
 	session := gate.NewExecutionSession()
-	defer func() { finalErr = errors.Join(finalErr, session.Close()) }()
+	defer func() { finalErr = closeSession(finalErr, session) }()
 	invariants.UseSession(before, session)
 	invariants.UseSession(after, session)
 
@@ -115,12 +118,8 @@ func syncRequirements(cmd, domainHelp string, args []string, stdout, stderr io.W
 	}
 
 	// Gates 7-10: a preview in the dry run, for real otherwise.
-	ackOpts := landAckOptions{AckConflict: *ackConflict, DecisionRef: *decisionRef}
-	gateReport, gateErr := runSyncGates(domainDir, before, after, report, ackOpts)
-	gateReport.RatchetViolations, err = domainRatchetViolations(domainDir, syncToday)
-	if err != nil {
-		return fmt.Errorf("%s: check ratchets: %w", cmd, err)
-	}
+	gateReport, gateErr := runSyncGates(before, after, report, ackOpts)
+	gateReport.RatchetViolations = domainRatchetViolations(before, syncToday)
 
 	run := &syncRun{
 		cmd: cmd, source: source.name,
@@ -180,13 +179,11 @@ func deriveScenarioClaims(session *gate.ExecutionSession, before *ontology.Graph
 // domain already has on disk. A ratchet compares manifest.json with what
 // graph.lock recorded earlier, so syncing requirements can never clear it; the
 // post-write check would fail and roll the whole sync back. Reporting it
-// before writing keeps the dry run honest and the tree untouched.
-func domainRatchetViolations(domainDir, today string) ([]invariants.Violation, error) {
-	g, err := loadDomainGraph(domainDir)
-	if err != nil {
-		return nil, err
-	}
-	return invariants.RatchetViolations(g, today), nil
+// before writing keeps the dry run honest and the tree untouched. before is the
+// graph as the sync loaded it: a strict load would refuse the very thing the sync
+// is about to mend, such as claims not yet in a newly declared language.
+func domainRatchetViolations(before *ontology.Graph, today string) []invariants.Violation {
+	return invariants.RatchetViolations(before, today)
 }
 
 // computeSyncDiffHash is gate 5 (the "hash of the diff"): sha256 over the
@@ -246,7 +243,11 @@ func sha256HexFile(path string) (string, error) {
 type syncGateReport struct {
 	ConfrontBlockers []confrontBlockerDigest `json:"confront_blockers,omitempty"`
 	ConfrontAcked    bool                    `json:"confront_acked"`
-	NewViolations    []invariants.Violation  `json:"new_violations,omitempty"`
+	// What each gate came to: clear, acknowledged, blocked or not run.
+	Confront      gateState              `json:"confront"`
+	Violations    gateState              `json:"violations"`
+	AppendOnly    gateState              `json:"append_only"`
+	NewViolations []invariants.Violation `json:"new_violations,omitempty"`
 	// The graph's violations before the sync, so the post-regeneration check
 	// fails only on what the sync introduced.
 	baseline          invariants.Baseline
@@ -256,6 +257,15 @@ type syncGateReport struct {
 	// cannot clear them, so a write would be rolled back.
 	RatchetViolations []invariants.Violation `json:"ratchet_violations,omitempty"`
 }
+
+type gateState string
+
+const (
+	gateNotRun  gateState = "not run"
+	gateClear   gateState = "clear"
+	gateAcked   gateState = "acknowledged"
+	gateBlocked gateState = "blocked"
+)
 
 // confrontBlockerDigest is the JSON/render-friendly shape of one blocking
 // diagnose.ConfrontHit found for one SyncReportEntry.
@@ -289,8 +299,8 @@ type confrontBlockerDigest struct {
 // last check, so it only needs to run once gates 7/8 already found nothing
 // blocking (an expensive-to-explain append-only violation is a LAST resort
 // diagnostic, not the first thing an operator should see).
-func runSyncGates(domainDir string, before, after *ontology.Graph, report *selfspec.SyncReport, ackOpts landAckOptions) (*syncGateReport, error) {
-	gr := &syncGateReport{}
+func runSyncGates(before, after *ontology.Graph, report *selfspec.SyncReport, ackOpts landAckOptions) (*syncGateReport, error) {
+	gr := &syncGateReport{Confront: gateNotRun, Violations: gateNotRun, AppendOnly: gateNotRun}
 
 	// Gate 7: confront.
 	var blockers []confrontBlockerDigest
@@ -319,10 +329,11 @@ func runSyncGates(domainDir string, before, after *ontology.Graph, report *selfs
 			})
 		}
 	}
-	gr.ConfrontBlockers = blockers
+	gr.ConfrontBlockers, gr.Confront = blockers, gateClear
 
 	if len(blockers) > 0 {
-		if err := validateAckConflict(domainDir, ackOpts); err != nil {
+		gr.Confront = gateBlocked
+		if err := validateAckConflict(before, ackOpts); err != nil {
 			return gr, err
 		}
 		if err := validateSyncConflictCoverage(ackOpts, blockers); err != nil {
@@ -331,10 +342,11 @@ func runSyncGates(domainDir string, before, after *ontology.Graph, report *selfs
 		if !ackOpts.hasAck() {
 			return gr, formatConfrontBlockersError(blockers)
 		}
-		gr.ConfrontAcked = true
+		gr.ConfrontAcked, gr.Confront = true, gateAcked
 	}
 
 	// Gate 8: pre/post violation diff.
+	gr.Violations = gateBlocked
 	beforeViolations, err := invariants.NewBaseline(invariants.AllViolationsForProposalGate(before))
 	if err != nil {
 		gr.undecided = fmt.Errorf("the graph before the sync: %w", err)
@@ -353,11 +365,14 @@ func runSyncGates(domainDir string, before, after *ontology.Graph, report *selfs
 			len(newViolations), formatSyncViolations(newViolations))
 	}
 
+	gr.Violations = gateClear
+
 	// Gate 9: append-only (last resort — only reached once 7/8 are clean).
-	gr.AppendOnlyChecked = true
+	gr.AppendOnlyChecked, gr.AppendOnly = true, gateBlocked
 	if err := selfspec.VerifyAppendOnly(before, after); err != nil {
 		return gr, fmt.Errorf("append-only guard: %w", err)
 	}
+	gr.AppendOnly = gateClear
 
 	return gr, nil
 }
@@ -410,13 +425,9 @@ func claimForConfront(requirements map[string]ontology.Requirement, entry selfsp
 // validateAckConflict mirrors semanticConflictGate's own --ack-conflict
 // existence check: a supplied --ack-conflict must name a real Conflict node
 // in the domain graph, checked BEFORE it is trusted to override the gate.
-func validateAckConflict(domainDir string, ackOpts landAckOptions) error {
+func validateAckConflict(g *ontology.Graph, ackOpts landAckOptions) error {
 	if ackOpts.AckConflict == "" {
 		return nil
-	}
-	g, err := loadDomainGraph(domainDir)
-	if err != nil {
-		return fmt.Errorf("validate --ack-conflict: %w", err)
 	}
 	for _, c := range g.Conflicts {
 		if c.ID == ackOpts.AckConflict {
@@ -546,7 +557,7 @@ func (r *syncRun) finish(confirmHash, today, reason string) error {
 	}
 	if confirmHash != r.diffHash {
 		return fmt.Errorf(
-			"%s: diff changed since PRESENT; re-run --dry-run — supplied --confirm-hash %s does not match the freshly recomputed diff-hash %s (graph.json on disk changed, or the registry changed, since the dry-run that produced the supplied hash)",
+			"%s: diff changed since PRESENT; run the command again without --confirm-hash to see it — supplied --confirm-hash %s does not match the freshly recomputed diff-hash %s (graph.json on disk changed, or the registry changed, since the run that produced the supplied hash)",
 			r.cmd, confirmHash, r.diffHash)
 	}
 	if r.gateErr != nil {
@@ -720,26 +731,41 @@ func (r *syncRun) renderDryRun() {
 
 func (r *syncRun) renderGates() {
 	out, gates := r.out, r.gates
-	if len(gates.ConfrontBlockers) == 0 {
+	const notRun = "not run — an earlier gate refused"
+	switch gates.Confront {
+	case gateClear:
 		fmt.Fprintln(out, "  [7 confront] clear — no unresolved formal conflict carriers")
+	case gateAcked:
+		fmt.Fprintf(out, "  [7 confront] acknowledged — %s\n", r.ack)
 	}
 	for _, h := range gates.ConfrontBlockers {
-		fmt.Fprintf(out, "  [7 confront] BLOCKED: %s vs %s: conflicts: [%s]; reasons: [%s]\n",
-			h.EntryID, h.HitID, strings.Join(h.ConflictIDs, ", "), strings.Join(h.Reasons, "; "))
+		state := "BLOCKED"
+		if gates.Confront == gateAcked {
+			state = "acknowledged"
+		}
+		fmt.Fprintf(out, "  [7 confront] %s: %s vs %s: conflicts: [%s]; reasons: [%s]\n",
+			state, h.EntryID, h.HitID, strings.Join(h.ConflictIDs, ", "), strings.Join(h.Reasons, "; "))
 	}
-	if gates.undecided != nil {
+	if gates.Confront == gateBlocked && r.ack.hasAck() {
+		fmt.Fprintf(out, "  [7 confront] BLOCKED: %v\n", r.gateErr) // what is wrong with the acknowledgement
+	}
+	switch {
+	case gates.undecided != nil:
 		fmt.Fprintf(out, "  [8 pre/post-violations] BLOCKED: %v\n", gates.undecided)
-	} else if len(gates.NewViolations) == 0 {
+	case gates.Violations == gateNotRun:
+		fmt.Fprintf(out, "  [8 pre/post-violations] %s\n", notRun)
+	case gates.Violations == gateClear:
 		fmt.Fprintln(out, "  [8 pre/post-violations] clear — no new invariant violations")
 	}
 	for _, v := range gates.NewViolations {
 		fmt.Fprintf(out, "  [8 pre/post-violations] BLOCKED: [%s] %s: %s\n", v.Check, v.ID, v.Message)
 	}
-	if gates.undecided != nil {
-		fmt.Fprintln(out, "  [9 append-only] not reached")
-	} else if r.gateErr != nil && len(gates.ConfrontBlockers) == 0 && len(gates.NewViolations) == 0 {
+	switch gates.AppendOnly {
+	case gateNotRun:
+		fmt.Fprintf(out, "  [9 append-only] %s\n", notRun)
+	case gateBlocked:
 		fmt.Fprintf(out, "  [9 append-only] BLOCKED: %v\n", r.gateErr)
-	} else {
+	case gateClear:
 		fmt.Fprintln(out, "  [9 append-only] clear")
 	}
 	if len(gates.RatchetViolations) == 0 {

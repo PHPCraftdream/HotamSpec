@@ -150,8 +150,10 @@ func validateAtomicManifestFieldNames(data []byte) error {
 	if json.Unmarshal(data, &fields) != nil {
 		return nil
 	}
+	// encoding/json takes a name in any case; whether a key is set is asked by its
+	// exact name, so GEN_PROFILE would be read and then overridden as absent.
 	for key := range fields {
-		for _, expected := range []string{"languages", "default_language", "conformance"} {
+		for _, expected := range manifestKeys() {
 			if strings.EqualFold(key, expected) && key != expected {
 				return fmt.Errorf("manifest field %q must use the exact snake_case name %q", key, expected)
 			}

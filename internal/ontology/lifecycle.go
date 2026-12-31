@@ -89,6 +89,8 @@ func (l Lifecycle) Matches(value string) (State, bool) {
 	return State{}, false
 }
 
+// TransitionFor is the first declared transition of an event in a state. Where
+// guards tell several apart, the caller has to read Transitions itself.
 func (l Lifecycle) TransitionFor(fromState, event string) (Transition, bool) {
 	for _, t := range l.Transitions {
 		if t.Src == fromState && t.Event == event {
@@ -212,6 +214,7 @@ var ConflictLifecycle = Lifecycle{
 		{Src: "DECIDED", Dst: "DETECTED", Event: "condition-fires", Guard: "revisit_marker condition holds"},
 		{Src: "REVISIT_WHEN", Dst: "DETECTED", Event: "condition-fires", Guard: "parked condition holds"},
 		{Src: "HELD", Dst: "DECIDED", Event: "resolver-choose-variant", Guard: "rationale names the chosen variant"},
+		{Src: "HELD", Dst: "DETECTED", Event: "resolver-reopen", Guard: "the sides or the variants change"},
 	},
 	PrefixStates: []string{"DECIDED", "REVISIT_WHEN", "HELD"},
 	Cyclic:       true,

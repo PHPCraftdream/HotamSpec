@@ -85,7 +85,7 @@ func TestRequirementState_UnverifiedWhenEntryUnresolvable(t *testing.T) {
 // TestRequirementState_UnverifiedWhenEntryMalformed proves a syntactically
 // malformed verified_by entry (no ":" separator) also yields UNVERIFIED --
 // ParseFileColonSymbol fails, so the entry is skipped, contributing no
-// verdict, exactly like deriveClaimFromVerifiedBy's own skip.
+// verdict, exactly like ScenarioClaim's own skip.
 func TestRequirementState_UnverifiedWhenEntryMalformed(t *testing.T) {
 	r := requirementStateFixtureReq("R-state-malformed", "some claim",
 		[]string{"not-a-file-colon-symbol-entry"})
@@ -135,13 +135,13 @@ func TestRequirementState_FailingWhenCompileFails(t *testing.T) {
 // committed Claim already equals that scenario's title -> PROVEN.
 func TestRequirementState_ProvenWhenClaimMatchesFreshScenario(t *testing.T) {
 	if testing.Short() {
-		t.Skip("requirement-state e2e: a real fixture module is compiled and run TWICE via gate.RunVerifiedByTestRecording (once for the pass/fail verdict, once via deriveClaimFromVerifiedBy for the PROVEN/STALE comparison); skipped in -short")
+		t.Skip("requirement-state e2e: a real fixture module is compiled and run TWICE via gate.RunVerifiedByTestRecording (once for the pass/fail verdict, once via ScenarioClaim for the PROVEN/STALE comparison); skipped in -short")
 	}
 	root := writeClaimDeriveFixtureModule(t, map[string]string{
 		"impl_test.go": claimDeriveFixtureSingleTestSrc("example.com/claimderive"),
 	})
 	claim := "sign-off is rejected while a blocker is outstanding"
-	r := requirementStateFixtureReq("R-state-proven", claim,
+	r := requirementStateFixtureReq("R-claim-derive-single", claim,
 		[]string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"})
 	got, _ := RequirementState(r, root, nil)
 	if got != "PROVEN" {
@@ -156,7 +156,7 @@ func TestRequirementState_ProvenWhenClaimMatchesFreshScenario(t *testing.T) {
 // "cannot prove drift either way" skip, but on the positive (proven) side.
 func TestRequirementState_ProvenWhenNoScenarioNarrated(t *testing.T) {
 	if testing.Short() {
-		t.Skip("requirement-state e2e: a real fixture module (plain, non-narrating test) is compiled and run TWICE via gate.RunVerifiedByTestRecording (verdict + deriveClaimFromVerifiedBy); skipped in -short")
+		t.Skip("requirement-state e2e: a real fixture module (plain, non-narrating test) is compiled and run TWICE via gate.RunVerifiedByTestRecording (verdict + ScenarioClaim); skipped in -short")
 	}
 	root := writeClaimDeriveFixtureModule(t, map[string]string{
 		"impl_test.go": claimDeriveFixturePlainTestSrc,
@@ -297,6 +297,7 @@ func TestDoorLocked(t *testing.T) { hotamspec.Holds(t, Door{Open: false}.Locked)
 		"only another atom recorded":   {"R-entrance", text, []string{others}, atoms, true, "UNVERIFIED", others},
 		"one of two tests records it":  {"R-entrance", text, []string{own, others}, atoms, true, "UNVERIFIED", others},
 		"a plain test of a plain rule": {"R-entrance", text, []string{others}, atoms, false, "PROVEN", ""},
+		"a test of another file":       {"R-entrance", text, []string{"model/moved_test.go:TestDoorIsOpen"}, atoms, true, "UNVERIFIED", "is not there"},
 		"unreadable sources":           {"R-entrance", text, []string{own}, unreadable, true, "UNVERIFIED", "no sources"},
 		"the id of the other atom":     {"R-door-locked", text, []string{own}, atoms, true, "PROVEN", ""},
 	} {
@@ -312,12 +313,12 @@ func TestDoorLocked(t *testing.T) { hotamspec.Holds(t, Door{Open: false}.Locked)
 
 func TestRequirementState_StaleWhenClaimDrifted(t *testing.T) {
 	if testing.Short() {
-		t.Skip("requirement-state e2e: a real fixture module is compiled and run TWICE via gate.RunVerifiedByTestRecording (verdict + deriveClaimFromVerifiedBy) to drive the drift verdict to STALE; skipped in -short")
+		t.Skip("requirement-state e2e: a real fixture module is compiled and run TWICE via gate.RunVerifiedByTestRecording (verdict + ScenarioClaim) to drive the drift verdict to STALE; skipped in -short")
 	}
 	root := writeClaimDeriveFixtureModule(t, map[string]string{
 		"impl_test.go": claimDeriveFixtureSingleTestSrc("example.com/claimderive"),
 	})
-	r := requirementStateFixtureReq("R-state-stale", "a stale claim that no longer matches the scenario",
+	r := requirementStateFixtureReq("R-claim-derive-single", "a stale claim that no longer matches the scenario",
 		[]string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"})
 	got, _ := RequirementState(r, root, nil)
 	if got != "STALE" {
@@ -357,9 +358,9 @@ func TestRequirementState_MultiVerifiedByAllMustPass(t *testing.T) {
 // alone; this test walks the FULL proof lifecycle in one place.
 func TestRequirementState_MUTATION_TransitionsAcrossLifecycle(t *testing.T) {
 	if testing.Short() {
-		t.Skip("requirement-state e2e: steps 3-5 write a real Go module to disk and recompile/re-run it repeatedly via gate.RunVerifiedByTestRecording (RequirementState + deriveClaimFromVerifiedBy) across the FAILING/STALE/PROVEN transitions; skipped in -short")
+		t.Skip("requirement-state e2e: steps 3-5 write a real Go module to disk and recompile/re-run it repeatedly via gate.RunVerifiedByTestRecording (RequirementState + ScenarioClaim) across the FAILING/STALE/PROVEN transitions; skipped in -short")
 	}
-	reqID := "R-state-mutation"
+	reqID := "R-claim-derive-single"
 
 	// 1. NO_CARRIER: no verified_by at all yet.
 	r := requirementStateFixtureReq(reqID, "placeholder claim", nil)
@@ -422,9 +423,9 @@ func TestBrdPackage_SignOff_RejectsBlockers(t *testing.T) {
 
 	// 5. PROVEN: Claim is re-derived (mirroring `hotam sync-domain`) to match
 	// the currently-passing scenario.
-	fresh, ok := deriveClaimFromVerifiedBy(func(file, test string) gate.RecordingResult {
+	fresh, ok := ScenarioClaim(func(file, test string) gate.RecordingResult {
 		return gate.RunVerifiedByTestRecording(root, file, test, "")
-	}, r.VerifiedBy, nil)
+	}, r)
 	if !ok {
 		t.Fatalf("step 5 setup: expected a derivable fresh Claim")
 	}

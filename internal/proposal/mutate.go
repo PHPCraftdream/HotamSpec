@@ -325,6 +325,9 @@ func (p ProposedRequirement) mutate(g *ontology.Graph, today string) error {
 		} else if p.Status == ontology.StatusSETTLED && existing.Status != ontology.StatusSETTLED {
 			applied.SettledAt = today
 		}
+		if err := checkReviewDates(existing, p.LastReviewedAt, p.ReviewAfter, today); err != nil {
+			return err
+		}
 		applied.LastReviewedAt = coalesceStr(p.LastReviewedAt, "", existing.LastReviewedAt)
 		applied.ReviewAfter = coalesceStr(p.ReviewAfter, "", existing.ReviewAfter)
 		applied.Evidence = coalesceSlice(p.Evidence, existing.Evidence)
@@ -567,12 +570,61 @@ func SimulateRequirementResult(g *ontology.Graph, today string, p ProposedRequir
 	return cp.Requirements[idx], nil
 }
 
+// checkMove holds the transition to the lifecycle of a conflict
+// (ontology.ConflictLifecycle). A move within one state amends its record.
+func (p ProposedConflictTransition) checkMove(c ontology.Conflict) error {
+	lifecycle := ontology.ConflictLifecycle
+	to, known := lifecycle.Matches(strings.TrimSpace(p.NewLifecycle))
+	if !known {
+		return validationError("new_lifecycle %q is no state of a conflict.", p.NewLifecycle)
+	}
+	from, _ := lifecycle.Matches(c.Lifecycle)
+	if from.Name != "" && from.Name != to.Name && !lifecycle.CanTransition(from.Name, to.Name) {
+		var next []string
+		for _, move := range lifecycle.Transitions {
+			if move.Src == from.Name {
+				next = append(next, move.Dst)
+			}
+		}
+		return validationError("conflict %s is %s and cannot go to %s; from there it goes to %s.", c.ID, from.Name, to.Name, strings.Join(next, " or "))
+	}
+	if to.Name == ontology.ConflictREVISITPrefix && strings.TrimSpace(p.RevisitMarker) == "" && conditionOf(p.NewLifecycle) == "" {
+		return validationError("a parked conflict needs the condition to come back on: new_lifecycle \"REVISIT_WHEN(<condition>)\" or 'revisit_marker'.")
+	}
+	if from.Name == ontology.ConflictHELDPrefix && to.Name == ontology.ConflictDECIDEDPrefix {
+		if len(p.Variants) > 0 && !slices.Equal(p.Variants, c.Variants) {
+			return validationError("conflict %s is held open between its variants: choose one of them. To change them, reopen it as DETECTED first.", c.ID)
+		}
+		if !slices.ContainsFunc(c.Variants, func(v ontology.Variant) bool { return v.ID == p.ChosenVariant }) {
+			return validationError("conflict %s is held open between its variants: 'chosen_variant' must name one of them, got %q.", c.ID, p.ChosenVariant)
+		}
+	}
+	return nil
+}
+
+// conditionOf is what stands in the parentheses of a lifecycle.
+func conditionOf(lifecycle string) string {
+	_, rest, _ := strings.Cut(strings.TrimSpace(lifecycle), "(")
+	return strings.TrimSpace(strings.TrimSuffix(rest, ")"))
+}
+
 func (p ProposedConflictTransition) mutate(g *ontology.Graph, today string) error {
 	idx := findConflictIndex(g, p.ConflictID)
 	if idx < 0 {
 		return errNotFound("conflict_id", p.ConflictID)
 	}
 	c := g.Conflicts[idx]
+	if err := p.checkMove(c); err != nil {
+		return err
+	}
+	if to := strings.TrimSpace(p.NewLifecycle); c.IsSigned() && !(ontology.Conflict{Lifecycle: to}).IsSigned() {
+		// The decision no longer stands: it goes into the history with what it was about.
+		c.History = append(slices.Clone(c.History), ontology.HistoryEntry{
+			At: today, Summary: fmt.Sprintf("reopened as %s; it was %s between %s", to, c.Lifecycle, strings.Join(c.Members, ", ")),
+			DecidedBy: c.DecidedBy, Signoff: c.Signoff,
+		})
+		c.Signoff, c.DecidedAt = nil, ""
+	}
 	c.Lifecycle = strings.TrimSpace(p.NewLifecycle)
 	c.DecidedBy = strings.TrimSpace(p.DecidedBy)
 	c.RevisitMarker = p.RevisitMarker
@@ -872,6 +924,12 @@ func (p ProposedConflictMemberUpdate) mutate(g *ontology.Graph, today string) er
 	if !(rules.Sides{Members: kept}).AreAtLeastTwo() {
 		return errTooFewMembers(p.ConflictID, len(distinct))
 	}
+	if c.IsSigned() {
+		if before, after := slices.Sorted(slices.Values(c.Members)), slices.Sorted(slices.Values(kept)); !slices.Equal(slices.Compact(before), slices.Compact(after)) {
+			return validationError("conflict %s is %s between %s: the person who signed did not judge other sides. "+
+				"Reopen it with a ConflictTransition to DETECTED, change the members, then decide again.", c.ID, c.Lifecycle, strings.Join(c.Members, ", "))
+		}
+	}
 	c.Members = kept
 	g.Conflicts[idx] = c
 	return nil
@@ -952,7 +1010,11 @@ func (p ProposedReviewMark) mutate(g *ontology.Graph, today string) error {
 	r := g.Requirements[idx]
 	old := snapshotFrom(r)
 
-	r.LastReviewedAt = defaultStr(p.ReviewedAt, today)
+	reviewed := defaultStr(p.ReviewedAt, today)
+	if err := checkReviewDates(r, reviewed, p.ReviewAfter, today); err != nil {
+		return err
+	}
+	r.LastReviewedAt = reviewed
 	if strings.TrimSpace(p.ReviewAfter) != "" {
 		r.ReviewAfter = p.ReviewAfter
 	}
@@ -1329,4 +1391,21 @@ func entityTypeBySlugLookup(g *ontology.Graph, slug string) (ontology.EntityType
 		return ontology.EntityType{}, false
 	}
 	return g.EntityTypes[idx], true
+}
+
+// checkReviewDates refuses a review that has not happened yet, one older than the
+// review on record and a next date before the review itself. An old next date stays
+// as it is: a proposal that does not name one moves nothing.
+func checkReviewDates(r ontology.Requirement, reviewed, next, today string) error {
+	switch {
+	case reviewed == "":
+		return nil
+	case reviewed > today:
+		return validationError("requirement %s: a review on %s has not happened by %s.", r.ID, reviewed, today)
+	case reviewed < r.LastReviewedAt:
+		return validationError("requirement %s was reviewed on %s already; %s is an older review.", r.ID, r.LastReviewedAt, reviewed)
+	case next != "" && next < reviewed:
+		return validationError("requirement %s: the next review on %s would come before this one on %s.", r.ID, next, reviewed)
+	}
+	return nil
 }

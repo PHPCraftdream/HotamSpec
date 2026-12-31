@@ -16,19 +16,19 @@ type processTree struct {
 	done    chan struct{}
 }
 
-func newProcessTree(cmd *exec.Cmd) *processTree {
+func newProcessTree(cmd *exec.Cmd) (*processTree, error) {
 	if cmd.SysProcAttr == nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}
 	cmd.SysProcAttr.Setpgid = true
 	t := &processTree{cmd: cmd, signals: make(chan os.Signal, 1), done: make(chan struct{})}
 	signal.Notify(t.signals, os.Interrupt, syscall.SIGTERM)
-	return t
+	return t, nil
 }
 
 // started passes on Ctrl+C: the terminal no longer reaches the command, which
 // is in a group of its own.
-func (t *processTree) started() {
+func (t *processTree) started() error {
 	pid := t.cmd.Process.Pid
 	go func() {
 		select {
@@ -39,6 +39,7 @@ func (t *processTree) started() {
 		case <-t.done:
 		}
 	}()
+	return nil
 }
 
 func (t *processTree) kill() {

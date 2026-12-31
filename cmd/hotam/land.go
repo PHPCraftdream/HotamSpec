@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -73,6 +72,10 @@ func cmdLand(args []string) error {
 	if *today == "" {
 		return fmt.Errorf("--today is required (YYYY-MM-DD)")
 	}
+	ackOpts, err := newLandAckOptions(*ackConflict, *decisionRef)
+	if err != nil {
+		return err
+	}
 
 	domainDir, err := resolveDomain(*domain)
 	if err != nil {
@@ -112,7 +115,6 @@ func cmdLand(args []string) error {
 	if err := confrontBeforeApply(domainDir, p, *asJSON); err != nil {
 		return err
 	}
-	ackOpts := landAckOptions{AckConflict: *ackConflict, DecisionRef: *decisionRef}
 	result, err := landProposalValue(p, domainDir, *claudeMD, *today, ackOpts, *asJSON)
 	if err != nil {
 		return err
@@ -158,7 +160,7 @@ func cmdLandBatch(batchDir, domainDir, today, claudeMDPath string, asJSON bool) 
 		return nil, err
 	}
 	session := gate.NewExecutionSession()
-	defer func() { finalErr = errors.Join(finalErr, session.Close()) }()
+	defer func() { finalErr = closeSession(finalErr, session) }()
 	gp := graphPathForDomain(domainDir)
 	baseline, err := proposal.ApplyBatchWithBaseline(session, gp, today, proposals, batchConflictChecker, batchProvenanceChecker(domainDir))
 	if err != nil {
@@ -387,7 +389,7 @@ func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today strin
 	}
 
 	session := gate.NewExecutionSession()
-	defer func() { finalErr = errors.Join(finalErr, session.Close()) }()
+	defer func() { finalErr = closeSession(finalErr, session) }()
 	gp, baseline, err := applyProposalValue(session, p, domainDir, today)
 	if err != nil {
 		return nil, snapshot.abort("apply step failed", err)

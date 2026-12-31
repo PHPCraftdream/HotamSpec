@@ -245,3 +245,35 @@ func TestCheckSpecMDCurrent_FiresWhenEmptyFile(t *testing.T) {
 		t.Fatalf("expected a violation for an empty (never generated) SPEC.md, got none")
 	}
 }
+
+// A page of a renamed topic is a leftover also in a domain without atoms; a page
+// written by hand is not.
+func TestCompareSpecDocuments_FindsLeftoverPagesWithoutAtoms(t *testing.T) {
+	t.Parallel()
+	g := &ontology.Graph{DomainDir: t.TempDir()}
+	fresh, err := gate.BuildSpecDocumentsFromRows(g, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put := func(name, text string) string {
+		t.Helper()
+		path := filepath.Join(g.DomainDir, "docs", "gen", filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	index := fresh["SPEC.md"]
+	put("SPEC.md", index)
+	if got := compareSpecDocuments(g, []byte(index), fresh); len(got) != 0 {
+		t.Fatalf("nothing is left over: %v", got)
+	}
+	old := put("spec/topic/old.md", index)
+	put("spec/topic/notes.md", "# Notes\n\nBy hand.\n")
+	if got := compareSpecDocuments(g, []byte(index), fresh); len(got) != 1 || got[0].ID != old {
+		t.Errorf("leftovers: %v, want %s", got, old)
+	}
+}

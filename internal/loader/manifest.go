@@ -308,17 +308,14 @@ func parseManifest(path string, data []byte) (*DomainManifest, error) {
 		return nil, fmt.Errorf("load manifest: validate field names %s: %w", path, err)
 	}
 	var m DomainManifest
-	dec := json.NewDecoder(bytes.NewReader(data))
-	if err := dec.Decode(&m); err != nil {
+	var fields map[string]json.RawMessage
+	if err := errors.Join(json.Unmarshal(data, &m), json.Unmarshal(data, &fields)); err != nil {
 		return nil, fmt.Errorf("load manifest: decode %s: %w", path, err)
 	}
-	if err := expandManifestProfile(&m, data); err != nil {
+	if err := expandManifestProfile(&m, fields); err != nil {
 		return nil, fmt.Errorf("load manifest: profile %s: %w", path, err)
 	}
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(data, &fields) == nil {
-		_, m.parentDeclared = fields["parent"]
-	}
+	_, m.parentDeclared = fields["parent"]
 	if err := validateDomainManifest(&m); err != nil {
 		return nil, fmt.Errorf("load manifest: validate %s: %w", path, err)
 	}
@@ -379,7 +376,7 @@ func marshalManifest(m *DomainManifest) ([]byte, error) {
 	if err := enc.Encode(m); err != nil {
 		return nil, err
 	}
-	return buf.Bytes(), nil
+	return withProfileOverrides(m, buf.Bytes())
 }
 
 // ManifestPath returns the manifest.json path sitting next to the given

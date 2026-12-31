@@ -41,13 +41,16 @@ func (s *ExecutionSession) singleflightRun(key cacheKey, hash string, run func()
 		}
 		call := &inFlightCall{hash: hash, done: make(chan struct{})}
 		s.inFlightCalls[key] = call
+		generation := s.runGeneration
 		s.inFlightMu.Unlock()
 		call.result = run()
 		s.inFlightMu.Lock()
-		if call.result.Err == nil {
+		if call.result.Err == nil && s.runGeneration == generation {
 			s.runCache.Store(key, cacheEntry{hash: hash, result: call.result})
 		}
-		delete(s.inFlightCalls, key)
+		if s.inFlightCalls[key] == call {
+			delete(s.inFlightCalls, key)
+		}
 		close(call.done)
 		s.inFlightMu.Unlock()
 		return call.result

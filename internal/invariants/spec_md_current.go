@@ -195,37 +195,36 @@ func compareSpecDocuments(g *ontology.Graph, committed []byte, documents map[str
 			})
 		}
 	}
-	if g.SelfExecutingAtoms {
-		genDir := filepath.Join(g.DomainDir, "docs", "gen")
-		walkErr := filepath.WalkDir(filepath.Join(genDir, "spec"), func(path string, entry os.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			if entry.IsDir() || filepath.Ext(path) != ".md" {
-				return nil
-			}
-			relative, err := filepath.Rel(genDir, path)
-			if err != nil {
-				return err
-			}
-			if _, exists := documents[filepath.ToSlash(relative)]; exists {
-				return nil
-			}
-			content, err := fsio.ReadText(path)
-			if err != nil {
-				if os.IsNotExist(err) {
-					return nil
-				}
-				return err
-			}
-			if gate.IsGeneratedSpecDocument(string(content)) {
-				out = append(out, Violation{Check: "check_spec_md_current", ID: path, Message: "obsolete generated SPEC package shard is no longer part of the generated index; run `hotam gen-spec --spec`"})
-			}
-			return nil
-		})
-		if walkErr != nil && !os.IsNotExist(walkErr) {
-			out = append(out, Violation{Check: "check_spec_md_current", ID: genDir, Message: fmt.Sprintf("cannot inspect SPEC package shards: %v", walkErr)})
+	// Topics and packages have pages of their own with or without atoms.
+	genDir := filepath.Join(g.DomainDir, "docs", "gen")
+	walkErr := filepath.WalkDir(filepath.Join(genDir, "spec"), func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
 		}
+		if entry.IsDir() || filepath.Ext(path) != ".md" {
+			return nil
+		}
+		relative, err := filepath.Rel(genDir, path)
+		if err != nil {
+			return err
+		}
+		if _, exists := documents[filepath.ToSlash(relative)]; exists {
+			return nil
+		}
+		content, err := fsio.ReadText(path)
+		if err != nil {
+			if os.IsNotExist(err) {
+				return nil
+			}
+			return err
+		}
+		if gate.IsGeneratedSpecDocument(string(content)) {
+			out = append(out, Violation{Check: "check_spec_md_current", ID: path, Message: "obsolete generated SPEC package shard is no longer part of the generated index; run `hotam gen-spec --spec`"})
+		}
+		return nil
+	})
+	if walkErr != nil && !os.IsNotExist(walkErr) {
+		out = append(out, Violation{Check: "check_spec_md_current", ID: genDir, Message: fmt.Sprintf("cannot inspect SPEC package shards: %v", walkErr)})
 	}
 	return out
 }

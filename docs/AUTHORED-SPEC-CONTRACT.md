@@ -401,16 +401,58 @@ R-domain-overview-projection, not to leave the gap silently.
 `"requirements_authority": "code"` in `manifest.json` and keeps its requirements as Go literals in its own
 `spec/requirements.go` (through a mirror registry), with the graph as their projection.
 
-How it works in a consumer domain:
-1. `hotam vendor-ontology --domain <path>` vendors a minimal mirror of `Requirement`+`Registry` from
+How it works in a consumer domain (`hotam init-project` does steps 1–4 for you):
+
+1. `<domain>/spec` is a Go module of its own:
+
+<!-- contract:file spec/go.mod -->
+```
+module shop-spec
+
+go 1.25
+```
+
+2. `hotam vendor-ontology --domain <path>` vendors a minimal mirror of `Requirement`, `Stakeholder` and `Registry` from
    `internal/ontology/canon` into `<domain>/spec/hotamontology/`.
-2. `hotam scaffold-registrydump --domain <path>` writes `<domain>/spec/registrydump/main.go`, which prints
-   `json.Marshal(Requirements.All())`.
-3. The author writes requirements as `[]ontology.Requirement` in `<domain>/spec/requirements.go`.
-4. `hotam sync-domain --domain <path>` reads the Go registry (through `go run ./registrydump`), dry-run by default,
-   `--confirm-hash` to write, mirroring Go→graph with the same handshake and gate order as `sync-self`.
-   `requirements_authority: "code"` then closes `apply-proposal`/`land` to hand-authored Requirement/Rejection proposals
-   for that domain.
+3. The author writes requirements into a registry in `<domain>/spec/requirements.go`. It is a registry and not a slice:
+   the bridge of step 4 calls its `All()`.
+
+<!-- contract:file spec/requirements.go -->
+```go
+package spec
+
+import "shop-spec/hotamontology"
+
+var Requirements = hotamontology.New[hotamontology.Requirement]()
+
+func init() {
+	Requirements.MustRegister("R-refund-in-days", hotamontology.Requirement{
+		ID: "R-refund-in-days", Claim: "A refund is paid within ten days.", Owner: "shop-owner", Status: "SETTLED",
+		Why: "The law sets the term.", Enforcement: "PROSE", Enforceability: "INHERENTLY_PROSE",
+		CreatedAt: "2026-01-01", SettledAt: "2026-01-01",
+	})
+}
+```
+
+   The owners the graph does not know yet stand beside them:
+
+<!-- contract:file spec/stakeholders.go -->
+```go
+package spec
+
+import "shop-spec/hotamontology"
+
+var Stakeholders = hotamontology.New[hotamontology.Stakeholder]()
+
+var _ = Stakeholders.MustRegister("shop-owner", hotamontology.Stakeholder{ID: "shop-owner", Name: "Owner", Domain: "shop"})
+```
+
+4. `hotam scaffold-registrydump --domain <path>` writes `<domain>/spec/registrydump/main.go`, which prints both registries.
+   Run it again after adding or removing `Stakeholders`: the bridge names the registries it found.
+5. `"requirements_authority": "code"` in `manifest.json` closes `apply-proposal`/`land` to hand-authored
+   Requirement/Rejection proposals for that domain.
+6. `hotam sync-domain --domain <path>` reads the Go registry (through `go run ./registrydump`), shows the difference by
+   default and writes it with `--confirm-hash`, mirroring Go→graph with the same handshake and gate order as `sync-self`.
 
 For this authorized code projection, the engine uses
 `loader.LoadGraphForCodeProjection(path)`, gated to self-hosting or

@@ -75,6 +75,9 @@ func renderFindings(g *ontology.Graph, report evidence.Report, language string, 
 				"- **"+text("Operation")+":** `"+Cell(finding.Operation)+"`",
 				"- **"+text("Producer")+":** `"+Cell(finding.Producer)+"`",
 				"- **"+text("Claim")+":** "+Cell(claim))
+			if finding.IssueCode != "" {
+				lines = append(lines, "- **"+text("Finding cause")+":** `"+Cell(finding.IssueCode)+"` "+Cell(finding.Cause))
+			}
 			for i := range report.Requirements {
 				requirement := &report.Requirements[i]
 				if requirement.ID != finding.RequirementID {

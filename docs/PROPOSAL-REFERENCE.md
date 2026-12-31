@@ -502,6 +502,19 @@ leave untouched; a non-empty value REPLACES the Conflict's existing
 `source_refs` outright — same "empty preserves, non-empty replaces" idiom as
 `derived`/`variants` above)
 
+The move must be one the lifecycle of a conflict has: `DETECTED` ->
+`ACKNOWLEDGED` -> `DECIDED(...)`, `REVISIT_WHEN(...)` or `HELD(...)`; `HELD` ->
+`DECIDED`; any of the three signed states -> `DETECTED`. So a detected conflict is
+acknowledged before it is decided or parked. A move within one state amends its
+record. Besides:
+
+- `REVISIT_WHEN` names the condition to come back on, in its parentheses or in
+  `revisit_marker`.
+- `HELD` -> `DECIDED` names a `chosen_variant` among the variants the conflict was
+  held open between; they cannot be changed in the same move.
+- Going back to `DETECTED` takes the decision off the conflict and keeps it, with
+  the sides it was about, in the conflict's `history` (derived, not a proposal key).
+
 ```json
 {
   "kind": "ConflictTransition",
@@ -612,6 +625,10 @@ lifecycle. The resulting member count must stay >= 2
 **Optional:** `add_members` (list of Requirement ids, default `[]`),
 `remove_members` (list of Requirement ids, default `[]`), `decided_by`
 (optional provenance, default `""` = no signoff recorded)
+
+The sides of a decided, parked or held conflict do not change: whoever signed did
+not judge the new ones. Reopen it with a ConflictTransition to `DETECTED`, change the
+members, then decide again.
 
 ```json
 {"kind": "ConflictMemberUpdate", "conflict_id": "C-8600b1b8", "add_members": ["R-canary-release"], "remove_members": [], "decided_by": "carol"}

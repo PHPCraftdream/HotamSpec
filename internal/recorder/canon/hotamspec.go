@@ -45,6 +45,7 @@ import (
 	"io"
 	"maps"
 	"math"
+	"math/big"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -671,7 +672,6 @@ type Scenario struct {
 	defaultWhen  string // WithWhen; "" = none
 	whenDone     bool   // explicit When seen, or default already resolved
 	mode         string
-	fileSuffix   string
 	caseContext  *CaseContext
 	caseInput    *TypedValue
 	caseExpected *TypedValue
@@ -762,12 +762,50 @@ func NewScenario(t T, reqID, title string, opts ...Option) *Scenario {
 	for _, o := range opts {
 		o(s)
 	}
-	if dir := os.Getenv(RecordDirEnv); dir != "" || os.Getenv("HOTAM_RECORD_STDOUT") == "1" {
-		if rt, ok := t.(recordT); ok {
-			rt.Cleanup(func() { s.writeArtifact(rt, dir) })
-		}
-	}
+	s.record()
 	return s
+}
+
+// record has the scenario written once its test ends. Its file name is taken now:
+// scenarios are written in the reverse of the order they were started in.
+func (s *Scenario) record() {
+	dir := os.Getenv(RecordDirEnv)
+	rt, ok := s.t.(recordT)
+	if !ok || dir == "" && os.Getenv("HOTAM_RECORD_STDOUT") != "1" {
+		return
+	}
+	name := artifactFileName(s.reqID, rt.Name())
+	if dir != "" {
+		name = artifactNames.next(dir, name, s.mode != "")
+	}
+	rt.Cleanup(func() { s.writeArtifact(rt, dir, name) })
+}
+
+// artifactNames counts the files of one name, so that no scenario replaces
+// another: two of one test, or of TestA/b_c and TestA/b/c.
+var artifactNames = nameCounter{used: map[string]int{}}
+
+type nameCounter struct {
+	sync.Mutex
+	used map[string]int
+}
+
+func (c *nameCounter) next(dir, name string, atom bool) string {
+	c.Lock()
+	defer c.Unlock()
+	base := strings.TrimSuffix(name, ".json")
+	if atom {
+		base += "__atom"
+	}
+	key := filepath.Join(dir, base)
+	c.used[key]++
+	switch n := c.used[key]; {
+	case atom:
+		return fmt.Sprintf("%s-%03d.json", base, n)
+	case n > 1:
+		return fmt.Sprintf("%s__%03d.json", base, n)
+	}
+	return name
 }
 
 // requireWholeTranslation fails a story worded in a language only in part: its
@@ -811,8 +849,13 @@ func (s *Scenario) requireWholeTranslation(rt recordT) {
 // go test's own PASS/FAIL line already carries, never a second, independently
 // -trackable notion of success a forged artifact could disagree with go
 // test's real exit code about.
-func (s *Scenario) writeArtifact(rt recordT, dir string) {
+//
+// A skipped test proves nothing, whatever it checked before: nothing is written.
+func (s *Scenario) writeArtifact(rt recordT, dir, name string) {
 	rt.Helper()
+	if skipper, ok := rt.(interface{ Skipped() bool }); ok && skipper.Skipped() && !rt.Failed() {
+		return
+	}
 	verdict := "pass"
 	if rt.Failed() {
 		verdict = "fail"
@@ -868,10 +911,6 @@ func (s *Scenario) writeArtifact(rt recordT, dir string) {
 		return
 	}
 	data = append(data, '\n')
-	name := artifactFileName(s.reqID, rt.Name())
-	if s.fileSuffix != "" {
-		name = strings.TrimSuffix(name, ".json") + s.fileSuffix + ".json"
-	}
 	if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
 		rt.Errorf("hotamspec: record-mode: could not write artifact %s: %v", name, err)
 	}
@@ -1090,6 +1129,10 @@ func (s *Scenario) eqWithin(label string, got, want any, tolerance float64) (equ
 		s.t.Fatalf("hotamspec: WithTolerance needs a float result and a numeric want for %s: got %T, want %T", label, g, w)
 		return false, "", "", false
 	}
+	if !exactFloat(w) {
+		s.t.Fatalf("hotamspec: WithTolerance cannot compare %s: a float holds no exact %v", label, w)
+		return false, "", "", false
+	}
 	gotS = renderValue(got)
 	wantS = renderValue(w) + " ± " + strconv.FormatFloat(tolerance, 'g', -1, 64)
 	equal = math.Abs(gotFloat-wantFloat) <= tolerance
@@ -1103,6 +1146,18 @@ func (s *Scenario) eqWithin(label string, got, want any, tolerance float64) (equ
 		Observations: []Observation{observation},
 	})
 	return equal, gotS, wantS, true
+}
+
+// exactFloat reports whether an integer keeps its value as a float64.
+func exactFloat(value any) bool {
+	rv, accuracy := reflect.ValueOf(value), big.Exact
+	switch {
+	case rv.CanInt():
+		_, accuracy = new(big.Float).SetInt64(rv.Int()).Float64()
+	case rv.CanUint():
+		_, accuracy = new(big.Float).SetUint64(rv.Uint()).Float64()
+	}
+	return accuracy == big.Exact
 }
 
 // numberOf reads a float (and, unless floatOnly, an integer) as float64.
@@ -1172,6 +1227,35 @@ func sameData(got, want any) bool {
 	return sameValue(reflect.ValueOf(got), reflect.ValueOf(want), map[visit]bool{})
 }
 
+// sameEntries pairs every entry of a with one of b that no other entry took. Keys
+// compare by data too, so pointer keys need not be one address.
+func sameEntries(a, b reflect.Value, seen map[visit]bool) bool {
+	if kind := a.Type().Key().Kind(); kind == reflect.String || constFamily(kind) == "int" {
+		for i := a.MapRange(); i.Next(); {
+			if other := b.MapIndex(i.Key()); !other.IsValid() || !sameValue(i.Value(), other, seen) {
+				return false
+			}
+		}
+		return true
+	}
+	keys, taken := b.MapKeys(), make([]bool, b.Len())
+	for i := a.MapRange(); i.Next(); {
+		found := false
+		for n := 0; !found && n < len(keys); n++ {
+			if taken[n] {
+				continue
+			}
+			trial := maps.Clone(seen) // a failed comparison leaves no trace
+			found = sameValue(i.Key(), keys[n], trial) && sameValue(i.Value(), b.MapIndex(keys[n]), trial)
+			taken[n] = found
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
+}
+
 type visit struct {
 	a, b uintptr
 	t    reflect.Type
@@ -1202,6 +1286,9 @@ func sameValue(a, b reflect.Value, seen map[visit]bool) bool {
 		if a.Len() != b.Len() {
 			return false
 		}
+		if a.Kind() == reflect.Slice && a.Pointer() == b.Pointer() {
+			return true
+		}
 		for i := 0; i < a.Len(); i++ {
 			if !sameValue(a.Index(i), b.Index(i), seen) {
 				return false
@@ -1212,17 +1299,7 @@ func sameValue(a, b reflect.Value, seen map[visit]bool) bool {
 		if a.Len() != b.Len() {
 			return false
 		}
-		// Keys compare by data too, so pointer keys need not be one address.
-		for i := a.MapRange(); i.Next(); {
-			found := false
-			for j := b.MapRange(); !found && j.Next(); {
-				found = sameValue(i.Key(), j.Key(), seen) && sameValue(i.Value(), j.Value(), seen)
-			}
-			if !found {
-				return false
-			}
-		}
-		return true
+		return a.Pointer() == b.Pointer() || sameEntries(a, b, seen)
 	case reflect.Ptr:
 		if a.IsNil() || b.IsNil() {
 			return a.IsNil() && b.IsNil()
@@ -1331,7 +1408,9 @@ func typedValuePointer(value any) *TypedValue {
 	return &typed
 }
 
-func typedValue(value any) TypedValue {
+func typedValue(value any) TypedValue { return (&walk{}).typed(value) }
+
+func (w *walk) typed(value any) TypedValue {
 	if typed, ok := value.(TypedValue); ok {
 		return cloneTypedValue(typed)
 	}
@@ -1351,12 +1430,18 @@ func typedValue(value any) TypedValue {
 		text := err.Error()
 		return TypedValue{Kind: "text", Text: &text, ScalarKind: "error"}
 	}
+	leave, ok := w.enter(rv)
+	if !ok {
+		text := cycleText
+		return TypedValue{Kind: "text", Text: &text, ScalarKind: "cycle"}
+	}
+	defer leave()
 	switch rv.Kind() {
 	case reflect.Interface, reflect.Ptr:
 		if rv.IsNil() {
 			return TypedValue{Kind: "null"}
 		}
-		return typedValue(rv.Elem().Interface())
+		return w.typed(rv.Elem().Interface())
 	case reflect.String:
 		return Text(rv.String())
 	case reflect.Bool:
@@ -1374,13 +1459,13 @@ func typedValue(value any) TypedValue {
 		}
 		items := make([]TypedValue, rv.Len())
 		for i := range items {
-			items[i] = typedValue(rv.Index(i).Interface())
+			items[i] = w.typed(rv.Index(i).Interface())
 		}
 		return TypedValue{Kind: "array", Items: items}
 	case reflect.Array:
 		items := make([]TypedValue, rv.Len())
 		for i := range items {
-			items[i] = typedValue(rv.Index(i).Interface())
+			items[i] = w.typed(rv.Index(i).Interface())
 		}
 		return TypedValue{Kind: "array", Items: items}
 	case reflect.Map:
@@ -1388,7 +1473,7 @@ func typedValue(value any) TypedValue {
 			fields := make(map[string]TypedValue, rv.Len())
 			iter := rv.MapRange()
 			for iter.Next() {
-				fields[iter.Key().String()] = typedValue(iter.Value().Interface())
+				fields[iter.Key().String()] = w.typed(iter.Value().Interface())
 			}
 			return TypedValue{Kind: "object", Fields: fields}
 		}
@@ -1396,7 +1481,7 @@ func typedValue(value any) TypedValue {
 		if displayStruct(rv.Type()) {
 			fields := make(map[string]TypedValue, rv.NumField())
 			for i := 0; i < rv.NumField(); i++ {
-				fields[rv.Type().Field(i).Name] = typedValue(rv.Field(i).Interface())
+				fields[rv.Type().Field(i).Name] = w.typed(rv.Field(i).Interface())
 			}
 			return TypedValue{Kind: "object", Fields: fields}
 		}
@@ -1442,7 +1527,12 @@ func coerceConst(got, want any) any {
 	if fam == "" || fam != constFamily(wt.Kind()) {
 		return want
 	}
-	cv := reflect.ValueOf(want).Convert(gt)
+	wv := reflect.ValueOf(want)
+	// -1 becomes the largest unsigned number and comes back as -1.
+	if wv.CanInt() && wv.Int() < 0 && reflect.Zero(gt).CanUint() {
+		return want
+	}
+	cv := wv.Convert(gt)
 	if cv.Convert(wt).Interface() != want {
 		return want
 	}
@@ -1463,7 +1553,7 @@ func (s *Scenario) Value(key string, v any) {
 // []ValueFact, canonically rendering each value via renderValue. Returns
 // ok=false if kvPairs has odd length (a caller bug -- see Given's doc
 // comment for why this is a hard failure, not a silent drop). A non-string
-// key is rendered via fmt.Sprintf("%v", ...) rather than rejected outright,
+// key is rendered via renderValue rather than rejected outright,
 // since Go's log/slog accepts this too and rejecting it would make Given
 // pickier than the convention it deliberately mirrors -- but the common,
 // expected case is a string literal key.
@@ -1473,7 +1563,7 @@ func pairsToFacts(kvPairs []any) ([]ValueFact, bool) {
 	}
 	facts := make([]ValueFact, 0, len(kvPairs)/2)
 	for i := 0; i < len(kvPairs); i += 2 {
-		key := fmt.Sprintf("%v", kvPairs[i])
+		key := renderValue(kvPairs[i])
 		facts = append(facts, ValueFact{Key: key, Value: renderValue(kvPairs[i+1])})
 	}
 	return facts, true
@@ -1506,7 +1596,34 @@ func pairsToFacts(kvPairs []any) ([]ValueFact, bool) {
 // Anything else (string, bool, int*, uint*, a struct/slice with no pointer/
 // float inside) falls through to fmt.Sprintf("%v", v), which is already
 // deterministic for those kinds.
-func renderValue(v any) string {
+func renderValue(v any) string { return (&walk{}).render(v) }
+
+// cycleText stands where a value leads back to one it is inside of.
+const cycleText = "<cycle>"
+
+// walk remembers the pointers, maps and slices it is inside of.
+type walk struct{ inside []visit }
+
+// enter is false when rv is already being walked; leave ends it.
+func (w *walk) enter(rv reflect.Value) (leave func(), ok bool) {
+	switch rv.Kind() {
+	case reflect.Ptr, reflect.Map:
+	case reflect.Slice:
+		if rv.Len() == 0 {
+			return func() {}, true
+		}
+	default:
+		return func() {}, true
+	}
+	at := visit{a: rv.Pointer(), b: uintptr(rv.Kind()), t: rv.Type()}
+	if slices.Contains(w.inside, at) {
+		return nil, false
+	}
+	w.inside = append(w.inside, at)
+	return func() { w.inside = w.inside[:len(w.inside)-1] }, true
+}
+
+func (w *walk) render(v any) string {
 	if v == nil {
 		return "<nil>"
 	}
@@ -1519,31 +1636,36 @@ func renderValue(v any) string {
 		}
 		return renderTypedValue(*typed)
 	}
-	if err, ok := v.(error); ok {
+	if err, ok := v.(error); ok && !nilPointer(v) {
 		return err.Error()
 	}
 	rv := reflect.ValueOf(v)
+	leave, ok := w.enter(rv)
+	if !ok {
+		return cycleText
+	}
+	defer leave()
 	switch rv.Kind() {
 	case reflect.Ptr:
 		if rv.IsNil() {
 			return "<nil>"
 		}
-		return renderValue(rv.Elem().Interface())
+		return w.render(rv.Elem().Interface())
 	case reflect.Float32:
 		return strconv.FormatFloat(rv.Float(), 'g', -1, 32)
 	case reflect.Float64:
 		return strconv.FormatFloat(rv.Float(), 'g', -1, 64)
 	case reflect.Map:
-		return renderMap(rv)
+		return w.renderMap(rv)
 	case reflect.Struct:
 		if displayStruct(rv.Type()) {
-			return renderStruct(rv)
+			return w.renderStruct(rv)
 		}
 	case reflect.Slice, reflect.Array:
-		if elem := rv.Type().Elem(); displayStruct(elem) || (elem.Kind() == reflect.Ptr && displayStruct(elem.Elem())) {
+		if elem := rv.Type().Elem(); displayStruct(elem) || (elem.Kind() == reflect.Ptr && displayStruct(elem.Elem())) || printsAddress(rv, 0) {
 			parts := make([]string, rv.Len())
 			for i := range parts {
-				parts[i] = renderValue(rv.Index(i).Interface())
+				parts[i] = w.render(rv.Index(i).Interface())
 			}
 			return "[" + strings.Join(parts, " ") + "]"
 		}
@@ -1556,6 +1678,27 @@ var (
 	stringerType  = reflect.TypeOf((*fmt.Stringer)(nil)).Elem()
 	errorType     = reflect.TypeOf((*error)(nil)).Elem()
 )
+
+// printsAddress reports whether %v would show a pointer inside rv as an address.
+func printsAddress(rv reflect.Value, depth int) bool {
+	if depth > 100 {
+		return true // a list that holds itself
+	}
+	switch rv.Kind() {
+	case reflect.Ptr:
+		t := rv.Type()
+		return !rv.IsNil() && !t.Implements(formatterType) && !t.Implements(stringerType) && !t.Implements(errorType)
+	case reflect.Interface:
+		return !rv.IsNil() && printsAddress(rv.Elem(), depth+1)
+	case reflect.Slice, reflect.Array:
+		for i := 0; i < rv.Len(); i++ {
+			if printsAddress(rv.Index(i), depth+1) {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 // displayStruct reports whether values of t render field by field: a struct
 // with at least one field, every field exported, and no Format, String or
@@ -1581,7 +1724,7 @@ func displayStruct(t reflect.Type) bool {
 	return true
 }
 
-func renderStruct(rv reflect.Value) string {
+func (w *walk) renderStruct(rv reflect.Value) string {
 	var b strings.Builder
 	b.WriteByte('{')
 	for i := 0; i < rv.NumField(); i++ {
@@ -1590,7 +1733,7 @@ func renderStruct(rv reflect.Value) string {
 		}
 		b.WriteString(rv.Type().Field(i).Name)
 		b.WriteByte(':')
-		b.WriteString(renderValue(rv.Field(i).Interface()))
+		b.WriteString(w.render(rv.Field(i).Interface()))
 	}
 	b.WriteByte('}')
 	return b.String()
@@ -1699,17 +1842,20 @@ func renderTypedValue(value TypedValue) string {
 // RENDERED key string (not the raw key, which may not even be orderable --
 // e.g. a struct key) is what makes this total for any map key type Go
 // allows (comparable, but not necessarily ordered).
-func renderMap(rv reflect.Value) string {
+func (w *walk) renderMap(rv reflect.Value) string {
 	type entry struct{ k, v string }
 	entries := make([]entry, 0, rv.Len())
 	iter := rv.MapRange()
 	for iter.Next() {
 		entries = append(entries, entry{
-			k: renderValue(iter.Key().Interface()),
-			v: renderValue(iter.Value().Interface()),
+			k: w.render(iter.Key().Interface()),
+			v: w.render(iter.Value().Interface()),
 		})
 	}
-	sort.Slice(entries, func(i, j int) bool { return entries[i].k < entries[j].k })
+	// Different keys may read alike (1 and "1"); their values then decide.
+	sort.Slice(entries, func(i, j int) bool {
+		return entries[i].k < entries[j].k || entries[i].k == entries[j].k && entries[i].v < entries[j].v
+	})
 	out := "map["
 	for i, e := range entries {
 		if i > 0 {
@@ -2064,33 +2210,12 @@ func Holds(t T, predicate func() bool, evidence ...Evidence) Evidence {
 	}
 }
 
-var atomFiles = struct {
-	sync.Mutex
-	counts map[recordT]map[string]int
-}{counts: make(map[recordT]map[string]int)}
-
 func atomScenario(t T, subject, mode string) *Scenario {
 	methodAt := strings.LastIndexByte(subject, '.')
 	receiverAt := strings.LastIndexByte(subject[:methodAt], '.')
 	reqID := "R-" + atomKebab(subject[receiverAt+1:methodAt]) + "-" + atomKebab(subject[methodAt+1:])
-	s := NewScenario(t, reqID, "")
-	s.mode = mode
-	if rt, ok := t.(recordT); ok && (os.Getenv(RecordDirEnv) != "" || os.Getenv("HOTAM_RECORD_STDOUT") == "1") {
-		atomFiles.Lock()
-		counts := atomFiles.counts[rt]
-		if counts == nil {
-			counts = make(map[string]int)
-			atomFiles.counts[rt] = counts
-			rt.Cleanup(func() {
-				atomFiles.Lock()
-				delete(atomFiles.counts, rt)
-				atomFiles.Unlock()
-			})
-		}
-		counts[reqID]++
-		s.fileSuffix = fmt.Sprintf("__atom-%03d", counts[reqID])
-		atomFiles.Unlock()
-	}
+	s := &Scenario{t: t, reqID: reqID, mode: mode}
+	s.record()
 	return s
 }
 

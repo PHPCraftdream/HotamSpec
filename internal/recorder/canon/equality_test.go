@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"testing"
 	"time"
 )
@@ -90,5 +91,113 @@ func TestFact_GenericReceiver(t *testing.T) {
 	ft = &fakeT{}
 	if evidence := Fact(ft, (&eqRef[string]{"a"}).Value, "a"); !evidence.Passed || evidence.Subject == "" {
 		t.Errorf("pointer receiver: %+v fatal=%q", evidence, ft.fatal)
+	}
+}
+
+func TestEq_NegativeIsNotTheLargestUnsigned(t *testing.T) {
+	for _, c := range []struct{ got, want any }{{^uint64(0), -1}, {^uint(0), -1}, {uint8(255), -1}} {
+		ft := &fakeT{}
+		if NewScenario(ft, "R-x", "x").Eq("count", c.got, c.want) || len(ft.errors) != 1 || !strings.Contains(ft.errors[0], "want -1") {
+			t.Errorf("%T: errors %v", c.got, ft.errors)
+		}
+	}
+	if !NewScenario(&fakeT{}, "R-x", "x").Eq("count", uint64(7), 7) {
+		t.Error("7 is 7 of any integer type")
+	}
+}
+
+func TestEq_MapsPairEveryEntryOnce(t *testing.T) {
+	a, b, c, d := 1, 1, 1, 2
+	left, right := map[*int]int{&a: 7, &b: 7}, map[*int]int{&c: 7, &d: 7}
+	same := map[*int]int{&c: 7, new(int): 7}
+	for _, x := range []struct {
+		got, want any
+		equal     bool
+	}{
+		{left, right, false}, {right, left, false}, {left, map[*int]int{&a: 7, &c: 7}, true}, {same, same, true},
+		{map[string]*int{"k": &a}, map[string]*int{"k": &b}, true}, {map[string]int{"k": 1}, map[string]int{"l": 1}, false},
+	} {
+		if got := NewScenario(&fakeT{}, "R-x", "x").Eq("m", x.got, x.want); got != x.equal {
+			t.Errorf("Eq(%v, %v) = %v", x.got, x.want, got)
+		}
+	}
+}
+
+type eqNilError struct{ Msg string }
+
+func (e *eqNilError) Error() string { return e.Msg }
+
+func TestEq_NilErrorPointerHasNoMessage(t *testing.T) {
+	var none *eqNilError
+	if !NewScenario(&fakeT{}, "R-x", "x").Eq("error", none, none) {
+		t.Error("nil is nil")
+	}
+	if got := renderValue(none); got != "<nil>" {
+		t.Errorf("rendered %q", got)
+	}
+}
+
+func TestFact_ToleranceNeedsAnExactWant(t *testing.T) {
+	ft := &fakeT{}
+	Fact(ft, eqBox[float64]{9007199254740992}.Value, int64(9007199254740993), WithTolerance(0))
+	if !strings.Contains(ft.fatal, "9007199254740993") {
+		t.Errorf("a float cannot hold the wanted number: fatal %q, errors %v", ft.fatal, ft.errors)
+	}
+	ft = &fakeT{}
+	if evidence := Fact(ft, eqBox[float64]{3}.Value, 3, WithTolerance(0)); !evidence.Passed {
+		t.Errorf("3 is 3: %q %v", ft.fatal, ft.errors)
+	}
+}
+
+func TestRenderValue_ShowsNoAddressAndOneOrder(t *testing.T) {
+	seven := 7
+	for want, value := range map[string]any{
+		"[7]":          []*int{&seven},
+		"[[7] []]":     [][]*int{{&seven}, nil},
+		"[7 a <nil>]":  []any{&seven, "a", nil},
+		"map[1:a 1:b]": map[any]string{1: "b", "1": "a"},
+		"[1.5 2]":      []float64{1.5, 2},
+		"map[7:seven]": map[*int]string{&seven: "seven"},
+	} {
+		if got := renderValue(value); got != want {
+			t.Errorf("rendered %q, want %q", got, want)
+		}
+	}
+}
+
+type eqRing struct {
+	Name string
+	Next *eqRing
+}
+
+// Data that leads back to itself is shown once; the same value twice is no cycle.
+func TestRenderValue_StopsAtACycle(t *testing.T) {
+	ring := &eqRing{Name: "a"}
+	ring.Next = &eqRing{Name: "b", Next: ring}
+	twice := &eqRing{Name: "c"}
+	own := map[string]any{"n": 1}
+	own["self"] = own
+	list := []any{1, nil}
+	list[1] = list
+	for want, value := range map[string]any{
+		"{Name:a Next:{Name:b Next:<cycle>}}":       ring,
+		"[{Name:c Next:<nil>} {Name:c Next:<nil>}]": []*eqRing{twice, twice},
+		"[1 <cycle>]":           list,
+		"map[n:1 self:<cycle>]": own,
+	} {
+		if got := renderValue(value); got != want {
+			t.Errorf("rendered %q, want %q", got, want)
+		}
+	}
+	if typed := typedValue(ring); typed.Fields["Next"].Fields["Next"].ScalarKind != "cycle" {
+		t.Errorf("typed form %+v", typed)
+	}
+	if typed := typedValue(list); typed.Items[1].ScalarKind != "cycle" {
+		t.Errorf("typed form %+v", typed)
+	}
+	for name, value := range map[string]any{"ring": ring, "map": own, "list": list} {
+		if !NewScenario(&fakeT{}, "R-x", "x").Eq(name, value, value) {
+			t.Errorf("a %s equals itself", name)
+		}
 	}
 }

@@ -15,7 +15,10 @@ var processWaitDelay = 10 * time.Second
 // itself succeeded stays successful.
 func RunBounded(cmd *exec.Cmd) error {
 	cmd.WaitDelay = processWaitDelay
-	tree := newProcessTree(cmd)
+	tree, err := newProcessTree(cmd)
+	if err != nil {
+		return err
+	}
 	if cmd.Cancel != nil {
 		cmd.Cancel = func() error {
 			tree.kill()
@@ -26,8 +29,14 @@ func RunBounded(cmd *exec.Cmd) error {
 		tree.close()
 		return err
 	}
-	tree.started()
-	err := cmd.Wait()
+	if err := tree.started(); err != nil {
+		// Nothing of it ran, or it runs out of our reach: end it.
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		tree.close()
+		return err
+	}
+	err = cmd.Wait()
 	tree.kill()
 	tree.close()
 	if errors.Is(err, exec.ErrWaitDelay) {

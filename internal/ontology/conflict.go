@@ -61,6 +61,15 @@ type Conflict struct {
 	// Conflict that predates this field has no source_refs and its JSON is
 	// unchanged.
 	SourceRefs []string `json:"source_refs,omitempty"`
+	// History keeps every decision the conflict was reopened from: its lifecycle, its
+	// sides and its signoff. Written by the transition, never by a proposal.
+	History []HistoryEntry `json:"history,omitempty"`
+}
+
+// IsSigned reports whether a person's decision stands on c: decided, parked or held.
+func (c Conflict) IsSigned() bool {
+	state, _ := ConflictLifecycle.Matches(c.Lifecycle)
+	return state.Name != "" && state.Name != ConflictDETECTED && state.Name != ConflictACKNOWLEDGED
 }
 
 func (c Conflict) IsUnresolved() bool {

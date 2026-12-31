@@ -174,15 +174,8 @@ func newAtomSourceIndex(specRoot string, opts atomSourceOptions) (*AtomSourceInd
 	if err != nil {
 		return nil, fmt.Errorf("atom source module: %w", err)
 	}
-	modulePath := ""
-	for _, line := range strings.Split(string(data), "\n") {
-		fields := strings.Fields(line)
-		if len(fields) == 2 && fields[0] == "module" {
-			modulePath = strings.Trim(fields[1], "\"")
-			break
-		}
-	}
-	if modulePath == "" {
+	modulePath, ok := ModulePath(data)
+	if !ok {
 		return nil, fmt.Errorf("atom source module: go.mod has no module directive")
 	}
 	// Consumer layout derives the recorder path from the module.
@@ -372,6 +365,9 @@ func newAtomSourceIndex(specRoot string, opts atomSourceOptions) (*AtomSourceInd
 		})
 	}
 	for _, walkRoot := range walkRoots {
+		if modelNotStarted(walkRoot, opts.packages) {
+			continue
+		}
 		if err := visit(walkRoot); err != nil {
 			return nil, fmt.Errorf("atom sources: %w", err)
 		}
@@ -381,6 +377,15 @@ func newAtomSourceIndex(specRoot string, opts atomSourceOptions) (*AtomSourceInd
 	}
 	return index, nil
 }
+
+// modelNotStarted: git carries no empty directory, so the spec/model a new project
+// was made with is gone in a clone until the first file is in it. Packages the
+// manifest lists by name have to be there.
+func modelNotStarted(dir string, packages []string) bool {
+	_, err := os.Stat(dir)
+	return len(packages) == 0 && os.IsNotExist(err)
+}
+
 func (index *AtomSourceIndex) Resolve(subject string) (AtomSource, error) {
 	var found []AtomSource
 	if strings.Contains(subject, "/") {
@@ -392,6 +397,26 @@ func (index *AtomSourceIndex) Resolve(subject string) (AtomSource, error) {
 		return AtomSource{}, fmt.Errorf("atom subject %q resolves to %d methods", subject, len(found))
 	}
 	return found[0], nil
+}
+
+// SubjectIsMethod reports whether a recorded subject (import path, type, method) is
+// the method link names (file:Type.Method). A method of the same name in another
+// package is not; a subject recorded without a path is compared by name.
+func SubjectIsMethod(subject, link string) bool {
+	file, symbol, ok := ParseFileColonSymbol(strings.TrimSpace(link))
+	if !ok || symbol == "" {
+		return false
+	}
+	pkg, ok := strings.CutSuffix(subject, "."+symbol)
+	if !ok {
+		return subject == symbol
+	}
+	dir := filepath.ToSlash(filepath.Dir(filepath.FromSlash(file)))
+	if !strings.Contains(pkg, "/") || dir == "." || dir == "spec" {
+		return true
+	}
+	// A consumer's module starts at spec/.
+	return strings.HasSuffix(pkg, "/"+dir) || strings.HasSuffix(pkg, "/"+strings.TrimPrefix(dir, "spec/"))
 }
 
 // Records reports whether artifact is an example of r: the recorder names it after
