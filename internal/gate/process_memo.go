@@ -116,7 +116,7 @@ func (s *ExecutionSession) rememberedRun(kind, root, pattern, testPattern, cover
 			processMemo.mu.Unlock()
 			atomic.AddInt64(&processMemoRuns, 1)
 			entry.result = run()
-			after, err := hashPackageInputs(root, packageDirFromPattern(root, pattern))
+			after, err := readModuleInputs(root)
 			entry.kept = entry.result.Err == nil && err == nil && after == inputs
 			processMemo.mu.Lock()
 			if !entry.kept && processMemo.entries[key] == entry {

@@ -306,6 +306,8 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 	var data limitedExecutionBuffer
 	cmd.Stdout, cmd.Stderr = &data, &data
 	runErr := RunBounded(cmd)
+	ranOut := runErr != nil && execCtx.Err() != nil // before the output is read: that has its own time
+	cancel()
 	result.Output = boundOutput(string(data.Bytes()))
 	if data.overflow {
 		result.Err = fmt.Errorf("atom execution output exceeds %d bytes", maxExecutionOutput)
@@ -325,7 +327,7 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 	if decodeErr == nil {
 		result.Output = boundOutput(stdoutText)
 	}
-	timedOut := execCtx.Err() != nil || strings.Contains(stdoutText, "panic: test timed out after")
+	timedOut := ranOut || runErr != nil && strings.Contains(stdoutText, "panic: test timed out after")
 	if timedOut {
 		result.Err = errors.Join(result.Err, executionLimitError(pattern, limit))
 	}
@@ -472,6 +474,8 @@ func (s *ExecutionSession) runGoTestRecording(moduleRoot, pkgPattern, testName, 
 	cmd.Stdout = &buf
 	cmd.Stderr = &buf
 	err := RunBounded(cmd)
+	ranOut := err != nil && execCtx.Err() != nil // before the output is read: that has its own time
+	execCancel()
 	if buf.overflow {
 		return TestRunResult{Output: boundOutput(buf.String()), Err: fmt.Errorf("recording output exceeds %d bytes", maxExecutionOutput)}, nil, nil
 	}
@@ -483,7 +487,7 @@ func (s *ExecutionSession) runGoTestRecording(moduleRoot, pkgPattern, testName, 
 	if err != nil {
 		verdicts = reportedVerdicts(verdicts, text)
 	}
-	if strings.Contains(output, "panic: test timed out after") {
+	if ranOut || err != nil && strings.Contains(text, "panic: test timed out after") {
 		return TestRunResult{Output: output, Err: executionLimitError(testName+" in "+pkgPattern, limit)}, verdicts, nil
 	}
 
@@ -502,31 +506,15 @@ func (s *ExecutionSession) runGoTestRecording(moduleRoot, pkgPattern, testName, 
 		// itself; CoverProfile simply stays nil.
 	}
 
-	if execCtx.Err() == context.DeadlineExceeded {
-		return TestRunResult{
-			Output: output,
-			Err:    executionLimitError(testName+" in "+pkgPattern, limit),
-		}, verdicts, coverProfile
-	}
 	if err != nil {
 		var exitErr *exec.ExitError
 		if !isExitError(err, &exitErr) {
 			return TestRunResult{Output: output, Err: fmt.Errorf("could not run go test (record-mode): %w", err)}, verdicts, coverProfile
 		}
-		// A directly-invoked .test binary has already been compiled, so
-		// looksLikeCompileFailure(output) should not fire in practice;
-		// retained only as a defensive diagnostic classification.
-		compileFailed := looksLikeCompileFailure(output)
-		result := TestRunResult{CompileFailed: compileFailed, Output: output}
-		if !compileFailed {
-			result.Err = packageFailure(err, verdicts)
-		}
-		return result, verdicts, coverProfile
+		return TestRunResult{Output: output, Err: packageFailure(err, verdicts)}, verdicts, coverProfile
 	}
-	if strings.Contains(output, "\nFAIL") || strings.HasPrefix(output, "FAIL") {
-		return TestRunResult{Passed: false, Output: output}, verdicts, coverProfile
-	}
-	// Exit 0 alone proves nothing: the test may be absent or skipped.
+	// Exit 0 alone proves nothing: the test may be absent or skipped. What the test
+	// printed says nothing either.
 	result := TestRunResult{Output: output}
 	switch (RecordingResult{TestVerdicts: verdicts}).Verdict(testName) {
 	case "pass":

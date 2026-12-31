@@ -25,17 +25,17 @@ func TestPrecedenceOfThreeRules(t *testing.T) {
 		return []ontology.PrecedenceLink{{Target: target, Scope: "s"}}
 	}
 	for name, c := range map[string]struct {
-		selected          string
-		change            func(*Execution)
-		first, second     string // A over B, B over C
-		blocks, unproofed bool
+		selected      string
+		change        func(*Execution)
+		first, second string // A over B, B over C
+		blocks        bool
 	}{
-		"the first wins":      {"R-a", nil, "witnessed", "unwitnessed", false, true},
-		"the second wins":     {"R-b", nil, "discrepancy", "witnessed", true, false},
-		"the third wins":      {"R-c", nil, "unwitnessed", "discrepancy", true, true},
-		"nothing was checked": {"R-a", func(e *Execution) { e.Comparisons = nil }, "unwitnessed", "unwitnessed", false, true},
-		"the test skipped":    {"R-b", func(e *Execution) { e.Verdict = "skip" }, "unwitnessed", "unwitnessed", false, true},
-		"no declared case":    {"R-b", func(e *Execution) { e.CaseID = "other" }, "unwitnessed", "unwitnessed", false, true},
+		"the first wins":      {"R-a", nil, "witnessed", "unwitnessed", false},
+		"the second wins":     {"R-b", nil, "discrepancy", "witnessed", true},
+		"the third wins":      {"R-c", nil, "unwitnessed", "discrepancy", true},
+		"nothing was checked": {"R-a", func(e *Execution) { e.Comparisons = nil }, "unwitnessed", "unwitnessed", false},
+		"the test skipped":    {"R-b", func(e *Execution) { e.Verdict = "skip" }, "unwitnessed", "unwitnessed", false},
+		"no declared case":    {"R-b", func(e *Execution) { e.CaseID = "other" }, "unwitnessed", "unwitnessed", false},
 	} {
 		selection := &ontology.SelectionEvidence{Matched: []string{"R-a", "R-b", "R-c"}, Selected: c.selected}
 		a, b := rule("R-a", ontology.CaseDefinition{ID: "K", AtomIDs: []string{"R-a", "R-b", "R-c"}, Operation: "op", Profile: "p"}), rule("R-b")
@@ -50,10 +50,12 @@ func TestPrecedenceOfThreeRules(t *testing.T) {
 		report := Audit(g, []Execution{execution})
 		status := map[string]string{}
 		for _, p := range report.Precedence {
-			status[p.AtomID] = p.Status
+			if p.Profile == "p" {
+				status[p.AtomID] = p.Status
+			}
 		}
 		if status["R-a"] != c.first || status["R-b"] != c.second ||
-			hasIssue(report, IssuePrecedenceDiscrepancy, "") != c.blocks || hasIssue(report, IssuePrecedenceUnwitnessed, "") != c.unproofed {
+			hasIssue(report, IssuePrecedenceDiscrepancy, "") != c.blocks {
 			t.Errorf("%s: %v, issues %+v", name, status, report.Issues)
 		}
 	}

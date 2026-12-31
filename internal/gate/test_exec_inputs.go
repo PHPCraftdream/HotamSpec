@@ -162,5 +162,5 @@ func checkoutRelativeOwner(root, owner string) string {
 
 // ExecutionInputsFingerprint identifies authored inputs, excluding publications.
 func ExecutionInputsFingerprint(graph *ontology.Graph) (string, error) {
-	return hashExecutionInputs(graph, func(root string) (string, error) { return hashPackageInputs(root, root) })
+	return hashExecutionInputs(graph, readModuleInputs)
 }

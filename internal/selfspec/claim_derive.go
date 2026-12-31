@@ -137,11 +137,11 @@ func DeriveClaimsFromScenariosIn(session *gate.ExecutionSession, reg *registry.R
 	all := reg.All()
 	var derived map[string]string
 	// The registry changes only after the runs are known to describe one state of the code.
-	if err := session.WithSteadyInputs(func() {
+	if err := session.WithSteadyInputs(func(in *gate.ExecutionSession) {
 		derived = map[string]string{}
 		covered := gate.LinkedCoverage(&ontology.Graph{DomainDir: specRoot, Requirements: all})
 		run := func(file, test string) gate.RecordingResult {
-			return session.RunLinkedTest(specRoot, file, test, covered(file))
+			return in.RunLinkedTest(specRoot, file, test, covered(file))
 		}
 		for _, r := range all {
 			if !RequirementInClaimDerivationScope(r) {

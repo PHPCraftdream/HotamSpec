@@ -182,6 +182,7 @@ func TestWriteGraph_KeepsTheNoteOfThePreviousWrite(t *testing.T) {
 func TestWriteGraph_LockPinsTheCheckedBytes(t *testing.T) {
 	defer func() { writeLockFile = writeLock }()
 	for name, fails := range map[string]bool{"the lock is written": false, "the lock fails": true} {
+		writeLockFile = writeLock
 		path := writtenGraph(t)
 		g := loaded(t, path)
 		foreign := []byte(`{"schema_version":3,"stakeholders":[]}`)

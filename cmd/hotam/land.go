@@ -72,6 +72,10 @@ func cmdLand(args []string) error {
 	if *today == "" {
 		return fmt.Errorf("--today is required (YYYY-MM-DD)")
 	}
+	ackOpts, err := newLandAckOptions(*ackConflict, *decisionRef)
+	if err != nil {
+		return err
+	}
 
 	domainDir, err := resolveDomain(*domain)
 	if err != nil {
@@ -109,10 +113,6 @@ func cmdLand(args []string) error {
 		return fmt.Errorf("apply step failed, nothing landed: %w", err)
 	}
 	if err := confrontBeforeApply(domainDir, p, *asJSON); err != nil {
-		return err
-	}
-	ackOpts, err := newLandAckOptions(*ackConflict, *decisionRef)
-	if err != nil {
 		return err
 	}
 	result, err := landProposalValue(p, domainDir, *claudeMD, *today, ackOpts, *asJSON)

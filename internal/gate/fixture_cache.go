@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 	"math/rand"
 	"os"
 	"path/filepath"
@@ -142,8 +143,7 @@ func EnsureContentAddressedFixture(files map[string][]byte, onFail func(format s
 	hash := hashFixtureTree(files)
 	published := filepath.Join(FixtureCacheRoot(), hash)
 
-	if fixtureCachePublishedComplete(published) {
-		touchFixtureCacheHit(published)
+	if reuseFixture(published) {
 		maybePruneFixtureCache()
 		return published
 	}
@@ -196,19 +196,32 @@ func EnsureContentAddressedFixture(files map[string][]byte, onFail func(format s
 	return published
 }
 
-// touchFixtureCacheHit bumps the completeness marker's mtime to "now" on a
-// cache HIT, so a fixture that keeps getting reused (e.g. a test suite run
-// daily over weeks) keeps surviving maybePruneFixtureCache's age-based
-// sweep -- pruning is meant to reclaim fixtures that stopped being asked
-// for, not ones still in active rotation. Best-effort: a failure (e.g. a
-// permissions hiccup, or a concurrent pruner mid-delete) is silently
-// ignored -- worst case this particular hit does not extend the fixture's
-// lifetime and a future call pays one avoidable recompile, never a
-// correctness problem.
-func touchFixtureCacheHit(published string) {
+// reuseFixture takes a published fixture and renews its marker, so that one still
+// in use outlives the sweep. A sweep may be about to delete one that has passed its
+// age: such a fixture is taken under the lock the sweep holds, and only if it is
+// still there. A younger one no sweep touches, so the common hit needs no lock.
+func reuseFixture(published string) bool {
+	marker := filepath.Join(published, fixtureCacheCompleteMarker)
+	info, err := os.Stat(marker)
+	if err != nil {
+		return false
+	}
 	now := time.Now()
-	_ = os.Chtimes(filepath.Join(published, fixtureCacheCompleteMarker), now, now)
+	if info.ModTime().Before(now.Add(-fixtureCacheMaxAge + time.Hour)) {
+		release, err := writelock.Hold(fixtureSweepLock(filepath.Dir(published)))
+		if err != nil {
+			return false
+		}
+		defer release()
+		if !fixtureCachePublishedComplete(published) {
+			return false
+		}
+	}
+	_ = os.Chtimes(marker, now, now)
+	return true
 }
+
+func fixtureSweepLock(root string) string { return filepath.Join(root, "sweep.lock") }
 
 // fixtureCachePublishedComplete reports whether dir is a published fixture
 // directory that carries the completeness marker -- the ONLY signal this
@@ -277,11 +290,19 @@ func maybePruneFixtureCache() {
 	if pruneRandN(fixturePruneChance) != 0 {
 		return
 	}
-	root := FixtureCacheRoot()
+	sweepFixtures(FixtureCacheRoot())
+}
+
+func sweepFixtures(root string) {
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return
 	}
+	release, err := writelock.Hold(fixtureSweepLock(root))
+	if err != nil {
+		return
+	}
+	defer release()
 	cutoff := time.Now().Add(-fixtureCacheMaxAge)
 	for _, e := range entries {
 		if !e.IsDir() {

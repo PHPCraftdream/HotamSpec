@@ -91,12 +91,28 @@ func Acquire(domainDir string) (release func(), err error) {
 			return nil, fmt.Errorf("write lock: %w", err)
 		}
 	}
-	path := filepath.Join(dir, "write.lock")
+	file, err := lock(filepath.Join(dir, "write.lock"))
+	if err != nil {
+		return nil, err
+	}
+	return mark(dir, domainDir, file), nil
+}
+
+// Hold takes the lock file at path for a short piece of work, waiting briefly.
+func Hold(path string) (release func(), err error) {
+	file, err := lock(path)
+	if err != nil {
+		return nil, err
+	}
+	return func() { _ = file.Close() }, nil
+}
+
+func lock(path string) (*os.File, error) {
 	deadline := time.Now().Add(wait)
 	for {
 		file, err := tryLock(path)
 		if err == nil {
-			return mark(dir, domainDir, file), nil
+			return file, nil
 		}
 		if !errors.Is(err, ErrBusy) {
 			return nil, fmt.Errorf("write lock %s: %w", path, err)

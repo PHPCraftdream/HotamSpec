@@ -1,13 +1,13 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	registrydumpvendor "github.com/PHPCraftdream/HotamSpec/internal/registrydump/vendor"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
@@ -213,21 +213,13 @@ func registrydumpSource(modulePath string, withStakeholders bool) string {
 // can distinguish "no go.mod yet" from "go.mod exists but has no module
 // directive" / other read errors).
 func readGoModModulePath(path string) (string, error) {
-	f, err := os.Open(path)
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return "", err
 	}
-	defer f.Close()
-
-	scanner := bufio.NewScanner(f)
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if strings.HasPrefix(line, "module ") {
-			return strings.TrimSpace(strings.TrimPrefix(line, "module ")), nil
-		}
+	module, ok := gate.ModulePath(data)
+	if !ok {
+		return "", fmt.Errorf("%s has no `module <path>` directive", path)
 	}
-	if err := scanner.Err(); err != nil {
-		return "", fmt.Errorf("scan %s: %w", path, err)
-	}
-	return "", fmt.Errorf("%s has no `module <path>` directive", path)
+	return module, nil
 }

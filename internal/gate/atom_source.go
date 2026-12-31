@@ -174,15 +174,8 @@ func newAtomSourceIndex(specRoot string, opts atomSourceOptions) (*AtomSourceInd
 	if err != nil {
 		return nil, fmt.Errorf("atom source module: %w", err)
 	}
-	modulePath := ""
-	for _, line := range strings.Split(string(data), "\n") {
-		fields := strings.Fields(line)
-		if len(fields) == 2 && fields[0] == "module" {
-			modulePath = strings.Trim(fields[1], "\"")
-			break
-		}
-	}
-	if modulePath == "" {
+	modulePath, ok := ModulePath(data)
+	if !ok {
 		return nil, fmt.Errorf("atom source module: go.mod has no module directive")
 	}
 	// Consumer layout derives the recorder path from the module.

@@ -70,8 +70,8 @@ func RequirementState(r ontology.Requirement, specRoot string, sources AtomSourc
 	}
 	session := gate.NewExecutionSession()
 	defer func() { _ = session.Close() }()
-	if err := session.WithSteadyInputs(func() {
-		state, reason = proofState(session, r, specRoot, sources)
+	if err := session.WithSteadyInputs(func(in *gate.ExecutionSession) {
+		state, reason = proofState(in, r, specRoot, sources)
 	}); err != nil {
 		return "UNVERIFIED", err.Error()
 	}

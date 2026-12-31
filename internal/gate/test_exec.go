@@ -301,21 +301,6 @@ func isExitError(err error, target **exec.ExitError) bool {
 	return ok
 }
 
-// looksLikeCompileFailure detects the standard `go test` build-failure
-// shape ("# <import path>" header followed by compiler diagnostics, or the
-// literal "FAIL	<pkg> [build failed]" trailer) so a violation can say
-// "does not compile" rather than the more general "test fails" -- Probe C's
-// sibling case (a syntax error introduced into a spec file) must be
-// reported as a violation, not a panic, and this is what lets the message
-// name the real defect.
-func looksLikeCompileFailure(output string) bool {
-	return strings.Contains(output, "[build failed]") ||
-		strings.Contains(output, "build constraints exclude all Go files") ||
-		strings.HasPrefix(strings.TrimSpace(output), "#") ||
-		strings.Contains(output, "cannot find package") ||
-		strings.Contains(output, "no Go files in")
-}
-
 const maxOutputBytes = 4000
 
 // boundOutput trims combined go-test output to a bounded size so a
