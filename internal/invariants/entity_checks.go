@@ -16,7 +16,11 @@ import (
 func checkEntityTypeLifecycleWellformed(g *ontology.Graph) []Violation {
 	var out []Violation
 	for _, et := range g.EntityTypes {
-		for _, issue := range lifecycleWellformedIssues(et.Lifecycle) {
+		issues := lifecycleWellformedIssues(et.Lifecycle)
+		if len(issues) == 0 {
+			issues = machineIssues(et.Lifecycle)
+		}
+		for _, issue := range issues {
 			out = append(out, Violation{
 				Check:   "check_entity_type_lifecycle_wellformed",
 				ID:      et.Slug,
@@ -31,11 +35,12 @@ var _ = All.MustRegister("check_entity_type_lifecycle_wellformed", Invariant{
 	Name:  "check_entity_type_lifecycle_wellformed",
 	Canon: methodology.Entity,
 	Claim: "every EntityType.lifecycle is a well-formed Lifecycle.",
-	Rule: "every EntityType.lifecycle MUST pass lifecycleWellformedIssues (non-empty states, exactly one INITIAL, " +
-		"all transition endpoints resolve, terminal reachable if non-cyclic). No-ops when g.entity_types is empty " +
+	Rule: "every EntityType.lifecycle MUST pass lifecycleWellformedIssues (non-empty states with unique names and known " +
+		"kinds, exactly one INITIAL, all transition endpoints resolve, terminal reachable if non-cyclic) and be a machine: " +
+		"one event leads one way from a state unless guards tell the ways apart, and every state can be reached. No-ops when g.entity_types is empty " +
 		"(Entity aspect not loaded).",
 	Why: "the Lifecycle keystone is the single source of truth for state-machine well-formedness; reusing it here " +
-		"means every EntityType inherits all four conditions without parallel machinery. " +
+		"means every EntityType inherits all conditions without parallel machinery. " +
 		"References: R-statemachine-wellformedness, M12.",
 	Check: checkEntityTypeLifecycleWellformed,
 })

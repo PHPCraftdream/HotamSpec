@@ -49,6 +49,19 @@ func UnknownManifestKeys(domainDir string) []string {
 	if json.Unmarshal(data, &fields) != nil {
 		return nil
 	}
+	known := manifestKeys()
+	var unknown []string
+	for key := range fields {
+		if !slices.Contains(known, key) {
+			unknown = append(unknown, key)
+		}
+	}
+	sort.Strings(unknown)
+	return unknown
+}
+
+// manifestKeys are the names of the fields a manifest may have.
+func manifestKeys() []string {
 	var known []string
 	t := reflect.TypeFor[DomainManifest]()
 	for i := range t.NumField() {
@@ -56,13 +69,5 @@ func UnknownManifestKeys(domainDir string) []string {
 			known = append(known, name)
 		}
 	}
-	var unknown []string
-	for key := range fields {
-		// encoding/json matches field names case-insensitively.
-		if !slices.ContainsFunc(known, func(k string) bool { return strings.EqualFold(k, key) }) {
-			unknown = append(unknown, key)
-		}
-	}
-	sort.Strings(unknown)
-	return unknown
+	return known
 }

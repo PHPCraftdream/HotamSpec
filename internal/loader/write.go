@@ -90,7 +90,7 @@ func WriteGraphWithNote(path string, g *ontology.Graph, note string) error {
 // graph that may lack a graph.lock (a new domain before its first write).
 func GraphHasNoNodes(graph []byte) bool {
 	var dto graphDTO
-	if err := json.Unmarshal(graph, &dto); err != nil {
+	if err := json.Unmarshal(graph, &dto); err != nil || !isJSONObject(graph) {
 		return false
 	}
 	return len(dto.Axes)+len(dto.Stakeholders)+len(dto.Assumptions)+len(dto.Requirements)+len(dto.Conflicts)+

@@ -19,6 +19,18 @@ func lifecycleWellformedIssues(lc ontology.Lifecycle) []string {
 	}
 
 	names := lc.StateNames()
+	seen := map[string]bool{}
+	for _, s := range lc.States {
+		if s.Name == "" {
+			issues = append(issues, fmt.Sprintf("%s: a state has no name", lc.Slug))
+		} else if seen[s.Name] {
+			issues = append(issues, fmt.Sprintf("%s: state %q is declared twice", lc.Slug, s.Name))
+		}
+		seen[s.Name] = true
+		if _, known := ontology.StateKinds[s.Kind]; !known {
+			issues = append(issues, fmt.Sprintf("%s: state %q has unknown kind %q", lc.Slug, s.Name, s.Kind))
+		}
+	}
 
 	var initials []ontology.State
 	for _, s := range lc.States {

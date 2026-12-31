@@ -89,6 +89,8 @@ func (l Lifecycle) Matches(value string) (State, bool) {
 	return State{}, false
 }
 
+// TransitionFor is the first declared transition of an event in a state. Where
+// guards tell several apart, the caller has to read Transitions itself.
 func (l Lifecycle) TransitionFor(fromState, event string) (Transition, bool) {
 	for _, t := range l.Transitions {
 		if t.Src == fromState && t.Event == event {

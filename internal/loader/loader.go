@@ -46,6 +46,9 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 		return nil, fmt.Errorf("load graph: read %s: %w", path, err)
 	}
 
+	if !isJSONObject(data) {
+		return nil, fmt.Errorf("load graph: %s: want a JSON object", path)
+	}
 	// Version probe: decode just schema_version with a lenient decoder (no
 	// DisallowUnknownFields) so a genuinely newer format is reported with a
 	// clear, actionable error instead of the opaque "json: unknown field"
@@ -95,9 +98,8 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 				"load graph: %s: schema_version %d is newer than this hotam binary supports (max %d) — upgrade hotam or downgrade the graph",
 				path, sv, ontology.CurrentSchemaVersion)
 		}
-		// sv < 1 is unreachable: 1 is the first versioned format. A missing
-		// schema_version is normalized to CurrentSchemaVersion above; a real
-		// prior version lower than 1 does not exist.
+		// 1 is the first versioned format; a missing number was read as the current one.
+		return nil, fmt.Errorf("load graph: %s: schema_version %d is no version of the format", path, sv)
 	}
 
 	dec := json.NewDecoder(bytes.NewReader(data))
@@ -105,6 +107,9 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 	var dto graphDTO
 	if err := dec.Decode(&dto); err != nil {
 		return nil, fmt.Errorf("load graph: decode %s: %w", path, err)
+	}
+	if err := checkFieldValuePairs(data); err != nil {
+		return nil, fmt.Errorf("load graph: %s: %w", path, err)
 	}
 	manifest, err := LoadManifestIfPresent(ManifestPath(path))
 	if err != nil {
@@ -162,6 +167,33 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 		return nil, fmt.Errorf("load graph: %s: %w", path, err)
 	}
 	return g, nil
+}
+
+func isJSONObject(data []byte) bool { return bytes.HasPrefix(bytes.TrimSpace(data), []byte("{")) }
+
+// checkFieldValuePairs refuses what the Go array [2]string would bend into shape: a
+// third element is dropped, a missing one or a null becomes "".
+func checkFieldValuePairs(data []byte) error {
+	if !bytes.Contains(data, []byte(`"field_values"`)) {
+		return nil
+	}
+	var dto struct {
+		Entities []struct {
+			ID          string
+			FieldValues [][]*string `json:"field_values"`
+		}
+	}
+	if err := json.Unmarshal(data, &dto); err != nil {
+		return err
+	}
+	for i, entity := range dto.Entities {
+		for j, pair := range entity.FieldValues {
+			if len(pair) != 2 || pair[0] == nil || pair[1] == nil {
+				return fmt.Errorf("entities[%d] %s: field_values[%d] must be a pair of a name and a value, both strings", i, entity.ID, j)
+			}
+		}
+	}
+	return nil
 }
 
 func marshalCanonical(g *ontology.Graph) ([]byte, error) {
@@ -610,6 +642,7 @@ func validateGraphWithMode(g *ontology.Graph, validateConformance bool) error {
 		if et.Slug == "" {
 			add("entity_types[%d]: empty slug", i)
 		}
+		duplicates(add, "entity_types["+et.Slug+"].fields", "name", et.Fields, func(f ontology.EntityField) string { return f.Name })
 	}
 	for i, e := range g.Entities {
 		if e.ID == "" {
@@ -618,6 +651,7 @@ func validateGraphWithMode(g *ontology.Graph, validateConformance bool) error {
 		if e.EntityType == "" {
 			add("entities[%d] %s: empty entity_type", i, e.ID)
 		}
+		duplicates(add, "entities["+e.ID+"].field_values", "name", e.FieldValues, func(pair [2]string) string { return pair[0] })
 	}
 	duplicates(add, "axes", "slug", g.Axes, func(a ontology.Axis) string { return a.Slug })
 	duplicates(add, "stakeholders", "id", g.Stakeholders, func(s ontology.Stakeholder) string { return s.ID })
