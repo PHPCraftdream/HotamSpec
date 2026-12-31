@@ -22,6 +22,29 @@ type landAckOptions struct {
 	DecisionRef string
 }
 
+// newLandAckOptions takes the two flags. A value of spaces names no decision, and
+// an empty script variable must not pass for one.
+func newLandAckOptions(ackConflict, decisionRef string) (landAckOptions, error) {
+	o := landAckOptions{AckConflict: strings.TrimSpace(ackConflict), DecisionRef: strings.TrimSpace(decisionRef)}
+	for _, flag := range []struct{ name, given, kept string }{{"--ack-conflict", ackConflict, o.AckConflict}, {"--decision-ref", decisionRef, o.DecisionRef}} {
+		if flag.given != "" && flag.kept == "" {
+			return o, fmt.Errorf("%s holds only spaces: name the decision, or leave the flag out", flag.name)
+		}
+	}
+	return o, nil
+}
+
+func (o landAckOptions) String() string {
+	var parts []string
+	if o.AckConflict != "" {
+		parts = append(parts, "--ack-conflict "+o.AckConflict)
+	}
+	if o.DecisionRef != "" {
+		parts = append(parts, "--decision-ref "+o.DecisionRef)
+	}
+	return strings.Join(parts, ", ")
+}
+
 // hasAck reports whether either form of human-decision evidence was supplied.
 func (o landAckOptions) hasAck() bool {
 	return o.AckConflict != "" || o.DecisionRef != ""

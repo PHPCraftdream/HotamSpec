@@ -613,7 +613,7 @@ func TestRunSyncGates_ConfrontBlocker_RequiresAck(t *testing.T) {
 		},
 	}
 
-	gr, err := runSyncGates(before.DomainDir, before, after, report, landAckOptions{})
+	gr, err := runSyncGates(before, after, report, landAckOptions{})
 	if err == nil {
 		t.Fatal("expected runSyncGates to refuse on an un-acked confront blocker")
 	}
@@ -628,7 +628,7 @@ func TestRunSyncGates_ConfrontBlocker_RequiresAck(t *testing.T) {
 	}
 
 	// With --decision-ref supplied, the SAME blocker is found but overridden.
-	gr2, err2 := runSyncGates(before.DomainDir, before, after, report, landAckOptions{DecisionRef: "ticket #123"})
+	gr2, err2 := runSyncGates(before, after, report, landAckOptions{DecisionRef: "ticket #123"})
 	if err2 != nil {
 		t.Fatalf("runSyncGates with a decision-ref ack should not refuse on gate 7, got: %v", err2)
 	}
@@ -688,7 +688,7 @@ func TestRunSyncGates_ConfrontBlocker_ExcludesSelfID(t *testing.T) {
 		},
 	}
 
-	gr, err := runSyncGates(before.DomainDir, before, after, report, landAckOptions{})
+	gr, err := runSyncGates(before, after, report, landAckOptions{})
 	if err != nil {
 		t.Fatalf("runSyncGates should not refuse when the only hit is the entry's own ID: %v", err)
 	}
@@ -719,7 +719,7 @@ func TestRunSyncGates_NewViolation_Refuses(t *testing.T) {
 	}
 	report := &selfspec.SyncReport{Entries: []selfspec.SyncReportEntry{{ID: "R-whatever", Kind: selfspec.SyncKindAdded}}}
 
-	gr, err := runSyncGates(before.DomainDir, before, after, report, landAckOptions{})
+	gr, err := runSyncGates(before, after, report, landAckOptions{})
 	if err == nil {
 		t.Fatal("expected runSyncGates to refuse when after introduces a new violation")
 	}
@@ -767,7 +767,7 @@ func TestRunSyncGates_AppendOnlyGate_CalledLast(t *testing.T) {
 	}
 	report := &selfspec.SyncReport{} // no confront-relevant entries; 7 and 8 stay clean
 
-	gr, err := runSyncGates(before.DomainDir, before, after, report, landAckOptions{})
+	gr, err := runSyncGates(before, after, report, landAckOptions{})
 	if err == nil {
 		t.Fatal("expected runSyncGates to refuse on an append-only breach")
 	}

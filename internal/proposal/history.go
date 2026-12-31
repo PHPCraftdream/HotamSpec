@@ -2,6 +2,7 @@ package proposal
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -125,27 +126,36 @@ func summarizeFieldDiff(old snapshot, applied snapshot) string {
 		oldS string
 		newS string
 	}
+	list := func(name string, old, applied []string) fieldDiff {
+		d := fieldDiff{name, sliceKey(old), sliceKey(applied)}
+		// ["a, b"] and ["a", "b"] read alike.
+		if d.oldS == d.newS && !slices.Equal(old, applied) {
+			d.oldS, d.newS = metadataKey(old), metadataKey(applied)
+		}
+		return d
+	}
 	diffs := []fieldDiff{
 		{"claim", old.Claim, applied.Claim},
 		{"owner", old.Owner, applied.Owner},
 		{"status", old.Status, applied.Status},
 		{"why", old.Why, applied.Why},
-		{"assumptions", sliceKey(old.Assumptions), sliceKey(applied.Assumptions)},
+		list("assumptions", old.Assumptions, applied.Assumptions),
 		{"enforcement", normDefaultEnforcement(old.Enforcement), normDefaultEnforcement(applied.Enforcement)},
-		{"enforced_by", sliceKey(old.EnforcedBy), sliceKey(applied.EnforcedBy)},
+		list("enforced_by", old.EnforcedBy, applied.EnforcedBy),
 		{"relations", relationKey(old.Relations), relationKey(applied.Relations)},
 		{"enforceability", normDefaultEnforceability(old.Enforceability), normDefaultEnforceability(applied.Enforceability)},
 		{"m_tag", old.MTag, applied.MTag},
 		{"summary", old.Summary, applied.Summary},
+		{"created_at", old.CreatedAt, applied.CreatedAt},
 		{"settled_at", old.SettledAt, applied.SettledAt},
 		{"last_reviewed_at", old.LastReviewedAt, applied.LastReviewedAt},
 		{"review_after", old.ReviewAfter, applied.ReviewAfter},
-		{"evidence", sliceKey(old.Evidence), sliceKey(applied.Evidence)},
-		{"source_refs", sliceKey(old.SourceRefs), sliceKey(applied.SourceRefs)},
+		list("evidence", old.Evidence, applied.Evidence),
+		list("source_refs", old.SourceRefs, applied.SourceRefs),
 		{"blocked_on", old.BlockedOn, applied.BlockedOn},
 		{"topic", old.Topic, applied.Topic},
-		{"implemented_by", sliceKey(old.ImplementedBy), sliceKey(applied.ImplementedBy)},
-		{"verified_by", sliceKey(old.VerifiedBy), sliceKey(applied.VerifiedBy)},
+		list("implemented_by", old.ImplementedBy, applied.ImplementedBy),
+		list("verified_by", old.VerifiedBy, applied.VerifiedBy),
 		{"source_links", sourceLinkKey(old.SourceLinks), sourceLinkKey(applied.SourceLinks)},
 		{"coverage", coverageKey(old.Coverage), coverageKey(applied.Coverage)},
 		{"gate_signoffs", gateSignoffKey(old.GateSignoffs), gateSignoffKey(applied.GateSignoffs)},

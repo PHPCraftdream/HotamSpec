@@ -93,7 +93,10 @@ func cmdApplyProposal(args []string) error {
 	// Formal-conflict gate: refuse when an unresolved Conflict carrier names
 	// this candidate requirement and another member, unless a matching carrier
 	// citation or recorded decision overrides it. Lexical findings are advisory.
-	ackOpts := landAckOptions{AckConflict: *ackConflict, DecisionRef: *decisionRef}
+	ackOpts, err := newLandAckOptions(*ackConflict, *decisionRef)
+	if err != nil {
+		return err
+	}
 	hadConflict, err := semanticConflictGate(domainDir, p, ackOpts)
 	if err != nil {
 		return err

@@ -178,7 +178,10 @@ func cmdProposeRequirement(args []string) error {
 		BlockedOn:      *blockedOn,
 	}
 
-	ackOpts := landAckOptions{AckConflict: *ackConflict, DecisionRef: *decisionRef}
+	ackOpts, err := newLandAckOptions(*ackConflict, *decisionRef)
+	if err != nil {
+		return err
+	}
 	return runPropose(pr, *domain, *today, *out, *land, ackOpts, *claudeMD, *asJSON)
 }
 

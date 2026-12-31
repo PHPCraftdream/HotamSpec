@@ -204,6 +204,20 @@ func graphPathForDomain(domainDir string) string {
 	return filepath.Join(domainDir, "graph.json")
 }
 
+// closeSession ends the session of a command that came to err. Temporary files that
+// cannot be removed are no failure of what the command did: reported as one, a
+// change that landed would be tried again.
+func closeSession(err error, session interface{ Close() error }) error {
+	closeErr := session.Close()
+	if err != nil {
+		return errors.Join(err, closeErr)
+	}
+	if closeErr != nil {
+		fmt.Fprintf(os.Stderr, "warning: the command is done, but its temporary files could not be removed: %v\n", closeErr)
+	}
+	return nil
+}
+
 func loadDomainGraph(domainDir string) (*ontology.Graph, error) {
 	gp := graphPathForDomain(domainDir)
 	g, err := loader.LoadGraph(gp)

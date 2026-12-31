@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -67,7 +66,7 @@ func cmdUpgrade(args []string) (finalErr error) {
 	claudeMDPath := resolveClaudeMDPath(domainDir, "")
 
 	session := gate.NewExecutionSession()
-	defer func() { finalErr = errors.Join(finalErr, session.Close()) }()
+	defer func() { finalErr = closeSession(finalErr, session) }()
 	lines, err := runUpgradeSteps(session, domainDir, claudeMDPath, today)
 	if err != nil {
 		return err
