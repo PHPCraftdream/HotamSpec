@@ -209,7 +209,10 @@ func TestProjectPathIsNoPattern(t *testing.T) {
 		if functions, err := gate.LoadPackageFuncs(filepath.Dir(domainDir), model); err != nil || len(functions.Funcs()) != 1 {
 			t.Errorf("%s: the methods of the model are not found: %v", name, err)
 		}
-		if _, ok := domainGenerationDate(domainDir); !ok {
+		if err := writeFileMkdir(filepath.Join(domainDir, "docs", "gen", "live-state.md"), []byte("<!-- hotam-publication-date: 2026-07-14 -->\n")); err != nil {
+			t.Fatal(err)
+		}
+		if date, ok := domainGenerationDate(domainDir); !ok || date != "2026-07-14" {
 			t.Errorf("%s: the date of the documents is not found", name)
 		}
 	}

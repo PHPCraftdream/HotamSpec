@@ -824,6 +824,21 @@ func (a *audit) assessInventory() {
 	}
 }
 
+// measured is the identity of the components an issue about a composition is about.
+func (i Issue) measured() string {
+	if i.Execution == nil || i.Code != IssueCompositionFingerprint && i.Code != IssueCompositionUnmeasured {
+		return ""
+	}
+	return fingerprint(componentIdentity(orderedComponents(i.Execution.Components)))
+}
+
+func (i Issue) run() string {
+	if i.Execution == nil {
+		return ""
+	}
+	return comparisonSnapshotKey(*i.Execution)
+}
+
 func observed(execution Execution) *Execution {
 	copy := cloneExecution(execution)
 	return &copy
@@ -1342,9 +1357,20 @@ func (r *Report) sort() {
 		if a.Disposition != b.Disposition {
 			return a.Disposition < b.Disposition
 		}
-		return a.Message < b.Message
+		if a.Message != b.Message {
+			return a.Message < b.Message
+		}
+		if a.measured() != b.measured() {
+			return a.measured() < b.measured()
+		}
+		return a.run() < b.run()
 	})
-	r.Issues = slices.Compact(r.Issues)
+	// Runs for several atoms of one case raise one issue; two measurements are two.
+	r.Issues = slices.CompactFunc(r.Issues, func(a, b Issue) bool {
+		same := a.measured() == b.measured()
+		a.Execution, b.Execution = nil, nil
+		return same && a == b
+	})
 	r.Discrepancies, r.ProfileQualifications = 0, 0
 	for _, issue := range r.Issues {
 		if issue.Code == IssueCaseDiscrepancy || issue.Code == IssuePrecedenceDiscrepancy ||

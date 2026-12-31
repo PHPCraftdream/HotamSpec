@@ -43,9 +43,9 @@ var selfHostingReaders = map[string]struct {
 	"internal/generator.BuildModels":     {1, sourceRoot},
 	"internal/source.ResolvePath":        {1, sourceRoot},
 
-	"internal/invariants.checkConstitutingNotInUnresolvedConflict": {1, ownRules},
-	"internal/invariants.runChecks":                                {1, ownRules},
-	"internal/rules.Jurisdiction.IsInForce":                        {1, ownRules},
+	"internal/invariants.convergentRequirements": {1, ownRules},
+	"internal/invariants.runChecks":              {1, ownRules},
+	"internal/rules.Jurisdiction.IsInForce":      {1, ownRules},
 
 	"internal/diagnose.ReflectFeatureBlockedDebt": {1, ownAnchors},
 	"internal/generator.BuildUnenforced":          {1, ownAnchors},

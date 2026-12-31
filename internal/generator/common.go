@@ -229,11 +229,10 @@ func MermaidID(nodeID string) string {
 // who decided, when, by what instrument, in their own words, and which variant
 // they chose — so a reader of TENSIONS/HISTORY sees the sign-off without
 // opening graph.json. A conflict nobody has decided carries none.
-func signoffLines(language string, c ontology.Conflict) []string {
-	if c.Signoff == nil {
+func signoffLines(language string, so *ontology.Signoff) []string {
+	if so == nil {
 		return nil
 	}
-	so := c.Signoff
 	var lines []string
 	if so.DecidedBy != "" {
 		var detail []string

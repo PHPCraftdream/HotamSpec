@@ -54,7 +54,7 @@ func TestSubjectIsMethod_ComparesTheWholePath(t *testing.T) {
 
 func TestExactTestPattern(t *testing.T) {
 	t.Parallel()
-	for test, want := range map[string]string{"": "", "TestA": "^TestA$", "TestA/x.y/z": `^TestA$/^x\\.y$/^z$`} {
+	for test, want := range map[string]string{"": "", "TestA": "^TestA$", "TestA/x.y/z": `^TestA$/^x\.y$/^z$`} {
 		if got := exactTestPattern(test); got != want {
 			t.Errorf("%q: %s, want %s", test, got, want)
 		}

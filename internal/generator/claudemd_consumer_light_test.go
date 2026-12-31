@@ -311,7 +311,7 @@ func TestConsumerCrystal_PackageLinksLeadToPages(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		page, err := layout.SpecShardPath("en", pkg+".md")
+		page, err := layout.SpecShardPath("", pkg+".md")
 		if err != nil {
 			t.Fatal(err)
 		}

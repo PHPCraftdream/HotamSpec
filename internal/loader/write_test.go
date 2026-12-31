@@ -229,6 +229,7 @@ func TestWriteGraph_KeepsALockChangedMeanwhile(t *testing.T) {
 		t.Error("the lock of someone else or the graph it pins changed")
 	}
 	// Changed right after the write: no success either.
+	writeLockFile = writeLock
 	path = writtenGraph(t)
 	g = loaded(t, path)
 	writeLockFile = func(graphPath, note string, graph []byte, pins *lockData) error {

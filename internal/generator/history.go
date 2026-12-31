@@ -64,9 +64,9 @@ func formerDecisions(g *ontology.Graph, conflicts []ontology.Conflict) []string 
 		lines = append(lines, "### `"+c.ID+"` — "+serviceText(g, "axis")+" `"+c.Axis+"`", "")
 		for _, entry := range c.History {
 			lines = append(lines, "- "+entry.At+": "+strings.Join(strings.Fields(entry.Summary), " "))
-			former := ontology.Conflict{Signoff: entry.Signoff}
-			if former.Signoff == nil && entry.DecidedBy != "" {
-				former.Signoff = &ontology.Signoff{DecidedBy: entry.DecidedBy}
+			former := entry.Signoff
+			if former == nil && entry.DecidedBy != "" {
+				former = &ontology.Signoff{DecidedBy: entry.DecidedBy}
 			}
 			for _, line := range signoffLines(renderLanguage(g), former) {
 				lines = append(lines, "  "+line)
@@ -144,7 +144,7 @@ func BuildHistory(g *ontology.Graph) string {
 			lines = append(lines, "- "+serviceText(g, "**members:**")+" "+backtickedList(c.Members))
 			lines = append(lines, "- "+serviceText(g, "**resolver:**")+" `"+c.Resolver+"`")
 			lines = append(lines, "- "+serviceText(g, "**rationale:**")+" "+rationale)
-			lines = append(lines, signoffLines(renderLanguage(g), c)...)
+			lines = append(lines, signoffLines(renderLanguage(g), c.Signoff)...)
 			if c.SharedAssumption != nil && *c.SharedAssumption != "" {
 				lines = append(lines, "- "+serviceText(g, "**shared assumption:**")+" `"+*c.SharedAssumption+"`")
 			}
@@ -179,7 +179,7 @@ func BuildHistory(g *ontology.Graph) string {
 			if marker != "" {
 				lines = append(lines, "- "+serviceText(g, "**revisit when:**")+" "+marker)
 			}
-			lines = append(lines, signoffLines(renderLanguage(g), c)...)
+			lines = append(lines, signoffLines(renderLanguage(g), c.Signoff)...)
 			if c.SharedAssumption != nil && *c.SharedAssumption != "" {
 				lines = append(lines, "- "+serviceText(g, "**shared assumption:**")+" `"+*c.SharedAssumption+"`")
 			}

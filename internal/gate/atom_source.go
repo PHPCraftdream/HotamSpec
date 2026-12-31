@@ -409,6 +409,7 @@ func SubjectIsMethod(specRoot, subject, link string) bool {
 	if !ok || symbol == "" {
 		return false
 	}
+	subject = strings.ReplaceAll(subject, "%2e", ".") // so the runtime writes a dot in a package path
 	pkg, ok := strings.CutSuffix(subject, "."+symbol)
 	if !ok {
 		return subject == symbol
@@ -422,7 +423,7 @@ func SubjectIsMethod(specRoot, subject, link string) bool {
 		return false
 	}
 	own, known := importPathOf(filepath.Join(specRoot, filepath.FromSlash(file)))
-	return !known || own == strings.ReplaceAll(pkg, "%2e", ".") // so the runtime writes a dot
+	return !known || own == pkg
 }
 
 // importPathOf is the import path of the package the file belongs to; not known when

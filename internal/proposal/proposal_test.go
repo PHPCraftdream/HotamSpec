@@ -706,7 +706,7 @@ func TestApply_ConflictTransition_HeldRequiresVariants(t *testing.T) {
 		NewLifecycle: "HELD(cannot resolve by amending members)",
 		DecidedBy:    "outsider",
 	}
-	assertApplyFails(t, path, p, "2 distinct")
+	assertApplyFails(t, path, p, "fewer than 2 Variants")
 }
 
 // TestApply_ConflictTransition_DirectIDResolves_UnknownIDErrors enforces

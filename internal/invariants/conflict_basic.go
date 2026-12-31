@@ -137,25 +137,29 @@ var _ = All.MustRegister("check_conflict_min_two_members", Invariant{
 // in than already decided: the framework's own spec refuses an open one between two
 // of its settled requirements.
 func MayStartDecided(g *ontology.Graph, members []string) bool {
-	trial := ontology.Graph{SelfHosting: g.SelfHosting, Requirements: g.Requirements,
-		Conflicts: []ontology.Conflict{{Lifecycle: ontology.ConflictDETECTED, Members: members}}}
-	return len(checkConstitutingNotInUnresolvedConflict(&trial)) > 0
+	settled, convergent := convergentRequirements(g)
+	return convergent && !(rules.Standoff{Lifecycle: ontology.ConflictDETECTED, Members: members, Settled: settled}).IsConverged()
+}
+
+// convergentRequirements are the settled requirements of the framework's own spec,
+// once it asks that they agree; false in any other graph.
+func convergentRequirements(g *ontology.Graph) (settled []string, convergent bool) {
+	if !g.SelfHosting {
+		return nil, false
+	}
+	for _, r := range g.Requirements {
+		if r.Status == ontology.StatusSETTLED {
+			settled = append(settled, r.ID)
+		}
+	}
+	return settled, slices.Contains(settled, constitutingConvergenceAtom)
 }
 
 func checkConstitutingNotInUnresolvedConflict(g *ontology.Graph) []Violation {
-	settledIDs := map[string]struct{}{}
-	for _, r := range g.Requirements {
-		if r.Status == ontology.StatusSETTLED {
-			settledIDs[r.ID] = struct{}{}
-		}
-	}
-	if !g.SelfHosting {
+	settled, convergent := convergentRequirements(g)
+	if !convergent {
 		return nil
 	}
-	if _, ok := settledIDs[constitutingConvergenceAtom]; !ok {
-		return nil
-	}
-	settled := slices.Collect(maps.Keys(settledIDs))
 	var out []Violation
 	for _, c := range g.Conflicts {
 		standoff := rules.Standoff{Lifecycle: c.Lifecycle, Members: c.Members, Settled: settled}
