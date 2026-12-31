@@ -89,7 +89,9 @@ func ShowRequirement(g *ontology.Graph, id string) (RequirementCard, error) {
 	card := requirementToCard(r)
 	var sources selfspec.AtomSources
 	if g.SelfExecutingAtoms {
-		sources = func(session *gate.ExecutionSession) (*gate.AtomSourceIndex, error) { return session.SourceIndexForGraph(g) }
+		sources = func(session *gate.ExecutionSession) (*gate.AtomSourceIndex, error) {
+			return session.SourceIndexForGraph(g)
+		}
 	}
 	card.State, card.StateReason = selfspec.RequirementState(r, gate.SpecRootForGraph(g), sources)
 	return card, nil

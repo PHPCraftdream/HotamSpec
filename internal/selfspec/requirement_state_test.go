@@ -284,21 +284,23 @@ func TestDoorLocked(t *testing.T) { hotamspec.Holds(t, Door{Open: false}.Locked)
 	atoms := fixtureAtoms(root)
 	unreadable := func(*gate.ExecutionSession) (*gate.AtomSourceIndex, error) { return nil, errors.New("no sources") }
 	for name, c := range map[string]struct {
+		id           string
 		claim        string
 		verifiedBy   []string
 		sources      AtomSources
 		discovered   bool
 		want, reason string
 	}{
-		"its text":                     {text, []string{own}, atoms, true, "PROVEN", ""},
-		"another text":                 {"A door is open.", []string{own}, atoms, true, "STALE", text},
-		"the text of the other atom":   {"A door is locked only while closed.", []string{own}, atoms, true, "STALE", text},
-		"only another atom recorded":   {text, []string{others}, atoms, true, "UNVERIFIED", others},
-		"one of two tests records it":  {text, []string{own, others}, atoms, true, "UNVERIFIED", others},
-		"a plain test of a plain rule": {text, []string{others}, atoms, false, "PROVEN", ""},
-		"unreadable sources":           {text, []string{own}, unreadable, true, "UNVERIFIED", "no sources"},
+		"its text":                     {"R-entrance", text, []string{own}, atoms, true, "PROVEN", ""},
+		"another text":                 {"R-entrance", "A door is open.", []string{own}, atoms, true, "STALE", text},
+		"the text of the other atom":   {"R-entrance", "A door is locked only while closed.", []string{own}, atoms, true, "STALE", text},
+		"only another atom recorded":   {"R-entrance", text, []string{others}, atoms, true, "UNVERIFIED", others},
+		"one of two tests records it":  {"R-entrance", text, []string{own, others}, atoms, true, "UNVERIFIED", others},
+		"a plain test of a plain rule": {"R-entrance", text, []string{others}, atoms, false, "PROVEN", ""},
+		"unreadable sources":           {"R-entrance", text, []string{own}, unreadable, true, "UNVERIFIED", "no sources"},
+		"the id of the other atom":     {"R-door-locked", text, []string{own}, atoms, true, "PROVEN", ""},
 	} {
-		r := requirementStateFixtureReq("R-entrance", c.claim, c.verifiedBy)
+		r := requirementStateFixtureReq(c.id, c.claim, c.verifiedBy)
 		r.ImplementedBy = []string{"model/impl.go:Door.IsOpen"}
 		r.AtomDiscovered = c.discovered
 		got, reason := RequirementState(r, root, c.sources)
