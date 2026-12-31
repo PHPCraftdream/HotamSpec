@@ -5214,10 +5214,10 @@
     },
     {
       "id": "R-chosen-way-is-on-record",
-      "claim": "The variant a signoff chose is one of the variants of its conflict.",
+      "claim": "The variant a signoff chose is exactly one of the variants of its conflict.",
       "claim_texts": {
-        "en": "The variant a signoff chose is one of the variants of its conflict.",
-        "ru": "Вариант, выбранный в подтверждении, — один из вариантов его конфликта."
+        "en": "The variant a signoff chose is exactly one of the variants of its conflict.",
+        "ru": "Вариант, выбранный в подтверждении, — ровно один из вариантов его конфликта."
       },
       "owner": "framework-author",
       "status": "SETTLED",
@@ -5252,6 +5252,11 @@
           "at": "2026-12-29",
           "summary": "field ClaimTexts: null -> {\"en\":\"The variant a signoff chose is one of the variants of its conflict.\",\"ru\":\"Вариант, выбранный в подтверждении, — один из вариантов его конфликта.\"}",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-31",
+          "summary": "field Claim: The variant a signoff chose is one of the variants of its conflict. -> The variant a signoff chose is exactly one of the variants of its conflict.; field ClaimTexts: {\"en\":\"The variant a signoff chose is one of the variants of its conflict.\",\"ru\":\"Вариант, выбранный в подтверждении, — один из вариантов его конфликта.\"} -> {\"en\":\"The variant a signoff chose is exactly one of the variants of its conflict.\",\"ru\":\"Вариант, выбранный в подтверждении, — ровно один из вариантов его конфликта.\"}; field Cases: [{\"id\":\"chosen-absent\",\"test\":\"internal/rules/signoff_test.go:TestChosenWayIsOnRecord\",\"atom_ids\":[\"R-chosen-way-is-on-record\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Chosen\":{\"kind\":\"text\",\"text\":\"V-monthly\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-daily\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}},{\"id\":\"chosen-none\",\"test\":\"internal/rules/signoff_test.go:TestChosenWayIsOnRecord\",\"atom_ids\":[\"R-chosen-way-is-on-record\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Chosen\":{\"kind\":\"text\",\"text\":\"\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-daily\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"}},{\"id\":\"chosen-listed\",\"test\":\"internal/rules/signoff_test.go:TestChosenWayIsOnRecord\",\"atom_ids\":[\"R-chosen-way-is-on-record\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Chosen\":{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-daily\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"}}] -> [{\"id\":\"chosen-twice\",\"test\":\"internal/rules/signoff_test.go:TestChosenWayIsOnRecord\",\"atom_ids\":[\"R-chosen-way-is-on-record\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Chosen\":{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-daily\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}},{\"id\":\"chosen-absent\",\"test\":\"internal/rules/signoff_test.go:TestChosenWayIsOnRecord\",\"atom_ids\":[\"R-chosen-way-is-on-record\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Chosen\":{\"kind\":\"text\",\"text\":\"V-monthly\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-daily\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}},{\"id\":\"chosen-none\",\"test\":\"internal/rules/signoff_test.go:TestChosenWayIsOnRecord\",\"atom_ids\":[\"R-chosen-way-is-on-record\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Chosen\":{\"kind\":\"text\",\"text\":\"\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-daily\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"}},{\"id\":\"chosen-listed\",\"test\":\"internal/rules/signoff_test.go:TestChosenWayIsOnRecord\",\"atom_ids\":[\"R-chosen-way-is-on-record\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Chosen\":{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-daily\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"}}]",
+          "decided_by": ""
         }
       ],
       "decl_order": 79,
@@ -5264,6 +5269,48 @@
       "atom_kind": "rule",
       "atom_discovered": true,
       "cases": [
+        {
+          "id": "chosen-twice",
+          "test": "internal/rules/signoff_test.go:TestChosenWayIsOnRecord",
+          "atom_ids": [
+            "R-chosen-way-is-on-record"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Chosen": {
+                "kind": "text",
+                "text": "V-weekly",
+                "scalar_kind": "string"
+              },
+              "Variants": {
+                "kind": "array",
+                "items": [
+                  {
+                    "kind": "text",
+                    "text": "V-weekly",
+                    "scalar_kind": "string"
+                  },
+                  {
+                    "kind": "text",
+                    "text": "V-weekly",
+                    "scalar_kind": "string"
+                  },
+                  {
+                    "kind": "text",
+                    "text": "V-daily",
+                    "scalar_kind": "string"
+                  }
+                ]
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": false,
+            "scalar_kind": "bool"
+          }
+        },
         {
           "id": "chosen-absent",
           "test": "internal/rules/signoff_test.go:TestChosenWayIsOnRecord",
@@ -17596,10 +17643,10 @@
     },
     {
       "id": "R-held-carries-variants",
-      "claim": "A conflict held open carries at least two ways out with different ids to choose from.",
+      "claim": "A conflict held open carries at least two ways out to choose from, each with an id of its own.",
       "claim_texts": {
-        "en": "A conflict held open carries at least two ways out with different ids to choose from.",
-        "ru": "У конфликта, который держат открытым, есть хотя бы два выхода с разными id, из которых можно выбрать."
+        "en": "A conflict held open carries at least two ways out to choose from, each with an id of its own.",
+        "ru": "У конфликта, который держат открытым, есть хотя бы два выхода на выбор, и у каждого свой id."
       },
       "owner": "framework-reviewer",
       "status": "SETTLED",
@@ -17674,6 +17721,11 @@
           "at": "2026-12-29",
           "summary": "field ClaimTexts: null -> {\"en\":\"A conflict held open carries at least two ways out with different ids to choose from.\",\"ru\":\"У конфликта, который держат открытым, есть хотя бы два выхода с разными id, из которых можно выбрать.\"}",
           "decided_by": ""
+        },
+        {
+          "at": "2026-12-31",
+          "summary": "field Claim: A conflict held open carries at least two ways out with different ids to choose from. -> A conflict held open carries at least two ways out to choose from, each with an id of its own.; field ClaimTexts: {\"en\":\"A conflict held open carries at least two ways out with different ids to choose from.\",\"ru\":\"У конфликта, который держат открытым, есть хотя бы два выхода с разными id, из которых можно выбрать.\"} -> {\"en\":\"A conflict held open carries at least two ways out to choose from, each with an id of its own.\",\"ru\":\"У конфликта, который держат открытым, есть хотя бы два выхода на выбор, и у каждого свой id.\"}; field Cases: [{\"id\":\"choice-no-way\",\"test\":\"internal/rules/conflict_test.go:TestChoiceIsOpen\",\"atom_ids\":[\"R-held-carries-variants\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Lifecycle\":{\"kind\":\"text\",\"text\":\"HELD(both sides stand)\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[]}}},\"expected\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}},{\"id\":\"choice-same-way-twice\",\"test\":\"internal/rules/conflict_test.go:TestChoiceIsOpen\",\"atom_ids\":[\"R-held-carries-variants\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Lifecycle\":{\"kind\":\"text\",\"text\":\"HELD(both sides stand)\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}},{\"id\":\"choice-one-way\",\"test\":\"internal/rules/conflict_test.go:TestChoiceIsOpen\",\"atom_ids\":[\"R-held-carries-variants\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Lifecycle\":{\"kind\":\"text\",\"text\":\"HELD(both sides stand)\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}},{\"id\":\"choice-not-held\",\"test\":\"internal/rules/conflict_test.go:TestChoiceIsOpen\",\"atom_ids\":[\"R-held-carries-variants\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Lifecycle\":{\"kind\":\"text\",\"text\":\"DETECTED\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[]}}},\"expected\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"}},{\"id\":\"choice-two-ways\",\"test\":\"internal/rules/conflict_test.go:TestChoiceIsOpen\",\"atom_ids\":[\"R-held-carries-variants\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Lifecycle\":{\"kind\":\"text\",\"text\":\"HELD(both sides stand)\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-daily\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"}}] -> [{\"id\":\"choice-one-way-repeated\",\"test\":\"internal/rules/conflict_test.go:TestChoiceIsOpen\",\"atom_ids\":[\"R-held-carries-variants\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Lifecycle\":{\"kind\":\"text\",\"text\":\"HELD(both sides stand)\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-daily\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}},{\"id\":\"choice-no-way\",\"test\":\"internal/rules/conflict_test.go:TestChoiceIsOpen\",\"atom_ids\":[\"R-held-carries-variants\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Lifecycle\":{\"kind\":\"text\",\"text\":\"HELD(both sides stand)\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[]}}},\"expected\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}},{\"id\":\"choice-same-way-twice\",\"test\":\"internal/rules/conflict_test.go:TestChoiceIsOpen\",\"atom_ids\":[\"R-held-carries-variants\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Lifecycle\":{\"kind\":\"text\",\"text\":\"HELD(both sides stand)\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}},{\"id\":\"choice-one-way\",\"test\":\"internal/rules/conflict_test.go:TestChoiceIsOpen\",\"atom_ids\":[\"R-held-carries-variants\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Lifecycle\":{\"kind\":\"text\",\"text\":\"HELD(both sides stand)\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":false,\"scalar_kind\":\"bool\"}},{\"id\":\"choice-not-held\",\"test\":\"internal/rules/conflict_test.go:TestChoiceIsOpen\",\"atom_ids\":[\"R-held-carries-variants\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Lifecycle\":{\"kind\":\"text\",\"text\":\"DETECTED\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[]}}},\"expected\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"}},{\"id\":\"choice-two-ways\",\"test\":\"internal/rules/conflict_test.go:TestChoiceIsOpen\",\"atom_ids\":[\"R-held-carries-variants\"],\"input\":{\"kind\":\"object\",\"fields\":{\"Lifecycle\":{\"kind\":\"text\",\"text\":\"HELD(both sides stand)\",\"scalar_kind\":\"string\"},\"Variants\":{\"kind\":\"array\",\"items\":[{\"kind\":\"text\",\"text\":\"V-weekly\",\"scalar_kind\":\"string\"},{\"kind\":\"text\",\"text\":\"V-daily\",\"scalar_kind\":\"string\"}]}}},\"expected\":{\"kind\":\"bool\",\"bool\":true,\"scalar_kind\":\"bool\"}}]",
+          "decided_by": ""
         }
       ],
       "decl_order": 23,
@@ -17686,6 +17738,48 @@
       "atom_kind": "rule",
       "atom_discovered": true,
       "cases": [
+        {
+          "id": "choice-one-way-repeated",
+          "test": "internal/rules/conflict_test.go:TestChoiceIsOpen",
+          "atom_ids": [
+            "R-held-carries-variants"
+          ],
+          "input": {
+            "kind": "object",
+            "fields": {
+              "Lifecycle": {
+                "kind": "text",
+                "text": "HELD(both sides stand)",
+                "scalar_kind": "string"
+              },
+              "Variants": {
+                "kind": "array",
+                "items": [
+                  {
+                    "kind": "text",
+                    "text": "V-weekly",
+                    "scalar_kind": "string"
+                  },
+                  {
+                    "kind": "text",
+                    "text": "V-daily",
+                    "scalar_kind": "string"
+                  },
+                  {
+                    "kind": "text",
+                    "text": "V-weekly",
+                    "scalar_kind": "string"
+                  }
+                ]
+              }
+            }
+          },
+          "expected": {
+            "kind": "bool",
+            "bool": false,
+            "scalar_kind": "bool"
+          }
+        },
         {
           "id": "choice-no-way",
           "test": "internal/rules/conflict_test.go:TestChoiceIsOpen",

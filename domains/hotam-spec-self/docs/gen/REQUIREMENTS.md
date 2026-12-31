@@ -115,7 +115,7 @@ Generated from the executable model: the methodology narrative comes from the fr
 | `R-decided-needs-human-signoff` | SETTLED | `framework-reviewer` | A-stakeholders-care | A conflict that is decided, parked or held open names the person who did it. |
 | `R-trust-anchor-mechanism` | SETTLED | `framework-author` | A-stakeholders-care, A-bootstrap-self-applies | A person named as having decided, parked or held open a conflict is a stakeholder of the graph. |
 | `R-glossary-sync-test` | REJECTED | `framework-author` | A-text-grounded-in-models, A-python-stack | A controlled vocabulary of methodology terms shall be generated under docs/gen/GLOSSARY.md, with a sync test that fails on undefined or unused terms. |
-| `R-held-carries-variants` | SETTLED | `framework-reviewer` | A-bootstrap-self-applies | A conflict held open carries at least two ways out with different ids to choose from. |
+| `R-held-carries-variants` | SETTLED | `framework-reviewer` | A-bootstrap-self-applies | A conflict held open carries at least two ways out to choose from, each with an id of its own. |
 | `R-history-from-rejected-markers` | REJECTED | `ai-agent` | A-text-grounded-in-models | docs/gen/HISTORY.md shall be generated from REJECTED markers in requirement WHY blocks and from DECIDED/REVISIT_WHEN lifecycle states on Conflicts. |
 | `R-lifecycle-validates-conflict` | SETTLED | `framework-author` | A-bootstrap-self-applies | A conflict is detected, acknowledged, decided, held open or parked. |
 | `R-constitution-separates-plumbing` | SETTLED | `framework-author` | — | The constitution index holds the settled requirements that are not framework plumbing. |
@@ -216,7 +216,7 @@ Generated from the executable model: the methodology narrative comes from the fr
 | `R-docs-generated-from-requirements` | SETTLED | `framework-author` | — | Per-topic narrative files (atoms-operator.md, atoms-substrate.md, atoms-discipline.md, atoms-check.md) shall be generated from SETTLED requirements grouped by topic, written into the active domain's docs/gen/ by the generator. |
 | `R-aspiration-is-decayed` | SETTLED | `framework-author` | — | An aspiration left unaffirmed for too long is put before the reader to affirm or drop. |
 | `R-conflict-structurally-visible` | REJECTED | `framework-author` | A-stakeholders-care | A conflict names its axis, the context where its sides collide and its resolver. |
-| `R-chosen-way-is-on-record` | SETTLED | `framework-author` | — | The variant a signoff chose is one of the variants of its conflict. |
+| `R-chosen-way-is-on-record` | SETTLED | `framework-author` | — | The variant a signoff chose is exactly one of the variants of its conflict. |
 | `R-signed-decision-is-consistent` | SETTLED | `framework-author` | — | The signoff of a decided, parked or held conflict names the same person as the conflict. |
 | `R-testimony-is-attributed` | SETTLED | `framework-author` | — | A signoff in a node's history names who decided. |
 | `R-operator-prompt-from-substrate` | SETTLED | `ai-agent` | A-compaction-loses-working, A-bootstrap-self-applies | The operator-prompt CLAUDE.md shall include a generated CONSTITUTION block that indexes the SETTLED requirements without repeating their claims. |

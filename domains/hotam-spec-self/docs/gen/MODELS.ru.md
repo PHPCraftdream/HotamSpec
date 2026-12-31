@@ -1076,8 +1076,8 @@ ProvenanceChecker is injected by the caller (cmd/hotam) so ApplyBatch can enforc
   ApplyBatch applies a sequence of proposals to a single graph atomically: it loads the graph once, applies every proposal to the same in-memory graph (each checked against a rolling invariant baseline via applyToGraph — proposal i must not introduce violations relative to the state after proposal i-1, exactly mirroring N sequential Apply calls), and writes the graph to disk exactly once, only if every proposal succeeded. If any proposal fails validation, mutation, or introduces new invariant violations, ApplyBatch returns an error naming the offending proposal and the graph on disk (graph.json + graph.lock) is left untouched.  SEMANTIC-CONFLICT GATE (batch path): for each ProposedRequirement, BEFORE applyToGraph mutates g, ApplyBatch invokes the injected checkConflict against the ROLLING in-memory graph. The caller owns classification and blocks only when an explicit unresolved Conflict carrier names both the candidate ID and another member ID. Lexical markers, token overlap, source links, and relations may produce advisory findings but are not blockers. A refusal returns before WriteGraph/WriteLock, so the entire batch remains atomic. There is no per-item decision override in batch mode; a blocked item must be applied individually with a recorded decision. checkConflict may be nil when the caller does not require this gate.  PROVENANCE GATE (batch path): mirrors the semantic-conflict gate's shape and placement. For each ProposedRequirement, BEFORE applyToGraph mutates g, ApplyBatch invokes the injected checkProvenance (a ProvenanceChecker) against the ROLLING in-memory graph and refuses the ENTIRE batch if it reports a missing-provenance error — same rolling-graph semantics as checkConflict (catches proposals against pre-existing state AND against an earlier item of the same batch). checkProvenance may be nil, in which case no provenance checking is performed.
 - `func ApplyBatchWithBaseline(session *gate.ExecutionSession, graphPath string, today string, ps []Proposal, checkConflict ConflictChecker, checkProvenance ProvenanceChecker) (Baseline, error)`
   ApplyBatchWithBaseline is ApplyBatch that also returns the Baseline of the graph before the first proposal of the batch. The checks run in the command's session, if it has one.
-- `func ApplyWithBaseline(session *gate.ExecutionSession, graphPath string, today string, p Proposal) (Baseline, error)`
-  ApplyWithBaseline is Apply that also returns the violations the graph showed before the proposal (its Baseline), so a caller's post-write check can tell what the write introduced from what it found. The checks run in the command's session, if it has one.
+- `func ApplyWithBaseline(session *gate.ExecutionSession, graphPath string, today string, p Proposal, gates ...func(*ontology.Graph)) (Baseline, error)`
+  ApplyWithBaseline is Apply that also returns the violations the graph showed before the proposal (its Baseline), so a caller's post-write check can tell what the write introduced from what it found. The checks run in the command's session, if it has one. gates judge the very graph that is then changed.
 
 ## `internal/proposal/mutate.go`
 
@@ -1508,7 +1508,7 @@ ValueFact is one exported (key, canonically-rendered value) pair from a Given or
 - `func Object(fields map[string]TypedValue) TypedValue`
   Object records a defensive copy of typed object fields.
 - `func Observe(name string, input, actual, expected any) Observation`
-  Observe describes an actual comparison using Scenario.Eq's equality and lossless-constant coercion rules. Fact reports a failed comparison to its real testing.T when it receives it through Observed.
+  Observe describes an actual comparison using Scenario.Eq's equality and lossless-constant coercion rules; the kind of input never changes the verdict. Fact reports a failed comparison to its real testing.T when it receives it through Observed.
 - `func Observed(value V, nested ...Observation) ObservedValue[V]`
   Observed binds method output to comparisons without executing the method.
 - `func Scalar(kind string, value any) TypedValue`
@@ -1628,7 +1628,7 @@ Choice — удерживаемый открытым конфликт и зап�
 **Методы:**
 
 - `func (c Choice) IsOpen() bool`
-  У конфликта, который держат открытым, есть хотя бы два выхода с разными id, из которых можно выбрать not: Если у открытого конфликта меньше двух выходов, выбирать не из чего
+  У конфликта, который держат открытым, есть хотя бы два выхода на выбор, и у каждого свой id not: Если у открытого конфликта меньше двух выходов или у двух один id, понятного выбора нет
 
 ### `Decider` (struct)
 
@@ -2514,7 +2514,8 @@ ChosenWay — вариант, выбранный в подтверждении, 
 **Методы:**
 
 - `func (c ChosenWay) IsOnRecord() bool`
-  Вариант, выбранный в подтверждении, — один из вариантов его конфликта not: Подтверждение с вариантом, которого у конфликта нет, отвергается
+  Вариант, выбранный в подтверждении, — ровно один из вариантов его конфликта not: Подтверждение с вариантом, которого у конфликта нет или который записан дважды, отвергается
+- `func (c ChosenWay) timesOffered() int`
 
 ### `SignedDecision` (struct)
 

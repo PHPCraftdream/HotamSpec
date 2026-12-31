@@ -115,7 +115,7 @@
 | `R-decided-needs-human-signoff` | УТВЕРЖДЕНО | `framework-reviewer` | A-stakeholders-care | Решённый, отложенный или удерживаемый открытым конфликт называет человека, который это сделал. |
 | `R-trust-anchor-mechanism` | УТВЕРЖДЕНО | `framework-author` | A-stakeholders-care, A-bootstrap-self-applies | Человек, который решил, отложил или держит открытым конфликт, — заинтересованная сторона графа. |
 | `R-glossary-sync-test` | ОТКЛОНЕНО | `framework-author` | A-text-grounded-in-models, A-python-stack | A controlled vocabulary of methodology terms shall be generated under docs/gen/GLOSSARY.md, with a sync test that fails on undefined or unused terms. |
-| `R-held-carries-variants` | УТВЕРЖДЕНО | `framework-reviewer` | A-bootstrap-self-applies | У конфликта, который держат открытым, есть хотя бы два выхода с разными id, из которых можно выбрать. |
+| `R-held-carries-variants` | УТВЕРЖДЕНО | `framework-reviewer` | A-bootstrap-self-applies | У конфликта, который держат открытым, есть хотя бы два выхода на выбор, и у каждого свой id. |
 | `R-history-from-rejected-markers` | ОТКЛОНЕНО | `ai-agent` | A-text-grounded-in-models | docs/gen/HISTORY.md shall be generated from REJECTED markers in requirement WHY blocks and from DECIDED/REVISIT_WHEN lifecycle states on Conflicts. |
 | `R-lifecycle-validates-conflict` | УТВЕРЖДЕНО | `framework-author` | A-bootstrap-self-applies | Конфликт обнаружен, признан, решён, удерживается открытым или отложен. |
 | `R-constitution-separates-plumbing` | УТВЕРЖДЕНО | `framework-author` | — | В указатель конституции входят утверждённые требования, кроме внутренних механизмов фреймворка. |
@@ -216,7 +216,7 @@
 | `R-docs-generated-from-requirements` | УТВЕРЖДЕНО | `framework-author` | — | Тематические файлы (atoms-operator.md, atoms-substrate.md, atoms-discipline.md, atoms-check.md) генератор создаёт из утверждённых требований, сгруппированных по теме, и пишет в docs/gen/ активного домена. |
 | `R-aspiration-is-decayed` | УТВЕРЖДЕНО | `framework-author` | — | Стремление, которое слишком долго не подтверждали, выносится читателю: подтвердить или отказаться. |
 | `R-conflict-structurally-visible` | ОТКЛОНЕНО | `framework-author` | A-stakeholders-care | A conflict names its axis, the context where its sides collide and its resolver. |
-| `R-chosen-way-is-on-record` | УТВЕРЖДЕНО | `framework-author` | — | Вариант, выбранный в подтверждении, — один из вариантов его конфликта. |
+| `R-chosen-way-is-on-record` | УТВЕРЖДЕНО | `framework-author` | — | Вариант, выбранный в подтверждении, — ровно один из вариантов его конфликта. |
 | `R-signed-decision-is-consistent` | УТВЕРЖДЕНО | `framework-author` | — | Подтверждение решённого, отложенного или удерживаемого конфликта называет того же человека, что и сам конфликт. |
 | `R-testimony-is-attributed` | УТВЕРЖДЕНО | `framework-author` | — | Подтверждение в истории узла называет, кто решил. |
 | `R-operator-prompt-from-substrate` | УТВЕРЖДЕНО | `ai-agent` | A-compaction-loses-working, A-bootstrap-self-applies | В CLAUDE.md, инструкции оператора, есть созданный блок CONSTITUTION: он перечисляет утверждённые требования, не повторяя их формулировок. |
