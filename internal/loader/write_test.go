@@ -109,8 +109,8 @@ func TestWriteGraph_LockFailurePutsTheGraphBack(t *testing.T) {
 	before := readBytes(t, path)
 	g := loaded(t, path)
 	g.Stakeholders = append(g.Stakeholders, ontology.Stakeholder{ID: "new", Name: "new", Domain: "d"})
-	writeLockFile = func(string, string) error { return errors.New("disk full") }
-	defer func() { writeLockFile = WriteLock }()
+	writeLockFile = func(string, string, []byte, *lockData) error { return errors.New("disk full") }
+	defer func() { writeLockFile = writeLock }()
 	if err := WriteGraph(path, g); err == nil {
 		t.Fatal("want a lock write error")
 	}
@@ -174,5 +174,70 @@ func TestWriteGraph_KeepsTheNoteOfThePreviousWrite(t *testing.T) {
 	}
 	if lock.Note != "sync-self: 1 changed" {
 		t.Errorf("note = %q", lock.Note)
+	}
+}
+
+// The lock pins what was checked, not what an editor saved a moment later.
+// Not parallel: it replaces writeLockFile.
+func TestWriteGraph_LockPinsTheCheckedBytes(t *testing.T) {
+	defer func() { writeLockFile = writeLock }()
+	for name, fails := range map[string]bool{"the lock is written": false, "the lock fails": true} {
+		path := writtenGraph(t)
+		g := loaded(t, path)
+		foreign := []byte(`{"schema_version":3,"stakeholders":[]}`)
+		writeLockFile = func(graphPath, note string, graph []byte, pins *lockData) error {
+			if err := os.WriteFile(graphPath, foreign, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if fails {
+				return errors.New("disk full")
+			}
+			return writeLock(graphPath, note, graph, pins)
+		}
+		err := WriteGraph(path, g)
+		if fails != errors.Is(err, ErrPartialWrite) {
+			t.Errorf("%s: %v", name, err)
+		}
+		if !bytes.Equal(readBytes(t, path), foreign) {
+			t.Errorf("%s: the edit of someone else is gone", name)
+		}
+		if ok, err := VerifyLock(path); ok || err != nil {
+			t.Errorf("%s: the lock vouches for a graph nobody checked (%v)", name, err)
+		}
+	}
+}
+
+// A pin or a manifest that cannot be read is not the same as none.
+func TestWriteGraph_UnreadablePinsAreNotForgotten(t *testing.T) {
+	t.Parallel()
+	path := writtenGraph(t)
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(LockPath(path), []byte("<<<<<<< merge"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteGraph(path, &ontology.Graph{}); !errors.Is(err, ErrGraphLockMismatch) {
+		t.Errorf("a broken lock without its graph: %v", err)
+	}
+	if err := os.WriteFile(path, []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteLock(path, "note"); err == nil {
+		t.Error("WriteLock replaced a lock it could not read")
+	}
+
+	path = writtenGraph(t)
+	g := loaded(t, path)
+	before := readBytes(t, path)
+	if err := os.WriteFile(ManifestPath(path), []byte(`{"discipline": `), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	g.Stakeholders = append(g.Stakeholders, ontology.Stakeholder{ID: "new", Name: "new", Domain: "d"})
+	if err := WriteGraph(path, g); err == nil || !strings.Contains(err.Error(), "manifest") {
+		t.Errorf("a manifest that cannot be read: %v", err)
+	}
+	if !bytes.Equal(before, readBytes(t, path)) {
+		t.Error("the graph was not put back")
 	}
 }

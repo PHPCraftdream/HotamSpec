@@ -1,6 +1,7 @@
 package loader
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,7 +24,7 @@ var (
 )
 
 // writeLockFile is replaced by tests to fail the second half of a write.
-var writeLockFile = WriteLock
+var writeLockFile = writeLock
 
 func WriteGraph(path string, g *ontology.Graph) error {
 	return WriteGraphWithNote(path, g, "")
@@ -42,6 +43,7 @@ func WriteGraphWithNote(path string, g *ontology.Graph, note string) error {
 	}
 	var previous []byte
 	var present bool
+	var pins *lockData // the lock the check accepted: it is not read again
 	check := func() error {
 		previous, err = os.ReadFile(path)
 		if err != nil && !os.IsNotExist(err) {
@@ -52,19 +54,28 @@ func WriteGraphWithNote(path string, g *ontology.Graph, note string) error {
 			return fmt.Errorf("%w: another writer or an editor changed it; nothing was written, run the command again", ErrGraphChanged)
 		}
 		if !present {
+			// A lock without its graph still keeps the one-way doors.
+			if pins, err = readLockData(path); err != nil && !os.IsNotExist(err) {
+				return fmt.Errorf("%w: %s cannot be read: %v; nothing was written", ErrGraphLockMismatch, LockPath(path), err)
+			}
 			return nil
 		}
-		return checkLockPins(path, previous)
+		pins, err = checkLockPins(path, previous)
+		return err
 	}
 	if err := atomicWriteFile(path, data, check); err != nil {
 		return fmt.Errorf("write graph: %s: %w", path, err)
 	}
-	if lockErr := writeLockFile(path, note); lockErr != nil {
+	if lockErr := writeLockFile(path, note, data, pins); lockErr != nil {
 		var restoreErr error
+		if now, err := os.ReadFile(path); err != nil || !bytes.Equal(now, data) {
+			// Someone saved the graph after the write: theirs stays.
+			return fmt.Errorf("write graph: lock: %w: %w; graph.json changed again meanwhile and was left as it is", ErrPartialWrite, lockErr)
+		}
 		if present {
 			restoreErr = atomicWriteFile(path, previous)
 		} else {
-			restoreErr = os.Remove(path)
+			restoreErr = fsio.Remove(path)
 		}
 		if restoreErr != nil {
 			return fmt.Errorf("write graph: lock: %w: %w; restoring graph.json failed: %v", ErrPartialWrite, lockErr, restoreErr)
@@ -97,24 +108,24 @@ func MissingLockAdvice(graphPath string, graph []byte) string {
 
 // checkLockPins refuses a graph.json that differs from the one graph.lock
 // pins. Only a graph without nodes may have no lock yet.
-func checkLockPins(graphPath string, graph []byte) error {
+func checkLockPins(graphPath string, graph []byte) (*lockData, error) {
 	lock, err := readLockData(graphPath)
 	if os.IsNotExist(err) {
 		if GraphHasNoNodes(graph) {
-			return nil
+			return nil, nil
 		}
-		return fmt.Errorf("%w: %s; nothing was written", ErrGraphLockMissing, MissingLockAdvice(graphPath, graph))
+		return nil, fmt.Errorf("%w: %s; nothing was written", ErrGraphLockMissing, MissingLockAdvice(graphPath, graph))
 	}
 	if err == nil {
 		if _, ok := fsio.MatchSHA256(graph, lock.SHA256); ok {
-			return nil
+			return lock, nil
 		}
 	}
 	detail := "it was changed outside hotam (a hand edit or a merge)"
 	if err != nil {
 		detail = "graph.lock cannot be read: " + err.Error()
 	}
-	return fmt.Errorf("%w: %s, and writing now would legitimize that; nothing was written. "+
+	return nil, fmt.Errorf("%w: %s, and writing now would legitimize that; nothing was written. "+
 		"Restore both files from version control (git restore %s %s), then make the change through a proposal, sync-self or sync-domain",
 		ErrGraphLockMismatch, detail, graphPath, LockPath(graphPath))
 }
@@ -127,7 +138,7 @@ func WriteFileAtomic(path string, data []byte) error {
 // atomicWriteFile runs checks last, right before the rename.
 func atomicWriteFile(path string, data []byte, checks ...func() error) error {
 	dir := filepath.Dir(path)
-	if mkErr := os.MkdirAll(dir, 0o755); mkErr != nil {
+	if mkErr := fsio.MkdirAll(dir); mkErr != nil {
 		return fmt.Errorf("mkdir %s: %w", dir, mkErr)
 	}
 	f, err := os.CreateTemp(dir, filepath.Base(path)+".*.tmp")
@@ -164,5 +175,6 @@ func atomicWriteFile(path string, data []byte, checks ...func() error) error {
 		cleanup()
 		return fmt.Errorf("rename %s -> %s: %w", tmp, path, err)
 	}
+	fsio.Wrote(path, data)
 	return nil
 }

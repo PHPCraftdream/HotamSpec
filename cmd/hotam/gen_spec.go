@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
@@ -382,7 +383,7 @@ func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, toda
 			if !exists || !owned {
 				return nil
 			}
-			if err := os.Remove(path); err != nil {
+			if err := fsio.Remove(path); err != nil {
 				return err
 			}
 			removedSpec = append(removedSpec, path)

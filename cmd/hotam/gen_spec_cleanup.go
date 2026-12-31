@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"os"
@@ -111,12 +112,12 @@ func cleanupStaleLocalizedCrystals(directory string, written []string) ([]string
 			continue
 		}
 		if strings.TrimSpace(tail) != "" {
-			if err := os.WriteFile(path, []byte(generator.DurableNotesMarkerLine+"\n"+tail), info.Mode().Perm()); err != nil {
+			if err := fsio.WriteFile(path, []byte(generator.DurableNotesMarkerLine+"\n"+tail), info.Mode().Perm()); err != nil {
 				return nil, fmt.Errorf("preserve notes from stale localized crystal %s: %w", path, err)
 			}
 			continue
 		}
-		if err := os.Remove(path); err != nil {
+		if err := fsio.Remove(path); err != nil {
 			return nil, fmt.Errorf("remove stale localized crystal %s: %w", path, err)
 		}
 		removed = append(removed, path)
@@ -221,7 +222,7 @@ func staleGenFiles(genDir string, written []string, exemptRelativePaths []string
 func removeFiles(paths []string, kind string) ([]string, error) {
 	var removed []string
 	for _, path := range paths {
-		if err := os.Remove(path); err != nil {
+		if err := fsio.Remove(path); err != nil {
 			return nil, fmt.Errorf("remove %s %s: %w", kind, path, err)
 		}
 		removed = append(removed, path)

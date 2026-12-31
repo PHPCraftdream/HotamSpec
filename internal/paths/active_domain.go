@@ -2,8 +2,8 @@ package paths
 
 import (
 	"encoding/json"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"os"
-	"path/filepath"
 )
 
 // activeDomainDoc is the JSON shape written to the .hotam-spec-project marker
@@ -51,8 +51,5 @@ func WriteActiveDomain(markerPath, domainName string) error {
 		return err
 	}
 	data = append(data, '\n')
-	if err := os.MkdirAll(filepath.Dir(markerPath), 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(markerPath, data, 0o644)
+	return fsio.WriteFileMkdir(markerPath, data)
 }

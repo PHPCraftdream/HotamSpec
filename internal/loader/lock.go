@@ -107,24 +107,36 @@ func sha256File(path string) (string, error) {
 // DisciplineFullObserved at false (or absent in older locks), and the ratchet
 // is a no-op for it.
 func WriteLock(graphPath string, note string) error {
-	hash, err := sha256File(graphPath)
+	graph, err := os.ReadFile(graphPath)
 	if err != nil {
 		return fmt.Errorf("write lock: hash %s: %w", graphPath, err)
 	}
-	// Pins carry over from the previous lock: once true, always true.
+	pins, err := readLockData(graphPath)
+	if err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("write lock: the pins of %s cannot be read: %w", LockPath(graphPath), err)
+	}
+	return writeLock(graphPath, note, graph, pins)
+}
+
+// writeLock pins graph, the bytes that were checked, not whatever lies at
+// graphPath by now. Pins carry over from the previous lock: once true, always true.
+func writeLock(graphPath, note string, graph []byte, pins *lockData) error {
 	var lock lockData
-	if prev, pErr := readLockData(graphPath); pErr == nil {
-		lock = *prev
+	if pins != nil {
+		lock = *pins
 		// A write with nothing to say (a history append completing the write
 		// before it) keeps that write's note.
 		if note == "" {
-			note = prev.Note
+			note = pins.Note
 		}
 	}
-	lock.SHA256, lock.UpdatedAt, lock.Note = hash, time.Now().UTC().Format(time.RFC3339), note
-	live := probeManifest(graphPath)
+	lock.SHA256, lock.UpdatedAt, lock.Note = fsio.TextSHA256(graph), time.Now().UTC().Format(time.RFC3339), note
+	live, err := LoadManifestIfPresent(ManifestPath(graphPath))
+	if err != nil {
+		return fmt.Errorf("write lock: which one-way doors are open: %w", err)
+	}
 	for _, d := range oneWayDoors {
-		if d.open(&live) {
+		if live != nil && d.open(live) {
 			*d.pin(&lock) = true
 		}
 	}

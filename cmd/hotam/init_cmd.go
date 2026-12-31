@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
@@ -243,7 +244,7 @@ func initDomain(domainDir, domainName, today string) ([]string, error) {
 	}
 
 	genDir := filepath.Join(domainDir, "docs", "gen")
-	if err := os.MkdirAll(genDir, 0o755); err != nil {
+	if err := fsio.MkdirAll(genDir); err != nil {
 		return nil, fmt.Errorf("mkdir %s: %w", genDir, err)
 	}
 

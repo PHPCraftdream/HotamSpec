@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 )
 
 // Legacy automatic dumps are removable only when their report schema is present
@@ -44,7 +45,7 @@ func removeGeneratedEvidenceJSON(genDir string) error {
 	if decodeErr != nil || header.SchemaVersion != 2 || header.Conformance == nil || header.Packet == evidence.PacketExplicit {
 		return nil
 	}
-	if err := os.Remove(path); err != nil {
+	if err := fsio.Remove(path); err != nil {
 		return fmt.Errorf("remove legacy automatic evidence dump: %w", err)
 	}
 	return nil

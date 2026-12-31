@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/paths"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
@@ -367,7 +368,7 @@ func initProject(dir, domainName, today string, requireProvenance bool, discipli
 		// and the atom checks scan <domainDir>/spec/model — create the (for
 		// now empty) directory so a freshly-scaffolded domain stays
 		// all-violations-clean before any model is authored.
-		if err := os.MkdirAll(filepath.Join(domainDir, "spec", "model"), 0o755); err != nil {
+		if err := fsio.MkdirAll(filepath.Join(domainDir, "spec", "model")); err != nil {
 			return written, fmt.Errorf("create spec/model: %w", err)
 		}
 

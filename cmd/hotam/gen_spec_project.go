@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"os"
@@ -152,7 +153,7 @@ func cleanupStaleDomainFrameworkDir(domainFrameworkDir string) ([]string, error)
 		if !exists || !owned {
 			continue
 		}
-		if err := os.Remove(cp); err != nil {
+		if err := fsio.Remove(cp); err != nil {
 			return nil, fmt.Errorf("remove stale domain-framework file %s: %w", cp, err)
 		}
 		removed = append(removed, cp)
@@ -161,12 +162,12 @@ func cleanupStaleDomainFrameworkDir(domainFrameworkDir string) ([]string, error)
 	// succeeds only on a truly empty directory; a non-empty one (a hand-placed
 	// file an operator added) blocks removal — the safe, conservative outcome.
 	toolsSubdir := filepath.Join(domainFrameworkDir, "tools")
-	if err := os.Remove(toolsSubdir); err != nil && !os.IsNotExist(err) {
+	if err := fsio.Remove(toolsSubdir); err != nil && !os.IsNotExist(err) {
 		// Non-empty or permission error: not fatal — the files that matter are
 		// already gone; an empty-dir prune failure is best-effort.
 		_ = err
 	}
-	if err := os.Remove(domainFrameworkDir); err != nil && !os.IsNotExist(err) {
+	if err := fsio.Remove(domainFrameworkDir); err != nil && !os.IsNotExist(err) {
 		_ = err
 	}
 	sort.Strings(removed)
