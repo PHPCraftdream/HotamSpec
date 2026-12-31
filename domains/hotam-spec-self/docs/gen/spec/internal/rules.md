@@ -273,7 +273,7 @@ Choice is a conflict held open and the ways out recorded for it.
 
 <a id="rule-R-held-carries-variants"></a>
 
-### A conflict held open carries at least two ways out with different ids to choose from
+### A conflict held open carries at least two ways out to choose from, each with an id of its own
 
 **Domain operation:** `Choice.IsOpen`
 
@@ -284,8 +284,9 @@ Choice is a conflict held open and the ways out recorded for it.
 | choice-one-way | HELD(both sides stand) | [V-weekly] | no |
 | choice-same-way-twice | HELD(both sides stand) | [V-weekly, V-weekly] | no |
 | choice-no-way | HELD(both sides stand) | [] | no |
+| choice-one-way-repeated | HELD(both sides stand) | [V-weekly, V-daily, V-weekly] | no |
 
-**Executed checks:** 5 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 6 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## Stage
 
@@ -1480,7 +1481,7 @@ ChosenWay is the variant a signoff chose and the variants of its conflict.
 
 <a id="rule-R-chosen-way-is-on-record"></a>
 
-### The variant a signoff chose is one of the variants of its conflict
+### The variant a signoff chose is exactly one of the variants of its conflict
 
 **Domain operation:** `ChosenWay.IsOnRecord`
 
@@ -1489,8 +1490,9 @@ ChosenWay is the variant a signoff chose and the variants of its conflict.
 | chosen-listed | V-weekly | [V-weekly, V-daily] | yes |
 | chosen-none | "" | [V-weekly, V-daily] | yes |
 | chosen-absent | V-monthly | [V-weekly, V-daily] | no |
+| chosen-twice | V-weekly | [V-weekly, V-weekly, V-daily] | no |
 
-**Executed checks:** 3 passed; 0 failed. These examples do not establish exhaustive input coverage.
+**Executed checks:** 4 passed; 0 failed. These examples do not establish exhaustive input coverage.
 
 ## SignedDecision
 

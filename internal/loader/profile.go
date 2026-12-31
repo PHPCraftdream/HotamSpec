@@ -76,6 +76,17 @@ func expandManifestProfile(m *DomainManifest, fields map[string]json.RawMessage)
 	return nil
 }
 
+// profileKeys are the flags that a profile may set.
+func profileKeys() []string {
+	keys := map[string]bool{}
+	for _, defaults := range manifestProfiles {
+		for key := range defaults {
+			keys[key] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(keys))
+}
+
 // knownProfileNames returns the table keys in stable sorted order, for the
 // unknown-profile error message.
 func knownProfileNames() string {

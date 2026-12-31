@@ -26,6 +26,10 @@ func isAuthoredFile(path string) bool {
 		info, statErr := os.Stat(path)
 		return !errors.Is(err, fs.ErrNotExist) && (statErr != nil || !info.IsDir())
 	}
+	return isAuthoredText(content)
+}
+
+func isAuthoredText(content []byte) bool {
 	return len(bytes.TrimSpace(content)) > 0 && !generator.IsEngineGenerated(string(content))
 }
 
@@ -36,15 +40,21 @@ func crystalGroup(claudeMDPath string) []string {
 }
 
 // crystalOutputs gives each crystal file the body plus its own notes tail; hand-written files are left out.
-func crystalOutputs(candidates []string, body string) (outputs []string, contents [][]byte) {
+// A file that cannot be read may hold notes, so it is an error, not an empty file.
+func crystalOutputs(candidates []string, body string) (outputs []string, contents [][]byte, err error) {
 	for _, path := range candidates {
-		if isAuthoredFile(path) {
+		existing, err := os.ReadFile(path)
+		if info, statErr := os.Stat(path); err != nil && !errors.Is(err, fs.ErrNotExist) && !(statErr == nil && info.IsDir()) {
+			return nil, nil, fmt.Errorf("read the notes of %s: %w", path, err)
+		}
+		if isAuthoredText(existing) {
 			continue
 		}
+		_, tail, _ := generator.SplitAtDurableNotesMarker(string(existing))
 		outputs = append(outputs, path)
-		contents = append(contents, []byte(body+preserveDurableNotesTail(path)))
+		contents = append(contents, []byte(body+tail))
 	}
-	return outputs, contents
+	return outputs, contents, nil
 }
 
 // isAuthoredFrameworkFile reports a hand-written file at a path under the shared framework/.

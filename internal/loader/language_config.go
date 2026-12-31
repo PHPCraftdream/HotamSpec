@@ -159,7 +159,8 @@ func validateAtomicManifestFieldNames(data []byte) error {
 			}
 		}
 	}
-	for _, key := range []string{"languages", "default_language", "conformance"} {
+	// A null flag would read as a choice against what the profile sets.
+	for _, key := range append([]string{"languages", "default_language", "conformance"}, profileKeys()...) {
 		if raw, exists := fields[key]; exists && bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
 			return fmt.Errorf("manifest field %q must not be null", key)
 		}

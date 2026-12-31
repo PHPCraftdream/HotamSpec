@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
 )
 
@@ -334,7 +335,91 @@ func TestProvenanceGate_DraftStatusBypassesGate(t *testing.T) {
 func TestProvenanceGate_NonRequirementProposalUnaffected(t *testing.T) {
 	t.Parallel()
 	domainDir := setupProvenanceTestDomain(t, true)
-	if err := provenanceGate(domainDir, proposal.ProposedAxis{Slug: "test-axis", Description: "d"}); err != nil {
+	if err := provenanceGate(domainGraph(t, domainDir), domainDir, "2026-07-12", proposal.ProposedAxis{Slug: "test-axis", Description: "d"}); err != nil {
 		t.Fatalf("provenanceGate must no-op for a non-Requirement proposal, got: %v", err)
+	}
+}
+
+func domainGraph(t *testing.T, domainDir string) *ontology.Graph {
+	t.Helper()
+	g, err := loadDomainGraph(domainDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g
+}
+
+// One proposal and a batch of one are judged by the same day.
+func TestProvenanceGate_KnowsTheDayOfTheWrite(t *testing.T) {
+	t.Parallel()
+	for reviewed, ok := range map[string]bool{"2026-07-14": true, "2026-07-15": true, "2026-07-16": false} {
+		for _, batch := range []bool{false, true} {
+			domainDir, dir := setupProvenanceTestDomain(t, true), t.TempDir()
+			path := writeCompleteSettledReqJSON(t, dir, "R-day")
+			text, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(strings.Replace(string(text), `"last_reviewed_at": "2026-07-15"`, `"last_reviewed_at": "`+reviewed+`"`, 1)), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			args := []string{"--domain", domainDir, "--today", "2026-07-15", path}
+			if batch {
+				args = append(args[:4], "--batch", dir)
+			}
+			err = cmdApplyProposal(args)
+			if (err == nil) != ok || err != nil && !strings.Contains(err.Error(), "has not happened by 2026-07-15") {
+				t.Errorf("reviewed %s, batch %v: %v", reviewed, batch, err)
+			}
+			if _, landed := ontology.RequirementByID(domainGraph(t, domainDir), "R-day"); landed != ok {
+				t.Errorf("reviewed %s, batch %v: landed %v", reviewed, batch, landed)
+			}
+		}
+	}
+}
+
+// The gates see the graph that is changed, not one read before it.
+func TestSingleGates_JudgeTheGraphTheyChange(t *testing.T) {
+	t.Parallel()
+	domainDir := setupProvenanceTestDomain(t, false)
+	gates := &singleGates{domainDir: domainDir, today: "2026-07-15", p: proposal.ProposedRequirement{
+		ID: "R-a", Claim: "another claim", Owner: "owner", Status: ontology.StatusSETTLED, Why: "w"}}
+	if err := gates.judgeStored(); err != nil {
+		t.Fatal(err)
+	}
+	// Another writer lands the requirements and a conflict between them meanwhile.
+	for _, id := range []string{"R-a", "R-b"} {
+		if err := proposal.Apply(graphPathForDomain(domainDir), "2026-07-15", proposal.ProposedRequirement{
+			ID: id, Claim: "claim " + id, Owner: "owner", Status: ontology.StatusSETTLED, Why: "w"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	addTestConflict(t, graphPathForDomain(domainDir), "2026-07-15", []string{"R-a", "R-b"})
+	if _, _, err := applyProposalValue(nil, gates); err == nil || !strings.Contains(err.Error(), "unresolved formal Conflict") {
+		t.Fatalf("applied over a new conflict: %v", err)
+	}
+	if r, _ := ontology.RequirementByID(domainGraph(t, domainDir), "R-a"); r.Claim != "claim R-a" {
+		t.Errorf("the graph changed: %q", r.Claim)
+	}
+}
+
+// One cited conflict answers for its own members only.
+func TestSemanticGate_AckCoversEveryBlocker(t *testing.T) {
+	t.Parallel()
+	req := func(id string) ontology.Requirement {
+		return ontology.Requirement{ID: id, Claim: "claim " + id, Owner: "owner", Status: ontology.StatusSETTLED}
+	}
+	g := &ontology.Graph{Requirements: []ontology.Requirement{req("R-a"), req("R-b"), req("R-d")}, Conflicts: []ontology.Conflict{
+		{ID: "C-1", Lifecycle: "DETECTED", Members: []string{"R-a", "R-b"}}, {ID: "C-2", Lifecycle: "DETECTED", Members: []string{"R-a", "R-d"}},
+		{ID: "C-3", Lifecycle: "DETECTED", Members: []string{"R-a", "R-b", "R-d"}},
+	}}
+	p := proposal.ProposedRequirement{ID: "R-a", Claim: "another claim", Owner: "owner", Status: ontology.StatusSETTLED}
+	for _, c := range []struct {
+		ack landAckOptions
+		ok  bool
+	}{{landAckOptions{AckConflict: "C-1"}, false}, {landAckOptions{AckConflict: "C-3"}, true}, {landAckOptions{DecisionRef: "minutes"}, true}, {landAckOptions{}, false}} {
+		if _, err := semanticConflictGate(g, p, c.ack); (err == nil) != c.ok {
+			t.Errorf("%+v: %v", c.ack, err)
+		}
 	}
 }

@@ -1,9 +1,12 @@
 package selfcheck
 
 import (
+	"fmt"
+	"go/build"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -56,7 +59,7 @@ func TestEveryPartOfTheTestsHasItsJob(t *testing.T) {
 		}
 	}
 	matrix := regexp.MustCompile(`part: \[([^\]]*)\]`).FindStringSubmatch(workflow)
-	picks := regexp.MustCompile(`(?m)^RACE_PICK_(\w+) =`).FindAllStringSubmatch(makefile, -1)
+	picks := regexp.MustCompile(`(?m)^RACE_PICK_(\w+) = (\S+)$`).FindAllStringSubmatch(makefile, -1)
 	if matrix == nil || len(picks) != 2 {
 		t.Fatalf("matrix %v, picks %v", matrix, picks)
 	}
@@ -65,9 +68,63 @@ func TestEveryPartOfTheTestsHasItsJob(t *testing.T) {
 			t.Errorf("the race tests of part %q have no machine: %s", pick[1], matrix[0])
 		}
 	}
+	list := func(name string) []string {
+		return strings.Fields(regexp.MustCompile(`(?m)^` + name + ` = (.*)$`).FindStringSubmatch(makefile)[1])
+	}
+	if parts := raceParts(list("RACE_PKGS"), list("RACE_HEAVY"), picks[0][2], picks[1][2]); parts != "" {
+		t.Error(parts)
+	}
 	if !strings.Contains(target("test-other"), "all=$$(go list ./...) && taken=$$(go list ") {
 		t.Error("test-other must stop when go cannot list the packages")
 	}
+}
+
+// raceParts reads the two picks as make does and says what is wrong with the parts.
+func raceParts(all, heavy []string, picks ...string) string {
+	taken := map[string]int{}
+	for _, pick := range picks {
+		size := 0
+		for _, pkg := range all {
+			if named := slices.Contains(heavy, pkg); pick == "filter" && named || pick == "filter-out" && !named {
+				taken[pkg]++
+				size++
+			}
+		}
+		if size == 0 {
+			return pick + " takes no package"
+		}
+	}
+	for _, pkg := range all {
+		if taken[pkg] != 1 {
+			return fmt.Sprintf("%s is in %d parts", pkg, taken[pkg])
+		}
+	}
+	return ""
+}
+
+func TestRaceParts(t *testing.T) {
+	t.Parallel()
+	all := []string{"a", "b", "c"}
+	for name, c := range map[string]struct {
+		heavy, picks []string
+		fine         bool
+	}{
+		"split": {[]string{"a"}, []string{"filter", "filter-out"}, true}, "one part twice": {[]string{"a"}, []string{"filter", "filter"}, false},
+		"the rest twice": {[]string{"a"}, []string{"filter-out", "filter-out"}, false}, "an unknown name": {[]string{"x"}, []string{"filter", "filter-out"}, false},
+	} {
+		if got := raceParts(all, c.heavy, c.picks...); (got == "") != c.fine {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+}
+
+// systemOf is the GOOS of the job that text ends in.
+func systemOf(text string) string {
+	runs := regexp.MustCompile(`runs-on: (\w+)`).FindAllStringSubmatch(text, -1)
+	if len(runs) == 0 {
+		return ""
+	}
+	return map[string]string{"windows": "windows", "macos": "darwin", "ubuntu": "linux"}[runs[len(runs)-1][1]]
 }
 
 // go test is content with a -run that matches nothing: a renamed test would leave
@@ -77,9 +134,15 @@ func TestEveryNamedTestOfTheWorkflowExists(t *testing.T) {
 	command := regexp.MustCompile(`go test [^\n]*-run ["']([^"']+)["'] \./(\S+)`)
 	seen := 0
 	for _, workflow := range []string{"ci.yml", "large-spec.yml"} {
-		for _, found := range command.FindAllStringSubmatch(readRepoFile(t, ".github/workflows/"+workflow), -1) {
+		text := readRepoFile(t, ".github/workflows/"+workflow)
+		for _, at := range command.FindAllStringSubmatchIndex(text, -1) {
 			seen++
-			names := testNamesIn(t, found[2])
+			found := []string{text[at[0]:at[1]], text[at[2]:at[3]], text[at[4]:at[5]]}
+			system := systemOf(text[:at[0]])
+			if system == "" {
+				t.Fatalf("%s: which system runs %q?", workflow, found[0])
+			}
+			names := testNamesIn(t, found[2], system)
 			for _, pattern := range alternatives(found[1]) {
 				if !regexp.MustCompile(pattern).MatchString(names) {
 					t.Errorf("%s: no test of %s matches %s", workflow, found[2], pattern)
@@ -105,14 +168,22 @@ func alternatives(pattern string) []string {
 	return out
 }
 
-func testNamesIn(t *testing.T, pkg string) string {
+// testNamesIn are the tests of pkg that go builds on system.
+func testNamesIn(t *testing.T, pkg, system string) string {
 	t.Helper()
 	files, err := filepath.Glob(filepath.Join(repoRoot(t), filepath.FromSlash(pkg), "*_test.go"))
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no tests in %s: %v", pkg, err)
 	}
+	context := build.Default
+	context.GOOS = system
 	var names []string
 	for _, file := range files {
+		if built, err := context.MatchFile(filepath.Dir(file), filepath.Base(file)); err != nil {
+			t.Fatal(err)
+		} else if !built {
+			continue
+		}
 		data, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)

@@ -138,3 +138,65 @@ func TestCaseVerdictDoesNotDependOnTheOrderOfRuns(t *testing.T) {
 		t.Errorf("a case nobody declared proves nothing: %+v", report)
 	}
 }
+
+// A run that names no operation is judged as such, whatever operations others name.
+func TestPrecedenceWithoutAnOperation(t *testing.T) {
+	t.Parallel()
+	pair := []string{"R-a", "R-b"}
+	for selected, want := range map[string]string{"R-a": "witnessed", "R-b": "discrepancy"} {
+		for _, others := range []bool{false, true} {
+			a, b := rule("R-a", ontology.CaseDefinition{ID: "K", AtomIDs: pair}), rule("R-b")
+			a.Precedence = []ontology.PrecedenceLink{{Target: "R-b", Scope: "s"}}
+			executions := []Execution{passed("K", "R-a")}
+			executions[0].Selection = &ontology.SelectionEvidence{Matched: pair, Selected: selected}
+			if others {
+				a.Cases = append(a.Cases, ontology.CaseDefinition{ID: "L", AtomIDs: []string{"R-a"}, Operation: "read"})
+				other := passed("L", "R-a")
+				other.Operation = "read"
+				executions = append(executions, other)
+			}
+			report := Audit(&ontology.Graph{Requirements: []ontology.Requirement{a, b}, Conformance: &ontology.ConformanceConfig{RuleCases: true}}, executions)
+			got := ""
+			for _, p := range report.Precedence {
+				if p.Operation == "" {
+					got = p.Status
+				}
+			}
+			if got != want || report.HasBlockingIssues() != (want == "discrepancy") {
+				t.Errorf("%s was chosen, other operations %v: %q, issues %+v", selected, others, got, report.Issues)
+			}
+		}
+	}
+}
+
+// A run that is not the one the case selects shows a wrong choice, never a right one.
+func TestPrecedenceIsWitnessedByTheSelectedRunOnly(t *testing.T) {
+	t.Parallel()
+	pair := []string{"R-a", "R-b"}
+	for name, c := range map[string]struct {
+		change       func(*Execution)
+		applies      *ontology.Applicability
+		right, wrong string
+	}{
+		"the selected test": {func(*Execution) {}, nil, "witnessed", "discrepancy"},
+		"a sibling subtest": {func(e *Execution) { e.Test = "a_test.go:TestA/y" }, nil, "unwitnessed", "discrepancy"},
+		"another profile":   {func(e *Execution) { e.ObservedProfile = "q" }, nil, "unwitnessed", "discrepancy"},
+		"not applicable":    {func(*Execution) {}, &ontology.Applicability{Profiles: []string{"q"}}, "unwitnessed", "discrepancy"},
+	} {
+		for selected, want := range map[string]string{"R-a": c.right, "R-b": c.wrong} {
+			a := rule("R-a", ontology.CaseDefinition{ID: "K", AtomIDs: pair, Test: "a_test.go:TestA/x", Profile: "p"})
+			a.Precedence, a.Applicability = []ontology.PrecedenceLink{{Target: "R-b", Scope: "s"}}, c.applies
+			execution := passed("K", "R-a")
+			execution.Test, execution.Profile = "a_test.go:TestA/x", "p"
+			execution.Selection = &ontology.SelectionEvidence{Matched: pair, Selected: selected}
+			c.change(&execution)
+			report := Audit(&ontology.Graph{Requirements: []ontology.Requirement{a, rule("R-b")},
+				Conformance: &ontology.ConformanceConfig{RuleCases: true, Profiles: []ontology.Profile{{ID: "p"}, {ID: "q"}}}}, []Execution{execution})
+			for _, p := range report.Precedence {
+				if p.Profile == "p" && p.Status != want {
+					t.Errorf("%s, %s chosen: %s, want %s", name, selected, p.Status, want)
+				}
+			}
+		}
+	}
+}

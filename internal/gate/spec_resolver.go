@@ -386,7 +386,7 @@ func ResolveSpecTestForGraph(g *ontology.Graph, specRoot, file, testName string)
 }
 
 func resolveSpecTest(astFile *ast.File, testName string, declaredRecorderImportPaths ...string) SpecTestResult {
-
+	testing := testingPackageAliases(astFile)
 	for _, decl := range astFile.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || fn.Recv != nil {
@@ -400,13 +400,13 @@ func resolveSpecTest(astFile *ast.File, testName string, declaredRecorderImportP
 			// function (go test would never run it).
 			continue
 		}
-		if !isRealTestSignature(fn) {
+		if !isRealTestSignature(fn, testing) {
 			continue
 		}
 		atoms := testBodyHasAtomCalls(fn.Body, astFile, declaredRecorderImportPaths...)
 		teeth := testBodyHasTeeth(fn.Body, importsHotamspec(astFile, declaredRecorderImportPaths...)) || atoms
 		skip := testBodyHasTopLevelSkip(fn.Body)
-		scenario := testBodyHasScenarioConstructor(fn.Body) || atoms
+		scenario := testBodyHasScenarioConstructor(fn.Body, RecorderNames(astFile, declaredRecorderImportPaths...)) || atoms
 		return SpecTestResult{Found: true, HasTeeth: teeth, HasSkip: skip, HasScenario: scenario}
 	}
 	return SpecTestResult{Found: false}
@@ -414,8 +414,9 @@ func resolveSpecTest(astFile *ast.File, testName string, declaredRecorderImportP
 
 // isRealTestSignature reports whether fn has the shape go test requires:
 // func TestXxx(t *testing.T). A function merely named Test* with a
-// different signature is not a real test enforcer.
-func isRealTestSignature(fn *ast.FuncDecl) bool {
+// different signature is not a real test enforcer. testing holds the names the file
+// imports that package under.
+func isRealTestSignature(fn *ast.FuncDecl, testing map[string]bool) bool {
 	if fn.Type.Params == nil || len(fn.Type.Params.List) != 1 {
 		return false
 	}
@@ -432,7 +433,7 @@ func isRealTestSignature(fn *ast.FuncDecl) bool {
 	if !ok {
 		return false
 	}
-	return pkgIdent.Name == "testing" && sel.Sel.Name == "T"
+	return testing[pkgIdent.Name] && sel.Sel.Name == "T"
 }
 
 // testBodyHasTeeth reports whether fn's body contains at least one REAL
@@ -557,19 +558,22 @@ func recorderDeclared(path string, declared []string) bool {
 	return false
 }
 
-// testBodyHasAtomCalls resolves the call's qualifier against recorder imports,
-// so aliases work without treating unrelated packages' Fact/Holds as proofs.
-func testBodyHasAtomCalls(body *ast.BlockStmt, file *ast.File, declared ...string) bool {
-	if body == nil {
-		return false
-	}
+// RecorderNames are the names under which file imports the recorder: the package is
+// called hotamspec, whatever directory it lies in, unless the import renames it.
+func RecorderNames(file *ast.File, declared ...string) map[string]bool {
+	return namesOfImport(file, "hotamspec", func(path string) bool {
+		return path == "hotamspec" || strings.HasSuffix(path, "/hotamspec") || recorderDeclared(path, declared)
+	})
+}
+
+func namesOfImport(file *ast.File, called string, wanted func(path string) bool) map[string]bool {
 	names := make(map[string]bool)
 	for _, imp := range file.Imports {
 		path, err := strconv.Unquote(imp.Path.Value)
-		if err != nil || (path != "hotamspec" && !strings.HasSuffix(path, "/hotamspec") && !recorderDeclared(path, declared)) {
+		if err != nil || !wanted(path) {
 			continue
 		}
-		name := "hotamspec"
+		name := called
 		if imp.Name != nil {
 			name = imp.Name.Name
 		}
@@ -577,6 +581,16 @@ func testBodyHasAtomCalls(body *ast.BlockStmt, file *ast.File, declared ...strin
 			names[name] = true
 		}
 	}
+	return names
+}
+
+// testBodyHasAtomCalls resolves the call's qualifier against recorder imports,
+// so aliases work without treating unrelated packages' Fact/Holds as proofs.
+func testBodyHasAtomCalls(body *ast.BlockStmt, file *ast.File, declared ...string) bool {
+	if body == nil {
+		return false
+	}
+	names := RecorderNames(file, declared...)
 	found := false
 	ast.Inspect(body, func(node ast.Node) bool {
 		if found {
@@ -611,7 +625,7 @@ func testBodyHasAtomCalls(body *ast.BlockStmt, file *ast.File, declared ...strin
 // method name) rather than isTeethCall's looser unqualified `.Then` match: a
 // generator column rendered on EVERY `gen-spec` (not just `--spec`) must not
 // falsely claim a test carries a scenario narrative it does not.
-func testBodyHasScenarioConstructor(body *ast.BlockStmt) bool {
+func testBodyHasScenarioConstructor(body *ast.BlockStmt, recorder map[string]bool) bool {
 	if body == nil {
 		return false
 	}
@@ -632,7 +646,7 @@ func testBodyHasScenarioConstructor(body *ast.BlockStmt) bool {
 			return true
 		}
 		pkgIdent, ok := sel.X.(*ast.Ident)
-		if !ok || pkgIdent.Name != "hotamspec" {
+		if !ok || !recorder[pkgIdent.Name] && pkgIdent.Name != "hotamspec" {
 			return true
 		}
 		found = true

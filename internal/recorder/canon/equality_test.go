@@ -201,3 +201,129 @@ func TestRenderValue_StopsAtACycle(t *testing.T) {
 		}
 	}
 }
+
+// Two values built apart may each lead back to themselves.
+func TestEq_SeparateCyclesAreCompared(t *testing.T) {
+	ownMap := func(leaf int) any { m := map[string]any{"leaf": leaf}; m["self"] = m; return m }
+	ownKeyed := func(leaf int) any { m := map[any]any{"leaf": leaf}; m[true] = m; return m }
+	ownList := func(leaf int) any { l := []any{nil, leaf}; l[0] = l; return l }
+	ownPointer := func(int) any { var v any; v = &v; return v }
+	for name, build := range map[string]func(int) any{"map": ownMap, "keyed": ownKeyed, "list": ownList, "pointer": ownPointer} {
+		if !NewScenario(&fakeT{}, "R-x", "x").Eq(name, build(1), build(1)) || !Observe(name, nil, build(1), build(1)).Passed {
+			t.Errorf("%s: equal cycles differ", name)
+		}
+		if !Fact(&fakeT{}, eqBox[any]{build(1)}.Value, build(1)).Passed {
+			t.Errorf("%s: Fact refused equal cycles", name)
+		}
+		if NewScenario(&fakeT{}, "R-x", "x").Eq(name, build(1), 1) {
+			t.Errorf("%s: a cycle equals a number", name)
+		}
+		if name != "pointer" && NewScenario(&fakeT{}, "R-x", "x").Eq(name, build(1), build(2)) {
+			t.Errorf("%s: another leaf was not seen", name)
+		}
+	}
+	ft := &fakeT{}
+	Fact(ft, eqBox[any]{ownPointer(0)}.Value, 1, WithTolerance(1))
+	if !strings.Contains(ft.fatal, "WithTolerance needs a float") {
+		t.Errorf("a cycle is no number: %q", ft.fatal)
+	}
+}
+
+// The first items of a list are another list, not the list again.
+func TestTypedValue_PrefixIsNoCycle(t *testing.T) {
+	prefix, cycle := []any{1, nil}, []any{1, nil}
+	prefix[1], cycle[1] = prefix[:1], cycle
+	if got := typedValue(prefix).Items[1]; got.Kind != "array" || len(got.Items) != 1 {
+		t.Errorf("the prefix reads %+v", got)
+	}
+	if got := renderValue(prefix); got != "[1 [1]]" {
+		t.Errorf("rendered %q", got)
+	}
+	if Observe("x", Text("in"), prefix, cycle).Passed || NewScenario(&fakeT{}, "R-x", "x").Eq("x", prefix, cycle) {
+		t.Error("a list with a prefix equals a list with itself")
+	}
+}
+
+func TestEq_NaNKeysArePaired(t *testing.T) {
+	n := math.NaN()
+	two := func(a, b int) map[float64]int {
+		m := map[float64]int{n: a}
+		m[n] = b
+		return m
+	}
+	for _, c := range []struct {
+		got, want map[float64]int
+		equal     bool
+	}{
+		{map[float64]int{n: 1}, map[float64]int{n: 1}, true}, {map[float64]int{n: 1}, map[float64]int{n: 2}, false},
+		{two(1, 2), two(2, 1), true}, {two(1, 1), two(1, 2), false},
+	} {
+		if got := NewScenario(&fakeT{}, "R-x", "x").Eq("m", c.got, c.want); got != c.equal {
+			t.Errorf("Eq(%v, %v) = %v", c.got, c.want, got)
+		}
+	}
+}
+
+// How the input is given says nothing about the result.
+func TestObserve_InputKindKeepsTheVerdict(t *testing.T) {
+	for _, c := range []struct {
+		actual, expected any
+		passed           bool
+	}{{int64(1), uint64(1), false}, {int64(1), 1, true}, {errDisplayClosed, errDisplayClosed, true}, {Integer("1"), Integer("1"), true}} {
+		for _, input := range []any{nil, "in", Text("in")} {
+			if got := Observe("count", input, c.actual, c.expected).Passed; got != c.passed {
+				t.Errorf("input %T: %T vs %T passed = %v", input, c.actual, c.expected, got)
+			}
+		}
+	}
+	nested := Observe("count", Text("in"), int64(1), uint64(1))
+	if ft := (&fakeT{}); Fact(ft, eqBox[ObservedValue[int]]{Observed(1, nested)}.Value, 1).Passed || len(ft.errors) != 1 {
+		t.Errorf("a failed observation passed: %v", ft.errors)
+	}
+}
+
+func TestRenderValue_FollowsMapsInsideLists(t *testing.T) {
+	seven := 7
+	own := map[string]any{}
+	own["self"] = own
+	type held struct{ N *int }
+	for want, value := range map[string]any{
+		"[map[k:7]]":            []any{map[string]*int{"k": &seven}},
+		"[map[7:k]]":            []map[*int]string{{&seven: "k"}},
+		"[map[self:<cycle>]]":   []any{own},
+		"[map[self:<cycle>] 1]": [2]any{own, 1},
+		"[{N:7}]":               []any{held{&seven}},
+		"[map[2:a 10:b]]":       []map[int]string{{10: "b", 2: "a"}},
+	} {
+		if got := renderValue(value); got != want {
+			t.Errorf("rendered %q, want %q", got, want)
+		}
+	}
+}
+
+func TestTypedValue_RefusesToHoldItself(t *testing.T) {
+	list := TypedValue{Kind: "array", Items: make([]TypedValue, 1)}
+	list.Items[0] = list
+	object := TypedValue{Kind: "object", Fields: map[string]TypedValue{}}
+	object.Fields["self"] = object
+	for _, value := range []TypedValue{list, object} {
+		for name, use := range map[string]func(){
+			"WithInput": func() { WithInput(value) },
+			"Eq":        func() { NewScenario(&fakeT{}, "R-x", "x").Eq("v", value, value) },
+			"Value":     func() { NewScenario(&fakeT{}, "R-x", "x").Value("v", value) },
+		} {
+			func() {
+				defer func() {
+					if got := fmt.Sprint(recover()); !strings.Contains(got, "holds itself") {
+						t.Errorf("%s of an %s: %s", name, value.Kind, got)
+					}
+				}()
+				use()
+			}()
+		}
+	}
+	child := Array([]TypedValue{Integer("1")})
+	if got := renderValue(Array([]TypedValue{child, child})); got != "[[1], [1]]" {
+		t.Errorf("a shared child rendered %q", got)
+	}
+}

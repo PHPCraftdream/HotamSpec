@@ -30,6 +30,11 @@ func TestLoadGraph_RefusesWhatItWouldLose(t *testing.T) {
 		"one element":          {entity(`[["owner","S-ok"],["note"]]`), "field_values[1] must be a pair"},
 		"a null":               {entity(`[["owner",null]]`), "must be a pair"},
 		"a name given twice":   {entity(`[["owner","S-ok"],["owner","S-missing"]]`), `duplicate name "owner"`},
+		"escaped name":         {strings.Replace(entity(`[["owner","S-ok","extra"]]`), `field_values`, `field\u005fvalues`, 1), "must be a pair"},
+		"another case":         {strings.Replace(entity(`[["owner","S-ok","extra"]]`), `field_values`, `FIELD_VALUES`, 1), "must be a pair"},
+		"a key twice":          {`{"requirements":[{"id":"R-1"}],"requirements":[]}`, "the key requirements is given twice"},
+		"a key in two cases":   {`{"requirements":[],"Requirements":[]}`, "the key Requirements is given twice"},
+		"a key twice inside":   {`{"axes":[{"slug":"a"},{"slug":"b","sl\u0075g":"c"}]}`, "the key axes[1].slug is given twice"},
 		"a field twice":        {`{"entity_types":[{"slug":"door","fields":[{"name":"owner","kind":"text"},{"name":"owner","kind":"text"}]}]}`, `duplicate name "owner"`},
 		"no version":           {`{}`, ""},
 		"an old version":       {`{"schema_version":1}`, ""},
@@ -52,12 +57,18 @@ func TestLoadGraph_RefusesWhatItWouldLose(t *testing.T) {
 func TestLoadManifest_ReadsTheWholeFileByExactNames(t *testing.T) {
 	t.Parallel()
 	for text, want := range map[string]string{
-		`{"profile":"atoms","gen_profile":"full"}`:    "",
-		`{"profile":"atoms","gen_profile":"full"} {}`: "invalid character",
-		`{"profile":"atoms","GEN_PROFILE":"full"}`:    `"gen_profile"`,
-		`{"Self_Executing_Atoms":false}`:              `"self_executing_atoms"`,
-		`{"Parent":null}`:                             `"parent"`,
-		`{"_note":"kept"}`:                            "",
+		`{"profile":"atoms","gen_profile":"full"}`:          "",
+		`{"profile":"atoms","gen_profile":"full"} {}`:       "invalid character",
+		`{"profile":"atoms","GEN_PROFILE":"full"}`:          `"gen_profile"`,
+		`{"Self_Executing_Atoms":false}`:                    `"self_executing_atoms"`,
+		`{"Parent":null}`:                                   `"parent"`,
+		`{"_note":"kept"}`:                                  "",
+		`{"discipline":"full","discipline":""}`:             "the key discipline is given twice",
+		`{"profile":"atoms","discipline":null}`:             `"discipline" must not be null`,
+		`{"profile":"atoms","self_executing_atoms":null}`:   `"self_executing_atoms" must not be null`,
+		`{"profile":"atoms","requirements_authority":null}`: `"requirements_authority" must not be null`,
+		`{"gen_profile":null}`:                              `"gen_profile" must not be null`,
+		`{"parent":null}`:                                   "",
 	} {
 		path := put(t, t.TempDir(), "manifest.json", text)
 		for name, load := range map[string]func(string) (*DomainManifest, error){"LoadManifest": LoadManifest, "LoadManifestIfPresent": LoadManifestIfPresent} {
@@ -98,6 +109,58 @@ func TestWriteManifest_KeepsWhatOverridesTheProfile(t *testing.T) {
 		if !reflect.DeepEqual(before, after) {
 			written, _ := os.ReadFile(path)
 			t.Errorf("%s became\n%s", text, written)
+		}
+	}
+}
+
+// true, then false would read as "never pinned" and the next write would lose the pin.
+func TestLock_RefusesAPinGivenTwice(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	graph := put(t, dir, "graph.json", `{}`)
+	digest, err := sha256File(graph)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for text, ok := range map[string]bool{
+		`{"sha256":"` + digest + `"}`: true,
+		`{"sha256":"` + digest + `","discipline_full_observed":true,"discipline_full_observed":false}`: false,
+	} {
+		put(t, dir, "graph.lock", text)
+		if verified, err := VerifyLock(graph); verified != ok || (err == nil) != ok {
+			t.Errorf("VerifyLock of %s: %v, %v", text, verified, err)
+		}
+		if err := WriteLock(graph, "x"); (err == nil) != ok {
+			t.Errorf("WriteLock over %s: %v", text, err)
+		}
+	}
+}
+
+func TestCheckRepeatedKeys(t *testing.T) {
+	t.Parallel()
+	many := make([]string, 100)
+	for i := range many {
+		many[i] = `"k` + strings.Repeat("x", i) + `":[1,{"a":"}\\\"]"},-2.5e3,true]`
+	}
+	for text, want := range map[string]string{
+		`{}`: "", `[]`: "", `null`: "", ` 7 `: "", `"a"`: "",
+		`{"a":{"b":1},"c":{"b":1}}`:                    "",
+		`{"a":{"b":1,"B":2}}`:                          "",
+		`{"a":[[],{},{"b":[{"c":1,"c":2}]}]}`:          "a[2].b[0].c",
+		`{` + strings.Join(many, ",") + `}`:            "",
+		`{` + strings.Join(many, ",") + `,"kxx":0}`:    "kxx",
+		`{` + strings.Join(many, ",\n") + `, "k" : 0}`: "k",
+		`{"":1,"":2}`: "",
+	} {
+		err := CheckRepeatedKeys([]byte(text))
+		if text == `{"":1,"":2}` {
+			if err == nil {
+				t.Error("an empty key given twice passed")
+			}
+			continue
+		}
+		if (err == nil) != (want == "") || err != nil && !strings.Contains(err.Error(), "the key "+want+" is given twice") {
+			t.Errorf("%.40s: %v, want %q", text, err, want)
 		}
 	}
 }

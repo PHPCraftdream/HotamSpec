@@ -34,6 +34,13 @@ func (p testPlan) print(w io.Writer) {
 	}
 }
 
+// everyTest runs whole each package of the plan: more tests, never fewer packages.
+func (p testPlan) everyTest() testPlan {
+	whole := append(append([]string{}, p.whole...), sortedKeys(p.narrowed)...)
+	sort.Strings(whole)
+	return testPlan{whole: whole}
+}
+
 // commands are the `go test` argument lists: one for the whole packages, one
 // for the narrowed ones. -run is one pattern for every narrowed package, so a
 // test that shares a selected test's name in another narrowed package runs

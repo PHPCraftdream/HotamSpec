@@ -191,3 +191,28 @@ func TestHistorySignoffChecks_CleanOnRealGraph(t *testing.T) {
 		t.Fatalf("expected 0 violations for check_history_signoff_decided_by_is_known_stakeholder on the real graph, got %d: %v", len(vs), vs)
 	}
 }
+
+// The decision a conflict was reopened from is judged like any other signoff; its
+// words are optional, as they were while it stood.
+func TestHistorySignoffChecksReadConflicts(t *testing.T) {
+	t.Parallel()
+	graph := func(decidedBy, words string) *ontology.Graph {
+		return &ontology.Graph{
+			Stakeholders: []ontology.Stakeholder{{ID: "outsider"}},
+			Conflicts:    []ontology.Conflict{{ID: "C-1", Lifecycle: "DETECTED", History: []ontology.HistoryEntry{heWithSignoff(decidedBy, words)}}},
+		}
+	}
+	const has, known = "check_history_signoff_has_provenance", "check_history_signoff_decided_by_is_known_stakeholder"
+	for _, c := range []struct {
+		check, by, words string
+		fires            bool
+	}{
+		{has, "outsider", "yes", false}, {has, "outsider", "", false}, {has, "", "yes", true},
+		{known, "outsider", "", false}, {known, "S-old", "yes", true},
+	} {
+		vs := runCheck(t, c.check, graph(c.by, c.words))
+		if (len(vs) == 1) != c.fires || len(vs) > 1 || c.fires && !hasViolationFor(vs, "Conflict C-1") {
+			t.Errorf("%s of %q %q: %v", c.check, c.by, c.words, vs)
+		}
+	}
+}

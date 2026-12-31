@@ -127,6 +127,9 @@ type Finding struct {
 	Context       Context                `json:"context,omitempty"`
 	// The issue of the conformance audit the finding reports. Not part of its id.
 	IssueCode string `json:"issue_code,omitempty"`
+	// EarlierID is the id this finding had before ids told issues apart, when no other
+	// finding had the same one: a review may still refer to it.
+	EarlierID string `json:"earlier_id,omitempty"`
 	Scope     string `json:"scope,omitempty"`
 	Cause     string `json:"cause,omitempty"`
 }
@@ -618,7 +621,7 @@ func artifactMatchesRequirement(g *ontology.Graph, artifact decodedArtifact, r *
 	if artifact.Case != nil {
 		return containsAtomID(reportAtomIDs(g, artifact), r.ID)
 	}
-	if artifact.ReqID == r.ID && (artifact.Mode == "" || namesOwnMethod(artifact, r)) {
+	if artifact.ReqID == r.ID && (artifact.Mode == "" || namesOwnMethod(g, artifact, r)) {
 		return true
 	}
 	if artifact.Mode != "fact" && artifact.Mode != "holds" && artifact.Mode != "rule" {
@@ -626,7 +629,7 @@ func artifactMatchesRequirement(g *ontology.Graph, artifact decodedArtifact, r *
 	}
 	for _, step := range artifact.Steps {
 		for _, method := range r.ImplementedBy {
-			if methodMatches(step.Subject, method) {
+			if methodMatches(g, step.Subject, method) {
 				return true
 			}
 		}
@@ -634,15 +637,17 @@ func artifactMatchesRequirement(g *ontology.Graph, artifact decodedArtifact, r *
 	return false
 }
 
-func methodMatches(subject, entry string) bool { return gate.SubjectIsMethod(subject, entry) }
+func methodMatches(g *ontology.Graph, subject, entry string) bool {
+	return gate.SubjectIsMethod(gate.SpecRootForGraph(g), subject, entry)
+}
 
 // namesOwnMethod: the methods of a discovered atom say what it is, and its id may
 // be the recorded name of another one. The id of any other requirement is enough.
-func namesOwnMethod(artifact decodedArtifact, r *ontology.Requirement) bool {
+func namesOwnMethod(g *ontology.Graph, artifact decodedArtifact, r *ontology.Requirement) bool {
 	if !r.AtomDiscovered || len(r.ImplementedBy) == 0 || len(artifact.Steps) == 0 || artifact.Steps[0].Subject == "" {
 		return true
 	}
-	return slices.ContainsFunc(r.ImplementedBy, func(method string) bool { return methodMatches(artifact.Steps[0].Subject, method) })
+	return slices.ContainsFunc(r.ImplementedBy, func(method string) bool { return methodMatches(g, artifact.Steps[0].Subject, method) })
 }
 
 func makeArtifactEvidence(g *ontology.Graph, artifact decodedArtifact, verdicts []gate.TestVerdict) (ArtifactEvidence, string, string) {
@@ -749,7 +754,7 @@ func collectAtoms(g *ontology.Graph, index *gate.AtomSourceIndex, testFiles map[
 			retiredIDs := retiredAtomIDs(g, artifact)
 			linked := atomLinkedRequirements(g, report, artifact)
 			if artifact.Case == nil {
-				if exact := requirementByID(g, artifact.ReqID); exact != nil && exact.Status != ontology.StatusREJECTED && namesOwnMethod(artifact, exact) {
+				if exact := requirementByID(g, artifact.ReqID); exact != nil && exact.Status != ontology.StatusREJECTED && namesOwnMethod(g, artifact, exact) {
 					if result := findReportRequirement(report, exact.ID); result != nil {
 						linked = appendUniqueRequirement(linked, result)
 					}
@@ -937,7 +942,7 @@ func atomLinkedRequirements(g *ontology.Graph, report *Report, artifact decodedA
 		for _, step := range artifact.Steps {
 			matched := false
 			for _, method := range r.ImplementedBy {
-				if methodMatches(step.Subject, method) {
+				if methodMatches(g, step.Subject, method) {
 					matched = true
 					break
 				}

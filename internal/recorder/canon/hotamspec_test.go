@@ -1322,6 +1322,37 @@ func TestRecord_KeepsEveryScenarioInOrder(t *testing.T) {
 	}
 }
 
+// A numbered name may be the plain name of another test, and some file systems
+// do not tell x from X.
+func TestRecord_NamesNeverMeet(t *testing.T) {
+	names := nameCounter{used: map[string]int{}, taken: map[string]bool{}}
+	seen := map[string]bool{}
+	for _, test := range []string{
+		"TestA", "TestA", "TestA/_000002", "TestA/x", "TestA/X", "TestA/_atom-000001", "TestA/b_c", "TestA/b/c",
+	} {
+		for _, atom := range []bool{false, true} {
+			name := strings.ToLower(names.next("dir", artifactFileName("R-x", test), atom))
+			if seen[name] {
+				t.Errorf("%s: the file %s is taken", test, name)
+			}
+			seen[name] = true
+		}
+	}
+}
+
+// Files are read in the order of their names.
+func TestRecord_OrderHoldsPastAThousand(t *testing.T) {
+	names := nameCounter{used: map[string]int{}, taken: map[string]bool{}}
+	last := ""
+	for i := range 1100 {
+		name := names.next("dir", "R-x__TestA.json", false)
+		if i > 0 && name <= last {
+			t.Fatalf("story %d: %s sorts before %s", i+1, name, last)
+		}
+		last = name
+	}
+}
+
 func TestRecord_SkippedTestLeavesNoProof(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv(RecordDirEnv, dir)

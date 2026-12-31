@@ -32,7 +32,7 @@ Per R-authored-spec-layer-progression, extended with a fifth rung: a domain is f
 
 | files scanned | objects (models) | fields | methods | typed errors | scenarios |
 |---|---|---|---|---|---|
-| 64 | 126 | 475 | 184 | 0 | 113 |
+| 64 | 126 | 475 | 185 | 0 | 113 |
 
 **Layer 5-in-progress — some linked tests record a scenario or examples; the section below names the requirements whose tests do not.**
 
@@ -113,7 +113,7 @@ SETTLED requirements with a real authored `spec/` symbol AND a real, non-vacuous
 | `R-decided-conflict-justifies-itself` | `internal/rules/conflict.go:Outcome.IsJustified` — resolves | `internal/rules/conflict_test.go:TestOutcomeIsJustified` — resolves · scenario | A decided conflict records why in parentheses, or names the requirement it led to. |
 | `R-decided-needs-human-signoff` | `internal/rules/conflict.go:Decider.IsNamed` — resolves | `internal/rules/conflict_test.go:TestDeciderIsNamed` — resolves · scenario | A conflict that is decided, parked or held open names the person who did it. |
 | `R-trust-anchor-mechanism` | `internal/rules/conflict.go:Decider.IsKnown` — resolves | `internal/rules/conflict_test.go:TestDeciderIsKnown` — resolves · scenario | A person named as having decided, parked or held open a conflict is a stakeholder of the graph. |
-| `R-held-carries-variants` | `internal/rules/conflict.go:Choice.IsOpen` — resolves | `internal/rules/conflict_test.go:TestChoiceIsOpen` — resolves · scenario | A conflict held open carries at least two ways out with different ids to choose from. |
+| `R-held-carries-variants` | `internal/rules/conflict.go:Choice.IsOpen` — resolves | `internal/rules/conflict_test.go:TestChoiceIsOpen` — resolves · scenario | A conflict held open carries at least two ways out to choose from, each with an id of its own. |
 | `R-lifecycle-validates-conflict` | `internal/rules/conflict.go:Stage.IsConflictStage` — resolves | `internal/rules/conflict_test.go:TestStageIsConflictStage` — resolves · scenario | A conflict is detected, acknowledged, decided, held open or parked. |
 | `R-constitution-separates-plumbing` | `internal/rules/crystal.go:Placement.IsIndexed` — resolves | `internal/rules/crystal_test.go:TestPlacementIsIndexed` — resolves · scenario | The constitution index holds the settled requirements that are not framework plumbing. |
 | `R-placement-is-framework-invariant` | `internal/rules/crystal.go:Placement.IsFrameworkInvariant` — resolves | `internal/rules/crystal_test.go:TestPlacementIsFrameworkInvariant` — resolves · scenario | A settled requirement of framework plumbing is listed on the framework invariants page. |
@@ -170,7 +170,7 @@ SETTLED requirements with a real authored `spec/` symbol AND a real, non-vacuous
 | `R-closeable-debt-is-piled-up` | `internal/rules/signal.go:CloseableDebt.IsPiledUp` — resolves | `internal/rules/signal_test.go:TestCloseableDebtIsPiledUp` — resolves · scenario | Debt closeable today is put before the reader once it grows past what is tolerated. |
 | `R-aspiration-decay-days` | `internal/rules/signal.go:Aspiration.DecayDays` — resolves | `internal/rules/signal_test.go:TestAspirationDecayDays` — resolves · scenario | Days an aspiration may stand without being affirmed again — 14. |
 | `R-aspiration-is-decayed` | `internal/rules/signal.go:Aspiration.IsDecayed` — resolves | `internal/rules/signal_test.go:TestAspirationIsDecayed` — resolves · scenario | An aspiration left unaffirmed for too long is put before the reader to affirm or drop. |
-| `R-chosen-way-is-on-record` | `internal/rules/signoff.go:ChosenWay.IsOnRecord` — resolves | `internal/rules/signoff_test.go:TestChosenWayIsOnRecord` — resolves · scenario | The variant a signoff chose is one of the variants of its conflict. |
+| `R-chosen-way-is-on-record` | `internal/rules/signoff.go:ChosenWay.IsOnRecord` — resolves | `internal/rules/signoff_test.go:TestChosenWayIsOnRecord` — resolves · scenario | The variant a signoff chose is exactly one of the variants of its conflict. |
 | `R-signed-decision-is-consistent` | `internal/rules/signoff.go:SignedDecision.IsConsistent` — resolves | `internal/rules/signoff_test.go:TestSignedDecisionIsConsistent` — resolves · scenario | The signoff of a decided, parked or held conflict names the same person as the conflict. |
 | `R-testimony-is-attributed` | `internal/rules/signoff.go:Testimony.NamesDecider` — resolves | `internal/rules/signoff_test.go:TestTestimonyNamesDecider` — resolves · scenario | A signoff in a node's history names who decided. |
 | `R-testimony-keeps-the-words` | `internal/rules/signoff.go:Testimony.KeepsWords` — resolves | `internal/rules/signoff_test.go:TestTestimonyKeepsWords` — resolves · scenario | A signoff in a node's history keeps what the person said. |

@@ -9,7 +9,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 )
 
-func TestCLICleanupFailureChangesSuccessButPreservesUsageError(t *testing.T) {
+func TestCLICleanupFailureKeepsTheExitCode(t *testing.T) {
 	directories := populateCLICompileCache(t)
 	files, err := filepath.Glob(filepath.Join(directories[0], "*.test"))
 	if err != nil || len(files) == 0 {
@@ -31,8 +31,8 @@ func TestCLICleanupFailureChangesSuccessButPreservesUsageError(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	if code := runCLI([]string{"version"}); code != 1 {
-		t.Fatalf("cleanup failure was reported as success: %d", code)
+	if code := runCLI([]string{"version"}); code != 0 {
+		t.Fatalf("a command that is done was reported as failed: %d", code)
 	}
 	if _, err := os.Stat(files[0]); err != nil {
 		t.Fatalf("locked artifact was lost: %v", err)

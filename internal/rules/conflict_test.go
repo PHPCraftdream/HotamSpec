@@ -127,6 +127,8 @@ func TestChoiceIsOpen(t *testing.T) {
 	canon.Holds(t, one.IsOpen, no("choice-one-way", one)...)
 	canon.Holds(t, same.IsOpen, no("choice-same-way-twice", same)...)
 	canon.Holds(t, none.IsOpen, no("choice-no-way", none)...)
+	repeated := Choice{Lifecycle: "HELD(both sides stand)", Variants: []string{"V-weekly", "V-daily", "V-weekly"}}
+	canon.Holds(t, repeated.IsOpen, no("choice-one-way-repeated", repeated)...)
 }
 
 func TestStageIsConflictStage(t *testing.T) {

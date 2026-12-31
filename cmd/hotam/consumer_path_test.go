@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"go/parser"
 	"go/token"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	ontologyvendor "github.com/PHPCraftdream/HotamSpec/internal/ontology/vendor"
 )
@@ -177,5 +179,131 @@ func TestSyncReadsTheRegistryOfTheContract(t *testing.T) {
 	}
 	if err := w.confirm(t, extractDiffHash(t, shown)); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A directory called shop[1] is that directory, not a pattern that finds shop1.
+func TestProjectPathIsNoPattern(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	for name, owner := range map[string]string{"shop1": "plain", "shop[1]": "bracketed"} {
+		dir := filepath.Join(root, name)
+		if _, err := initProject(dir, "main", "2026-07-14", false, true, owner); err != nil {
+			t.Fatal(err)
+		}
+		domainDir := filepath.Join(dir, "domains", "main")
+		bridge := filepath.Join(domainDir, "spec", "registrydump", "main.go")
+		if !strings.Contains(mustReadFile(t, bridge), "spec.Stakeholders.All()") {
+			t.Errorf("%s: the bridge leaves the owners out", name)
+		}
+		if _, err := runUpgradeSteps(nil, domainDir, resolveClaudeMDPath(domainDir, ""), "2026-07-14"); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(mustReadFile(t, bridge), "spec.Stakeholders.All()") {
+			t.Errorf("%s: the upgrade took the owners out of the bridge", name)
+		}
+		model := filepath.Join(domainDir, "spec", "model")
+		if err := writeFileMkdir(filepath.Join(model, "a.go"), []byte("package model\n\ntype A struct{}\n\n// It is so\nfunc (a A) IsSo() bool { return true }\n")); err != nil {
+			t.Fatal(err)
+		}
+		if functions, err := gate.LoadPackageFuncs(filepath.Dir(domainDir), model); err != nil || len(functions.Funcs()) != 1 {
+			t.Errorf("%s: the methods of the model are not found: %v", name, err)
+		}
+		if err := writeFileMkdir(filepath.Join(domainDir, "docs", "gen", "live-state.md"), []byte("<!-- hotam-publication-date: 2026-07-14 -->\n")); err != nil {
+			t.Fatal(err)
+		}
+		if date, ok := domainGenerationDate(domainDir); !ok || date != "2026-07-14" {
+			t.Errorf("%s: the date of the documents is not found", name)
+		}
+	}
+}
+
+// The tags of the user decide which files are built, here as in go run.
+func TestDeclaresStakeholdersKnowsTheTagsOfTheUser(t *testing.T) {
+	dir := t.TempDir()
+	for file, text := range map[string]string{"a.go": "//go:build team\n\npackage spec\n\nvar Stakeholders = 1\n", "b.go": "//go:build !team && !solo\n\npackage spec\n\nvar Stakeholders = 1\n"} {
+		if err := os.WriteFile(filepath.Join(dir, file), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for flags, want := range map[string]bool{"-tags=team": true, "-mod=mod": true, "-tags=solo": false} {
+		t.Setenv("GOFLAGS", flags)
+		if got, err := declaresStakeholders(dir); err != nil || got != want {
+			t.Errorf("GOFLAGS=%s: %v, %v", flags, got, err)
+		}
+	}
+}
+
+func TestInit_RefusesAParentThatCannotBe(t *testing.T) {
+	t.Parallel()
+	for parent, ok := range map[string]bool{"umbrella": true, `the "A" team\x`: true, "команда": true, "shop": false, "a\ab": false, " umbrella": false} {
+		dir := filepath.Join(t.TempDir(), "domains", "shop")
+		err := cmdInit([]string{"--name", "another", "--parent", parent, dir})
+		if (err == nil) != ok {
+			t.Errorf("%q: %v", parent, err)
+		}
+		if !ok {
+			for _, name := range []string{"graph.json", "graph.lock", "manifest.json", "README.md"} {
+				if _, err := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+					t.Errorf("%q was refused, yet %s is there", parent, name)
+				}
+			}
+			continue
+		}
+		m, err := loader.LoadManifest(filepath.Join(dir, "manifest.json"))
+		if err != nil || m.Parent == nil || *m.Parent != parent {
+			t.Errorf("%q in the manifest: %+v, %v", parent, m, err)
+		}
+	}
+}
+
+// A directory in the place of a needed file is said so before anything is written.
+func TestVendoringNeedsFilesNotDirectories(t *testing.T) {
+	t.Parallel()
+	commands := map[string]func(domainDir string) error{
+		"vendor-recorder":       func(d string) error { _, err := vendorRecorder(d); return err },
+		"vendor-ontology":       func(d string) error { _, err := vendorOntology(d); return err },
+		"scaffold-registrydump": func(d string) error { _, err := scaffoldRegistrydump(d); return err },
+		"upgrade":               func(d string) error { _, err := runUpgradeSteps(nil, d, "", "2026-07-14"); return err },
+	}
+	for name, run := range commands {
+		_, domainDir := initDomainUnderRoot(t, "shop", "2026-01-01")
+		if err := os.MkdirAll(filepath.Join(domainDir, "spec", "go.mod"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		before := treeBytes(t, domainDir)
+		if err := run(domainDir); err == nil || !strings.Contains(err.Error(), "go.mod") {
+			t.Errorf("%s over a directory go.mod: %v", name, err)
+		}
+		assertSameTree(t, before, treeBytes(t, domainDir))
+	}
+	_, domainDir := initDomainUnderRoot(t, "shop", "2026-01-01")
+	if err := writeFileMkdir(filepath.Join(domainDir, "spec", "go.mod"), []byte("module shop-spec\n")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := vendorOntology(domainDir); err != nil {
+		t.Fatal(err)
+	}
+	registry := filepath.Join(domainDir, "spec", "hotamontology", "registry.go")
+	if err := os.Remove(registry); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(registry, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := scaffoldRegistrydump(domainDir); err == nil || !strings.Contains(err.Error(), "registry.go is not a file") {
+		t.Errorf("scaffold-registrydump over a directory registry.go: %v", err)
+	}
+}
+
+// Files a finished command could not remove are a warning. Not parallel: it replaces
+// closeAllSessions.
+func TestCLI_LeftoverFilesKeepTheExitCode(t *testing.T) {
+	defer func() { closeAllSessions = gate.CloseExecutionSessions }()
+	closeAllSessions = func() error { return errors.New("the file is busy") }
+	for command, want := range map[string]int{"version": 0, "no-such-command": 2} {
+		if got := runCLI([]string{command}); got != want {
+			t.Errorf("%s: exit code %d, want %d", command, got, want)
+		}
 	}
 }

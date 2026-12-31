@@ -11,14 +11,15 @@ git_dir=$(git rev-parse --absolute-git-dir)
 patch=${PATCH_OUT:-$git_dir/regen.patch}
 index=$git_dir/check-gen-index
 tools=$(mktemp -d)
-trap 'rm -rf "$index" "$tools"' EXIT
+trap 'rm -rf "$index" "$index.lock" "$tools" "$patch.part"' EXIT
 rm -f "$patch" # of an earlier run
 
 # Whole working tree (new and deleted files too) as a tree id; the real index is untouched.
 snapshot() {
-	GIT_INDEX_FILE=$index git read-tree HEAD
-	GIT_INDEX_FILE=$index git add -A
-	GIT_INDEX_FILE=$index git write-tree
+	# Joined: inside $(...) bash goes on after a failed line, and an old index reads as a tree.
+	GIT_INDEX_FILE=$index git read-tree HEAD &&
+		GIT_INDEX_FILE=$index git add -A &&
+		GIT_INDEX_FILE=$index git write-tree
 }
 
 pinned_date() {
@@ -82,7 +83,8 @@ if [ -z "$converged" ]; then
 	exit 1
 fi
 if [ "$before" != "$prev" ]; then
-	git diff --binary "$before" "$prev" >"$patch"
+	git diff --binary "$before" "$prev" >"$patch.part"
+	mv "$patch.part" "$patch"
 	echo "Stale generated files:"
 	git diff --name-status "$before" "$prev"
 	exit 3

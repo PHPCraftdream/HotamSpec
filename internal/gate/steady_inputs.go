@@ -14,12 +14,13 @@ import (
 // taking one visits every file of the module, and reads them all where the
 // platform gives no change time (Windows).
 type heldInputs struct {
-	mu     sync.Mutex
-	read   func(root string) (string, error)
-	hashes map[string]string // module root -> fingerprint
-	unread error             // a module that is there and could not be looked over
-	absent error             // a module that is not there
-	over   atomic.Bool
+	mu      sync.Mutex
+	read    func(root string) (string, error)
+	hashes  map[string]string // module root -> fingerprint
+	profile string            // the environment all runs of the phase are to share
+	unread  error             // a module that is there and could not be looked over
+	absent  error             // a module that is not there
+	over    atomic.Bool
 }
 
 // ErrInputsUnread: the files of a module could not be read, so nothing says which
@@ -27,7 +28,7 @@ type heldInputs struct {
 var ErrInputsUnread = errors.New("the code could not be looked over")
 
 func (s *ExecutionSession) newHeldInputs() *heldInputs {
-	return &heldInputs{read: s.readInputs, hashes: map[string]string{}}
+	return &heldInputs{read: s.readInputs, hashes: map[string]string{}, profile: executionProfile()}
 }
 
 func (h *heldInputs) of(root string) (string, error) {
@@ -73,7 +74,28 @@ func (h *heldInputs) confirm(again bool) error {
 			return fmt.Errorf("the files of module %s changed", root)
 		}
 	}
+	if executionProfile() != h.profile {
+		return errors.New("the environment changed")
+	}
 	return nil
+}
+
+// alone gives a request made outside any phase a phase of its own. confirm is for
+// its one run: a verdict about code that changed meanwhile is neither given nor kept.
+func (s *ExecutionSession) alone() (in *ExecutionSession, confirm func(RecordingResult) RecordingResult, end func()) {
+	if s.held.running() {
+		return s, func(result RecordingResult) RecordingResult { return result }, func() {}
+	}
+	held := s.newHeldInputs()
+	confirm = func(result RecordingResult) RecordingResult {
+		cause := held.confirm(false)
+		if cause == nil {
+			return result
+		}
+		s.forgetResults()
+		return RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("the code changed while the test ran, run it again: %w", cause)}}
+	}
+	return s.view(held), confirm, held.end
 }
 
 // running: the phase that holds the fingerprints has not ended.
@@ -96,7 +118,7 @@ func (s *ExecutionSession) inputsOf(root string) (string, error) {
 }
 
 // WithSteadyInputs runs work with one fingerprint per module and confirms them
-// at the end. If the code changed meanwhile, everything the session kept is
+// at the end. If the code or the environment changed meanwhile, everything the session kept is
 // dropped and work runs once more, so work must start its result over. An error
 // means the code changed that time too, or could not be read (ErrInputsUnread):
 // the result describes no one state.
@@ -134,7 +156,7 @@ func (s *ExecutionSession) WithSteadyInputs(work func(in *ExecutionSession)) err
 	if errors.Is(cause, ErrInputsUnread) {
 		return cause
 	}
-	return fmt.Errorf("the code kept changing while the checks ran: %w", cause)
+	return fmt.Errorf("the code or the environment kept changing while the checks ran: %w", cause)
 }
 
 // ForgetRuns makes the next check run the tests again, with the binaries it has.

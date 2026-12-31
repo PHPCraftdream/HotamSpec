@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
+	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
 // mkSignal builds a diagnose.Signal with the fields that drive grouping and
@@ -165,5 +166,28 @@ func TestFormatSignals_LimitAppliesBeforeGrouping(t *testing.T) {
 	}
 	if !strings.Contains(out, "×2") {
 		t.Errorf("collapsed line should show ×2 (limit applied first), got:\n%s", out)
+	}
+}
+
+// Different questions to different people are different lines.
+func TestWhatNow_KeepsWhatDiffersBetweenNodes(t *testing.T) {
+	t.Parallel()
+	g := &ontology.Graph{
+		Requirements: []ontology.Requirement{
+			{ID: "R-a", Owner: "alice", Status: "OPEN(which port?)"}, {ID: "R-b", Owner: "bob", Status: "OPEN(which disk?)"},
+		},
+		Conflicts: []ontology.Conflict{
+			{ID: "C-1", Axis: "speed-vs-rigor", Resolver: "carol", Lifecycle: "DETECTED"}, {ID: "C-2", Axis: "cost-vs-quality", Resolver: "dave", Lifecycle: "DETECTED"},
+		},
+	}
+	signals := diagnose.ActionsFirst(diagnose.DiagnoseSignals(g, "2026-12-31"))
+	out := formatSignals(signals, -1)
+	for _, want := range []string{"which port?", "which disk?", "alice", "bob", "speed-vs-rigor", "cost-vs-quality", "carol", "dave"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in\n%s", want, out)
+		}
+	}
+	if first := strings.Split(out, "\n")[0]; !strings.Contains(first, signals[0].Target) {
+		t.Errorf("first line %q, first signal %+v", first, signals[0])
 	}
 }

@@ -190,6 +190,7 @@ func writeEvidenceBundle(domainDir string, documents map[string]string, machine 
 	if err != nil {
 		return err
 	}
+	defer snapshot.release()
 	defer func() {
 		if err != nil {
 			err = snapshot.undo(err)

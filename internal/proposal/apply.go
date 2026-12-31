@@ -323,9 +323,14 @@ func Apply(graphPath string, today string, p Proposal) error {
 // ApplyWithBaseline is Apply that also returns the violations the graph
 // showed before the proposal (its Baseline), so a caller's post-write check
 // can tell what the write introduced from what it found. The checks run in the
-// command's session, if it has one.
-func ApplyWithBaseline(session *gate.ExecutionSession, graphPath string, today string, p Proposal) (Baseline, error) {
+// command's session, if it has one. gates judge the very graph that is then changed.
+func ApplyWithBaseline(session *gate.ExecutionSession, graphPath string, today string, p Proposal, gates ...func(*ontology.Graph) error) (Baseline, error) {
 	return judgeAndWrite(session, graphPath, p.Kind()+" "+p.TargetAnchor()+" applied", func(g *ontology.Graph) (Baseline, error) {
+		for _, gate := range gates {
+			if err := gate(g); err != nil {
+				return nil, err
+			}
+		}
 		before, _, err := applyToGraphFrom(g, today, p, nil)
 		return before, err
 	})
@@ -350,6 +355,10 @@ func judgeAndWrite(session *gate.ExecutionSession, graphPath, note string, judge
 	}
 	if err != nil {
 		return nil, err
+	}
+	// What cannot be loaded again must not be written.
+	if err := loader.ValidateGraph(g); err != nil {
+		return nil, fmt.Errorf("nothing was written: %w", err)
 	}
 	if err := loader.WriteGraphWithNote(graphPath, g, note); err != nil {
 		return nil, err

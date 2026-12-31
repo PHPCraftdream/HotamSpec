@@ -123,7 +123,7 @@ func TestSemanticGate_UnresolvedFormalConflictBlocksWithoutLexicalEvidence(t *te
 		"R-formal-a", "operators may archive audit logs",
 		"R-formal-b", "build agents calculate package checksums",
 	)
-	hadConflict, err := semanticConflictGate(domainDir, proposal.ProposedRequirement{
+	hadConflict, err := semanticConflictGate(domainGraph(t, domainDir), proposal.ProposedRequirement{
 		ID: "R-formal-a", Claim: "independent quantum scheduling rule", Owner: "owner",
 		Status: ontology.StatusSETTLED, Why: "formal carrier test",
 	}, landAckOptions{})
@@ -164,7 +164,7 @@ func TestSemanticGate_UnrelatedAckCannotOverrideMatchingCarrier(t *testing.T) {
 		t.Fatalf("add unrelated formal carrier: %v", err)
 	}
 	unrelatedID := ontology.ConflictIdentity(otherConflict.Axis, otherConflict.Context)
-	hadConflict, err := semanticConflictGate(domainDir, proposal.ProposedRequirement{
+	hadConflict, err := semanticConflictGate(domainGraph(t, domainDir), proposal.ProposedRequirement{
 		ID: "R-formal-a", Claim: "independent quantum scheduling rule", Owner: "owner",
 		Status: ontology.StatusSETTLED, Why: "formal carrier test",
 	}, landAckOptions{AckConflict: unrelatedID})
@@ -239,7 +239,7 @@ func TestSemanticGate_DecidedConflictDoesNotBlock(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("record conflict decision: %v", err)
 	}
-	hadConflict, err := semanticConflictGate(domainDir, proposal.ProposedRequirement{
+	hadConflict, err := semanticConflictGate(domainGraph(t, domainDir), proposal.ProposedRequirement{
 		ID: "R-formal-a", Claim: "independent quantum scheduling rule", Owner: "owner",
 		Status: ontology.StatusSETTLED, Why: "formal carrier test",
 	}, landAckOptions{})

@@ -85,6 +85,12 @@ func TestSelfHostingGivesWhatAConsumerGets(t *testing.T) {
 		}
 	}
 	same := func(s string) string { return s }
+	// The recorder's package is called hotamspec, the directory it lies in may not be.
+	unnamed := func(change func(string) string) func(string) string {
+		return func(s string) string { return edit("hotamspec \"RECORDER\"", "\"RECORDER\"")(change(s)) }
+	}
+	const never = "\n\nfunc TestNever(t *testing.T) {\n\tif p := (Parcel{}); p.Grams > 0 {\n\t\thotamspec.Fact(t, p.Price, 100)\n\t}\n}\n"
+	silent := func(s string) string { return s + never }
 	for name, tc := range map[string]struct {
 		model, test func(string) string
 		shows       string // what the result must contain, so an empty pair cannot pass
@@ -95,6 +101,10 @@ func TestSelfHostingGivesWhatAConsumerGets(t *testing.T) {
 		"failed example":       {edit("> 30000", "> 50000"), same, "failed or skipped"},
 		"missing translation":  {edit("// >>>>> lang=ru\n// Цена отправки в центах\n", ""), same, "missing language block"},
 		"half-worded scenario": {same, edit("\ts.In(\"ru\", \"её не принимают\")\n", ""), "failed or skipped"},
+		"no name given":        {same, unnamed(same), "Посылку тяжелее 30 килограммов отправить нельзя"},
+		"a silent test":        {same, silent, "produced no recording"},
+		"no name, silent":      {same, unnamed(silent), "produced no recording"},
+		"no name, lost story":  {same, unnamed(edit("\"R-parcel-is-too-heavy\"", "\"R-parcel-lost\"")), "belongs to no requirement"},
 		"scenario of no rule":  {same, edit("\"R-parcel-is-too-heavy\"", "\"R-parcel-lost\""), "belongs to no requirement"},
 	} {
 		t.Run(name, func(t *testing.T) {

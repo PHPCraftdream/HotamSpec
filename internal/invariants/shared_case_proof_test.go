@@ -17,6 +17,23 @@ func TestSharedCaseJustifiesOnlyItsCompatibleTestProof(t *testing.T) {
 	if violations := checkVerifiedByNoUnrelatedReuse(graph); len(violations) != 0 {
 		t.Fatalf("explicit shared case was rejected as unrelated proof: %+v", violations)
 	}
+	for name, cases := range map[string][]ontology.CaseDefinition{"declared once": nil, "atoms in another order": ontology.CloneCaseDefinitions(first.Cases)} {
+		for i := range cases {
+			cases[i].AtomIDs = []string{second.ID, first.ID}
+		}
+		for owner := range 2 { // whichever of the two declares it
+			graph.Requirements[owner].Cases, graph.Requirements[1-owner].Cases = first.Cases, cases
+			if violations := checkVerifiedByNoUnrelatedReuse(graph); len(violations) != 0 {
+				t.Errorf("%s, by %d: %+v", name, owner, violations)
+			}
+			for _, issue := range ontology.ValidateConformance(graph) {
+				if issue.ID == definition.ID {
+					t.Errorf("%s, by %d: %+v", name, owner, issue)
+				}
+			}
+		}
+	}
+	graph.Requirements[0].Cases, graph.Requirements[1].Cases = first.Cases, ontology.CloneCaseDefinitions(first.Cases)
 	graph.Requirements[1].Cases[0].Expected.Integer = "7"
 	if violations := checkVerifiedByNoUnrelatedReuse(graph); len(violations) != 2 {
 		t.Fatalf("incompatible oracles justified proof reuse: %+v", violations)

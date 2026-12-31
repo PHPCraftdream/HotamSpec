@@ -43,7 +43,7 @@ import (
 // On failure, the error names SPECIFICALLY which field(s) are missing (not a
 // generic "provenance incomplete" message) and points at the manifest flag
 // that gates this, mirroring semanticConflictGate's refusal-message style.
-func provenanceGate(domainDir string, p proposal.Proposal) error {
+func provenanceGate(g *ontology.Graph, domainDir, today string, p proposal.Proposal) error {
 	pr, ok := p.(proposal.ProposedRequirement)
 	if !ok {
 		return nil // gate applies only to requirement claims
@@ -54,19 +54,13 @@ func provenanceGate(domainDir string, p proposal.Proposal) error {
 	if !loader.ResolveRequireProvenance(graphPathForDomain(domainDir)) {
 		return nil // opt-out is the default
 	}
-
-	g, err := loadDomainGraph(domainDir)
-	if err != nil {
-		return err
-	}
-	return provenanceCheck(g, "", pr)
+	return provenanceCheck(g, today, pr)
 }
 
 // provenanceCheck simulates pr's post-merge result against g and reports a
 // non-nil, ready-to-surface error naming the missing provenance field(s) if
-// the result is incomplete. today is passed through to
-// proposal.SimulateRequirementResult unchanged (it only affects CreatedAt/
-// SettledAt stamping on a CREATE, neither of which this gate inspects).
+// the result is incomplete. today is the day of the write: the simulation refuses
+// a review after it.
 //
 // This is the shared core behind provenanceGate (single-file path) and
 // batchProvenanceChecker (the proposal.ProvenanceChecker injected into

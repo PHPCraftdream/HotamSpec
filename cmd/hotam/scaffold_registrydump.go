@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"go/ast"
-	"go/build"
 	"go/parser"
 	"go/token"
 	"os"
@@ -11,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	registrydumpvendor "github.com/PHPCraftdream/HotamSpec/internal/registrydump/vendor"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
@@ -89,14 +89,14 @@ func scaffoldRegistrydump(domainDir string) (string, error) {
 
 	for _, name := range []string{"requirement.go", "registry.go"} {
 		vendoredOntology := filepath.Join(specDir, "hotamontology", name)
-		_, err := os.Stat(vendoredOntology)
+		err := fsio.NeedFile(vendoredOntology)
 		if err == nil {
 			continue
 		}
 		if os.IsNotExist(err) {
 			return "", fmt.Errorf("scaffold-registrydump: %s does not exist -- run `hotam vendor-ontology --domain %s` first so registrydump's generated source has a spec/hotamontology package to import", vendoredOntology, domainDir)
 		}
-		return "", fmt.Errorf("scaffold-registrydump: stat %s: %w", vendoredOntology, err)
+		return "", fmt.Errorf("scaffold-registrydump: %w", err)
 	}
 
 	target := filepath.Join(specDir, "registrydump", "main.go")
@@ -106,8 +106,8 @@ func scaffoldRegistrydump(domainDir string) (string, error) {
 	}
 	if withStakeholders {
 		vendoredStk := filepath.Join(specDir, "hotamontology", "stakeholder.go")
-		if _, err := os.Stat(vendoredStk); err != nil {
-			return "", fmt.Errorf("scaffold-registrydump: spec/ declares Stakeholders but %s is missing -- re-run `hotam vendor-ontology --domain %s` to vendor the Stakeholder mirror", vendoredStk, domainDir)
+		if err := fsio.NeedFile(vendoredStk); err != nil {
+			return "", fmt.Errorf("scaffold-registrydump: spec/ declares Stakeholders but %s cannot be used (%w) -- re-run `hotam vendor-ontology --domain %s` to vendor the Stakeholder mirror", vendoredStk, err, domainDir)
 		}
 	}
 	content := []byte(registrydumpSource(modulePath, withStakeholders))
@@ -192,7 +192,7 @@ func main() {
 // variable Stakeholders. It reads the declarations of the files go builds; a file it
 // cannot read is an error, not a package without the variable.
 func declaresStakeholders(specDir string) (bool, error) {
-	files, err := filepath.Glob(filepath.Join(specDir, "*.go"))
+	files, err := fsio.Files(specDir, "", ".go")
 	if err != nil {
 		return false, err
 	}
@@ -200,7 +200,7 @@ func declaresStakeholders(specDir string) (bool, error) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		if active, err := build.Default.MatchFile(specDir, filepath.Base(path)); err != nil {
+		if active, err := gate.BuildsHere(path); err != nil {
 			return false, fmt.Errorf("read %s: %w", path, err)
 		} else if !active {
 			continue

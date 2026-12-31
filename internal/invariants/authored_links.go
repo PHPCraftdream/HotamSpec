@@ -793,18 +793,18 @@ func sharedCaseProof(g *ontology.Graph, entry, a, b string) bool {
 	if !ok {
 		return false
 	}
-	for i := range first.Cases {
-		caseDef := &first.Cases[i]
+	// One of the two may declare the case for both.
+	for _, caseDef := range slices.Concat(first.Cases, second.Cases) {
 		caseFile, caseTest, valid := gate.ParseFileColonSymbol(caseDef.Test)
 		if caseDef.ID == "" || !valid || caseFile != file || (caseTest != test && !strings.HasPrefix(caseTest, test+"/")) ||
 			!slices.Contains(caseDef.AtomIDs, a) || !slices.Contains(caseDef.AtomIDs, b) {
 			continue
 		}
-		for j := range second.Cases {
-			other := &second.Cases[j]
-			if other.ID == caseDef.ID && ontology.EqualCaseDefinitions(first.Cases[i:i+1], second.Cases[j:j+1]) {
-				return true
-			}
+		contradicts := func(other ontology.CaseDefinition) bool {
+			return other.ID == caseDef.ID && !ontology.EqualCaseDefinitions([]ontology.CaseDefinition{caseDef}, []ontology.CaseDefinition{other})
+		}
+		if !slices.ContainsFunc(first.Cases, contradicts) && !slices.ContainsFunc(second.Cases, contradicts) {
+			return true
 		}
 	}
 	return false

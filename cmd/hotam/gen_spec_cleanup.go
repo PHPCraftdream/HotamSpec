@@ -14,18 +14,6 @@ import (
 
 // gen_spec_cleanup.go validates gen-spec write targets and removes stale generated files from previous runs.
 
-func preserveDurableNotesTail(path string) string {
-	existing, err := os.ReadFile(path)
-	if err != nil {
-		return ""
-	}
-	_, tail, ok := generator.SplitAtDurableNotesMarker(string(existing))
-	if !ok {
-		return ""
-	}
-	return tail
-}
-
 func validateLocalizedCrystalTarget(path string) error {
 	info, err := os.Lstat(path)
 	if err != nil {
@@ -83,14 +71,43 @@ func localizedLayoutBaseLanguage(layout docbundle.Layout) (string, bool) {
 // a generated file contains durable notes, its generated section is removed
 // while the author's tail remains at the same path.
 func cleanupStaleLocalizedCrystals(directory string, written []string) ([]string, error) {
-	current := make(map[string]bool, len(written))
-	for _, path := range written {
-		current[filepath.Clean(path)] = true
+	stale, err := staleLocalizedCrystals(directory, written)
+	if err != nil {
+		return nil, err
 	}
 	var removed []string
+	for _, crystal := range stale {
+		if strings.TrimSpace(crystal.notes) != "" {
+			if err := fsio.WriteFile(crystal.path, []byte(generator.DurableNotesMarkerLine+"\n"+crystal.notes), crystal.mode); err != nil {
+				return nil, fmt.Errorf("preserve notes from stale localized crystal %s: %w", crystal.path, err)
+			}
+			continue
+		}
+		if err := fsio.Remove(crystal.path); err != nil {
+			return nil, fmt.Errorf("remove stale localized crystal %s: %w", crystal.path, err)
+		}
+		removed = append(removed, crystal.path)
+	}
+	sort.Strings(removed)
+	return removed, nil
+}
+
+type staleCrystal struct {
+	path, notes string
+	mode        os.FileMode
+}
+
+// staleLocalizedCrystals lists the crystals of directory that hold generated text and
+// are not among current. A file of notes alone is what a cleanup leaves: not stale.
+func staleLocalizedCrystals(directory string, current []string) ([]staleCrystal, error) {
+	kept := make(map[string]bool, len(current))
+	for _, path := range current {
+		kept[filepath.Clean(path)] = true
+	}
+	var stale []staleCrystal
 	for _, path := range docbundle.CrystalCandidates(directory) {
 		path = filepath.Clean(path)
-		if current[path] {
+		if kept[path] {
 			continue
 		}
 		info, err := os.Lstat(path)
@@ -107,23 +124,13 @@ func cleanupStaleLocalizedCrystals(directory string, written []string) ([]string
 		if err != nil {
 			return nil, fmt.Errorf("read stale localized crystal %s: %w", path, err)
 		}
-		_, tail, templateShaped := generator.SplitAtDurableNotesMarker(string(content))
-		if !templateShaped {
+		generated, notes, marked := generator.SplitAtDurableNotesMarker(string(content))
+		if !marked || strings.TrimSpace(generated) == generator.DurableNotesMarkerLine && strings.TrimSpace(notes) != "" {
 			continue
 		}
-		if strings.TrimSpace(tail) != "" {
-			if err := fsio.WriteFile(path, []byte(generator.DurableNotesMarkerLine+"\n"+tail), info.Mode().Perm()); err != nil {
-				return nil, fmt.Errorf("preserve notes from stale localized crystal %s: %w", path, err)
-			}
-			continue
-		}
-		if err := fsio.Remove(path); err != nil {
-			return nil, fmt.Errorf("remove stale localized crystal %s: %w", path, err)
-		}
-		removed = append(removed, path)
+		stale = append(stale, staleCrystal{path, notes, info.Mode().Perm()})
 	}
-	sort.Strings(removed)
-	return removed, nil
+	return stale, nil
 }
 
 // cleanupStaleGenFiles removes stale paths only from the shared closed

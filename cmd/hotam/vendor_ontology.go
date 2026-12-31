@@ -7,6 +7,7 @@ import (
 
 	ontologyvendor "github.com/PHPCraftdream/HotamSpec/internal/ontology/vendor"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 )
 
@@ -78,11 +79,11 @@ func cmdVendorOntology(args []string) error {
 func vendorOntology(domainDir string) ([]string, error) {
 	specDir := filepath.Join(domainDir, "spec")
 	specGoMod := filepath.Join(specDir, "go.mod")
-	if _, err := os.Stat(specGoMod); err != nil {
+	if err := fsio.NeedFile(specGoMod); err != nil {
 		if os.IsNotExist(err) {
 			return nil, fmt.Errorf("vendor-ontology: %s does not exist -- the domain's spec/ tree must already be its own Go module (its own go.mod) before the ontology mirror can be vendored into it", specGoMod)
 		}
-		return nil, fmt.Errorf("vendor-ontology: stat %s: %w", specGoMod, err)
+		return nil, fmt.Errorf("vendor-ontology: %w", err)
 	}
 
 	targetDir := filepath.Join(specDir, "hotamontology")
@@ -94,6 +95,7 @@ func vendorOntology(domainDir string) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("vendor-ontology: %w", err)
 	}
+	defer snapshot.release()
 
 	if err := writeFileMkdir(reqTarget, []byte(ontologyvendor.RequirementSource())); err != nil {
 		return nil, snapshot.undo(fmt.Errorf("vendor-ontology: %w", err))

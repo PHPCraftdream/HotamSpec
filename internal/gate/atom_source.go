@@ -9,6 +9,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -400,23 +401,58 @@ func (index *AtomSourceIndex) Resolve(subject string) (AtomSource, error) {
 }
 
 // SubjectIsMethod reports whether a recorded subject (import path, type, method) is
-// the method link names (file:Type.Method). A method of the same name in another
-// package is not; a subject recorded without a path is compared by name.
-func SubjectIsMethod(subject, link string) bool {
+// the method link names (file:Type.Method, from specRoot). A method of the same name
+// in another package is not; a subject recorded without a path is compared by name.
+// Where the linked file is not on disk only the end of the path can be compared.
+func SubjectIsMethod(specRoot, subject, link string) bool {
 	file, symbol, ok := ParseFileColonSymbol(strings.TrimSpace(link))
 	if !ok || symbol == "" {
 		return false
 	}
+	subject = strings.ReplaceAll(subject, "%2e", ".") // so the runtime writes a dot in a package path
 	pkg, ok := strings.CutSuffix(subject, "."+symbol)
 	if !ok {
 		return subject == symbol
 	}
 	dir := filepath.ToSlash(filepath.Dir(filepath.FromSlash(file)))
-	if !strings.Contains(pkg, "/") || dir == "." || dir == "spec" {
+	if !strings.Contains(pkg, "/") {
 		return true
 	}
 	// A consumer's module starts at spec/.
-	return strings.HasSuffix(pkg, "/"+dir) || strings.HasSuffix(pkg, "/"+strings.TrimPrefix(dir, "spec/"))
+	if dir != "." && dir != "spec" && !strings.HasSuffix(pkg, "/"+dir) && !strings.HasSuffix(pkg, "/"+strings.TrimPrefix(dir, "spec/")) {
+		return false
+	}
+	own, known := importPathOf(filepath.Join(specRoot, filepath.FromSlash(file)))
+	return !known || own == pkg
+}
+
+// importPathOf is the import path of the package the file belongs to; not known when
+// there is no such file or no module around it.
+func importPathOf(file string) (string, bool) {
+	if _, err := os.Stat(file); err != nil {
+		return "", false
+	}
+	dir, err := filepath.Abs(filepath.Dir(file))
+	if err != nil {
+		return "", false
+	}
+	root, ok := ModuleRoot(dir)
+	if !ok {
+		return "", false
+	}
+	goMod, err := os.ReadFile(filepath.Join(root, "go.mod"))
+	if err != nil {
+		return "", false
+	}
+	module, ok := ModulePath(goMod)
+	if !ok {
+		return "", false
+	}
+	rel, err := filepath.Rel(root, dir)
+	if err != nil {
+		return "", false
+	}
+	return path.Join(module, filepath.ToSlash(rel)), true
 }
 
 // Records reports whether artifact is an example of r: the recorder names it after

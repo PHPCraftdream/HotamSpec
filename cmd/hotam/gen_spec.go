@@ -92,6 +92,7 @@ func genSpecCommand(args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
+	defer snapshot.release()
 	written, removed, err := genSpec(domainDir, claudeMDPath, today, *profile, *spec)
 	if err != nil {
 		return errors.Join(err, snapshot.restore())

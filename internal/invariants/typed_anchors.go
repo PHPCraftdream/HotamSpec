@@ -2,7 +2,6 @@ package invariants
 
 import (
 	"fmt"
-	"slices"
 	"sort"
 	"strings"
 
@@ -54,14 +53,14 @@ func checkSignoffChosenVariantResolves(g *ontology.Graph) []Violation {
 		if !(rules.ChosenWay{Chosen: cv, Variants: variantIDs}).IsOnRecord() {
 			sort.Strings(variantIDs)
 			none := "none"
-			listing := strings.Join(slices.Compact(variantIDs), ", ")
+			listing := strings.Join(variantIDs, ", ")
 			if listing == "" {
 				listing = none
 			}
 			out = append(out, Violation{
 				Check:   "check_signoff_chosen_variant_resolves",
 				ID:      c.ID,
-				Message: fmt.Sprintf("signoff.chosen_variant %q is not the id of any Variant on conflict %q (variants: %s)", cv, c.ID, listing),
+				Message: fmt.Sprintf("signoff.chosen_variant %q is not the id of exactly one Variant on conflict %q (variants: %s)", cv, c.ID, listing),
 			})
 		}
 	}

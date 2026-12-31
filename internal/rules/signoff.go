@@ -17,13 +17,17 @@ type ChosenWay struct {
 }
 
 // >>>>> lang=en
-// The variant a signoff chose is one of the variants of its conflict
-// not: A signoff that chose a variant its conflict does not have is refused
+// The variant a signoff chose is exactly one of the variants of its conflict
+// not: A signoff that chose a variant its conflict does not have, or has twice, is refused
 //
 // >>>>> lang=ru
-// Вариант, выбранный в подтверждении, — один из вариантов его конфликта
-// not: Подтверждение с вариантом, которого у конфликта нет, отвергается
-func (c ChosenWay) IsOnRecord() bool { return c.Chosen == "" || slices.Contains(c.Variants, c.Chosen) }
+// Вариант, выбранный в подтверждении, — ровно один из вариантов его конфликта
+// not: Подтверждение с вариантом, которого у конфликта нет или который записан дважды, отвергается
+func (c ChosenWay) IsOnRecord() bool { return c.Chosen == "" || c.timesOffered() == 1 }
+
+func (c ChosenWay) timesOffered() int {
+	return len(c.Variants) - len(slices.DeleteFunc(slices.Clone(c.Variants), func(id string) bool { return id == c.Chosen }))
+}
 
 // >>>>> lang=en
 // SignedDecision is the person a conflict names beside the person its signoff names.

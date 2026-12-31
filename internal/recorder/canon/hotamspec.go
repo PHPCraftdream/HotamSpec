@@ -485,7 +485,17 @@ func copyDiagnostic(value *DiagnosticValue) *DiagnosticValue {
 	return &copy
 }
 
-func cloneTypedValue(value TypedValue) TypedValue {
+// cloneTypedValue panics on a value that holds itself: JSON has no form for it.
+func cloneTypedValue(value TypedValue) TypedValue { return (&walk{}).clone(value) }
+
+func (w *walk) clone(value TypedValue) TypedValue {
+	for _, held := range []reflect.Value{reflect.ValueOf(value.Fields), reflect.ValueOf(value.Items)} {
+		leave, ok := w.enter(held)
+		if !ok {
+			panic("hotamspec: a TypedValue holds itself")
+		}
+		defer leave()
+	}
 	copy := value
 	if value.Bool != nil {
 		boolean := *value.Bool
@@ -498,13 +508,13 @@ func cloneTypedValue(value TypedValue) TypedValue {
 	if value.Fields != nil {
 		copy.Fields = make(map[string]TypedValue, len(value.Fields))
 		for key, field := range value.Fields {
-			copy.Fields[key] = cloneTypedValue(field)
+			copy.Fields[key] = w.clone(field)
 		}
 	}
 	if value.Items != nil {
 		copy.Items = make([]TypedValue, len(value.Items))
 		for i := range value.Items {
-			copy.Items[i] = cloneTypedValue(value.Items[i])
+			copy.Items[i] = w.clone(value.Items[i])
 		}
 	}
 	copy.Diagnostic = copyDiagnostic(value.Diagnostic)
@@ -628,11 +638,12 @@ func Observed[V any](value V, nested ...Observation) ObservedValue[V] {
 }
 
 // Observe describes an actual comparison using Scenario.Eq's equality and
-// lossless-constant coercion rules. Fact reports a failed comparison to its
-// real testing.T when it receives it through Observed.
+// lossless-constant coercion rules; the kind of input never changes the verdict.
+// Fact reports a failed comparison to its real testing.T when it receives it
+// through Observed.
 func Observe(name string, input, actual, expected any) Observation {
+	passed := equalValues(actual, expected)
 	if !hasTypedValue(input) && !hasTypedValue(actual) && !hasTypedValue(expected) {
-		passed := equalValues(actual, expected)
 		return Observation{
 			Name: name, Input: renderValue(input), Actual: renderValue(actual),
 			Expected: renderExpected(actual, expected), Passed: passed,
@@ -644,7 +655,7 @@ func Observe(name string, input, actual, expected any) Observation {
 	return Observation{
 		Name: name, Input: renderTypedValue(rawInput), Actual: renderTypedValue(rawActual),
 		Expected: renderTypedValue(rawExpected),
-		Passed:   equalTypedValues(&rawActual, &rawExpected),
+		Passed:   passed,
 		RawInput: &rawInput, RawActual: &rawActual, RawExpected: &rawExpected,
 	}
 }
@@ -781,13 +792,14 @@ func (s *Scenario) record() {
 	rt.Cleanup(func() { s.writeArtifact(rt, dir, name) })
 }
 
-// artifactNames counts the files of one name, so that no scenario replaces
-// another: two of one test, or of TestA/b_c and TestA/b/c.
-var artifactNames = nameCounter{used: map[string]int{}}
+// artifactNames gives every scenario a file of its own: two of one test, those of
+// TestA/b_c and TestA/b/c, of TestA/x and TestA/X, of TestA and TestA/_000002.
+var artifactNames = nameCounter{used: map[string]int{}, taken: map[string]bool{}}
 
 type nameCounter struct {
 	sync.Mutex
-	used map[string]int
+	used  map[string]int  // by name without a number
+	taken map[string]bool // by file name
 }
 
 func (c *nameCounter) next(dir, name string, atom bool) string {
@@ -797,15 +809,22 @@ func (c *nameCounter) next(dir, name string, atom bool) string {
 	if atom {
 		base += "__atom"
 	}
-	key := filepath.Join(dir, base)
-	c.used[key]++
-	switch n := c.used[key]; {
-	case atom:
-		return fmt.Sprintf("%s-%03d.json", base, n)
-	case n > 1:
-		return fmt.Sprintf("%s__%03d.json", base, n)
+	key := strings.ToLower(filepath.Join(dir, base))
+	for {
+		c.used[key]++
+		file := base
+		switch n := c.used[key]; {
+		case atom:
+			file += fmt.Sprintf("-%06d", n)
+		case n > 1:
+			file += fmt.Sprintf("__%06d", n)
+		}
+		file += ".json"
+		if at := strings.ToLower(filepath.Join(dir, file)); !c.taken[at] {
+			c.taken[at] = true
+			return file
+		}
 	}
-	return name
 }
 
 // requireWholeTranslation fails a story worded in a language only in part: its
@@ -1181,10 +1200,15 @@ func renderExpected(got, want any) string {
 	return renderValue(coerceConst(derefValue(got), derefValue(want)))
 }
 
+// derefValue follows pointers; one that leads back to itself stays a pointer.
 func derefValue(value any) any {
+	var path walk
 	for value != nil {
 		reflected := reflect.ValueOf(value)
 		if reflected.Kind() != reflect.Ptr || reflected.IsNil() {
+			break
+		}
+		if _, ok := path.enter(reflected); !ok {
 			break
 		}
 		value = reflected.Elem().Interface()
@@ -1238,15 +1262,20 @@ func sameEntries(a, b reflect.Value, seen map[visit]bool) bool {
 		}
 		return true
 	}
-	keys, taken := b.MapKeys(), make([]bool, b.Len())
+	// Read as pairs: a NaN key is found by no lookup.
+	var others [][2]reflect.Value
+	for i := b.MapRange(); i.Next(); {
+		others = append(others, [2]reflect.Value{i.Key(), i.Value()})
+	}
+	taken := make([]bool, len(others))
 	for i := a.MapRange(); i.Next(); {
 		found := false
-		for n := 0; !found && n < len(keys); n++ {
+		for n := 0; !found && n < len(others); n++ {
 			if taken[n] {
 				continue
 			}
 			trial := maps.Clone(seen) // a failed comparison leaves no trace
-			found = sameValue(i.Key(), keys[n], trial) && sameValue(i.Value(), b.MapIndex(keys[n]), trial)
+			found = sameValue(i.Key(), others[n][0], trial) && sameValue(i.Value(), others[n][1], trial)
 			taken[n] = found
 		}
 		if !found {
@@ -1259,6 +1288,20 @@ func sameEntries(a, b reflect.Value, seen map[visit]bool) bool {
 type visit struct {
 	a, b uintptr
 	t    reflect.Type
+	n    int // items of a slice: x[:1] is not x
+}
+
+// met reports whether a and b are one object or are already being compared.
+func met(a, b reflect.Value, seen map[visit]bool) bool {
+	key := visit{a: a.Pointer(), b: b.Pointer(), t: a.Type()}
+	if a.Kind() == reflect.Slice {
+		key.n = a.Len()
+	}
+	if key.a == key.b || seen[key] {
+		return true
+	}
+	seen[key] = true
+	return false
 }
 
 func sameValue(a, b reflect.Value, seen map[visit]bool) bool {
@@ -1286,7 +1329,7 @@ func sameValue(a, b reflect.Value, seen map[visit]bool) bool {
 		if a.Len() != b.Len() {
 			return false
 		}
-		if a.Kind() == reflect.Slice && a.Pointer() == b.Pointer() {
+		if a.Kind() == reflect.Slice && a.Len() > 0 && met(a, b, seen) {
 			return true
 		}
 		for i := 0; i < a.Len(); i++ {
@@ -1299,17 +1342,12 @@ func sameValue(a, b reflect.Value, seen map[visit]bool) bool {
 		if a.Len() != b.Len() {
 			return false
 		}
-		return a.Pointer() == b.Pointer() || sameEntries(a, b, seen)
+		return a.Len() == 0 || met(a, b, seen) || sameEntries(a, b, seen)
 	case reflect.Ptr:
 		if a.IsNil() || b.IsNil() {
 			return a.IsNil() && b.IsNil()
 		}
-		key := visit{a.Pointer(), b.Pointer(), a.Type()}
-		if key.a == key.b || seen[key] {
-			return true
-		}
-		seen[key] = true
-		return sameValue(a.Elem(), b.Elem(), seen)
+		return met(a, b, seen) || sameValue(a.Elem(), b.Elem(), seen)
 	case reflect.Interface:
 		if a.IsNil() || b.IsNil() {
 			return a.IsNil() && b.IsNil()
@@ -1607,15 +1645,18 @@ type walk struct{ inside []visit }
 // enter is false when rv is already being walked; leave ends it.
 func (w *walk) enter(rv reflect.Value) (leave func(), ok bool) {
 	switch rv.Kind() {
-	case reflect.Ptr, reflect.Map:
-	case reflect.Slice:
+	case reflect.Ptr:
+	case reflect.Map, reflect.Slice:
 		if rv.Len() == 0 {
 			return func() {}, true
 		}
 	default:
 		return func() {}, true
 	}
-	at := visit{a: rv.Pointer(), b: uintptr(rv.Kind()), t: rv.Type()}
+	at := visit{a: rv.Pointer(), t: rv.Type()}
+	if rv.Kind() == reflect.Slice {
+		at.n = rv.Len()
+	}
 	if slices.Contains(w.inside, at) {
 		return nil, false
 	}
@@ -1629,12 +1670,12 @@ func (w *walk) render(v any) string {
 	}
 	switch typed := v.(type) {
 	case TypedValue:
-		return renderTypedValue(typed)
+		return renderTypedValue(cloneTypedValue(typed))
 	case *TypedValue:
 		if typed == nil {
 			return "<nil>"
 		}
-		return renderTypedValue(*typed)
+		return renderTypedValue(cloneTypedValue(*typed))
 	}
 	if err, ok := v.(error); ok && !nilPointer(v) {
 		return err.Error()
@@ -1679,15 +1720,18 @@ var (
 	errorType     = reflect.TypeOf((*error)(nil)).Elem()
 )
 
-// printsAddress reports whether %v would show a pointer inside rv as an address.
+// printsAddress reports whether %v would show a pointer inside rv as an address,
+// or never end because rv holds itself.
 func printsAddress(rv reflect.Value, depth int) bool {
 	if depth > 100 {
-		return true // a list that holds itself
+		return true
+	}
+	if rv.Kind() != reflect.Interface && writesOwnText(rv.Type()) {
+		return false
 	}
 	switch rv.Kind() {
 	case reflect.Ptr:
-		t := rv.Type()
-		return !rv.IsNil() && !t.Implements(formatterType) && !t.Implements(stringerType) && !t.Implements(errorType)
+		return !rv.IsNil()
 	case reflect.Interface:
 		return !rv.IsNil() && printsAddress(rv.Elem(), depth+1)
 	case reflect.Slice, reflect.Array:
@@ -1696,8 +1740,24 @@ func printsAddress(rv reflect.Value, depth int) bool {
 				return true
 			}
 		}
+	case reflect.Map:
+		for i := rv.MapRange(); i.Next(); {
+			if printsAddress(i.Key(), depth+1) || printsAddress(i.Value(), depth+1) {
+				return true
+			}
+		}
+	case reflect.Struct:
+		for i := 0; displayStruct(rv.Type()) && i < rv.NumField(); i++ {
+			if printsAddress(rv.Field(i), depth+1) {
+				return true
+			}
+		}
 	}
 	return false
+}
+
+func writesOwnText(t reflect.Type) bool {
+	return t.Implements(formatterType) || t.Implements(stringerType) || t.Implements(errorType)
 }
 
 // displayStruct reports whether values of t render field by field: a struct
@@ -1713,7 +1773,7 @@ func displayStruct(t reflect.Type) bool {
 	if t.Kind() != reflect.Struct || t.NumField() == 0 {
 		return false
 	}
-	if t.Implements(formatterType) || t.Implements(stringerType) || t.Implements(errorType) {
+	if writesOwnText(t) {
 		return false
 	}
 	for i := 0; i < t.NumField(); i++ {

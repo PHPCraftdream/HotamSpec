@@ -95,8 +95,8 @@ func init() {
         docs/gen/, and a README.md pointing at the next commands to run. --profile full overrides to the heavier
         framework-self-hosting doc set. --require-provenance sets
         require_provenance: true in manifest.json, requiring source_refs/
-        last_reviewed_at/review_after on every SETTLED requirement landed
-        into this domain. --parent <name> declares this domain a child of
+        last_reviewed_at/review_after on every SETTLED requirement that
+        lands as a JSON proposal (sync-domain does not check it). --parent <name> declares this domain a child of
         <name> instead of a root (writes "parent": "<name>"; not validated
         against a live filesystem lookup). <dir> may be anywhere on disk —
         it does not need to live under this repository or contain a
@@ -109,7 +109,8 @@ func init() {
         via gen-spec. The domain gets the "atoms" profile and a spec/ Go module;
         --discipline "" leaves both out. --owner names the first requirement
         owner. --require-provenance sets require_provenance: true in
-        the base domain's manifest.json. Refuses to overwrite an existing
+        the base domain's manifest.json: a rule for JSON proposals, not
+        for sync-domain. Refuses to overwrite an existing
         project marker or CLAUDE.md. <dir> may be anywhere on disk.
 `},
 		{"use", cmdUse, `        Set the active-domain preference for the current project: records
@@ -285,14 +286,15 @@ func main() {
 	os.Exit(runCLI(os.Args[1:]))
 }
 
-func runCLI(argv []string) (code int) {
+// closeAllSessions is replaced by a test that makes it fail.
+var closeAllSessions = gate.CloseExecutionSessions
+
+func runCLI(argv []string) int {
 	clearInheritedVerifiedByGuard()
 	defer func() {
-		if err := gate.CloseExecutionSessions(); err != nil {
-			fmt.Fprintf(os.Stderr, "hotam: compile-cache cleanup: %v\n", err)
-			if code == 0 {
-				code = 1
-			}
+		// What the command did stands: a non-zero code would ask for it again.
+		if err := closeAllSessions(); err != nil {
+			fmt.Fprintf(os.Stderr, "warning: temporary files could not be removed: %v\n", err)
 		}
 	}()
 	if len(argv) == 0 {

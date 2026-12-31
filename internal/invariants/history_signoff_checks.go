@@ -13,8 +13,8 @@
 // entries).
 //
 // Both checks below sweep EVERY HistoryEntry-carrying node type in the
-// ontology package (Requirement, Assumption, Axis, EntityType, Process --
-// see internal/ontology/{requirement,assumption,axis,entity,process}.go),
+// ontology package (Requirement, Assumption, Axis, EntityType, Process,
+// Conflict -- see internal/ontology/{requirement,assumption,axis,entity,process,conflict}.go),
 // not just Requirement, for future-proofing: any node kind gains this
 // provenance guarantee automatically the day it starts using
 // HistoryEntry.Signoff, with no new check to write.
@@ -33,6 +33,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/methodology"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -46,11 +47,14 @@ import (
 type historySignoffEntry struct {
 	nodeLabel string
 	entry     ontology.HistoryEntry
+	// wordless: the words are optional, as they are on the decision of a conflict
+	// this entry was taken from.
+	wordless bool
 }
 
 // allHistoryEntries collects every HistoryEntry from every node type in g
 // that carries a History field (Requirement, Assumption, Axis, EntityType,
-// Process), each paired with a human-readable label naming its owning node.
+// Process, Conflict), each paired with a human-readable label naming its owning node.
 func allHistoryEntries(g *ontology.Graph) []historySignoffEntry {
 	var out []historySignoffEntry
 	for _, r := range g.Requirements {
@@ -78,6 +82,11 @@ func allHistoryEntries(g *ontology.Graph) []historySignoffEntry {
 			out = append(out, historySignoffEntry{nodeLabel: "Process " + p.ID, entry: h})
 		}
 	}
+	for _, c := range g.Conflicts {
+		for _, h := range c.History {
+			out = append(out, historySignoffEntry{nodeLabel: "Conflict " + c.ID, entry: h, wordless: true})
+		}
+	}
 	return out
 }
 
@@ -94,7 +103,11 @@ func checkHistorySignoffHasProvenance(g *ontology.Graph) []Violation {
 		if s == nil {
 			continue
 		}
-		missing := rules.Testimony{DecidedBy: s.DecidedBy, Words: s.Verbatim}.Missing()
+		words := s.Verbatim
+		if he.wordless && strings.TrimSpace(words) == "" {
+			words = "(none kept)"
+		}
+		missing := rules.Testimony{DecidedBy: s.DecidedBy, Words: words}.Missing()
 		if len(missing) > 0 {
 			out = append(out, Violation{
 				Check: "check_history_signoff_has_provenance",
@@ -114,7 +127,7 @@ var _ = All.MustRegister("check_history_signoff_has_provenance", Invariant{
 	Name:  "check_history_signoff_has_provenance",
 	Canon: methodology.Signoff,
 	Claim: "every HistoryEntry.Signoff passes rules.Testimony.NamesDecider and rules.Testimony.KeepsWords.",
-	Rule:  "for every HistoryEntry (on any Requirement/Assumption/Axis/EntityType/Process) with a signoff, rules.Testimony.NamesDecider and rules.Testimony.KeepsWords.",
+	Rule:  "for every HistoryEntry (on any Requirement/Assumption/Axis/EntityType/Process/Conflict) with a signoff, rules.Testimony.NamesDecider and rules.Testimony.KeepsWords; the words are optional on a Conflict, as they are on its live signoff.",
 	Why: "a typed History signoff exists to make a real human decision auditable (task #335, R4F-req-signoff, closing " +
 		"the gap where task #328's landed Requirement UPDATEs recorded real human approval only as free text in " +
 		"History.Summary, with History.DecidedBy left empty) -- a signoff record with no named decider or no record of " +
@@ -158,7 +171,7 @@ var _ = All.MustRegister("check_history_signoff_decided_by_is_known_stakeholder"
 	Name:  "check_history_signoff_decided_by_is_known_stakeholder",
 	Canon: methodology.Signoff,
 	Claim: "every HistoryEntry.Signoff passes rules.Testimony.IsByStakeholder.",
-	Rule:  "for every HistoryEntry (on any Requirement/Assumption/Axis/EntityType/Process) with a signoff, rules.Testimony.IsByStakeholder over stakeholder_ids(g).",
+	Rule:  "for every HistoryEntry (on any Requirement/Assumption/Axis/EntityType/Process/Conflict) with a signoff, rules.Testimony.IsByStakeholder over stakeholder_ids(g).",
 	Why: "mirrors check_gate_signoff_decided_by_is_known_stakeholder (GateSignoff) and " +
 		"check_decided_by_is_known_stakeholder (Conflict) applied to HistoryEntry.Signoff -- free-text decided_by (a " +
 		"typo'd name, an email address, a role label with no Stakeholder node) cannot be traced back to a real " +

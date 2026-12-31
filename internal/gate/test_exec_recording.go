@@ -56,6 +56,12 @@ func (a RecordedArtifact) TestName() (string, bool) {
 // only these keeps a package of many atoms linear.
 func (r RecordingResult) ArtifactsOf(test string) []RecordedArtifact {
 	var own []RecordedArtifact
+	if index := r.usableIndex(); index != nil {
+		for _, i := range index.artifacts[test] {
+			own = append(own, r.Artifacts[i])
+		}
+		return own
+	}
 	for _, artifact := range r.Artifacts {
 		if name, ok := artifact.TestName(); ok && (name == test || strings.HasPrefix(name, test+"/")) {
 			own = append(own, artifact)
@@ -105,6 +111,8 @@ type RecordingResult struct {
 	// (Skipped/Err/CompileFailed), or go test produced no profile (can
 	// happen for a package with zero coverable statements).
 	CoverProfile []byte
+
+	index *resultIndex // see indexed
 }
 
 // RunVerifiedByTestRecording runs the named verified_by test in one real
@@ -148,6 +156,8 @@ func (s *ExecutionSession) recordLinkedTest(specRoot, file, testName string, cov
 	if !ok {
 		return RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("no go.mod found walking up from %s -- cannot determine which Go module owns %s", absPkgDir, path)}}
 	}
+	s, confirm, end := s.alone()
+	defer end()
 	hash, err := s.inputsOf(moduleRoot)
 	if err != nil {
 		return RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("could not hash package inputs for %s: %w", absPkgDir, err)}}
@@ -164,8 +174,8 @@ func (s *ExecutionSession) recordLinkedTest(specRoot, file, testName string, cov
 
 	known := knownInputs{root: moduleRoot, hash: hash}
 	run := func() RecordingResult {
-		return s.rememberedRun("verified-by-recording", moduleRoot, pattern, "^"+testName+"$", coverPattern, known, func() RecordingResult {
-			return s.recordVerifiedByTest(moduleRoot, pattern, testName, coverPattern, known)
+		return s.rememberedRun("verified-by-recording", moduleRoot, pattern, exactTestPattern(testName), coverPattern, known, func() RecordingResult {
+			return confirm(s.recordVerifiedByTest(moduleRoot, pattern, testName, coverPattern, known))
 		})
 	}
 	if !shared {
@@ -264,9 +274,11 @@ func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, 
 	if err != nil {
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
+	s, confirm, end := s.alone()
+	defer end()
 	run := func() RecordingResult {
 		return s.rememberedRun("atom", root, pattern, testPattern, coverPattern, knownInputs{}, func() RecordingResult {
-			return s.runResolvedAtomRecording(root, pattern, testPattern, coverPattern, knownInputs{})
+			return confirm(s.runResolvedAtomRecording(root, pattern, testPattern, coverPattern, knownInputs{}))
 		})
 	}
 	if inputs == "" {
@@ -337,7 +349,7 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 	if decodeErr == nil {
 		result.Output = boundOutput(stdoutText)
 	}
-	timedOut := ranOut || runErr != nil && strings.Contains(stdoutText, "panic: test timed out after")
+	timedOut := ranOut || timerFired(runErr, stdoutText)
 	if timedOut {
 		result.Err = errors.Join(result.Err, executionLimitError(pattern, limit))
 	}
@@ -458,7 +470,7 @@ func (s *ExecutionSession) runGoTestRecording(moduleRoot, pkgPattern, testName, 
 	globalExecSlots <- struct{}{}
 	defer func() { <-globalExecSlots }()
 
-	runPattern := "^" + testName + "$"
+	runPattern := exactTestPattern(testName)
 	limit := testExecTimeout()
 	args := []string{"-test.v=test2json", "-test.run", runPattern, "-test.count", "1", "-test.timeout", limit.String()}
 	var coverProfilePath string
@@ -497,7 +509,7 @@ func (s *ExecutionSession) runGoTestRecording(moduleRoot, pkgPattern, testName, 
 	if err != nil {
 		verdicts = reportedVerdicts(verdicts, text)
 	}
-	if ranOut || err != nil && strings.Contains(text, "panic: test timed out after") {
+	if ranOut || timerFired(err, text) {
 		return TestRunResult{Output: output, Err: executionLimitError(testName+" in "+pkgPattern, limit)}, verdicts, nil
 	}
 
@@ -535,6 +547,15 @@ func (s *ExecutionSession) runGoTestRecording(moduleRoot, pkgPattern, testName, 
 	return result, verdicts, coverProfile
 }
 
+var timerPanic = regexp.MustCompile(`(?m)^panic: test timed out after `)
+
+// timerFired: the test binary ended itself by the panic of its -test.timeout. A failed
+// test ends it with another code, whatever the tests printed.
+func timerFired(runErr error, text string) bool {
+	var exit *exec.ExitError
+	return isExitError(runErr, &exit) && exit.ExitCode() == 2 && timerPanic.MatchString(text)
+}
+
 // testEvents converts a finished test binary's -test.v=test2json output into
 // plain text and per-test verdicts.
 func testEvents(dir, pkg string, output []byte) (string, []TestVerdict, error) {
@@ -547,6 +568,14 @@ func testEvents(dir, pkg string, output []byte) (string, []TestVerdict, error) {
 	cmd.Stdout = &events
 	if err := RunBounded(cmd); err != nil {
 		return "", nil, err
+	}
+	return wholeEvents(&events)
+}
+
+// wholeEvents: events cut off between two of them read as a shorter run.
+func wholeEvents(events *limitedExecutionBuffer) (string, []TestVerdict, error) {
+	if events.overflow {
+		return "", nil, fmt.Errorf("the events of the tests exceed %d bytes", maxExecutionOutput)
 	}
 	return parseAtomEvents(events.Bytes())
 }
@@ -661,7 +690,12 @@ func exactTestPattern(test string) string {
 	if test == "" {
 		return ""
 	}
-	return "^" + regexp.QuoteMeta(test) + "$"
+	// go matches the pattern level by level.
+	levels := strings.Split(test, "/")
+	for i, level := range levels {
+		levels[i] = "^" + regexp.QuoteMeta(level) + "$"
+	}
+	return strings.Join(levels, "/")
 }
 
 // Only admitted top-level names enter the combined package run. Subtest

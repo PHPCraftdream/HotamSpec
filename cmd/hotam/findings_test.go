@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/PHPCraftdream/HotamSpec/internal/evidence"
 )
 
 func TestFindingsReviewPreservesObservedPayloadAndDoesNotCarryToChangedID(t *testing.T) {
@@ -88,6 +90,27 @@ func TestFindingsReviewPreservesObservedPayloadAndDoesNotCarryToChangedID(t *tes
 	}
 	if len(listed) != 1 || listed[0].Finding.ID != "F-new" || listed[0].Review != nil {
 		t.Fatalf("list did not reflect only the current report: %+v", listed)
+	}
+}
+
+// A review of the id a finding had is shown beside it and stays with the old id.
+func TestFindingsShowAReviewOfTheEarlierID(t *testing.T) {
+	reviews := []findingReview{{FindingID: "F-old", Kind: "model_issue", Status: "resolved"}, {FindingID: "F-own", Kind: "needs_review", Status: "open"}}
+	for id, c := range map[string]struct{ earlier, own, shown string }{
+		"F-new":   {"F-old", "", "model_issue"},
+		"F-own":   {"F-old", "needs_review", ""},
+		"F-other": {"", "", ""},
+	} {
+		view := viewOf(evidence.Finding{ID: id, EarlierID: c.earlier}, reviews)
+		kind := func(r *findingReview) string {
+			if r == nil {
+				return ""
+			}
+			return r.Kind
+		}
+		if kind(view.Review) != c.own || kind(view.EarlierReview) != c.shown {
+			t.Errorf("%s: review %q, earlier %q", id, kind(view.Review), kind(view.EarlierReview))
+		}
 	}
 }
 

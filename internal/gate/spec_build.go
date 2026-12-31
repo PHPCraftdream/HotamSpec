@@ -41,7 +41,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
-	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -291,6 +290,37 @@ func addSnapshotTestReference(snapshot *AtomExecutionSnapshot, reference string)
 	}
 }
 
+// placeDeclaredTests puts every admitted test into the file that declares it here. The
+// graph says where a test was; go finds it by name in the whole package, so a test
+// moved to another file would else be reported from the old one.
+func placeDeclaredTests(specRoot string, snapshot *AtomExecutionSnapshot) {
+	for dir, tests := range snapshot.TestFiles {
+		entries, err := os.ReadDir(filepath.Join(specRoot, filepath.FromSlash(dir)))
+		if err != nil {
+			continue // the run says what is wrong with the package
+		}
+		for _, entry := range entries {
+			path := filepath.Join(specRoot, filepath.FromSlash(dir), entry.Name())
+			if entry.IsDir() || !strings.HasSuffix(entry.Name(), "_test.go") {
+				continue
+			}
+			if here, err := BuildsHere(path); err != nil || !here {
+				continue
+			}
+			file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+			if err != nil {
+				continue
+			}
+			testing := testingPackageAliases(file)
+			for _, declaration := range file.Decls {
+				if fn, ok := declaration.(*ast.FuncDecl); ok && tests[fn.Name.Name] != "" && isSnapshotTest(fn, testing) {
+					tests[fn.Name.Name] = strings.TrimPrefix(dir+"/"+entry.Name(), "./")
+				}
+			}
+		}
+	}
+}
+
 func snapshotPackageDir(file string) string {
 	return filepath.ToSlash(filepath.Dir(filepath.FromSlash(file)))
 }
@@ -370,7 +400,22 @@ func discoverSnapshotAtomTests(specRoot string, packages []string, snapshot *Ato
 					continue
 				}
 				if previous, exists := snapshot.TestFiles[dir][fn.Name.Name]; exists && previous != relative {
-					return fmt.Errorf("duplicate test %s in %s and %s", fn.Name.Name, previous, relative)
+					// Files for different systems may each have the test: one of them is built.
+					here, err := BuildsHere(path)
+					if err != nil {
+						return err
+					}
+					other, err := BuildsHere(filepath.Join(specRoot, filepath.FromSlash(previous)))
+					if err != nil {
+						return err
+					}
+					if here && other {
+						return fmt.Errorf("duplicate test %s in %s and %s", fn.Name.Name, previous, relative)
+					}
+					if here {
+						snapshot.TestFiles[dir][fn.Name.Name] = relative
+					}
+					continue
 				}
 				addSnapshotTestReference(snapshot, relative+":"+fn.Name.Name)
 			}
@@ -392,40 +437,15 @@ func discoverSnapshotAtomTests(specRoot string, packages []string, snapshot *Ato
 }
 
 func recorderPackageAliases(file *ast.File, recorderImportPath string) map[string]bool {
-	aliases := make(map[string]bool)
-	for _, imported := range file.Imports {
-		path, err := strconv.Unquote(imported.Path.Value)
-		if err != nil || path != recorderImportPath {
-			continue
-		}
-		name := filepath.Base(path)
-		if imported.Name != nil {
-			name = imported.Name.Name
-		}
-		if name != "_" && name != "." {
-			aliases[name] = true
-		}
-	}
-	return aliases
+	return namesOfImport(file, "hotamspec", func(path string) bool { return path == recorderImportPath })
 }
 
 func testingPackageAliases(file *ast.File) map[string]bool {
-	aliases := make(map[string]bool)
-	for _, imported := range file.Imports {
-		path, err := strconv.Unquote(imported.Path.Value)
-		if err != nil || path != "testing" {
-			continue
-		}
-		name := filepath.Base(path)
-		if imported.Name != nil {
-			name = imported.Name.Name
-		}
-		if name != "_" && name != "." {
-			aliases[name] = true
-		}
-	}
-	return aliases
+	return namesOfImport(file, "testing", func(path string) bool { return path == "testing" })
 }
+
+// TestingNames are the names under which file imports the testing package.
+func TestingNames(file *ast.File) map[string]bool { return testingPackageAliases(file) }
 
 func isSnapshotTest(fn *ast.FuncDecl, testingAliases map[string]bool) bool {
 	if fn.Recv != nil || fn.Body == nil || !strings.HasPrefix(fn.Name.Name, "Test") ||

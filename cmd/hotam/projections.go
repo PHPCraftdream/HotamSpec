@@ -121,7 +121,10 @@ func (p projection) crystalFiles() ([]projectedFile, error) {
 		if primary {
 			targets = crystalGroup(p.claudeMDPath)
 		}
-		outputs, contents := crystalOutputs(targets, text)
+		outputs, contents, err := crystalOutputs(targets, text)
+		if err != nil {
+			return nil, err
+		}
 		for i := range outputs {
 			files = append(files, projectedFile{path: outputs[i], content: contents[i]})
 		}

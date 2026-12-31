@@ -51,6 +51,32 @@ func HistoryMDHasContent(g *ontology.Graph) bool {
 	return !g.IsEmpty()
 }
 
+// formerDecisions lists the decisions that no longer stand: reopened or replaced.
+func formerDecisions(g *ontology.Graph, conflicts []ontology.Conflict) []string {
+	var lines []string
+	for _, c := range conflicts {
+		if len(c.History) == 0 {
+			continue
+		}
+		if lines == nil {
+			lines = []string{serviceText(g, "## Former decisions (reopened or replaced)"), ""}
+		}
+		lines = append(lines, "### `"+c.ID+"` — "+serviceText(g, "axis")+" `"+c.Axis+"`", "")
+		for _, entry := range c.History {
+			lines = append(lines, "- "+entry.At+": "+strings.Join(strings.Fields(entry.Summary), " "))
+			former := entry.Signoff
+			if former == nil && entry.DecidedBy != "" {
+				former = &ontology.Signoff{DecidedBy: entry.DecidedBy}
+			}
+			for _, line := range signoffLines(renderLanguage(g), former) {
+				lines = append(lines, "  "+line)
+			}
+		}
+		lines = append(lines, "")
+	}
+	return lines
+}
+
 func BuildHistory(g *ontology.Graph) string {
 	reqs := NarrativeOrder(g.Requirements, func(r ontology.Requirement) int { return r.DeclOrder })
 	conflicts := NarrativeOrder(g.Conflicts, func(c ontology.Conflict) int { return c.DeclOrder })
@@ -118,7 +144,7 @@ func BuildHistory(g *ontology.Graph) string {
 			lines = append(lines, "- "+serviceText(g, "**members:**")+" "+backtickedList(c.Members))
 			lines = append(lines, "- "+serviceText(g, "**resolver:**")+" `"+c.Resolver+"`")
 			lines = append(lines, "- "+serviceText(g, "**rationale:**")+" "+rationale)
-			lines = append(lines, signoffLines(renderLanguage(g), c)...)
+			lines = append(lines, signoffLines(renderLanguage(g), c.Signoff)...)
 			if c.SharedAssumption != nil && *c.SharedAssumption != "" {
 				lines = append(lines, "- "+serviceText(g, "**shared assumption:**")+" `"+*c.SharedAssumption+"`")
 			}
@@ -139,13 +165,21 @@ func BuildHistory(g *ontology.Graph) string {
 		lines = append(lines, "")
 	} else {
 		for _, c := range parked {
-			condition := extractRevisitRationale(c.Lifecycle)
+			// The condition stands in the parentheses or, without them, in the marker.
+			condition, marker := extractRevisitRationale(c.Lifecycle), c.RevisitMarker
+			if condition == "" {
+				condition, marker = marker, ""
+			}
 			lines = append(lines, "### `"+c.ID+"` — "+serviceText(g, "axis")+" `"+c.Axis+"`")
 			lines = append(lines, "")
 			lines = append(lines, "- "+serviceText(g, "**context:**")+" "+c.Context)
 			lines = append(lines, "- "+serviceText(g, "**members:**")+" "+backtickedList(c.Members))
 			lines = append(lines, "- "+serviceText(g, "**resolver:**")+" `"+c.Resolver+"`")
 			lines = append(lines, "- "+serviceText(g, "**condition:**")+" "+condition)
+			if marker != "" {
+				lines = append(lines, "- "+serviceText(g, "**revisit when:**")+" "+marker)
+			}
+			lines = append(lines, signoffLines(renderLanguage(g), c.Signoff)...)
 			if c.SharedAssumption != nil && *c.SharedAssumption != "" {
 				lines = append(lines, "- "+serviceText(g, "**shared assumption:**")+" `"+*c.SharedAssumption+"`")
 			}
@@ -156,5 +190,6 @@ func BuildHistory(g *ontology.Graph) string {
 		}
 	}
 
+	lines = append(lines, formerDecisions(g, conflicts)...)
 	return strings.TrimRight(strings.Join(lines, "\n"), " \t\r\n") + "\n"
 }

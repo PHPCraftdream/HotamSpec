@@ -2,6 +2,7 @@ package gate
 
 import (
 	"fmt"
+	"iter"
 	"maps"
 	"os"
 	"path/filepath"
@@ -102,29 +103,112 @@ func reportedVerdicts(verdicts []TestVerdict, output string) []TestVerdict {
 // Verdict is test's own outcome: "fail" or "skip" if it or a subtest did,
 // "pass" only when test itself passed, "" when it has no verdict.
 func (recorded RecordingResult) Verdict(test string) string {
-	own, failed, skipped := false, false, false
+	if index := recorded.usableIndex(); index != nil {
+		return index.verdicts[test].verdict()
+	}
+	var all outcome
 	for _, verdict := range recorded.TestVerdicts {
-		if verdict.Test != test && !strings.HasPrefix(verdict.Test, test+"/") {
-			continue
-		}
-		own = own || verdict.Test == test
-		switch verdict.Verdict {
-		case "pass":
-		case "skip":
-			skipped = true
-		default:
-			failed = true
+		if verdict.Test == test || strings.HasPrefix(verdict.Test, test+"/") {
+			all.add(verdict, test)
 		}
 	}
+	return all.verdict()
+}
+
+// outcome gathers the verdicts of a test and its subtests.
+type outcome struct{ own, failed, skipped bool }
+
+func (o *outcome) add(verdict TestVerdict, test string) {
+	o.own = o.own || verdict.Test == test
+	switch verdict.Verdict {
+	case "pass":
+	case "skip":
+		o.skipped = true
+	default:
+		o.failed = true
+	}
+}
+
+func (o outcome) verdict() string {
 	switch {
-	case failed:
+	case o.failed:
 		return "fail"
-	case skipped:
+	case o.skipped:
 		return "skip"
-	case own:
+	case o.own:
 		return "pass"
 	}
 	return ""
+}
+
+// resultIndex answers for each test of a run without going through all of them: the
+// checks ask about every atom of a package, and a package may hold a thousand.
+type resultIndex struct {
+	verdicts  map[string]outcome
+	artifacts map[string][]int // positions in Artifacts, in order
+
+	// The slices it was made of. A caller may put others into its copy of the result.
+	ofVerdicts  *TestVerdict
+	ofArtifacts *RecordedArtifact
+	nVerdicts   int
+	nArtifacts  int
+}
+
+// indexed returns the result with an index of what it holds now.
+func (recorded RecordingResult) indexed() RecordingResult {
+	index := &resultIndex{verdicts: map[string]outcome{}, artifacts: map[string][]int{}}
+	index.ofVerdicts, index.nVerdicts, index.ofArtifacts, index.nArtifacts = recorded.identity()
+	for _, verdict := range recorded.TestVerdicts {
+		for test := range withParents(verdict.Test) {
+			all := index.verdicts[test]
+			all.add(verdict, test)
+			index.verdicts[test] = all
+		}
+	}
+	for i, artifact := range recorded.Artifacts {
+		if name, ok := artifact.TestName(); ok {
+			for test := range withParents(name) {
+				index.artifacts[test] = append(index.artifacts[test], i)
+			}
+		}
+	}
+	recorded.index = index
+	return recorded
+}
+
+func (recorded RecordingResult) identity() (verdict *TestVerdict, verdicts int, artifact *RecordedArtifact, artifacts int) {
+	if len(recorded.TestVerdicts) > 0 {
+		verdict = &recorded.TestVerdicts[0]
+	}
+	if len(recorded.Artifacts) > 0 {
+		artifact = &recorded.Artifacts[0]
+	}
+	return verdict, len(recorded.TestVerdicts), artifact, len(recorded.Artifacts)
+}
+
+func (recorded RecordingResult) usableIndex() *resultIndex {
+	index := recorded.index
+	if index == nil {
+		return nil
+	}
+	verdict, verdicts, artifact, artifacts := recorded.identity()
+	if index.ofVerdicts != verdict || index.nVerdicts != verdicts || index.ofArtifacts != artifact || index.nArtifacts != artifacts {
+		return nil
+	}
+	return index
+}
+
+// withParents yields a/b/c, a/b and a.
+func withParents(test string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		for yield(test) {
+			i := strings.LastIndexByte(test, '/')
+			if i < 0 {
+				return
+			}
+			test = test[:i]
+		}
+	}
 }
 
 // packageFailure reports a non-zero exit that no test verdict explains

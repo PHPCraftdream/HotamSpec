@@ -1,12 +1,16 @@
 package selfspec
 
 import (
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -94,7 +98,7 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 		packages:      map[string]string{},
 		tests:         map[string]map[string]string{},
 		expectedTests: map[string]bool{}, recordedTests: map[string]bool{},
-		proofOrder: map[string]proofSeq{}, scenarioTests: map[string]string{},
+		proofOrder: map[string]proofSeq{}, scenarioTests: map[string][]string{}, constants: map[string]map[string]string{},
 		byID: map[string]int{}, usedOverrides: map[string]bool{}, evidenceLinks: map[string][]string{},
 		caseByID: map[string]ontology.CaseDefinition{}, caseAtoms: map[string]map[string]bool{},
 	}
@@ -128,9 +132,10 @@ type atomDiscovery struct {
 	// Facts nested in its arguments follow it.
 	proofOrder        map[string]proofSeq
 	hasRuleCaseOption bool
-	// Requirement ID of every NewScenario call -> the test that makes it: a
-	// scenario of no requirement is refused, not silently left out of the text.
-	scenarioTests map[string]string
+	// Requirement ID of every NewScenario call -> the tests that make it: a
+	// scenario that would be in no text is refused, not silently left out.
+	scenarioTests map[string][]string
+	constants     map[string]map[string]string // directory and package -> its string constants
 
 	atoms         []discoveredAtom
 	byID          map[string]int
@@ -201,30 +206,82 @@ func (d *atomDiscovery) scanTests() error {
 			}
 		}
 	}
+	if err := d.scanOtherPackages(); err != nil {
+		return err
+	}
 	if d.hasRuleCaseOption && (d.manifest.Conformance == nil || !d.manifest.Conformance.RuleCases) {
 		return fmt.Errorf("hotamspec.WithCase requires conformance.rule_cases (add \"conformance\": {\"rule_cases\": true} to the domain's manifest.json)")
 	}
 	return nil
 }
 
+// scanOtherPackages looks for stories in the packages of the model without any atom.
+func (d *atomDiscovery) scanOtherPackages() error {
+	roots := d.manifest.SelfExecutingAtomPackages
+	if len(roots) == 0 {
+		roots = []string{"spec/model"}
+	}
+	seen := map[string]bool{}
+	for _, dir := range d.dirs {
+		seen[dir] = true
+	}
+	for _, root := range roots {
+		err := filepath.WalkDir(filepath.Join(d.specRoot, filepath.FromSlash(root)), func(path string, entry fs.DirEntry, err error) error {
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			name := entry.Name()
+			if entry.IsDir() {
+				if name == "testdata" || name == "vendor" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+					return filepath.SkipDir // go looks for no package there
+				}
+				return nil
+			}
+			rel, err := filepath.Rel(d.specRoot, path)
+			if err != nil {
+				return err
+			}
+			dir := filepath.ToSlash(filepath.Dir(rel))
+			if seen[dir] || !strings.HasSuffix(name, "_test.go") {
+				return nil
+			}
+			return d.scanTestFile(dir, dir+"/"+name, false)
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (d *atomDiscovery) addStory(id, test string) {
+	if !slices.Contains(d.scenarioTests[id], test) {
+		d.scenarioTests[id] = append(d.scenarioTests[id], test)
+	}
+}
+
 func (d *atomDiscovery) scanTestFile(dir, testFile string, atoms bool) error {
 	fset := token.NewFileSet()
 	path := filepath.Join(d.specRoot, filepath.FromSlash(testFile))
+	if here, err := gate.BuildsHere(path); err != nil || !here {
+		return err // its tests do not run here
+	}
 	f, err := parser.ParseFile(fset, path, nil, 0)
 	if err != nil {
 		return err
 	}
-	recorderAliases, testingAliases, err := d.testImports(f)
-	if err != nil {
-		return err
-	}
-	constants := stringConstants(f)
+	recorderAliases, testingAliases := d.testImports(f)
 	for _, decl := range f.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || !isAtomTest(fn, testingAliases) {
 			continue
 		}
-		collectScenarioIDs(fn, recorderAliases, constants, testFile, d.scenarioTests)
+		for _, id := range d.scenarioIDs(fn, recorderAliases, dir, f.Name.Name) {
+			d.addStory(id, testFile+":"+fn.Name.Name)
+		}
 		if !atoms {
 			continue
 		}
@@ -243,30 +300,12 @@ func (d *atomDiscovery) scanTestFile(dir, testFile string, atoms bool) error {
 }
 
 // testImports finds the names under which a test file imports the recorder and testing.
-func (d *atomDiscovery) testImports(f *ast.File) (recorderAliases, testingAliases map[string]bool, err error) {
-	recorderAliases = map[string]bool{}
-	testingAliases = map[string]bool{}
-	for _, imp := range f.Imports {
-		value, err := strconv.Unquote(imp.Path.Value)
-		if err != nil {
-			return nil, nil, err
-		}
-		name := filepath.Base(value)
-		if imp.Name != nil {
-			name = imp.Name.Name
-		}
-		recorderPath := d.sources.RecorderImportPath
-		if recorderPath == "" {
-			recorderPath = d.manifest.AtomRecorderImportPath
-		}
-		if value == recorderPath {
-			recorderAliases[name] = true
-		}
-		if value == "testing" {
-			testingAliases[name] = true
-		}
+func (d *atomDiscovery) testImports(f *ast.File) (recorderAliases, testingAliases map[string]bool) {
+	recorderPath := d.sources.RecorderImportPath
+	if recorderPath == "" {
+		recorderPath = d.manifest.AtomRecorderImportPath
 	}
-	return recorderAliases, testingAliases, nil
+	return gate.RecorderNames(f, recorderPath), gate.TestingNames(f)
 }
 
 // proofSequence lists the recorder calls of one test in source order.
@@ -331,6 +370,11 @@ func (d *atomDiscovery) readRecordings() error {
 		callOffsets := rankAtomCallOffsets(atomArtifacts, d.proofOrder, d.tests[dir])
 		for ai, a := range atomArtifacts {
 			if a.Mode == "" {
+				// An id computed at run time is known from the record only.
+				test, _, _ := strings.Cut(a.Test, "/")
+				if file := d.tests[dir][test]; file != "" {
+					d.addStory(a.ReqID, file+":"+test)
+				}
 				continue
 			}
 			if err := d.addArtifact(dir, a, callOffsets, ai); err != nil {
@@ -679,11 +723,35 @@ func (d *atomDiscovery) registry() (*registry.Registry[ontology.Requirement], er
 	}
 	sort.Strings(ids)
 	for _, id := range ids {
-		if _, known := out.Get(id); !known {
-			return nil, fmt.Errorf("scenario %s (recorded by %s) belongs to no requirement: it would appear in no generated text. Give it a Fact/Holds atom with the same ID, point it at an existing requirement ID, or remove it", id, d.scenarioTests[id])
+		tests := d.scenarioTests[id]
+		r, known := out.Get(id)
+		if !known {
+			return nil, fmt.Errorf("scenario %s (recorded by %s) belongs to no requirement: it would appear in no generated text. Give it a Fact/Holds atom with the same ID, point it at an existing requirement ID, or remove it", id, strings.Join(tests, ", "))
+		}
+		if r.Status == "REJECTED" {
+			continue
+		}
+		for _, test := range tests {
+			if !tellsAbout(*r, test) {
+				return nil, fmt.Errorf("scenario %s in %s would appear in no generated text: %s is read from other tests (%s). Tell it in a test that records the atom, name the test in verified_by of a requirement written by hand, or remove it",
+					id, test, id, strings.Join(r.VerifiedBy, ", "))
+			}
 		}
 	}
 	return out, nil
+}
+
+// tellsAbout reports whether the text of r is read from test.
+func tellsAbout(r ontology.Requirement, test string) bool {
+	links := slices.Clone(r.VerifiedBy)
+	for _, example := range r.Cases {
+		links = append(links, example.Test)
+	}
+	return slices.ContainsFunc(links, func(link string) bool {
+		file, name, ok := gate.ParseFileColonSymbol(strings.TrimSpace(link))
+		root, _, _ := strings.Cut(name, "/")
+		return ok && file+":"+root == test
+	})
 }
 
 // proofSite is one Fact/Holds call in a test's AST: the subject selector's
@@ -947,11 +1015,13 @@ func containsString(values []string, target string) bool {
 	return false
 }
 
-// collectScenarioIDs records, for every hotamspec.NewScenario(t, "<id>", ...) call
-// in fn whose ID is a literal or a constant of the file, the test that makes it.
-func collectScenarioIDs(fn *ast.FuncDecl, recorderAliases map[string]bool, constants map[string]string, testFile string, into map[string]string) {
+// scenarioIDs are the requirement IDs of the hotamspec.NewScenario(t, id, ...) calls
+// in fn, where id is a literal or a constant. Any other id is not known before the
+// test runs: see readRecordings.
+func (d *atomDiscovery) scenarioIDs(fn *ast.FuncDecl, recorderAliases map[string]bool, dir, pkg string) []string {
+	var ids []string
 	if fn.Body == nil {
-		return
+		return nil
 	}
 	ast.Inspect(fn.Body, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
@@ -967,13 +1037,70 @@ func collectScenarioIDs(fn *ast.FuncDecl, recorderAliases map[string]bool, const
 		}
 		id := stringLiteral(call.Args[1])
 		if name, ok := ast.Unparen(call.Args[1]).(*ast.Ident); ok {
-			id = constants[name.Name]
+			id = d.constantOf(name, dir, pkg)
 		}
 		if id != "" {
-			into[id] = testFile + ":" + fn.Name.Name
+			ids = append(ids, id)
 		}
 		return true
 	})
+	return ids
+}
+
+// constantOf is the string constant name stands for where it is used. The parser
+// binds a name to its declaration in the file; what it leaves unbound may be a
+// constant of another file of the package.
+func (d *atomDiscovery) constantOf(name *ast.Ident, dir, pkg string) string {
+	if name.Obj != nil {
+		spec, ok := name.Obj.Decl.(*ast.ValueSpec)
+		if !ok || name.Obj.Kind != ast.Con {
+			return ""
+		}
+		return constantValue(spec, name.Name)
+	}
+	key := dir + ":" + pkg
+	if d.constants[key] == nil {
+		d.constants[key] = packageConstants(filepath.Join(d.specRoot, filepath.FromSlash(dir)), pkg)
+	}
+	return d.constants[key][name.Name]
+}
+
+func constantValue(spec *ast.ValueSpec, name string) string {
+	for i, declared := range spec.Names {
+		if declared.Name == name && i < len(spec.Values) {
+			return stringLiteral(spec.Values[i])
+		}
+	}
+	return ""
+}
+
+func packageConstants(dir, pkg string) map[string]string {
+	values := map[string]string{}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return values
+	}
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") {
+			continue
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, entry.Name()), nil, parser.SkipObjectResolution)
+		if err != nil || f.Name.Name != pkg {
+			continue
+		}
+		for _, decl := range f.Decls {
+			constants, ok := decl.(*ast.GenDecl)
+			if !ok || constants.Tok != token.CONST {
+				continue
+			}
+			for _, spec := range constants.Specs {
+				for _, name := range spec.(*ast.ValueSpec).Names {
+					values[name.Name] = constantValue(spec.(*ast.ValueSpec), name.Name)
+				}
+			}
+		}
+	}
+	return values
 }
 
 func stringLiteral(expr ast.Expr) string {
@@ -983,33 +1110,6 @@ func stringLiteral(expr ast.Expr) string {
 		}
 	}
 	return ""
-}
-
-// stringConstants reads the string constants of f. A name with two values is left
-// out: which one a call means depends on its scope.
-func stringConstants(f *ast.File) map[string]string {
-	values := map[string]string{}
-	ast.Inspect(f, func(n ast.Node) bool {
-		decl, ok := n.(*ast.GenDecl)
-		if !ok || decl.Tok != token.CONST {
-			return true
-		}
-		for _, spec := range decl.Specs {
-			names := spec.(*ast.ValueSpec)
-			for i, name := range names.Names {
-				value := ""
-				if i < len(names.Values) {
-					value = stringLiteral(names.Values[i])
-				}
-				if old, seen := values[name.Name]; seen && old != value {
-					value = ""
-				}
-				values[name.Name] = value
-			}
-		}
-		return true
-	})
-	return values
 }
 
 // callsAtomRecorder reports whether fn's body records an atom through one of the

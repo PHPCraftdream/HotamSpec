@@ -220,14 +220,14 @@ type Choice struct {
 }
 
 // >>>>> lang=en
-// A conflict held open carries at least two ways out with different ids to choose from
-// not: A conflict held open with fewer than two ways out leaves nothing to choose
+// A conflict held open carries at least two ways out to choose from, each with an id of its own
+// not: A conflict held open with fewer than two ways out, or with two under one id, leaves no clear choice
 //
 // >>>>> lang=ru
-// У конфликта, который держат открытым, есть хотя бы два выхода с разными id, из которых можно выбрать
-// not: Если у открытого конфликта меньше двух выходов, выбирать не из чего
+// У конфликта, который держат открытым, есть хотя бы два выхода на выбор, и у каждого свой id
+// not: Если у открытого конфликта меньше двух выходов или у двух один id, понятного выбора нет
 func (c Choice) IsOpen() bool {
-	return !strings.HasPrefix(c.Lifecycle, ontology.ConflictHELDPrefix) || atLeastTwo(c.Variants)
+	return !strings.HasPrefix(c.Lifecycle, ontology.ConflictHELDPrefix) || areSeveralWays(c.Variants)
 }
 
 // >>>>> lang=en
@@ -255,6 +255,11 @@ func isBlank(text string) bool { return strings.TrimSpace(text) == "" }
 
 func atLeastTwo(names []string) bool {
 	return slices.ContainsFunc(names, func(name string) bool { return name != names[0] })
+}
+
+// areSeveralWays: two or more, none named twice.
+func areSeveralWays(ids []string) bool {
+	return len(ids) > 1 && len(slices.Compact(slices.Sorted(slices.Values(ids)))) == len(ids)
 }
 
 // inParentheses is the text of "PREFIX(text)", empty when there is none.

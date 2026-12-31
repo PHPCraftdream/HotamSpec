@@ -32,7 +32,7 @@
 
 | файлов просмотрено | объектов (моделей) | полей | методов | типизированных ошибок | сценариев |
 |---|---|---|---|---|---|
-| 64 | 126 | 475 | 184 | 0 | 113 |
+| 64 | 126 | 475 | 185 | 0 | 113 |
 
 **Уровень 5 в работе — часть связанных тестов записывает сценарий или примеры; раздел ниже называет требования, тесты которых этого не делают.**
 
@@ -113,7 +113,7 @@
 | `R-decided-conflict-justifies-itself` | `internal/rules/conflict.go:Outcome.IsJustified` — разрешается | `internal/rules/conflict_test.go:TestOutcomeIsJustified` — разрешается · сценарий | Решённый конфликт записывает причину в скобках или называет требование, к которому он привёл. |
 | `R-decided-needs-human-signoff` | `internal/rules/conflict.go:Decider.IsNamed` — разрешается | `internal/rules/conflict_test.go:TestDeciderIsNamed` — разрешается · сценарий | Решённый, отложенный или удерживаемый открытым конфликт называет человека, который это сделал. |
 | `R-trust-anchor-mechanism` | `internal/rules/conflict.go:Decider.IsKnown` — разрешается | `internal/rules/conflict_test.go:TestDeciderIsKnown` — разрешается · сценарий | Человек, который решил, отложил или держит открытым конфликт, — заинтересованная сторона графа. |
-| `R-held-carries-variants` | `internal/rules/conflict.go:Choice.IsOpen` — разрешается | `internal/rules/conflict_test.go:TestChoiceIsOpen` — разрешается · сценарий | У конфликта, который держат открытым, есть хотя бы два выхода с разными id, из которых можно выбрать. |
+| `R-held-carries-variants` | `internal/rules/conflict.go:Choice.IsOpen` — разрешается | `internal/rules/conflict_test.go:TestChoiceIsOpen` — разрешается · сценарий | У конфликта, который держат открытым, есть хотя бы два выхода на выбор, и у каждого свой id. |
 | `R-lifecycle-validates-conflict` | `internal/rules/conflict.go:Stage.IsConflictStage` — разрешается | `internal/rules/conflict_test.go:TestStageIsConflictStage` — разрешается · сценарий | Конфликт обнаружен, признан, решён, удерживается открытым или отложен. |
 | `R-constitution-separates-plumbing` | `internal/rules/crystal.go:Placement.IsIndexed` — разрешается | `internal/rules/crystal_test.go:TestPlacementIsIndexed` — разрешается · сценарий | В указатель конституции входят утверждённые требования, кроме внутренних механизмов фреймворка. |
 | `R-placement-is-framework-invariant` | `internal/rules/crystal.go:Placement.IsFrameworkInvariant` — разрешается | `internal/rules/crystal_test.go:TestPlacementIsFrameworkInvariant` — разрешается · сценарий | Утверждённое требование о внутренних механизмах фреймворка перечислено на странице его инвариантов. |
@@ -170,7 +170,7 @@
 | `R-closeable-debt-is-piled-up` | `internal/rules/signal.go:CloseableDebt.IsPiledUp` — разрешается | `internal/rules/signal_test.go:TestCloseableDebtIsPiledUp` — разрешается · сценарий | О долге, который можно закрыть сегодня, сообщается, когда он перерастает терпимый. |
 | `R-aspiration-decay-days` | `internal/rules/signal.go:Aspiration.DecayDays` — разрешается | `internal/rules/signal_test.go:TestAspirationDecayDays` — разрешается · сценарий | Сколько дней стремление может стоять без нового подтверждения — 14. |
 | `R-aspiration-is-decayed` | `internal/rules/signal.go:Aspiration.IsDecayed` — разрешается | `internal/rules/signal_test.go:TestAspirationIsDecayed` — разрешается · сценарий | Стремление, которое слишком долго не подтверждали, выносится читателю: подтвердить или отказаться. |
-| `R-chosen-way-is-on-record` | `internal/rules/signoff.go:ChosenWay.IsOnRecord` — разрешается | `internal/rules/signoff_test.go:TestChosenWayIsOnRecord` — разрешается · сценарий | Вариант, выбранный в подтверждении, — один из вариантов его конфликта. |
+| `R-chosen-way-is-on-record` | `internal/rules/signoff.go:ChosenWay.IsOnRecord` — разрешается | `internal/rules/signoff_test.go:TestChosenWayIsOnRecord` — разрешается · сценарий | Вариант, выбранный в подтверждении, — ровно один из вариантов его конфликта. |
 | `R-signed-decision-is-consistent` | `internal/rules/signoff.go:SignedDecision.IsConsistent` — разрешается | `internal/rules/signoff_test.go:TestSignedDecisionIsConsistent` — разрешается · сценарий | Подтверждение решённого, отложенного или удерживаемого конфликта называет того же человека, что и сам конфликт. |
 | `R-testimony-is-attributed` | `internal/rules/signoff.go:Testimony.NamesDecider` — разрешается | `internal/rules/signoff_test.go:TestTestimonyNamesDecider` — разрешается · сценарий | Подтверждение в истории узла называет, кто решил. |
 | `R-testimony-keeps-the-words` | `internal/rules/signoff.go:Testimony.KeepsWords` — разрешается | `internal/rules/signoff_test.go:TestTestimonyKeepsWords` — разрешается · сценарий | Подтверждение в истории узла хранит то, что сказал человек. |

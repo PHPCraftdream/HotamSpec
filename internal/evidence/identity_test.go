@@ -80,6 +80,27 @@ func TestCaseBelongsToTheMethodThatRan(t *testing.T) {
 	}
 }
 
+// The recorder makes ids without the package, so two methods may record one id. The
+// case is of the requirement whose method ran, discovered or written by hand.
+func TestCaseOfAForeignMethodIsNotVerified(t *testing.T) {
+	t.Parallel()
+	for _, discovered := range []bool{false, true} {
+		g := &ontology.Graph{Requirements: []ontology.Requirement{{
+			ID: "R-order-total", AtomKind: "rule", AtomDiscovered: discovered, ImplementedBy: []string{"spec/model/domestic/order.go:Order.Total"},
+			Cases: []ontology.CaseDefinition{{ID: "K", AtomIDs: []string{"R-order-total"}}},
+		}}}
+		for subject, want := range map[string]string{"post-spec/model/domestic.Order.Total": "R-order-total", "post-spec/model/foreign.Order.Total": ""} {
+			artifact, err := decodeArtifact(record("R-order-total", "TestA", subject, `,"case":{"id":"K","atom_ids":["R-order-total"]}`).RawJSON)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := primaryCaseAtomID(g, artifact); got != want {
+				t.Errorf("discovered %v: %s counts for %q, want %q", discovered, subject, got, want)
+			}
+		}
+	}
+}
+
 // Two packages have a Parcel.Price, and one atom has the id the recorder gives the
 // other: each record goes to its own requirement.
 func TestAtomRecordGoesToItsOwnMethod(t *testing.T) {
@@ -116,7 +137,7 @@ func TestSkippedSubtestDoesNotVerify(t *testing.T) {
 	}
 }
 
-// Every issue is one finding with its cause; one that had an id before keeps it.
+// Every issue is one finding with its cause; the id it had before is kept beside.
 func TestConformanceFindingsStayApart(t *testing.T) {
 	t.Parallel()
 	g := &ontology.Graph{Requirements: []ontology.Requirement{{ID: "R-a", Claim: "A claim."}}}
@@ -139,7 +160,78 @@ func TestConformanceFindingsStayApart(t *testing.T) {
 	}
 	plain := Finding{RequirementID: "R-a", Subject: "conformance audit", Kind: FindingConformance, ReviewStatus: ReviewUnreviewed,
 		Disposition: conformance.DispositionViolation, Claim: "A claim."}
-	if got := find(operation); len(got) != 1 || got[0].ID != findingID(plain, nil) {
-		t.Error("a review already written refers to the old id")
+	if got := find(operation); len(got) != 1 || got[0].EarlierID != findingID(plain, nil) || got[0].ID == got[0].EarlierID {
+		t.Errorf("a review already written refers to the old id: %+v", got)
+	}
+	for _, finding := range all {
+		if finding.EarlierID != "" {
+			t.Errorf("four findings had one id, it names none of them: %+v", finding)
+		}
+	}
+}
+
+// The id of a finding is its own: what other findings there are does not matter.
+func TestFindingOfAnEdgeKeepsItsID(t *testing.T) {
+	t.Parallel()
+	g := &ontology.Graph{Requirements: []ontology.Requirement{{ID: "R-a", Claim: "A claim."}}}
+	edge := func(target, operation string) conformance.Issue {
+		return conformance.Issue{Code: conformance.IssuePrecedenceUnwitnessed, Disposition: conformance.DispositionQualification,
+			AtomID: "R-a", Target: target, Scope: "s", Operation: operation, Profile: "p", Message: "nobody chose"}
+	}
+	find := func(issues ...conformance.Issue) map[string]Finding {
+		found := map[string]Finding{}
+		for _, f := range uniqueFindings(conformanceFindings(g, Report{Conformance: conformance.Report{Issues: issues}}, nil, nil)) {
+			found[f.Target+"/"+f.Operation] = f
+		}
+		return found
+	}
+	b, c, read := edge("R-b", ""), edge("R-c", ""), edge("R-c", "read")
+	all, alone := find(b, c, read), find(c)
+	if len(all) != 3 || len(alone) != 1 {
+		t.Fatalf("%d and %d findings", len(all), len(alone))
+	}
+	if got := all["R-c/"]; got.ID != alone["R-c/"].ID || got.Profile != "p" || got.Scope != "s" {
+		t.Errorf("in company %+v, alone %+v", got, alone["R-c/"])
+	}
+	if find(b)["R-b/"].ID == alone["R-c/"].ID {
+		t.Error("another edge took over the id")
+	}
+}
+
+// Two runs of one producer: the finding shows the one it is about.
+func TestFindingShowsTheRunItIsAbout(t *testing.T) {
+	t.Parallel()
+	part := func(version string) []ontology.Component {
+		return []ontology.Component{{ID: "db", Role: "store", Version: version, Measured: true}}
+	}
+	ids := []string{"R-a", "R-b"}
+	g := &ontology.Graph{Requirements: []ontology.Requirement{
+		{ID: "R-a", AtomKind: "rule", ImplementedBy: []string{"spec/model/a.go:A.B"}, Cases: []ontology.CaseDefinition{{ID: "K", AtomIDs: ids, Target: "app"}}},
+		{ID: "R-b", AtomKind: "rule", ImplementedBy: []string{"spec/model/a.go:A.C"}},
+	}, Conformance: &ontology.ConformanceConfig{RuleCases: true, Compositions: []ontology.Composition{{ID: "app", Components: []ontology.Component{{ID: "db", Role: "store", Version: "v1"}}}}}}
+	run := func(atom string, components []ontology.Component) conformance.Execution {
+		return conformance.Execution{CaseID: "K", AtomID: atom, Verdict: "pass", Target: "app", Producer: "ci", Components: components,
+			Comparisons: []conformance.Comparison{{Name: "v", Passed: true}}}
+	}
+	old, changed := run("R-a", part("v1")), run("R-a", part("v2"))
+	for _, executions := range [][]conformance.Execution{{old, changed}, {changed, old}} {
+		report := Report{Conformance: conformance.Audit(g, executions)}
+		seen := false
+		for _, f := range conformanceFindings(g, report, nil, nil) {
+			if f.IssueCode != conformance.IssueCompositionFingerprint {
+				continue
+			}
+			if seen = true; f.RequirementID != "R-a" || len(f.Context.MeasuredComponents) != 1 || f.Context.MeasuredComponents[0].Version != "v2" {
+				t.Errorf("%+v", f)
+			}
+		}
+		if !seen {
+			t.Error("the changed component was not found")
+		}
+	}
+	for _, f := range conformanceFindings(g, Report{Conformance: conformance.Audit(g, []conformance.Execution{run("R-b", nil)})}, nil, nil) {
+		if requirementByID(g, f.RequirementID) == nil && f.RequirementID != "" {
+			t.Errorf("a finding of no requirement: %+v", f)
+		}
 	}
 }

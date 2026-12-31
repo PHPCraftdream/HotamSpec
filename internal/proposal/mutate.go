@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/rules"
 )
@@ -404,6 +405,9 @@ func (p ProposedRequirement) mutate(g *ontology.Graph, today string) error {
 		return validationError("clear sentinels are only valid when updating an existing requirement.")
 	}
 
+	if err := checkReviewDates(ontology.Requirement{ID: p.ID}, p.LastReviewedAt, p.ReviewAfter, today); err != nil {
+		return err
+	}
 	created := defaultStr(p.CreatedAt, today)
 	settledAt := p.SettledAt
 	if p.Status == ontology.StatusSETTLED && settledAt == "" {
@@ -595,11 +599,39 @@ func (p ProposedConflictTransition) checkMove(c ontology.Conflict) error {
 		if len(p.Variants) > 0 && !slices.Equal(p.Variants, c.Variants) {
 			return validationError("conflict %s is held open between its variants: choose one of them. To change them, reopen it as DETECTED first.", c.ID)
 		}
-		if !slices.ContainsFunc(c.Variants, func(v ontology.Variant) bool { return v.ID == p.ChosenVariant }) {
-			return validationError("conflict %s is held open between its variants: 'chosen_variant' must name one of them, got %q.", c.ID, p.ChosenVariant)
+		if named := variantsNamed(c, p.ChosenVariant); len(named) != 1 {
+			return validationError("conflict %s is held open between its variants: 'chosen_variant' must name one of them, got %q (%d by that id).", c.ID, p.ChosenVariant, len(named))
 		}
 	}
 	return nil
+}
+
+func variantsNamed(c ontology.Conflict, id string) []ontology.Variant {
+	var named []ontology.Variant
+	for _, v := range c.Variants {
+		if v.ID == id {
+			named = append(named, v)
+		}
+	}
+	return named
+}
+
+// record is the standing decision of c as an entry of its history, with what it was
+// about: the live fields may change after it.
+func record(c ontology.Conflict, event, today string) ontology.HistoryEntry {
+	parts := []string{fmt.Sprintf("%s; it was %s between %s", event, c.Lifecycle, strings.Join(c.Members, ", "))}
+	if c.RevisitMarker != "" {
+		parts = append(parts, "to revisit when "+c.RevisitMarker)
+	}
+	if len(c.Derived) > 0 {
+		parts = append(parts, "led to "+strings.Join(c.Derived, ", "))
+	}
+	if c.Signoff != nil && c.Signoff.ChosenVariant != "" {
+		for _, v := range variantsNamed(c, c.Signoff.ChosenVariant) {
+			parts = append(parts, fmt.Sprintf("chose %s: %s", v.ID, v.Behavior))
+		}
+	}
+	return ontology.HistoryEntry{At: today, Summary: strings.Join(parts, "; "), DecidedBy: c.DecidedBy, Signoff: c.Signoff}
 }
 
 // conditionOf is what stands in the parentheses of a lifecycle.
@@ -617,17 +649,14 @@ func (p ProposedConflictTransition) mutate(g *ontology.Graph, today string) erro
 	if err := p.checkMove(c); err != nil {
 		return err
 	}
-	if to := strings.TrimSpace(p.NewLifecycle); c.IsSigned() && !(ontology.Conflict{Lifecycle: to}).IsSigned() {
-		// The decision no longer stands: it goes into the history with what it was about.
-		c.History = append(slices.Clone(c.History), ontology.HistoryEntry{
-			At: today, Summary: fmt.Sprintf("reopened as %s; it was %s between %s", to, c.Lifecycle, strings.Join(c.Members, ", ")),
-			DecidedBy: c.DecidedBy, Signoff: c.Signoff,
-		})
-		c.Signoff, c.DecidedAt = nil, ""
-	}
+	before := c
 	c.Lifecycle = strings.TrimSpace(p.NewLifecycle)
 	c.DecidedBy = strings.TrimSpace(p.DecidedBy)
 	c.RevisitMarker = p.RevisitMarker
+	if before.IsSigned() && !c.IsSigned() {
+		// What justified the old decision does not justify the next one.
+		c.Signoff, c.DecidedAt, c.Derived = nil, "", nil
+	}
 	if strings.TrimSpace(p.SharedAssumption) != "" {
 		sa := strings.TrimSpace(p.SharedAssumption)
 		c.SharedAssumption = &sa
@@ -654,6 +683,14 @@ func (p ProposedConflictTransition) mutate(g *ontology.Graph, today string) erro
 			ChosenVariant: p.ChosenVariant,
 		}
 		c.DecidedAt = date
+	}
+	// A decision that no longer stands goes into the history.
+	switch {
+	case !before.IsSigned():
+	case !c.IsSigned():
+		c.History = append(slices.Clone(c.History), record(before, "reopened as "+c.Lifecycle, today))
+	case before.Signoff != nil && c.Signoff != nil && *before.Signoff != *c.Signoff:
+		c.History = append(slices.Clone(c.History), record(before, "replaced by "+c.Lifecycle, today))
 	}
 	g.Conflicts[idx] = c
 	return nil
@@ -726,6 +763,9 @@ func (p ProposedConflict) mutate(g *ontology.Graph, today string) error {
 	lifecycle := strings.TrimSpace(p.InitialLifecycle)
 	if lifecycle == "" {
 		lifecycle = ontology.ConflictDETECTED
+	}
+	if lifecycle != ontology.ConflictDETECTED && !invariants.MayStartDecided(g, members) {
+		return validationError("a new conflict starts as DETECTED, is acknowledged and only then decided; it may start DECIDED only between settled requirements of the framework's own spec.")
 	}
 	c := ontology.Conflict{
 		ID:         id,
@@ -1399,6 +1439,9 @@ func entityTypeBySlugLookup(g *ontology.Graph, slug string) (ontology.EntityType
 func checkReviewDates(r ontology.Requirement, reviewed, next, today string) error {
 	switch {
 	case reviewed == "":
+		if next != "" && next != r.ReviewAfter && next < r.LastReviewedAt {
+			return validationError("requirement %s: the next review on %s would come before the last one on %s.", r.ID, next, r.LastReviewedAt)
+		}
 		return nil
 	case reviewed > today:
 		return validationError("requirement %s: a review on %s has not happened by %s.", r.ID, reviewed, today)

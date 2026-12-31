@@ -160,12 +160,12 @@ func (s *ExecutionSession) doCompileTestBinary(moduleRoot, pkgPattern, coverPkgP
 	return &compiledBinary{path: binaryPath, output: output}
 }
 
-var goFlags sync.Map // GOFLAGS environment value -> bool
+var goFlags sync.Map // GOFLAGS environment value and the user's go settings -> bool
 
 // goFlagsSetLinker: the user's own -ldflags (from the environment or `go env -w`)
 // must not be replaced by ours.
 func goFlagsSetLinker(ctx context.Context, moduleRoot string) bool {
-	key := os.Getenv("GOFLAGS")
+	key := os.Getenv("GOFLAGS") + "\x00" + string(userGoConfig())
 	if known, ok := goFlags.Load(key); ok {
 		return known.(bool)
 	}
@@ -194,14 +194,17 @@ var (
 		"use of internal package", "no such file or directory", "The system cannot find", "[setup failed]", "[build failed]", "relocation target"}
 	machineProblems = []string{"no space left on device", "not enough space on the disk", "cannot allocate memory", "out of memory", "too many open files",
 		"signal: killed", "resource temporarily unavailable", "being used by another process", "input/output error", "i/o timeout", "connection refused",
-		"dial tcp", "TLS handshake timeout", "paging file is too small"}
+		"dial tcp", "TLS handshake timeout", "paging file is too small", "no such host"}
+	// The answer of a server or the refusal of the system ends the line; quoted in the
+	// code, the same words do not.
+	machineAnswer = regexp.MustCompile(`(?m): (((401|403|407|408|429|5\d\d) [A-Z][A-Za-z -]*)|permission denied|Access is denied\.?)\s*$`)
 )
 
 // blamesSources reports whether a failed build is the fault of the code. Only then
 // is it a verdict that holds until the code changes: a full disk is not.
 func blamesSources(output string) bool {
 	in := func(problem string) bool { return strings.Contains(output, problem) }
-	return !slices.ContainsFunc(machineProblems, in) && (sourceDiagnostic.MatchString(output) || slices.ContainsFunc(sourceProblems, in))
+	return !slices.ContainsFunc(machineProblems, in) && !machineAnswer.MatchString(output) && (sourceDiagnostic.MatchString(output) || slices.ContainsFunc(sourceProblems, in))
 }
 
 // Unique filenames retain binaries already held by running users after a source

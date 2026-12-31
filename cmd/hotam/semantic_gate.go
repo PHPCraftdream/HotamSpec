@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
@@ -92,15 +93,10 @@ func hasOverride(o landAckOptions, p proposal.Proposal) bool {
 // found, regardless of whether the operator recorded an override. The caller
 // uses this to avoid writing false conflict-acknowledgment history when flags
 // were supplied for a candidate with no formal blocker.
-func semanticConflictGate(domainDir string, p proposal.Proposal, ackOpts landAckOptions) (hadConflict bool, err error) {
+func semanticConflictGate(g *ontology.Graph, p proposal.Proposal, ackOpts landAckOptions) (hadConflict bool, err error) {
 	pr, ok := p.(proposal.ProposedRequirement)
 	if !ok {
 		return false, nil // gate applies only to requirement claims
-	}
-
-	g, err := loadDomainGraph(domainDir)
-	if err != nil {
-		return false, fmt.Errorf("semantic-conflict gate: %w", err)
 	}
 
 	// Validate existence first so a typo'd C-id cannot be treated as a
@@ -134,10 +130,15 @@ func semanticConflictGate(domainDir string, p proposal.Proposal, ackOpts landAck
 		return false, nil
 	}
 
-	if ackOpts.AckConflict != "" && !ackNamesFormalBlocker(ackOpts.AckConflict, blockers) {
-		return true, fmt.Errorf(
-			"--ack-conflict %q does not match an unresolved Conflict whose members cover this requirement and a blocker",
-			ackOpts.AckConflict)
+	// As in a sync, one cited conflict answers only for its own members.
+	if ackOpts.AckConflict != "" {
+		for _, h := range blockers {
+			if !slices.Contains(h.ConflictIDs, ackOpts.AckConflict) {
+				return true, fmt.Errorf(
+					"--ack-conflict %q does not cover the unresolved Conflict between this requirement and %s (%s); a decision about all of them is recorded with --decision-ref",
+					ackOpts.AckConflict, h.ID, strings.Join(h.ConflictIDs, ", "))
+			}
+		}
 	}
 
 	if hasOverride(ackOpts, pr) {
@@ -152,7 +153,7 @@ func semanticConflictGate(domainDir string, p proposal.Proposal, ackOpts landAck
 	}
 	b.WriteString("a human decision must be recorded before this can land. Use one of:\n")
 	b.WriteString("  'signoff' on the proposal itself   attach a typed, Stakeholder-resolved signoff to this update\n")
-	b.WriteString("  --ack-conflict <C-id>               cite one of the unresolved Conflict nodes listed above\n")
+	b.WriteString("  --ack-conflict <C-id>               cite the unresolved Conflict node that covers every member listed above\n")
 	b.WriteString("  --decision-ref <text>               record a reference to where the decision was made\n")
 	b.WriteString("\nLexical markers, shared subjects, and metadata links are advisory only; they do not establish a semantic contradiction.")
 	return true, fmt.Errorf("%s", b.String())
@@ -171,15 +172,28 @@ func requirementFromProposal(pr proposal.ProposedRequirement) ontology.Requireme
 	return candidate
 }
 
-func ackNamesFormalBlocker(conflictID string, blockers []diagnose.ConfrontHit) bool {
-	for _, blocker := range blockers {
-		for _, id := range blocker.ConflictIDs {
-			if id == conflictID {
-				return true
-			}
-		}
+// singleGates are the gates of one proposal, run twice: before anything is written
+// or snapshotted, and on the graph that is then changed, which may be another by then.
+type singleGates struct {
+	domainDir, today string
+	p                proposal.Proposal
+	ack              landAckOptions
+	hadConflict      bool // of the last judgement
+}
+
+func (s *singleGates) judge(g *ontology.Graph) (err error) {
+	if s.hadConflict, err = semanticConflictGate(g, s.p, s.ack); err != nil {
+		return err
 	}
-	return false
+	return provenanceGate(g, s.domainDir, s.today, s.p)
+}
+
+func (s *singleGates) judgeStored() error {
+	g, err := loadDomainGraph(s.domainDir)
+	if err != nil {
+		return err
+	}
+	return s.judge(g)
 }
 
 // batchConflictChecker is injected into proposal.ApplyBatch. It receives the

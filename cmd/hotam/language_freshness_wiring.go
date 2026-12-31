@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -336,11 +337,9 @@ func checkLocalizedCrystalsCurrent(pr projection) []invariants.Violation {
 	if basePath == "" {
 		return nil
 	}
-	committed, err := fsio.ReadText(basePath)
-	if err != nil {
-		return nil
-	}
-	if _, _, ok := generator.SplitAtDurableNotesMarker(string(committed)); !ok {
+	// A project without a single generated crystal has not taken them up.
+	group := append(crystalGroup(basePath), docbundle.CrystalCandidates(filepath.Dir(basePath))...)
+	if !slices.ContainsFunc(group, isGeneratedCrystal) {
 		return nil
 	}
 	defaultLanguage := layout.DefaultLanguage
@@ -348,6 +347,7 @@ func checkLocalizedCrystalsCurrent(pr projection) []invariants.Violation {
 		defaultLanguage = layout.Languages[0]
 	}
 	var violations []invariants.Violation
+	current := []string{basePath}
 	for _, language := range crystalLanguages(g, layout) {
 		path := basePath
 		if layout.Multilingual() && language != defaultLanguage {
@@ -358,13 +358,23 @@ func checkLocalizedCrystalsCurrent(pr projection) []invariants.Violation {
 			}
 			path = filepath.Join(filepath.Dir(basePath), name)
 		}
+		current = append(current, path)
 		fresh, err := pr.crystalText(language, path)
 		if err != nil {
 			violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: fmt.Sprintf("compute localized boot crystal: %v", err)})
 			continue
 		}
 		freshGenerated, _, freshOK := generator.SplitAtDurableNotesMarker(fresh)
+		if path == basePath && freshOK {
+			for _, twin := range staleCrystalTwins(basePath, freshGenerated) {
+				violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: twin, Message: "boot crystal generated portion is stale; run `hotam gen-spec`"})
+			}
+		}
 		actual, err := fsio.ReadText(path)
+		_, _, marked := generator.SplitAtDurableNotesMarker(string(actual))
+		if path == basePath && (os.IsNotExist(err) || err == nil && !marked) {
+			continue // the author keeps no main crystal, or one of their own
+		}
 		if err != nil {
 			if os.IsNotExist(err) {
 				violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: "localized boot crystal is missing; run `hotam gen-spec` to render every declared locale"})
@@ -377,13 +387,24 @@ func checkLocalizedCrystalsCurrent(pr projection) []invariants.Violation {
 		if !freshOK || !actualOK || freshGenerated != actualGenerated {
 			violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: path, Message: "localized boot crystal generated portion is stale; run `hotam gen-spec`"})
 		}
-		if path == basePath && freshOK {
-			for _, twin := range staleCrystalTwins(basePath, freshGenerated) {
-				violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: twin, Message: "boot crystal generated portion is stale; run `hotam gen-spec`"})
-			}
-		}
+	}
+	stale, err := staleLocalizedCrystals(filepath.Dir(basePath), current)
+	if err != nil {
+		violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: basePath, Message: err.Error()})
+	}
+	for _, crystal := range stale {
+		violations = append(violations, invariants.Violation{Check: "check_language_outputs_current", ID: crystal.path, Message: "obsolete boot crystal of a language the domain no longer has one in; run `hotam gen-spec`"})
 	}
 	return violations
+}
+
+func isGeneratedCrystal(path string) bool {
+	content, err := fsio.ReadText(path)
+	if err != nil {
+		return false
+	}
+	_, _, marked := generator.SplitAtDurableNotesMarker(string(content))
+	return marked
 }
 
 // staleCrystalTwins are the files beside basePath that gen-spec writes the same text

@@ -456,8 +456,9 @@ writer computes it as `conflict_identity(axis, context)`
 that owns none of the members)
 **Optional:** `shared_assumption` (an Assumption id, default `""`), `note`
 (presentation-only, never written to the graph, default `""`),
-`initial_lifecycle` (default `"DETECTED"`; only a DECIDED constituting-atoms
-edge case may start elsewhere — see `internal/proposal/mutate.go`),
+`initial_lifecycle` (default `"DETECTED"`; `DECIDED(...)` is accepted only between
+settled requirements of the framework's own spec, where an open conflict is refused —
+any other conflict is acknowledged and then decided through `ConflictTransition`),
 `decided_by` (required only if `initial_lifecycle` starts with `DECIDED`),
 `source_refs` (list of pointers to where the conflict's context/evidence
 originated — doc paths, URLs, review ids, commit hashes; default `[]`. The
@@ -512,8 +513,12 @@ record. Besides:
   `revisit_marker`.
 - `HELD` -> `DECIDED` names a `chosen_variant` among the variants the conflict was
   held open between; they cannot be changed in the same move.
-- Going back to `DETECTED` takes the decision off the conflict and keeps it, with
-  the sides it was about, in the conflict's `history` (derived, not a proposal key).
+- The ids of `variants` differ from each other.
+- Going back to `DETECTED` takes the decision off the conflict, with its `derived` and
+  its condition: the next decision needs a justification of its own.
+- A signed decision that is reopened or replaced by another signature is kept in the
+  conflict's `history` (derived, not a proposal key), with its sides, condition,
+  `derived` and chosen variant.
 
 ```json
 {

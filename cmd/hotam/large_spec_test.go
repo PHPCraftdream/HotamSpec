@@ -38,6 +38,31 @@ func largeSpecPackage(pkg, bonus int) (model, test string) {
 	return m.String(), tt.String()
 }
 
+// notRunOnce reads the names the packages left ("p00 p01 ") and tells which of them did
+// not run exactly once.
+func notRunOnce(left string, packages int) []string {
+	times := map[string]int{}
+	for _, name := range strings.Fields(left) {
+		times[name]++
+	}
+	var wrong []string
+	for pkg := range packages {
+		if name := fmt.Sprintf("p%02d", pkg); times[name] != 1 {
+			wrong = append(wrong, fmt.Sprintf("%s ran %d times", name, times[name]))
+		}
+	}
+	return wrong
+}
+
+func TestNotRunOnce(t *testing.T) {
+	t.Parallel()
+	for left, want := range map[string]int{"p00 p01 p02 ": 0, "p02 p00 p01 ": 0, "": 3, "p00 p01 ": 1, "p00 p01 p02 p02 ": 1, "p00 p00 p01 p01 p02 p02 ": 3} {
+		if got := notRunOnce(left, 3); len(got) != want {
+			t.Errorf("%q: %v", left, got)
+		}
+	}
+}
+
 // TestLargeSpec measures the everyday commands on about a thousand atoms in
 // thirty packages. It runs only when asked (.github/workflows/large-spec.yml):
 // it is a measurement, not a gate, and heavy for a developer's machine.
@@ -81,27 +106,32 @@ func TestLargeSpec(t *testing.T) {
 	for pkg := range largeSpecPackages {
 		write(pkg, 0)
 	}
-	// The first package tells how often a command runs it.
+	// Every package tells how often a command runs it.
 	runs := filepath.Join(dir, "runs")
 	env = append(env, "HOTAM_LARGE_SPEC_RUNS="+runs)
-	counter := "package p00\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestMain(m *testing.M) {\n" +
-		"\tf, err := os.OpenFile(os.Getenv(\"HOTAM_LARGE_SPEC_RUNS\"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)\n" +
-		"\tif err != nil {\n\t\tpanic(err)\n\t}\n\tf.WriteString(\".\")\n\tf.Close()\n\tos.Exit(m.Run())\n}\n"
-	if err := os.WriteFile(filepath.Join(project, "domains", "main", "spec", "model", "p00", "main_test.go"), []byte(counter), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	ran := func(command func()) int {
-		t.Helper()
-		size := func() int {
-			data, err := os.ReadFile(runs)
-			if err != nil && !os.IsNotExist(err) {
-				t.Fatal(err)
-			}
-			return len(data)
+	for pkg := range largeSpecPackages {
+		counter := fmt.Sprintf("package p%02d\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestMain(m *testing.M) {\n"+
+			"\tf, err := os.OpenFile(os.Getenv(\"HOTAM_LARGE_SPEC_RUNS\"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)\n"+
+			"\tif err == nil {\n\t\t_, err = f.WriteString(\"p%02d \")\n\t}\n\tif err == nil {\n\t\terr = f.Close()\n\t}\n"+
+			"\tif err != nil {\n\t\tpanic(err)\n\t}\n\tos.Exit(m.Run())\n}\n", pkg, pkg)
+		if err := os.WriteFile(filepath.Join(project, "domains", "main", "spec", "model", fmt.Sprintf("p%02d", pkg), "main_test.go"), []byte(counter), 0o644); err != nil {
+			t.Fatal(err)
 		}
-		before := size()
+	}
+	// once requires that command runs the tests of every package one time.
+	once := func(what string, command func()) {
+		t.Helper()
+		if err := os.WriteFile(runs, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
 		command()
-		return size() - before
+		data, err := os.ReadFile(runs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if wrong := notRunOnce(string(data), largeSpecPackages); len(wrong) > 0 {
+			t.Errorf("%s: %s", what, strings.Join(wrong, ", "))
+		}
 	}
 	dryRun := func(what string) (report, hash string) {
 		t.Helper()
@@ -121,14 +151,28 @@ func TestLargeSpec(t *testing.T) {
 	}
 	confirm("sync-domain, write", hash)
 	const unchangedSync, unchangedCheck = "sync-domain, dry run, no change", "all-violations, no change"
-	syncRuns := ran(func() { report, _ = dryRun(unchangedSync) })
-	if !strings.Contains(report, "no differences") {
-		t.Errorf("a second run found differences:\n%s", boundedForError([]byte(report)))
-	}
 	run("gen-spec --spec, no change", project, "gen-spec", "--domain", "domains/main", "--spec", "--claude-md", "CLAUDE.md", "--today", today)
+	unchanged := func() {
+		t.Helper()
+		if report, _ := dryRun(unchangedSync); !strings.Contains(report, "no differences") {
+			t.Errorf("a second run found differences:\n%s", boundedForError([]byte(report)))
+		}
+	}
 	check := func() { run(unchangedCheck, project, "all-violations", "--domain", "domains/main") }
-	if checkRuns := ran(check); syncRuns > checkRuns || checkRuns == 0 {
-		t.Errorf("an unchanged sync ran a package %d times, all-violations %d", syncRuns, checkRuns)
+	once(unchangedSync, unchanged)
+	once(unchangedCheck, check)
+	// A sync with nothing to do costs about one check of the domain. One pair may meet a
+	// slow moment of the machine: a high ratio is measured twice more, on the same state.
+	ratio := func() float64 { return took[unchangedSync].Seconds() / took[unchangedCheck].Seconds() }
+	ratios := []float64{ratio()}
+	for len(ratios) < 3 && ratios[0] > 2 {
+		unchanged()
+		check()
+		ratios = append(ratios, ratio())
+	}
+	slices.Sort(ratios)
+	if median := ratios[len(ratios)/2]; median > 2 {
+		t.Errorf("an unchanged sync takes %.1f times as long as all-violations: %.1f", median, ratios)
 	}
 	run("what-now", project, "what-now", "--domain", "domains/main")
 
@@ -144,20 +188,6 @@ func TestLargeSpec(t *testing.T) {
 		t.Fatal(err)
 	}
 	run("land, one stakeholder", project, "land", "--domain", "domains/main", "--today", today, proposal)
-
-	// A sync with nothing to do costs about one check of the domain. One pair may meet
-	// a slow moment of the machine: a high ratio is measured twice more.
-	ratio := func() float64 { return took[unchangedSync].Seconds() / took[unchangedCheck].Seconds() }
-	ratios := []float64{ratio()}
-	for len(ratios) < 3 && ratios[0] > 2 {
-		dryRun(unchangedSync)
-		check()
-		ratios = append(ratios, ratio())
-	}
-	slices.Sort(ratios)
-	if median := ratios[len(ratios)/2]; median > 2 {
-		t.Errorf("an unchanged sync takes %.1f times as long as all-violations: %.1f", median, ratios)
-	}
 
 	table := fmt.Sprintf("### %d atoms in %d packages\n\n| Command | Time |\n|---|---:|\n%s\n", atoms, largeSpecPackages, strings.Join(rows, "\n"))
 	t.Log("\n" + table)

@@ -105,7 +105,7 @@ func cmdLand(args []string) error {
 	// Parse the proposal ONCE so the advisory confront-at-gate (warn-only,
 	// never blocks — R-ai-presents-not-decides) runs BEFORE the land outcome,
 	// then the same parsed value drives the land pipeline. A parse failure is
-	// wrapped as "apply step failed" exactly as landProposalFile did when it
+	// wrapped as "apply step failed" exactly as before, when it
 	// owned the parse, preserving the existing error contract.
 	proposalFile := fs.Arg(0)
 	p, err := parseProposalFile(proposalFile)
@@ -127,7 +127,7 @@ func cmdLand(args []string) error {
 
 // cmdLandBatch is the --batch <dir> code path of `hotam land`: snapshot,
 // apply every *.json in <dir> atomically, regen docs, re-verify, and roll
-// back on failure. It is the batch counterpart to landProposalFile; the two
+// back on failure. It is the batch counterpart to landProposalValue; the two
 // share the same snapshot/genSpec/allViolations/rollback shape but differ in
 // the apply step (ApplyBatch vs applyProposalValue).
 //
@@ -147,6 +147,7 @@ func cmdLandBatch(batchDir, domainDir, today, claudeMDPath string, asJSON bool) 
 	if err != nil {
 		return nil, fmt.Errorf("pre-land snapshot failed, nothing landed: %w", err)
 	}
+	defer snapshot.release()
 
 	proposals, err := loadBatchDir(batchDir)
 	if err != nil {
@@ -215,29 +216,6 @@ func checkWritten(session *gate.ExecutionSession, snapshot *writeSnapshot, basel
 	}
 	printCarried(out, carried)
 	return len(written), violations, nil
-}
-
-// landProposalFile runs the full land pipeline (snapshot, apply, regen,
-// re-verify, rollback-on-failure) against a single already-written proposal
-// file. It is a thin read+parse wrapper over parseProposalFile +
-// landProposalValue. Shared by cmdLand's single-file mode and `hotam propose`'s
-// --land flag, so both paths are provably identical — the transactional
-// snapshot/rollback logic lives in exactly one place (landProposalValue).
-//
-// No confront check runs here (or inside landProposalValue): `hotam propose
-// --land` runs its OWN confront in runPropose before calling this function, so
-// embedding one here would double-print the report on that path. The direct
-// `hotam land <file>` path runs its confront at the cmdLand command level
-// before calling landProposalValue.
-//
-// ackOpts threads the --ack-conflict / --decision-ref flags through to the
-// semantic-conflict gate inside landProposalValue.
-func landProposalFile(proposalFile, domainDir, claudeMDPath, today string, ackOpts landAckOptions, asJSON bool) (*LandResult, error) {
-	p, err := parseProposalFile(proposalFile)
-	if err != nil {
-		return nil, fmt.Errorf("apply step failed, nothing landed: %w", err)
-	}
-	return landProposalValue(p, domainDir, claudeMDPath, today, ackOpts, asJSON)
 }
 
 // resolveClaudeMDPath returns the effective crystal path a land/gen-spec
@@ -348,7 +326,7 @@ func isActiveOrUnambiguousDomain(repoRoot, domainDir string) bool {
 
 // landProposalValue runs the full land pipeline (semantic-conflict gate,
 // snapshot, apply an already-parsed proposal, regen, re-verify,
-// rollback-on-failure). It is the parse-free core shared by landProposalFile
+// rollback-on-failure). It is the parse-free core shared by `hotam propose --land`
 // (which reads + parses the file) and the cmdLand single-file command branch
 // (which parses once for an advisory confront check before landing). The
 // transactional snapshot/rollback lives here so every caller that lands a
@@ -360,19 +338,10 @@ func isActiveOrUnambiguousDomain(repoRoot, domainDir string) bool {
 // hadConflict is reused below so ack history is written only when a formal
 // carrier actually matched, not merely because override flags were passed.
 func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today string, ackOpts landAckOptions, asJSON bool) (result *LandResult, finalErr error) {
-	hadConflict, err := semanticConflictGate(domainDir, p, ackOpts)
-	if err != nil {
-		return nil, err
-	}
-
-	// Provenance gate (opt-in, task #158): refuse to land a SETTLED
-	// ProposedRequirement with incomplete provenance (source_refs,
-	// last_reviewed_at, review_after) when this domain's manifest.json sets
-	// require_provenance: true. A no-op for every domain that does not opt
-	// in — see provenanceGate's doc comment. Runs BEFORE the snapshot so a
-	// refusal leaves the graph untouched, same placement as the
-	// semantic-conflict gate above.
-	if err := provenanceGate(domainDir, p); err != nil {
+	// The provenance gate (opt-in, task #158) refuses a SETTLED requirement
+	// without its sources and dates; see provenanceGate.
+	gates := &singleGates{domainDir: domainDir, today: today, p: p, ack: ackOpts}
+	if err := gates.judgeStored(); err != nil {
 		return nil, err
 	}
 
@@ -387,10 +356,11 @@ func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today strin
 	if err != nil {
 		return nil, fmt.Errorf("pre-land snapshot failed, nothing landed: %w", err)
 	}
+	defer snapshot.release()
 
 	session := gate.NewExecutionSession()
 	defer func() { finalErr = closeSession(finalErr, session) }()
-	gp, baseline, err := applyProposalValue(session, p, domainDir, today)
+	gp, baseline, err := applyProposalValue(session, gates)
 	if err != nil {
 		return nil, snapshot.abort("apply step failed", err)
 	}
@@ -402,7 +372,7 @@ func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today strin
 	// on hadConflict (a real signal was found) AND ackOpts.hasAck(): ack flags
 	// without a real conflict must NOT write a false audit entry. A failure
 	// here triggers the same rollback as any other post-apply failure.
-	if hadConflict && ackOpts.hasAck() {
+	if gates.hadConflict && ackOpts.hasAck() {
 		if err := appendAckHistory(gp, p, today, ackOpts); err != nil {
 			return nil, snapshot.rollback("ack history append failed", err)
 		}
