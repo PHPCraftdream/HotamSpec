@@ -1,8 +1,10 @@
 package selfspec
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
@@ -48,11 +50,18 @@ func TestBrdPackage_SignOff_DoesNotCompile(t *testing.T) {
 }
 `
 
+// fixtureAtoms reads the atoms of a writeClaimDeriveFixtureModule module.
+func fixtureAtoms(root string) AtomSources {
+	return func(session *gate.ExecutionSession) (*gate.AtomSourceIndex, error) {
+		return session.SourceIndexForGraph(&ontology.Graph{DomainDir: root, SelfExecutingAtoms: true, SelfExecutingAtomPackages: []string{"model"}, AtomRecorderImportPath: "example.com/claimderive/hotamspec"})
+	}
+}
+
 // TestRequirementState_NoCarrier proves a requirement with zero verified_by
 // entries is NO_CARRIER -- nothing to prove or disprove.
 func TestRequirementState_NoCarrier(t *testing.T) {
 	r := requirementStateFixtureReq("R-state-no-carrier", "some claim", nil)
-	got := RequirementState(r, t.TempDir(), nil)
+	got, _ := RequirementState(r, t.TempDir(), nil)
 	if got != "NO_CARRIER" {
 		t.Fatalf("RequirementState = %q, want NO_CARRIER", got)
 	}
@@ -67,7 +76,7 @@ func TestRequirementState_NoCarrier(t *testing.T) {
 func TestRequirementState_UnverifiedWhenEntryUnresolvable(t *testing.T) {
 	r := requirementStateFixtureReq("R-state-unverified", "some claim",
 		[]string{"model/does_not_exist_test.go:TestNoSuchTest"})
-	got := RequirementState(r, t.TempDir(), nil)
+	got, _ := RequirementState(r, t.TempDir(), nil)
 	if got != "UNVERIFIED" {
 		t.Fatalf("RequirementState = %q, want UNVERIFIED", got)
 	}
@@ -80,7 +89,7 @@ func TestRequirementState_UnverifiedWhenEntryUnresolvable(t *testing.T) {
 func TestRequirementState_UnverifiedWhenEntryMalformed(t *testing.T) {
 	r := requirementStateFixtureReq("R-state-malformed", "some claim",
 		[]string{"not-a-file-colon-symbol-entry"})
-	got := RequirementState(r, t.TempDir(), nil)
+	got, _ := RequirementState(r, t.TempDir(), nil)
 	if got != "UNVERIFIED" {
 		t.Fatalf("RequirementState = %q, want UNVERIFIED", got)
 	}
@@ -97,7 +106,7 @@ func TestRequirementState_FailingWhenTestFails(t *testing.T) {
 	})
 	r := requirementStateFixtureReq("R-state-failing", "some claim",
 		[]string{"model/impl_test.go:TestBrdPackage_SignOff_AlwaysFails"})
-	got := RequirementState(r, root, nil)
+	got, _ := RequirementState(r, root, nil)
 	if got != "FAILING" {
 		t.Fatalf("RequirementState = %q, want FAILING", got)
 	}
@@ -115,7 +124,7 @@ func TestRequirementState_FailingWhenCompileFails(t *testing.T) {
 	})
 	r := requirementStateFixtureReq("R-state-compilefail", "some claim",
 		[]string{"model/impl_test.go:TestBrdPackage_SignOff_DoesNotCompile"})
-	got := RequirementState(r, root, nil)
+	got, _ := RequirementState(r, root, nil)
 	if got != "FAILING" {
 		t.Fatalf("RequirementState = %q, want FAILING", got)
 	}
@@ -134,7 +143,7 @@ func TestRequirementState_ProvenWhenClaimMatchesFreshScenario(t *testing.T) {
 	claim := "sign-off is rejected while a blocker is outstanding"
 	r := requirementStateFixtureReq("R-state-proven", claim,
 		[]string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"})
-	got := RequirementState(r, root, nil)
+	got, _ := RequirementState(r, root, nil)
 	if got != "PROVEN" {
 		t.Fatalf("RequirementState = %q, want PROVEN", got)
 	}
@@ -154,7 +163,7 @@ func TestRequirementState_ProvenWhenNoScenarioNarrated(t *testing.T) {
 	})
 	r := requirementStateFixtureReq("R-state-plain-proven", "a hand-authored claim, never derived",
 		[]string{"model/impl_test.go:TestBrdPackage_SignOff_Plain"})
-	got := RequirementState(r, root, nil)
+	got, _ := RequirementState(r, root, nil)
 	if got != "PROVEN" {
 		t.Fatalf("RequirementState = %q, want PROVEN", got)
 	}
@@ -185,19 +194,16 @@ func TestCatalogSupported(t *testing.T) { hotamspec.Holds(t, (Catalog{}).Support
 	// Real atom recording leaves Title empty. Fresh derivation must recover
 	// the source phrase rather than treating the empty title as drift.
 	r := requirementStateFixtureReq("R-catalog-supported", "catalog covers the language", []string{"model/impl_test.go:TestCatalogSupported"})
-	if got := RequirementState(r, root, nil); got != "PROVEN" {
+	if got, _ := RequirementState(r, root, nil); got != "PROVEN" {
 		t.Fatalf("RequirementState = %q, want PROVEN for blank atom title", got)
 	}
-	atoms, err := gate.NewAtomSourceIndexForGraph(&ontology.Graph{DomainDir: root, SelfExecutingAtoms: true, SelfExecutingAtomPackages: []string{"model"}, AtomRecorderImportPath: "example.com/claimderive/hotamspec"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	atoms := fixtureAtoms(root)
 	r.Claim = "Catalog covers the language."
-	if got := RequirementState(r, root, atoms); got != "PROVEN" {
+	if got, _ := RequirementState(r, root, atoms); got != "PROVEN" {
 		t.Fatalf("RequirementState = %q, want PROVEN when Claim matches the atom's derived text", got)
 	}
 	r.Claim = "catalog covers every language"
-	if got := RequirementState(r, root, atoms); got != "STALE" {
+	if got, _ := RequirementState(r, root, atoms); got != "STALE" {
 		t.Fatalf("RequirementState = %q, want STALE when Claim drifted from the atom's derived text", got)
 	}
 }
@@ -233,17 +239,72 @@ func TestDoorJourney(t *testing.T) {
 }
 `,
 	})
-	atoms, err := gate.NewAtomSourceIndexForGraph(&ontology.Graph{DomainDir: root, SelfExecutingAtoms: true, SelfExecutingAtomPackages: []string{"model"}, AtomRecorderImportPath: "example.com/claimderive/hotamspec"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	atoms := fixtureAtoms(root)
 	r := requirementStateFixtureReq("R-door-is-open", "A door is open after it is opened.", []string{"model/impl_test.go:TestDoorJourney"})
-	if got := RequirementState(r, root, atoms); got != "PROVEN" {
+	if got, _ := RequirementState(r, root, atoms); got != "PROVEN" {
 		t.Fatalf("RequirementState = %q, want PROVEN: the scenario title and the other atom are not this requirement's text", got)
 	}
 	r.Claim = "A door is open whenever it exists."
-	if got := RequirementState(r, root, atoms); got != "STALE" {
+	if got, _ := RequirementState(r, root, atoms); got != "STALE" {
 		t.Fatalf("RequirementState = %q, want STALE when the Claim drifted from its own atom", got)
+	}
+}
+
+// An atom found in the code keeps the id its requirement had before, so its records
+// carry another one; and a passing test that no longer records it proves nothing.
+func TestRequirementState_AtomIsFoundByItsMethodOrNotProven(t *testing.T) {
+	if testing.Short() {
+		t.Skip("atom proof state runs real recording; skipped in -short")
+	}
+	root := writeClaimDeriveFixtureModule(t, map[string]string{
+		"impl.go": `package model
+type Door struct{ Open bool }
+// A door is open after it is opened
+func (d Door) IsOpen() bool { return d.Open }
+// A door is locked only while closed
+func (d Door) Locked() bool { return !d.Open }
+`,
+		"impl_test.go": `package model
+import (
+ "testing"
+ "example.com/claimderive/hotamspec"
+)
+func TestDoorIsOpen(t *testing.T) {
+ hotamspec.Holds(t, Door{Open: true}.IsOpen)
+ hotamspec.Holds(t, Door{Open: false}.Locked)
+}
+func TestDoorLocked(t *testing.T) { hotamspec.Holds(t, Door{Open: false}.Locked) }
+`,
+	})
+	const (
+		text   = "A door is open after it is opened."
+		own    = "model/impl_test.go:TestDoorIsOpen"
+		others = "model/impl_test.go:TestDoorLocked"
+	)
+	atoms := fixtureAtoms(root)
+	unreadable := func(*gate.ExecutionSession) (*gate.AtomSourceIndex, error) { return nil, errors.New("no sources") }
+	for name, c := range map[string]struct {
+		claim        string
+		verifiedBy   []string
+		sources      AtomSources
+		discovered   bool
+		want, reason string
+	}{
+		"its text":                     {text, []string{own}, atoms, true, "PROVEN", ""},
+		"another text":                 {"A door is open.", []string{own}, atoms, true, "STALE", text},
+		"the text of the other atom":   {"A door is locked only while closed.", []string{own}, atoms, true, "STALE", text},
+		"only another atom recorded":   {text, []string{others}, atoms, true, "UNVERIFIED", others},
+		"one of two tests records it":  {text, []string{own, others}, atoms, true, "UNVERIFIED", others},
+		"a plain test of a plain rule": {text, []string{others}, atoms, false, "PROVEN", ""},
+		"unreadable sources":           {text, []string{own}, unreadable, true, "UNVERIFIED", "no sources"},
+	} {
+		r := requirementStateFixtureReq("R-entrance", c.claim, c.verifiedBy)
+		r.ImplementedBy = []string{"model/impl.go:Door.IsOpen"}
+		r.AtomDiscovered = c.discovered
+		got, reason := RequirementState(r, root, c.sources)
+		if got != c.want || !strings.Contains(reason, c.reason) || (reason == "") != (c.reason == "") {
+			t.Errorf("%s: %q because %q, want %q because of %q", name, got, reason, c.want, c.reason)
+		}
 	}
 }
 
@@ -256,7 +317,7 @@ func TestRequirementState_StaleWhenClaimDrifted(t *testing.T) {
 	})
 	r := requirementStateFixtureReq("R-state-stale", "a stale claim that no longer matches the scenario",
 		[]string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"})
-	got := RequirementState(r, root, nil)
+	got, _ := RequirementState(r, root, nil)
 	if got != "STALE" {
 		t.Fatalf("RequirementState = %q, want STALE", got)
 	}
@@ -278,7 +339,7 @@ func TestRequirementState_MultiVerifiedByAllMustPass(t *testing.T) {
 		"model/scenario_test.go:TestBrdPackage_SignOff_RejectsBlockers",
 		"model/failing_test.go:TestBrdPackage_SignOff_AlwaysFails",
 	})
-	got := RequirementState(r, root, nil)
+	got, _ := RequirementState(r, root, nil)
 	if got != "FAILING" {
 		t.Fatalf("RequirementState = %q, want FAILING (one of two verified_by entries fails)", got)
 	}
@@ -300,7 +361,7 @@ func TestRequirementState_MUTATION_TransitionsAcrossLifecycle(t *testing.T) {
 
 	// 1. NO_CARRIER: no verified_by at all yet.
 	r := requirementStateFixtureReq(reqID, "placeholder claim", nil)
-	if got := RequirementState(r, t.TempDir(), nil); got != "NO_CARRIER" {
+	if got, _ := RequirementState(r, t.TempDir(), nil); got != "NO_CARRIER" {
 		t.Fatalf("step 1 (no carrier): got %q, want NO_CARRIER", got)
 	}
 
@@ -310,7 +371,7 @@ func TestRequirementState_MUTATION_TransitionsAcrossLifecycle(t *testing.T) {
 	// lookup fails), which RequirementState treats identically to Skipped:
 	// no verdict either way, contributing nothing.
 	r.VerifiedBy = []string{"model/impl_test.go:TestBrdPackage_SignOff_RejectsBlockers"}
-	if got := RequirementState(r, t.TempDir(), nil); got != "UNVERIFIED" {
+	if got, _ := RequirementState(r, t.TempDir(), nil); got != "UNVERIFIED" {
 		t.Fatalf("step 2 (unverified): got %q, want UNVERIFIED", got)
 	}
 
@@ -334,7 +395,7 @@ func TestBrdPackage_SignOff_RejectsBlockers(t *testing.T) {
 `), 0o644); err != nil {
 		t.Fatalf("WriteFile impl_test.go (failing): %v", err)
 	}
-	if got := RequirementState(r, root, nil); got != "FAILING" {
+	if got, _ := RequirementState(r, root, nil); got != "FAILING" {
 		t.Fatalf("step 3 (failing): got %q, want FAILING", got)
 	}
 
@@ -353,7 +414,7 @@ func TestBrdPackage_SignOff_RejectsBlockers(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(modelDir, "impl_test.go"), []byte(claimDeriveFixtureSingleTestSrc("example.com/statemutation")), 0o644); err != nil {
 		t.Fatalf("WriteFile impl_test.go (scenario): %v", err)
 	}
-	if got := RequirementState(r, root, nil); got != "STALE" {
+	if got, _ := RequirementState(r, root, nil); got != "STALE" {
 		t.Fatalf("step 4 (stale): got %q, want STALE", got)
 	}
 
@@ -366,7 +427,7 @@ func TestBrdPackage_SignOff_RejectsBlockers(t *testing.T) {
 		t.Fatalf("step 5 setup: expected a derivable fresh Claim")
 	}
 	r.Claim = fresh
-	if got := RequirementState(r, root, nil); got != "PROVEN" {
+	if got, _ := RequirementState(r, root, nil); got != "PROVEN" {
 		t.Fatalf("step 5 (proven): got %q, want PROVEN", got)
 	}
 }

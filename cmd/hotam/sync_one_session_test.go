@@ -118,12 +118,28 @@ func TestSyncOfScenarioClaimsCompilesOnce(t *testing.T) {
 	}
 	const first = `"spec/model/impl_test.go:TestRequireComplete_Scenario"`
 	rewrite("requirements.go", first, first+`, "spec/model/impl_test.go:TestAgain", `+first)
-	rewrite("model/impl_test.go", "func TestRequireComplete_Scenario(", `func TestAgain(t *testing.T) {
+	rewrite("model/impl_test.go", `"testing"`, "\"os\"\n\t\"testing\"", "func TestRequireComplete_Scenario(", `func ran(t *testing.T) {
+	f, err := os.OpenFile(os.Getenv("HOTAM_TEST_RUNS"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if _, err := f.WriteString(t.Name() + "\n"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAgain(t *testing.T) {
+	ran(t)
 	s := hotamspec.NewScenario(t, "R-claim-derive-e2e", "One field is enough")
 	s.Then("no error is returned", RequireComplete(1) == nil)
 }
 
 func TestRequireComplete_Scenario(`)
+	rewrite("model/impl_test.go", `s := hotamspec.NewScenario(t, "R-claim-derive-e2e", "RequireComplete`, `ran(t)
+	s := hotamspec.NewScenario(t, "R-claim-derive-e2e", "RequireComplete`)
+	runs := filepath.Join(t.TempDir(), "runs")
+	t.Setenv("HOTAM_TEST_RUNS", runs)
 	before := gate.CompileInvocationCount()
 	out, _, err := runSyncDomain(t, []string{"--domain", fx.domainDir})
 	if err != nil {
@@ -132,6 +148,13 @@ func TestRequireComplete_Scenario(`)
 	const title = "RequireComplete rejects a zero fields count end to end"
 	if !strings.Contains(out, title+" One field is enough "+title) {
 		t.Errorf("the claim must join the titles in the order of verified_by:\n%s", out)
+	}
+	names, err := os.ReadFile(runs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Fields(string(names)); len(got) != 2 {
+		t.Errorf("each of the two tests runs once per command: %v", got)
 	}
 	if got := gate.CompileInvocationCount() - before; got != 1 {
 		t.Errorf("compiled the one package %d times", got)

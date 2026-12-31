@@ -73,6 +73,14 @@ func TestFormatRequirementCard_IncludesProofStateLine(t *testing.T) {
 		State:       "PROVEN",
 	}
 	text := FormatRequirementCard(card)
+	if strings.Contains(text, "reason") {
+		t.Errorf("a proven card needs no reason:\n%s", text)
+	}
+	lost := card
+	lost.State, lost.StateReason = "UNVERIFIED", "a_test.go:TestA\nwas skipped"
+	if text := FormatRequirementCard(lost); !strings.Contains(text, "proof state: UNVERIFIED\nproof state reason: a_test.go:TestA was skipped\n") {
+		t.Errorf("the card must say why it is not proven, on one line:\n%s", text)
+	}
 	if !strings.Contains(text, "proof state: PROVEN") {
 		t.Errorf("expected 'proof state: PROVEN' in output, got:\n%s", text)
 	}

@@ -254,7 +254,7 @@ func checkScenarioQuality(g *ontology.Graph) (out []Violation) {
 					atom, err := gate.DecodeAtomArtifact(art.RawJSON)
 					if err == nil && (atom.Mode == "fact" || atom.Mode == "holds") {
 						_, err = atomIndex.DeriveClaim(atom)
-						if err == nil && !atomMatchesRequirementIndexed(atomIndex, atom, r) {
+						if err == nil && !atomIndex.Records(atom, r) {
 							err = fmt.Errorf("atom req_id %q does not match citing requirement %q or its primary implemented_by", atom.ReqID, r.ID)
 						}
 						if err == nil && factSubjectFailure(atom) == "" {

@@ -79,6 +79,12 @@ No version is released yet; everything below is on the default branch. In short,
   evidence are only spaces.
 
 ### Fixed
+- `hotam req show` finds an atom the way the checks do, by its id or by its method. An atom whose requirement keeps an id of its
+  own was shown as `PROVEN` after its phrase had changed; it is `STALE` until the next sync.
+- An atom its passing test no longer records, or whose text cannot be read, is `UNVERIFIED`, not `PROVEN`. The card says why a
+  requirement is not proven (`proof state reason`, `state_reason` in JSON).
+- The verdict and the text of the card come from one run over one state of the code, and so do the claims a sync takes from
+  scenario titles: nothing is taken over if the files changed meanwhile.
 - A module that is there and cannot be read is no verdict from the first look on: the checks try once more and then say
   `execution_inputs_unread`. Such a failure before and after a write could pass for old debt.
 - `hotam upgrade` ends with the state of the documents it wrote: a linked test that reads them runs again.

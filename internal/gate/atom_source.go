@@ -394,6 +394,19 @@ func (index *AtomSourceIndex) Resolve(subject string) (AtomSource, error) {
 	return found[0], nil
 }
 
+// Records reports whether artifact is an example of r: the recorder names it after
+// the method, while r may keep an older id and point at the method.
+func (index *AtomSourceIndex) Records(artifact AtomArtifact, r ontology.Requirement) bool {
+	if artifact.ReqID == r.ID {
+		return true
+	}
+	if artifact.Mode == "" || len(artifact.Steps) == 0 || len(r.ImplementedBy) == 0 {
+		return false
+	}
+	source, err := index.Resolve(artifact.Steps[0].Subject)
+	return err == nil && source.Link() == r.ImplementedBy[0]
+}
+
 // ResolveLink finds a method by its domain-relative implemented_by link.
 func (index *AtomSourceIndex) ResolveLink(link string) (AtomSource, error) {
 	found := index.byLink[strings.TrimSpace(link)]

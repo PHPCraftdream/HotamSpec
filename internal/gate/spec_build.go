@@ -623,14 +623,11 @@ func atomRecordingOutcome(sourceIndex *AtomSourceIndex, req ontology.Requirement
 		if json.Unmarshal(recorded.RawJSON, &art) != nil {
 			continue
 		}
-		matches := art.ReqID == req.ID
-		if !matches && art.Mode != "" && len(art.Steps) > 0 {
-			source, err := sourceIndex.Resolve(art.Steps[0].Subject)
-			if err == nil {
-				matches = len(req.ImplementedBy) > 0 && req.ImplementedBy[0] == source.Link()
-			}
+		named := AtomArtifact{ReqID: art.ReqID, Mode: art.Mode}
+		if len(art.Steps) > 0 {
+			named.Steps = []AtomStep{{Subject: art.Steps[0].Subject}}
 		}
-		if !matches {
+		if !sourceIndex.Records(named, req) {
 			continue
 		}
 		for _, step := range art.Steps {

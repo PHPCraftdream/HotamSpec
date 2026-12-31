@@ -29,6 +29,7 @@ func FormatRequirementCard(c RequirementCard) string {
 	fmt.Fprintf(&b, "owner: %s\n", c.Owner)
 	fmt.Fprintf(&b, "enforcement: %s (%s)\n", c.Enforcement, c.Enforceability)
 	b.WriteString(lineIfSet("proof state", c.State))
+	b.WriteString(lineIfSet("proof state reason", strings.Join(strings.Fields(c.StateReason), " ")))
 	fmt.Fprintf(&b, "enforced_by: %s\n", joinOrDash(c.EnforcedBy))
 	if len(c.ImplementedBy) > 0 {
 		fmt.Fprintf(&b, "implemented_by: %s\n", joinOrDash(c.ImplementedBy))
