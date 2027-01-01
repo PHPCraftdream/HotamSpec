@@ -122,6 +122,11 @@ func syncRequirements(cmd, domainHelp string, args []string, stdout, stderr io.W
 	gateReport, gateErr := runSyncGates(before, after, report, ackOpts)
 	gateReport.RatchetViolations = domainRatchetViolations(before, syncToday)
 
+	// A write would refuse this pair of graph.json and graph.lock: said before it is asked for.
+	if gateReport.unwritable = loader.CheckWritable(gp); gateErr == nil {
+		gateErr = gateReport.unwritable
+	}
+
 	run := &syncRun{
 		cmd: cmd, source: source.name,
 		session: session, domainDir: domainDir, graphPath: gp, after: after, report: report,
@@ -234,6 +239,7 @@ type syncGateReport struct {
 	// fails only on what the sync introduced.
 	baseline          invariants.Baseline
 	undecided         error // gate 8 reached no verdict
+	unwritable        error // graph.lock does not pin graph.json
 	AppendOnlyChecked bool  `json:"append_only_checked"`
 	// One-way-door violations already on disk (domainRatchetViolations): a sync
 	// cannot clear them, so a write would be rolled back.
@@ -638,16 +644,6 @@ func appendSyncAckHistory(graphPath string, report *selfspec.SyncReport, today s
 		return nil
 	}
 
-	var summary string
-	switch {
-	case ackOpts.AckConflict != "" && ackOpts.DecisionRef != "":
-		summary = fmt.Sprintf("semantic conflict acknowledged via Conflict %s; decision ref: %s", ackOpts.AckConflict, ackOpts.DecisionRef)
-	case ackOpts.AckConflict != "":
-		summary = fmt.Sprintf("semantic conflict acknowledged via Conflict %s", ackOpts.AckConflict)
-	default:
-		summary = fmt.Sprintf("semantic conflict acknowledged — human decision recorded: %s", ackOpts.DecisionRef)
-	}
-
 	touched := false
 	for i, r := range g.Requirements {
 		if !flagged[r.ID] {
@@ -655,7 +651,7 @@ func appendSyncAckHistory(graphPath string, report *selfspec.SyncReport, today s
 		}
 		g.Requirements[i].History = append(g.Requirements[i].History, ontology.HistoryEntry{
 			At:      today,
-			Summary: summary,
+			Summary: ackOpts.summary(),
 		})
 		touched = true
 	}
@@ -750,6 +746,9 @@ func (r *syncRun) renderGates() {
 		fmt.Fprintf(out, "  [9 append-only] BLOCKED: %v\n", r.gateErr)
 	case gateClear:
 		fmt.Fprintln(out, "  [9 append-only] clear")
+	}
+	if gates.unwritable != nil {
+		fmt.Fprintf(out, "  [graph.lock] BLOCKED: %v\n", gates.unwritable)
 	}
 	if len(gates.RatchetViolations) == 0 {
 		fmt.Fprintln(out, "  [10 ratchets] clear — no one-way door is broken on disk")

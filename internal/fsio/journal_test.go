@@ -54,26 +54,41 @@ func TestJournalKeepsTheLastStateOfEveryPath(t *testing.T) {
 	}
 }
 
-type brokenFile struct{ closed bool }
+type brokenFile struct {
+	takes    int
+	closeErr error
+	closed   bool
+}
 
-func (b *brokenFile) Write([]byte) (int, error) { return 0, errors.New("disk full") }
-func (b *brokenFile) Close() error              { b.closed = true; return nil }
+func (b *brokenFile) Write(data []byte) (int, error) {
+	if b.takes < len(data) {
+		return b.takes, errors.New("disk full")
+	}
+	return len(data), nil
+}
+func (b *brokenFile) Close() error { b.closed = true; return b.closeErr }
 
-// A broken write owns only a beginning of its own text.
+// A broken write owns exactly what went into the file.
 func TestJournalOwnsOnlyItsPartOfABrokenWrite(t *testing.T) {
 	t.Parallel()
-	path, mark, file := filepath.Join(t.TempDir(), "a.txt"), Mark(), &brokenFile{}
-	if err := fill(file, path, []byte("whole")); err == nil || !file.closed {
-		t.Fatalf("%v, closed %v", err, file.closed)
-	}
-	state := Since(mark)[JournalPath(path)]
-	for text, ours := range map[string]bool{"": true, "who": true, "whole": true, "whom": false, "edited": false, "whole and more": false} {
-		if state.Holds([]byte(text), true) != ours {
-			t.Errorf("%q: ours = %v", text, !ours)
+	for _, c := range []struct {
+		takes    int
+		closeErr error
+		ours     string
+	}{{0, nil, ""}, {3, nil, "who"}, {5, errors.New("lost the disk"), "whole"}} {
+		path, mark, file := filepath.Join(t.TempDir(), "a.txt"), Mark(), &brokenFile{takes: c.takes, closeErr: c.closeErr}
+		if err := fill(file, path, []byte("whole")); err == nil || !file.closed {
+			t.Fatalf("%v, closed %v", err, file.closed)
 		}
-	}
-	if state.Holds(nil, false) {
-		t.Error("a file that is gone was removed by someone else")
+		state := Since(mark)[JournalPath(path)]
+		for _, text := range []string{"", "w", "who", "whole", "whom", "edited", "whole and more"} {
+			if ours := text == c.ours; state.Holds([]byte(text), true) != ours {
+				t.Errorf("%d bytes written, %q: ours = %v", c.takes, text, !ours)
+			}
+		}
+		if state.Holds(nil, false) {
+			t.Error("a file that is gone was removed by someone else")
+		}
 	}
 }
 
@@ -95,7 +110,7 @@ func TestExpectedFilesAreReplacedOnlyAsTheyWere(t *testing.T) {
 	for _, name := range []string{"same", "edited", "removed"} {
 		files[JournalPath(at(name))] = []byte("old")
 	}
-	expected := Expect(files, []string{JournalPath(at("absent")), JournalPath(at("appeared"))})
+	expected := Expect(files, func(path string) bool { return path != JournalPath(at("unwatched")) })
 	edit("edited", "by hand")
 	edit("appeared", "by hand")
 	if err := os.Remove(at("removed")); err != nil {

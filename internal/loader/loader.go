@@ -116,7 +116,7 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 			return nil, fmt.Errorf("load graph: %s: %w", path, err)
 		}
 	}
-	manifest, err := LoadManifestIfPresent(ManifestPath(path))
+	manifest, manifestSHA256, err := readManifest(ManifestPath(path))
 	if err != nil {
 		return nil, fmt.Errorf("load graph: %w", err)
 	}
@@ -168,6 +168,7 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 		return nil, fmt.Errorf("load graph for code projection: %s requires self_hosting or requirements_authority code", path)
 	}
 	g.SourcePath, g.SourceSHA256 = filepath.Clean(path), fsio.TextSHA256(data)
+	g.ManifestSHA256 = manifestSHA256
 	if err := validateGraphWithMode(g, !codeProjection); err != nil {
 		return nil, fmt.Errorf("load graph: %s: %w", path, err)
 	}

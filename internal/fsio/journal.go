@@ -1,7 +1,6 @@
 package fsio
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -16,10 +15,10 @@ import (
 // undoing a command puts back its own files and leaves the edits of others alone.
 var journal = struct {
 	sync.Mutex
-	seq      uint64
-	last     map[string]journalEntry
-	expected map[string]Left
-}{last: map[string]journalEntry{}, expected: map[string]Left{}}
+	seq     uint64
+	last    map[string]journalEntry
+	watches map[*Expectation]bool
+}{last: map[string]journalEntry{}, watches: map[*Expectation]bool{}}
 
 type journalEntry struct {
 	seq  uint64
@@ -31,14 +30,10 @@ type Left struct {
 	Sum     [sha256.Size]byte
 	Removed bool
 	Dir     bool
-	Partial []byte // the write failed: the file holds some beginning of this
 }
 
 // Holds reports whether the file, read as data (present or not), is still as left.
 func (l Left) Holds(data []byte, present bool) bool {
-	if l.Partial != nil {
-		return present && bytes.HasPrefix(l.Partial, data)
-	}
 	return present != l.Removed && (l.Removed || sha256.Sum256(data) == l.Sum)
 }
 
@@ -49,47 +44,76 @@ var ErrChangedMeanwhile = errors.New("was changed by someone else while the comm
 // Expectation is what a command took the files it may replace to be. Until it is
 // released, this package replaces such a file only while it is still that, or what
 // this package itself made of it.
-type Expectation struct{ paths []string }
+type Expectation struct {
+	files  map[string]Left
+	covers func(journalPath string) bool
+}
 
-// Expect starts from files, by journal path; those of absent are not there.
-func Expect(files map[string][]byte, absent []string) *Expectation {
+// Expect starts from files, by journal path. A path that covers takes and files lacks
+// is not there. covers must not write.
+func Expect(files map[string][]byte, covers func(journalPath string) bool) *Expectation {
+	e := &Expectation{files: make(map[string]Left, len(files)), covers: covers}
+	for path, data := range files {
+		e.files[path] = Left{Sum: sha256.Sum256(data)}
+	}
 	journal.Lock()
 	defer journal.Unlock()
-	e := &Expectation{}
-	for path, data := range files {
-		journal.expected[path] = Left{Sum: sha256.Sum256(data)}
-		e.paths = append(e.paths, path)
-	}
-	for _, path := range absent {
-		journal.expected[path] = Left{Removed: true}
-		e.paths = append(e.paths, path)
-	}
+	journal.watches[e] = true
 	return e
 }
 
 func (e *Expectation) Release() {
 	journal.Lock()
 	defer journal.Unlock()
-	for _, path := range e.paths {
-		delete(journal.expected, path)
+	delete(journal.watches, e)
+}
+
+// of is what e takes path to be; the journal is locked.
+func (e *Expectation) of(path string) (Left, bool) {
+	if left, known := e.files[path]; known {
+		return left, true
 	}
-	e.paths = nil
+	if !e.covers(path) {
+		return Left{}, false
+	}
+	// Where case does not count, the file may be known under another spelling.
+	if info, err := os.Lstat(path); err == nil {
+		for known, left := range e.files {
+			if strings.EqualFold(known, path) {
+				if other, err := os.Lstat(known); err == nil && os.SameFile(info, other) {
+					return left, true
+				}
+			}
+		}
+	}
+	return Left{Removed: true}, true
 }
 
 // CheckExpected fails when path is not what the running command takes it to be.
 func CheckExpected(path string) error {
+	at := JournalPath(path)
+	var wants []Left
 	journal.Lock()
-	want, known := journal.expected[JournalPath(path)]
+	for e := range journal.watches {
+		if want, known := e.of(at); known {
+			wants = append(wants, want)
+		}
+	}
 	journal.Unlock()
-	if !known {
+	if len(wants) == 0 {
 		return nil
 	}
 	data, err := os.ReadFile(path)
 	if err != nil && !os.IsNotExist(err) {
-		return nil // not a readable file: writing it fails by itself
+		if info, statErr := os.Stat(path); statErr == nil && info.IsDir() {
+			return nil // writing it fails by itself
+		}
+		return fmt.Errorf("%s cannot be compared with what the command started from: %w", path, err)
 	}
-	if !want.Holds(data, err == nil) {
-		return fmt.Errorf("%s %w", path, ErrChangedMeanwhile)
+	for _, want := range wants {
+		if !want.Holds(data, err == nil) {
+			return fmt.Errorf("%s %w", path, ErrChangedMeanwhile)
+		}
 	}
 	return nil
 }
@@ -128,8 +152,13 @@ func note(path string, left Left) {
 	journal.seq++
 	path = JournalPath(path)
 	journal.last[path] = journalEntry{journal.seq, left}
-	if _, known := journal.expected[path]; known && !left.Dir {
-		journal.expected[path] = left
+	if left.Dir {
+		return
+	}
+	for e := range journal.watches {
+		if _, known := e.files[path]; known || e.covers(path) {
+			e.files[path] = left
+		}
 	}
 }
 
@@ -150,13 +179,11 @@ func WriteFile(path string, data []byte, perm os.FileMode) error {
 }
 
 func fill(file io.WriteCloser, path string, data []byte) error {
-	_, err := file.Write(data)
-	if err = errors.Join(err, file.Close()); err != nil {
-		note(path, Left{Partial: append([]byte{}, data...)})
-		return err
-	}
-	note(path, Left{Sum: sha256.Sum256(data)})
-	return nil
+	// Of a broken write only the bytes that went in are this program's.
+	n, err := file.Write(data)
+	err = errors.Join(err, file.Close())
+	note(path, Left{Sum: sha256.Sum256(data[:n])})
+	return err
 }
 
 // Remove is os.Remove, journaled.

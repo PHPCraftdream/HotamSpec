@@ -191,3 +191,21 @@ func TestWhatNow_KeepsWhatDiffersBetweenNodes(t *testing.T) {
 		t.Errorf("first line %q, first signal %+v", first, signals[0])
 	}
 }
+
+// A longer id that holds the target's is a word of the question, not the target.
+func TestGroupingReadsWholeIDs(t *testing.T) {
+	t.Parallel()
+	say := func(ids ...string) []diagnose.Signal {
+		var out []diagnose.Signal
+		for _, id := range ids {
+			out = append(out, diagnose.Signal{Check: "open", Priority: 4, Target: id[:3], Message: id[:3] + " asks: check " + id + "?"})
+		}
+		return out
+	}
+	if groups := groupSignals(say("R-a-old", "R-b-old")); len(groups) != 2 {
+		t.Errorf("two questions became %d", len(groups))
+	}
+	if groups := groupSignals(say("R-a", "R-b")); len(groups) != 1 {
+		t.Errorf("one question became %d", len(groups))
+	}
+}

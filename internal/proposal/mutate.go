@@ -595,16 +595,27 @@ func (p ProposedConflictTransition) checkMove(c ontology.Conflict) error {
 	if to.Name == ontology.ConflictREVISITPrefix && strings.TrimSpace(p.RevisitMarker) == "" && conditionOf(p.NewLifecycle) == "" {
 		return validationError("a parked conflict needs the condition to come back on: new_lifecycle \"REVISIT_WHEN(<condition>)\" or 'revisit_marker'.")
 	}
-	if from.Name == ontology.ConflictHELDPrefix && to.Name == ontology.ConflictDECIDEDPrefix {
+	if !(rules.Stage{Conflict: strings.TrimSpace(p.NewLifecycle)}).IsConflictStage() {
+		return validationError("new_lifecycle %q opens a parenthesis and does not close it.", p.NewLifecycle)
+	}
+	if !signedState(to.Name) && (len(trimNonEmpty(p.Derived)) > 0 || strings.TrimSpace(p.RevisitMarker) != "" || strings.TrimSpace(p.ChosenVariant) != "") {
+		return validationError("conflict %s goes to %s, which is no decision: 'derived', 'revisit_marker' and 'chosen_variant' belong to the decision itself. The old ones stay in the history.", c.ID, to.Name)
+	}
+	if from.Name == ontology.ConflictHELDPrefix && signedState(to.Name) {
 		if len(p.Variants) > 0 && !slices.Equal(p.Variants, c.Variants) {
 			return validationError("conflict %s is held open between its variants: choose one of them. To change them, reopen it as DETECTED first.", c.ID)
 		}
+	}
+	if from.Name == ontology.ConflictHELDPrefix && to.Name == ontology.ConflictDECIDEDPrefix {
 		if named := variantsNamed(c, p.ChosenVariant); len(named) != 1 {
 			return validationError("conflict %s is held open between its variants: 'chosen_variant' must name one of them, got %q (%d by that id).", c.ID, p.ChosenVariant, len(named))
 		}
 	}
 	return nil
 }
+
+// signedState: a conflict enters it by a person's word.
+func signedState(name string) bool { return (ontology.Conflict{Lifecycle: name}).IsSigned() }
 
 func variantsNamed(c ontology.Conflict, id string) []ontology.Variant {
 	var named []ontology.Variant
@@ -626,10 +637,27 @@ func record(c ontology.Conflict, event, today string) ontology.HistoryEntry {
 	if len(c.Derived) > 0 {
 		parts = append(parts, "led to "+strings.Join(c.Derived, ", "))
 	}
-	if c.Signoff != nil && c.Signoff.ChosenVariant != "" {
-		for _, v := range variantsNamed(c, c.Signoff.ChosenVariant) {
-			parts = append(parts, fmt.Sprintf("chose %s: %s", v.ID, v.Behavior))
+	if len(c.SourceRefs) > 0 {
+		parts = append(parts, "based on "+strings.Join(c.SourceRefs, ", "))
+	}
+	for _, v := range c.Variants {
+		verb := "not chosen"
+		if c.Signoff != nil && v.ID == c.Signoff.ChosenVariant {
+			verb = "chose"
+		} else if c.IsHeld() {
+			verb = "left open"
 		}
+		text := fmt.Sprintf("%s %s: %s", verb, v.ID, v.Behavior)
+		if v.Implies != "" {
+			text += ", implies " + v.Implies
+		}
+		if v.Costs != "" {
+			text += ", costs " + v.Costs
+		}
+		parts = append(parts, text)
+	}
+	if c.Signoff == nil && c.DecidedAt != "" {
+		parts = append(parts, "decided on "+c.DecidedAt)
 	}
 	return ontology.HistoryEntry{At: today, Summary: strings.Join(parts, "; "), DecidedBy: c.DecidedBy, Signoff: c.Signoff}
 }
@@ -689,11 +717,26 @@ func (p ProposedConflictTransition) mutate(g *ontology.Graph, today string) erro
 	case !before.IsSigned():
 	case !c.IsSigned():
 		c.History = append(slices.Clone(c.History), record(before, "reopened as "+c.Lifecycle, today))
-	case before.Signoff != nil && c.Signoff != nil && *before.Signoff != *c.Signoff:
+	case !sameDecision(before, c):
 		c.History = append(slices.Clone(c.History), record(before, "replaced by "+c.Lifecycle, today))
 	}
 	g.Conflicts[idx] = c
 	return nil
+}
+
+// sameDecision: the same people said the same about the same sides and ways out.
+func sameDecision(a, b ontology.Conflict) bool {
+	sameSignoff := a.Signoff == b.Signoff || a.Signoff != nil && b.Signoff != nil && *a.Signoff == *b.Signoff
+	return sameSignoff && a.Lifecycle == b.Lifecycle && a.DecidedBy == b.DecidedBy && a.DecidedAt == b.DecidedAt &&
+		a.RevisitMarker == b.RevisitMarker && textOf(a.SharedAssumption) == textOf(b.SharedAssumption) &&
+		slices.Equal(a.Derived, b.Derived) && slices.Equal(a.Variants, b.Variants) && slices.Equal(a.SourceRefs, b.SourceRefs)
+}
+
+func textOf(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 func (p ProposedRejection) mutate(g *ontology.Graph, today string) error {
@@ -914,13 +957,27 @@ func (p ProposedAssumptionTransition) mutate(g *ontology.Graph, today string) er
 		return errNotFound("assumption_id", p.AssumptionID)
 	}
 	a := g.Assumptions[idx]
-	newStatus := strings.TrimSpace(p.NewStatus)
+	newStatus, decidedBy := strings.TrimSpace(p.NewStatus), strings.TrimSpace(p.DecidedBy)
+	if _, known := ontology.StakeholderIDs(g)[decidedBy]; decidedBy != "" && !known {
+		return validationError("decided_by %q is not a known Stakeholder in this domain — land a ProposedStakeholder for this person first, then retry.", decidedBy)
+	}
+	// The word of whoever decided the old status does not stand for the new one.
+	if a.Signoff != nil || a.DecidedAt != "" {
+		entry := ontology.HistoryEntry{At: today, Summary: "status: " + a.Status + "→" + newStatus + "; reason: " + p.Reason, Signoff: a.Signoff}
+		if a.Signoff != nil {
+			entry.DecidedBy = a.Signoff.DecidedBy
+		} else {
+			entry.Summary += "; decided on " + a.DecidedAt
+		}
+		a.History = append(slices.Clone(a.History), entry)
+		a.Signoff, a.DecidedAt = nil, ""
+	}
 	a.Statement = a.Statement + " — [" + newStatus + "] " + p.Reason
 	a.Status = newStatus
-	if strings.TrimSpace(p.DecidedBy) != "" {
+	if decidedBy != "" {
 		date := defaultStr(p.Date, today)
 		a.Signoff = &ontology.Signoff{
-			DecidedBy:  strings.TrimSpace(p.DecidedBy),
+			DecidedBy:  decidedBy,
 			Date:       date,
 			Verbatim:   p.Verbatim,
 			Instrument: defaultStr(p.Instrument, ontology.SignoffInstrumentPersonal),

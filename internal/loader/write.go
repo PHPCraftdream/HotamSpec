@@ -19,6 +19,8 @@ var (
 	ErrGraphLockMissing = errors.New("graph.lock is missing")
 	// ErrGraphChanged: graph.json changed between load and write.
 	ErrGraphChanged = errors.New("graph.json changed since it was loaded")
+	// ErrManifestChanged: manifest.json changed between load and write.
+	ErrManifestChanged = errors.New("manifest.json changed since the graph was loaded")
 	// ErrPartialWrite: graph.json was replaced and could not be put back.
 	ErrPartialWrite = errors.New("graph.json was written but graph.lock was not")
 )
@@ -32,7 +34,7 @@ func WriteGraph(path string, g *ontology.Graph) error {
 
 // WriteGraphWithNote writes graph.json and graph.lock as one step: either both
 // change or neither does. It refuses when the graph on disk is not the one the
-// lock pins, or not the one g was loaded from.
+// lock pins, or the graph or the manifest is not the one g was loaded from.
 func WriteGraphWithNote(path string, g *ontology.Graph, note string) error {
 	if g == nil {
 		return fmt.Errorf("write graph: nil graph")
@@ -44,6 +46,7 @@ func WriteGraphWithNote(path string, g *ontology.Graph, note string) error {
 	var previous []byte
 	var present bool
 	var pins *lockData // the lock the check accepted: it is not read again
+	manifest := g.ManifestSHA256
 	check := func() error {
 		previous, err = os.ReadFile(path)
 		if err != nil && !os.IsNotExist(err) {
@@ -52,6 +55,13 @@ func WriteGraphWithNote(path string, g *ontology.Graph, note string) error {
 		present = err == nil
 		if g.SourceSHA256 != "" && g.SourcePath == filepath.Clean(path) && (!present || fsio.TextSHA256(previous) != g.SourceSHA256) {
 			return fmt.Errorf("%w: another writer or an editor changed it; nothing was written, run the command again", ErrGraphChanged)
+		}
+		if g.SourceSHA256 != "" && g.SourcePath == filepath.Clean(path) {
+			if err := checkManifest(path, manifest); err != nil {
+				return err
+			}
+		} else if manifest, err = manifestDigest(ManifestPath(path)); err != nil {
+			return err
 		}
 		if !present {
 			// A lock without its graph still keeps the one-way doors.
@@ -66,7 +76,8 @@ func WriteGraphWithNote(path string, g *ontology.Graph, note string) error {
 	if err := atomicWriteFile(path, data, check); err != nil {
 		return fmt.Errorf("write graph: %s: %w", path, err)
 	}
-	if lockErr := writeLockFile(path, note, data, pins); lockErr != nil {
+	lock, lockErr := writeLockFile(path, note, data, pins, manifest)
+	if lockErr != nil {
 		var restoreErr error
 		if now, err := os.ReadFile(path); err != nil || !bytes.Equal(now, data) {
 			// Someone saved the graph after the write: theirs stays.
@@ -86,10 +97,10 @@ func WriteGraphWithNote(path string, g *ontology.Graph, note string) error {
 	if now, err := os.ReadFile(path); err != nil || !bytes.Equal(now, data) {
 		return fmt.Errorf("write graph: %w: graph.json was changed by someone else right after it; both files were left as they are", ErrGraphChanged)
 	}
-	if ok, err := VerifyLock(path); err != nil || !ok {
+	if now, err := os.ReadFile(LockPath(path)); err != nil || !bytes.Equal(now, lock) {
 		return errors.Join(fmt.Errorf("write graph: %w: graph.lock was changed by someone else right after the write; both files were left as they are", ErrGraphLockMismatch), err)
 	}
-	g.SourcePath, g.SourceSHA256 = filepath.Clean(path), fsio.TextSHA256(data)
+	g.SourcePath, g.SourceSHA256, g.ManifestSHA256 = filepath.Clean(path), fsio.TextSHA256(data), manifest
 	return nil
 }
 
@@ -135,6 +146,18 @@ func checkLockPins(graphPath string, graph []byte) (*lockData, error) {
 	return nil, fmt.Errorf("%w: %s, and writing now would legitimize that; nothing was written. "+
 		"Restore both files from version control (git restore %s %s), then make the change through a proposal, sync-self or sync-domain",
 		ErrGraphLockMismatch, detail, graphPath, LockPath(graphPath))
+}
+
+// CheckWritable fails as a write of this domain's graph would, the pair being as it is.
+func CheckWritable(graphPath string) error {
+	graph, err := os.ReadFile(graphPath)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err == nil {
+		_, err = checkLockPins(graphPath, graph)
+	}
+	return err
 }
 
 // WriteFileAtomic replaces path with data through a uniquely named temp file.

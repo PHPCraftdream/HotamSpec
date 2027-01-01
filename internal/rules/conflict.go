@@ -248,8 +248,11 @@ type Stage struct {
 // not: Конфликт в любом другом состоянии отвергается
 func (s Stage) IsConflictStage() bool {
 	_, known := ontology.ConflictLifecycle.Matches(s.Conflict)
-	return known
+	return known && isClosed(s.Conflict)
 }
+
+// isClosed: a parenthesis that opens is the last thing closed.
+func isClosed(text string) bool { return !strings.Contains(text, "(") || strings.HasSuffix(text, ")") }
 
 func isBlank(text string) bool { return strings.TrimSpace(text) == "" }
 

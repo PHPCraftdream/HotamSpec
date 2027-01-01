@@ -435,3 +435,22 @@ func TestCheckGateSignoffDeferredConflictResolves_NoOpWhenNoConflictIdReferenced
 		t.Fatalf("expected no violations when the deferred_reason names no Conflict-id-shaped token, got %v", vs)
 	}
 }
+
+// A stage signed later does not stand before the one signed first.
+func TestCheckGateSignoffMonotonic_ReadsTheOrderOfSigning(t *testing.T) {
+	t.Parallel()
+	domainDir := gateSignoffFixture(t, `["P-G0", "P-G1"]`)
+	for name, c := range map[string]struct {
+		signed []ontology.GateSignoff
+		ok     bool
+	}{
+		"in order":     {[]ontology.GateSignoff{gsSigned("P-G0", "run-1"), gsSigned("P-G1", "run-1")}, true},
+		"backwards":    {[]ontology.GateSignoff{gsSigned("P-G1", "run-1"), gsSigned("P-G0", "run-1")}, false},
+		"signed twice": {[]ontology.GateSignoff{gsSigned("P-G1", "run-1"), gsSigned("P-G0", "run-1"), gsSigned("P-G1", "run-1")}, false},
+	} {
+		g := &ontology.Graph{DomainDir: domainDir, Requirements: []ontology.Requirement{{ID: "R-1", GateSignoffs: c.signed}}}
+		if vs := runCheck(t, "check_gate_signoff_monotonic", g); (len(vs) == 0) != c.ok {
+			t.Errorf("%s: %v", name, vs)
+		}
+	}
+}

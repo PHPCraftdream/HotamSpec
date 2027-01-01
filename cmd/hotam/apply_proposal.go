@@ -48,6 +48,11 @@ func cmdApplyProposal(args []string) error {
 	if err != nil {
 		return err
 	}
+	if *batchDir != "" {
+		if err := ackOpts.refuseInBatch(); err != nil {
+			return err
+		}
+	}
 
 	domainDir, err := resolveDomain(*domain)
 	if err != nil {
@@ -112,17 +117,6 @@ func cmdApplyProposal(args []string) error {
 	if err != nil {
 		return snapshot.abort("apply step failed", err)
 	}
-	// Persist the human-decision audit trail (--ack-conflict / --decision-ref)
-	// AFTER apply wrote the node. apply-proposal does not regen docs, but
-	// appendAckHistory writes directly to graph.json (no regen dependency), so
-	// it is safe to call here. Guarded on hadConflict AND ackOpts.hasAck(): ack
-	// flags without a real conflict must NOT write a false audit entry. A
-	// failure here restores the pre-apply bytes.
-	if gates.hadConflict && ackOpts.hasAck() {
-		if err := appendAckHistory(gp, p, *today, ackOpts); err != nil {
-			return snapshot.abort("ack history append failed", err)
-		}
-	}
 	fmt.Printf("applied %s %s to %s\n", p.Kind(), p.TargetAnchor(), relPathForDisplay(gp))
 	fmt.Println("docs not regenerated; run hotam gen-spec or use hotam land")
 	return nil
@@ -150,7 +144,7 @@ func parseProposalFile(path string) (proposal.Proposal, error) {
 // checks run in the command's session, if it has one.
 func applyProposalValue(session *gate.ExecutionSession, gates *singleGates) (string, proposal.Baseline, error) {
 	gp := graphPathForDomain(gates.domainDir)
-	baseline, err := proposal.ApplyWithBaseline(session, gp, gates.today, gates.p, gates.judge)
+	baseline, err := proposal.ApplyWithBaseline(session, gp, gates.today, gates.p, gates.judge, gates.recordAck)
 	if err != nil {
 		return "", nil, err
 	}

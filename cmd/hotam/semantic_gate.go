@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
-	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
 )
@@ -212,84 +211,40 @@ func batchConflictChecker(g *ontology.Graph, candidate ontology.Requirement) err
 	return nil
 }
 
-// appendAckHistory persists the human-decision audit trail on the landed
-// requirement's History field, AFTER apply wrote the node but BEFORE regen
-// renders the docs (so the History entry appears in the generated output).
-//
-// For --ack-conflict: records which Conflict node was cited. The Conflict node
-// itself is the primary durable record; this HistoryEntry is a convenience
-// pointer so a future reader of the requirement knows its landing explicitly
-// acknowledged a named tension without having to cross-reference every
-// Conflict's Members.
-//
-// For --decision-ref: records the free-text reference verbatim. This is the
-// SOLE persistence of the decision-ref — there is no Conflict node — so the
-// History field is its home (see landAckOptions' doc comment for why History
-// is the right place rather than a new field).
-//
-// Only ProposedRequirement carries a claim the gate can fire on, so only
-// ProposedRequirement gets an audit entry; a non-Requirement proposal with ack
-// options set (a user error) is a silent no-op here.
-// appendAckHistory writes the --ack-conflict / --decision-ref free-text
-// audit entry described above appendAckHistory's declaration (see the
-// landAckOptions doc comment). It is a no-op — for BOTH the "not a
-// Requirement" case and the "no ack flag set" case — when ackOpts.hasAck()
-// is false: a ProposedRequirement carrying its OWN typed Signoff (task
-// #335, R4F-req-signoff) is a separate, stronger override that
-// semanticConflictGate/hasOverride already accepts on its own, and its
-// HistoryEntry (DecidedBy + Signoff, with the real decided_by/verbatim) was
-// already written by ProposedRequirement.mutate at apply time — writing a
-// SECOND, free-text "semantic conflict acknowledged" entry for the SAME
-// decision here would be a redundant duplicate, not a complementary record.
-// When BOTH ackOpts.AckConflict and a Requirement Signoff are present for
-// the same landing (a resolver citing an existing Conflict node ALONGSIDE
-// their own typed signoff), this function still fires for the
-// --ack-conflict citation — that citation names the matching unresolved
-// Conflict carrier covering the candidate/member pair, separate from the
-// Requirement's own signoff (a decision record about THIS specific UPDATE).
-func appendAckHistory(graphPath string, p proposal.Proposal, today string, ackOpts landAckOptions) error {
-	pr, ok := p.(proposal.ProposedRequirement)
-	if !ok {
+// recordAck adds the cited decision to the history of the requirement the gate would
+// have stopped, on the graph that is then judged and written. A typed signoff on the
+// proposal is recorded by the proposal itself; flags that overrode nothing leave no
+// entry.
+func (s *singleGates) recordAck(g *ontology.Graph) error {
+	pr, ok := s.p.(proposal.ProposedRequirement)
+	if !ok || !s.hadConflict || !s.ack.hasAck() {
 		return nil
 	}
-	if !ackOpts.hasAck() {
-		// Only a Requirement Signoff overrode the gate (no --ack-conflict /
-		// --decision-ref flag) — its own HistoryEntry was already written by
-		// mutate(); nothing further to append here.
-		return nil
-	}
-
-	var summary string
-	switch {
-	case ackOpts.AckConflict != "" && ackOpts.DecisionRef != "":
-		summary = fmt.Sprintf("semantic conflict acknowledged via Conflict %s; decision ref: %s",
-			ackOpts.AckConflict, ackOpts.DecisionRef)
-	case ackOpts.AckConflict != "":
-		summary = fmt.Sprintf("semantic conflict acknowledged via Conflict %s", ackOpts.AckConflict)
-	default: // DecisionRef != "" (hasAck guarantees at least one)
-		summary = fmt.Sprintf("semantic conflict acknowledged — human decision recorded: %s", ackOpts.DecisionRef)
-	}
-
-	g, err := loader.LoadGraph(graphPath)
-	if err != nil {
-		return fmt.Errorf("load graph for ack history: %w", err)
-	}
-	idx := -1
-	for i, r := range g.Requirements {
-		if r.ID == pr.ID {
-			idx = i
-			break
+	for i := range g.Requirements {
+		if r := &g.Requirements[i]; r.ID == pr.ID {
+			r.History = append(slices.Clip(r.History), ontology.HistoryEntry{At: s.today, Summary: s.ack.summary()})
+			return nil
 		}
 	}
-	if idx < 0 {
-		return fmt.Errorf("ack history: requirement %s not found in graph after apply", pr.ID)
+	return fmt.Errorf("ack history: requirement %s not found in graph after apply", pr.ID)
+}
+
+// summary is the history entry of an acknowledged conflict.
+func (o landAckOptions) summary() string {
+	switch {
+	case o.AckConflict != "" && o.DecisionRef != "":
+		return fmt.Sprintf("semantic conflict acknowledged via Conflict %s; decision ref: %s", o.AckConflict, o.DecisionRef)
+	case o.AckConflict != "":
+		return fmt.Sprintf("semantic conflict acknowledged via Conflict %s", o.AckConflict)
+	default:
+		return fmt.Sprintf("semantic conflict acknowledged — human decision recorded: %s", o.DecisionRef)
 	}
-	g.Requirements[idx].History = append(g.Requirements[idx].History, ontology.HistoryEntry{
-		At:      today,
-		Summary: summary,
-	})
-	if err := loader.WriteGraph(graphPath, g); err != nil {
-		return fmt.Errorf("write graph for ack history: %w", err)
+}
+
+// refuseInBatch: one decision does not answer for every proposal of a batch.
+func (o landAckOptions) refuseInBatch() error {
+	if !o.hasAck() {
+		return nil
 	}
-	return nil
+	return fmt.Errorf("%s cannot be used with --batch: a decision answers for one proposal; land that one by itself", o)
 }

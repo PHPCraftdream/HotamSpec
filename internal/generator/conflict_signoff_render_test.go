@@ -74,3 +74,16 @@ func TestHistoryShowsParkedAndFormerDecisions(t *testing.T) {
 		t.Error(doc)
 	}
 }
+
+// Where only the name and the day of a decision are on record, both documents show them.
+func TestDecisionWithoutASignoffNamesWhoDecided(t *testing.T) {
+	t.Parallel()
+	g := decidedConflictGraph()
+	c := &g.Conflicts[0]
+	c.Signoff, c.DecidedBy, c.DecidedAt = nil, "someone-else", "2026-03-04"
+	for name, text := range map[string]string{"HISTORY": BuildHistory(g), "TENSIONS": BuildTensions(g)} {
+		if !strings.Contains(text, "`someone-else` (2026-03-04)") {
+			t.Errorf("%s:\n%s", name, text)
+		}
+	}
+}

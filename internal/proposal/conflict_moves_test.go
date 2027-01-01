@@ -53,6 +53,12 @@ func TestConflictMovesFollowItsLifecycle(t *testing.T) {
 		"decide":                            {"ACKNOWLEDGED", move("DECIDED(a)"), ""},
 		"word the decision anew":            {"DECIDED(a)", move("DECIDED(b)"), ""},
 		"park a decision":                   {"DECIDED(a)", move("REVISIT_WHEN(launch)"), "cannot go to REVISIT_WHEN"},
+		"a condition left open":             {"ACKNOWLEDGED", move("REVISIT_WHEN(launch"), "does not close it"},
+		"hold between others":               {"HELD(wait)", with(move("HELD(wait)"), choose("", other, a)), "reopen it as DETECTED first"},
+		"hold, one reworded":                {"HELD(wait)", with(move("HELD(wait)"), choose("", a, ontology.Variant{ID: "V-B", Behavior: "c"})), "reopen it as DETECTED first"},
+		"hold on":                           {"HELD(wait)", with(move("HELD(longer)"), choose("", a, b)), ""},
+		"reopen with the old reason":        {"DECIDED(a)", ProposedConflictTransition{NewLifecycle: "DETECTED", Derived: []string{"R-3"}}, "which is no decision"},
+		"reopen with the old marker":        {"DECIDED(a)", ProposedConflictTransition{NewLifecycle: "DETECTED", RevisitMarker: "launch"}, "which is no decision"},
 		"no such state":                     {"ACKNOWLEDGED", move("CLOSED"), "no state of a conflict"},
 		"choose a variant":                  {"HELD(wait)", with(move("DECIDED(a)"), choose("V-A")), ""},
 		"choose with the variants repeated": {"HELD(wait)", with(move("DECIDED(a)"), choose("V-A", a, b)), ""},
@@ -196,5 +202,100 @@ func TestNewConflictStartsDetected(t *testing.T) {
 	p.InitialLifecycle, p.DecidedBy = "", ""
 	if err := p.mutate(baseGraph(), today); err != nil {
 		t.Errorf("detected: %v", err)
+	}
+}
+
+// The decision is more than its signature: what it was stays on record when only that
+// changed, when nobody signed it, and with the ways out that were not taken.
+func TestReplacedDecisionStaysInTheHistory(t *testing.T) {
+	t.Parallel()
+	a, b := ontology.Variant{ID: "V-A", Behavior: "allow", Costs: "money"}, ontology.Variant{ID: "V-B", Behavior: "forbid", Implies: "a queue"}
+	decide := ProposedConflictTransition{NewLifecycle: "DECIDED(allow)", DecidedBy: "outsider"}
+	park := ProposedConflictTransition{NewLifecycle: "REVISIT_WHEN", RevisitMarker: "launch", DecidedBy: "outsider"}
+	with := func(p ProposedConflictTransition, lifecycle, marker string) ProposedConflictTransition {
+		p.NewLifecycle, p.RevisitMarker = lifecycle, marker
+		return p
+	}
+	for name, c := range map[string]struct {
+		first, second ProposedConflictTransition
+		want          string
+	}{
+		"another ruling":    {decide, with(decide, "DECIDED(forbid)", ""), "it was DECIDED(allow)"},
+		"another condition": {park, with(park, "REVISIT_WHEN", "audit"), "to revisit when launch"},
+		"the same again":    {decide, decide, ""},
+	} {
+		path, id := baseConflictGraph(t, "ACKNOWLEDGED", a, b)
+		for _, p := range []ProposedConflictTransition{c.first, c.second} {
+			p.ConflictID = id
+			if err := Apply(path, today, p); err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+		}
+		history := conflictIn(t, path).History
+		if c.want == "" {
+			if len(history) != 0 {
+				t.Errorf("%s: %+v", name, history)
+			}
+			continue
+		}
+		if len(history) != 1 || !strings.Contains(history[0].Summary, c.want) ||
+			!strings.Contains(history[0].Summary, "V-A: allow, costs money") || !strings.Contains(history[0].Summary, "V-B: forbid, implies a queue") {
+			t.Errorf("%s: %+v", name, history)
+		}
+	}
+	// Of an old decision only the name and the day are known.
+	g := baseGraph()
+	c := &g.Conflicts[0]
+	c.Lifecycle, c.DecidedBy, c.DecidedAt = "DECIDED(allow)", "outsider", "2025-05-05"
+	if err := (ProposedConflictTransition{ConflictID: c.ID, NewLifecycle: "DECIDED(forbid)", DecidedBy: "outsider"}).mutate(g, today); err != nil {
+		t.Fatal(err)
+	}
+	if h := g.Conflicts[0].History; len(h) != 1 || h[0].DecidedBy != "outsider" || !strings.Contains(h[0].Summary, "decided on 2025-05-05") {
+		t.Errorf("an unsigned decision: %+v", h)
+	}
+}
+
+// A new status is not signed by whoever signed the old one, and that word is kept.
+func TestAssumptionStatusKeepsItsOwnSignature(t *testing.T) {
+	t.Parallel()
+	g := baseGraph()
+	if len(g.Assumptions) == 0 {
+		g.Assumptions = []ontology.Assumption{{ID: "A-1", Statement: "s", Status: "UNCERTAIN", Owner: "outsider"}}
+	}
+	id := g.Assumptions[0].ID
+	move := func(status, by, words string) error {
+		return ProposedAssumptionTransition{AssumptionID: id, NewStatus: status, Reason: "because", DecidedBy: by, Verbatim: words}.mutate(g, today)
+	}
+	if err := move("HOLDS", "nobody-knows", ""); err == nil || !strings.Contains(err.Error(), "not a known Stakeholder") {
+		t.Errorf("signed by a stranger: %v", err)
+	}
+	for _, step := range [][3]string{{"HOLDS", "outsider", "first"}, {"HOLDS", "outsider", "second"}, {"UNCERTAIN", "", ""}} {
+		if err := move(step[0], step[1], step[2]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := g.Assumptions[0]
+	if a.Signoff != nil || a.DecidedAt != "" {
+		t.Errorf("the new status carries the old signature: %+v", a.Signoff)
+	}
+	if n := len(a.History); n < 2 || a.History[n-2].Signoff.Verbatim != "first" || a.History[n-1].Signoff.Verbatim != "second" || a.History[n-1].DecidedBy != "outsider" {
+		t.Errorf("history %+v", a.History)
+	}
+}
+
+func TestSignatureOfAComingDayIsRefused(t *testing.T) {
+	t.Parallel()
+	for date, ok := range map[string]bool{"": true, "2026-01-01": true, "2026-01-02": true, "2026-01-03": false} {
+		for _, p := range []Proposal{
+			ProposedConflictTransition{Date: date}, ProposedAssumptionTransition{Date: date},
+			ProposedGateSignoffBatch{Entries: []GateSignoffEntry{{Date: date}}}, ProposedRequirement{Signoff: &ontology.Signoff{Date: date}},
+		} {
+			if err := checkDates(p, "2026-01-02"); (err == nil) != ok {
+				t.Errorf("%s on %q: %v", p.Kind(), date, err)
+			}
+		}
+	}
+	if err := checkDates(ProposedRequirement{ReviewAfter: "2027-01-01"}, "2026-01-02"); err != nil {
+		t.Errorf("a planned review: %v", err)
 	}
 }

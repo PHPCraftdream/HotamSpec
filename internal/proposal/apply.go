@@ -238,7 +238,7 @@ func errRequirementsAuthorityCodeRejectionLocked(id string) error {
 // in principle set both flags; both checks run independently below and
 // either one alone is sufficient to refuse.
 func applyToGraph(g *ontology.Graph, today string, p Proposal) error {
-	_, _, err := applyToGraphFrom(g, today, p, nil)
+	_, _, err := applyToGraphFrom(g, today, p, nil, nil)
 	return err
 }
 
@@ -249,8 +249,9 @@ type Baseline = invariants.Baseline
 
 // applyToGraphFrom is applyToGraph that also returns the violations before and
 // after the proposal. known is the baseline of g when the caller has it: in a
-// batch, what the proposal before left.
-func applyToGraphFrom(g *ontology.Graph, today string, p Proposal, known Baseline) (before, after Baseline, err error) {
+// batch, what the proposal before left. record, if any, adds to the changed graph
+// before it is judged.
+func applyToGraphFrom(g *ontology.Graph, today string, p Proposal, known Baseline, record func(*ontology.Graph) error) (before, after Baseline, err error) {
 	a, ok := p.(actor)
 	if !ok {
 		return nil, nil, fmt.Errorf("unsupported proposal type %T", p)
@@ -274,7 +275,7 @@ func applyToGraphFrom(g *ontology.Graph, today string, p Proposal, known Baselin
 	if err := a.validate(); err != nil {
 		return nil, nil, err
 	}
-	if err := checkDates(p); err != nil {
+	if err := checkDates(p, today); err != nil {
 		return nil, nil, err
 	}
 
@@ -300,6 +301,11 @@ func applyToGraphFrom(g *ontology.Graph, today string, p Proposal, known Baselin
 	if err := a.mutate(g, today); err != nil {
 		return nil, nil, err
 	}
+	if record != nil {
+		if err := record(g); err != nil {
+			return nil, nil, err
+		}
+	}
 	invariants.GraphChanged(g)
 
 	found := invariants.AllViolationsForProposalGate(g)
@@ -316,22 +322,23 @@ func applyToGraphFrom(g *ontology.Graph, today string, p Proposal, known Baselin
 }
 
 func Apply(graphPath string, today string, p Proposal) error {
-	_, err := ApplyWithBaseline(nil, graphPath, today, p)
+	_, err := ApplyWithBaseline(nil, graphPath, today, p, nil, nil)
 	return err
 }
 
 // ApplyWithBaseline is Apply that also returns the violations the graph
 // showed before the proposal (its Baseline), so a caller's post-write check
 // can tell what the write introduced from what it found. The checks run in the
-// command's session, if it has one. gates judge the very graph that is then changed.
-func ApplyWithBaseline(session *gate.ExecutionSession, graphPath string, today string, p Proposal, gates ...func(*ontology.Graph) error) (Baseline, error) {
+// command's session, if it has one. gate judges the very graph that is then changed;
+// record adds to it what the decision leaves behind. Either may be nil.
+func ApplyWithBaseline(session *gate.ExecutionSession, graphPath string, today string, p Proposal, gate, record func(*ontology.Graph) error) (Baseline, error) {
 	return judgeAndWrite(session, graphPath, p.Kind()+" "+p.TargetAnchor()+" applied", func(g *ontology.Graph) (Baseline, error) {
-		for _, gate := range gates {
+		if gate != nil {
 			if err := gate(g); err != nil {
 				return nil, err
 			}
 		}
-		before, _, err := applyToGraphFrom(g, today, p, nil)
+		before, _, err := applyToGraphFrom(g, today, p, nil, record)
 		return before, err
 	})
 }
@@ -447,7 +454,7 @@ func applyEach(g *ontology.Graph, today string, ps []Proposal, checkConflict Con
 				}
 			}
 		}
-		before, after, err := applyToGraphFrom(g, today, p, last)
+		before, after, err := applyToGraphFrom(g, today, p, last, nil)
 		if err != nil {
 			return nil, fmt.Errorf("batch proposal %d of %d (%s %s): %w",
 				i+1, len(ps), p.Kind(), p.TargetAnchor(), err)

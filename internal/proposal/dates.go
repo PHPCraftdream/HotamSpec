@@ -13,20 +13,21 @@ var dateFields = map[string]bool{
 }
 
 // checkDates refuses a date that is not a calendar day in YYYY-MM-DD form,
-// at any depth of the proposal; an empty one is left to defaults.
-func checkDates(p Proposal) error {
-	return walkDates(reflect.ValueOf(p))
+// at any depth of the proposal; an empty one is left to defaults. A signature dated
+// after today was not given yet.
+func checkDates(p Proposal, today string) error {
+	return walkDates(reflect.ValueOf(p), today)
 }
 
-func walkDates(v reflect.Value) error {
+func walkDates(v reflect.Value, today string) error {
 	switch v.Kind() {
 	case reflect.Pointer, reflect.Interface:
 		if !v.IsNil() {
-			return walkDates(v.Elem())
+			return walkDates(v.Elem(), today)
 		}
 	case reflect.Slice, reflect.Array:
 		for i := range v.Len() {
-			if err := walkDates(v.Index(i)); err != nil {
+			if err := walkDates(v.Index(i), today); err != nil {
 				return err
 			}
 		}
@@ -42,8 +43,11 @@ func walkDates(v reflect.Value) error {
 					if _, err := time.Parse("2006-01-02", s); err != nil {
 						return validationError("'%s' %q is not a calendar date in YYYY-MM-DD form.", name, s)
 					}
+					if name == "date" && s > today {
+						return validationError("'date' %s: a decision of that day has not been made by %s.", s, today)
+					}
 				}
-			} else if err := walkDates(value); err != nil {
+			} else if err := walkDates(value, today); err != nil {
 				return err
 			}
 		}

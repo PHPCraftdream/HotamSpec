@@ -2,6 +2,7 @@ package invariants
 
 import (
 	"fmt"
+	"strings"
 	"path/filepath"
 	"unicode/utf8"
 
@@ -152,6 +153,13 @@ func checkConflictLifecycleInLifecycle(g *ontology.Graph) []Violation {
 					"Conflict.lifecycle %q is not a valid state in lifecycle %q",
 					c.Lifecycle, ontology.ConflictLifecycle.Slug),
 			})
+		} else if _, condition, _ := strings.Cut(c.Lifecycle, "("); strings.HasPrefix(c.Lifecycle, ontology.ConflictREVISITPrefix) &&
+			strings.Trim(condition, " )") == "" && strings.TrimSpace(c.RevisitMarker) == "" {
+			out = append(out, Violation{
+				Check:   "check_conflict_lifecycle_in_lifecycle",
+				ID:      c.ID,
+				Message: fmt.Sprintf("Conflict.lifecycle %q names no condition to come back on, and revisit_marker is empty", c.Lifecycle),
+			})
 		}
 	}
 	return out
@@ -162,7 +170,7 @@ var _ = All.MustRegister("check_conflict_lifecycle_in_lifecycle", Invariant{
 	Canon: methodology.Lifecycle,
 	Claim: "every Conflict.lifecycle matches CONFLICT_LIFECYCLE.",
 	Rule: "Conflict.lifecycle MUST be matched by CONFLICT_LIFECYCLE (exact match for DETECTED/ACKNOWLEDGED; prefix match " +
-		"for DECIDED(rationale) and REVISIT_WHEN(condition)). When matches() returns no hit, fire a Violation.",
+		"for DECIDED(rationale) and REVISIT_WHEN(condition)). When matches() returns no hit, or a parked conflict has no condition, fire a Violation.",
 	Why: "conflict lifecycle is a hand-rolled string state machine; enforcing canonical values makes the machine " +
 		"structurally visible and checkable. References: R-lifecycle-abstraction, R-statemachine-wellformedness.",
 	Check: checkConflictLifecycleInLifecycle,

@@ -342,3 +342,76 @@ func TestCrystalNotesSavedMeanwhileSurvive(t *testing.T) {
 		t.Errorf("notes %q (%v)", now, err)
 	}
 }
+
+// A page that appears while the command runs is someone else's, before its first
+// write and between two of them, and the rollback leaves it alone.
+func TestPageThatAppearedMeanwhileIsKept(t *testing.T) {
+	t.Parallel()
+	domainDir := filepath.Join(t.TempDir(), "domains", "d")
+	page := filepath.Join(domainDir, "docs", "gen", "NEW.md")
+	save := func(text string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(page), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(page, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, writtenBefore := range []bool{false, true} {
+		if err := os.RemoveAll(filepath.Dir(page)); err != nil {
+			t.Fatal(err)
+		}
+		snap, err := snapshotDomain(domainDir, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if writtenBefore {
+			for range 2 {
+				if err := writeFileMkdir(page, []byte("generated")); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		save("by hand")
+		if err := writeFileMkdir(page, []byte("generated again")); !errors.Is(err, fsio.ErrChangedMeanwhile) || !strings.Contains(err.Error(), page) {
+			t.Errorf("written before %v: %v", writtenBefore, err)
+		}
+		if err := snap.restore(); (err != nil) != writtenBefore {
+			t.Errorf("written before %v: restore: %v", writtenBefore, err)
+		}
+		if text, err := os.ReadFile(page); err != nil || string(text) != "by hand" {
+			t.Errorf("written before %v: the page holds %q (%v)", writtenBefore, text, err)
+		}
+	}
+}
+
+// A draft never takes the place of the files the domain is made of.
+func TestProposeOutRefusesTheFilesOfTheDomain(t *testing.T) {
+	t.Parallel()
+	domainDir := filepath.Join(t.TempDir(), "d")
+	graph := graphPathForDomain(domainDir)
+	if err := writeFileMkdir(graph, []byte("{}")); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{graph, loader.LockPath(graph), loader.ManifestPath(graph), filepath.Join(domainDir, "docs", "..", "graph.json")} {
+		if err := refuseDomainFile(path, domainDir); err == nil {
+			t.Errorf("%s was taken for a draft", path)
+		}
+	}
+	if err := refuseDomainFile(filepath.Join(domainDir, "proposals", "graph.json"), domainDir); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestBatchRefusesOneDecisionForAll(t *testing.T) {
+	t.Parallel()
+	for _, flags := range [][]string{{"--ack-conflict", "C-1"}, {"--decision-ref", "the minutes"}} {
+		args := append([]string{"--batch", t.TempDir(), "--domain", t.TempDir(), "--today", "2026-01-01"}, flags...)
+		for name, run := range map[string]func([]string) error{"land": cmdLand, "apply-proposal": cmdApplyProposal} {
+			if err := run(args); err == nil || !strings.Contains(err.Error(), "--batch") {
+				t.Errorf("%s %v: %v", name, flags, err)
+			}
+		}
+	}
+}

@@ -225,6 +225,15 @@ func MermaidID(nodeID string) string {
 	return t
 }
 
+// standingSignoff is who stands behind the conflict: its signoff or, where only the
+// name and the day are on record, those.
+func standingSignoff(c ontology.Conflict) *ontology.Signoff {
+	if c.Signoff == nil && c.DecidedBy != "" {
+		return &ontology.Signoff{DecidedBy: c.DecidedBy, Date: c.DecidedAt}
+	}
+	return c.Signoff
+}
+
 // signoffLines renders the provenance of a human decision on a conflict —
 // who decided, when, by what instrument, in their own words, and which variant
 // they chose — so a reader of TENSIONS/HISTORY sees the sign-off without

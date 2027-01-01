@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
@@ -75,6 +76,11 @@ func cmdLand(args []string) error {
 	ackOpts, err := newLandAckOptions(*ackConflict, *decisionRef)
 	if err != nil {
 		return err
+	}
+	if *batchDir != "" {
+		if err := ackOpts.refuseInBatch(); err != nil {
+			return err
+		}
 	}
 
 	domainDir, err := resolveDomain(*domain)
@@ -214,6 +220,12 @@ func checkWritten(session *gate.ExecutionSession, snapshot *writeSnapshot, basel
 		cause := fmt.Errorf("%d invariant violation(s) found after gen-spec that the graph did not show before this write (the graph was judged before it was written, so gen-spec or a concurrent change did this, not the write itself)", len(introduced))
 		return 0, nil, snapshot.rollback("graph invalid after gen-spec", cause)
 	}
+	// What landed is the pair this command wrote, not one saved over it meanwhile.
+	for _, path := range []string{graphPathForDomain(domainDir), loader.LockPath(graphPathForDomain(domainDir))} {
+		if err := fsio.CheckExpected(path); err != nil {
+			return 0, nil, snapshot.rollback("the written graph did not stay in place", err)
+		}
+	}
 	printCarried(out, carried)
 	return len(written), violations, nil
 }
@@ -335,8 +347,6 @@ func isActiveOrUnambiguousDomain(repoRoot, domainDir string) bool {
 // A matching unresolved Conflict carrier blocks before the snapshot so a
 // refusal leaves graph and docs untouched. Recorded human decisions may
 // override that formal blocker; lexical markers and metadata links never do.
-// hadConflict is reused below so ack history is written only when a formal
-// carrier actually matched, not merely because override flags were passed.
 func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today string, ackOpts landAckOptions, asJSON bool) (result *LandResult, finalErr error) {
 	// The provenance gate (opt-in, task #158) refuses a SETTLED requirement
 	// without its sources and dates; see provenanceGate.
@@ -365,18 +375,6 @@ func landProposalValue(p proposal.Proposal, domainDir, claudeMDPath, today strin
 		return nil, snapshot.abort("apply step failed", err)
 	}
 	fmt.Fprintf(landOut(asJSON), "applied %s %s to %s\n", p.Kind(), p.TargetAnchor(), relPathForDisplay(gp))
-
-	// Persist the human-decision audit trail (--ack-conflict / --decision-ref)
-	// AFTER apply wrote the new/updated requirement but BEFORE regen renders
-	// the docs, so the History entry appears in the generated output. Guarded
-	// on hadConflict (a real signal was found) AND ackOpts.hasAck(): ack flags
-	// without a real conflict must NOT write a false audit entry. A failure
-	// here triggers the same rollback as any other post-apply failure.
-	if gates.hadConflict && ackOpts.hasAck() {
-		if err := appendAckHistory(gp, p, today, ackOpts); err != nil {
-			return nil, snapshot.rollback("ack history append failed", err)
-		}
-	}
 
 	result, err = finishLand(session, snapshot, baseline, domainDir, claudeMDPath, today, asJSON)
 	if err != nil {
