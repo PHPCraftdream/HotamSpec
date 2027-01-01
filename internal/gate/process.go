@@ -10,9 +10,10 @@ import (
 // output pipes open through a child it left behind.
 var processWaitDelay = 10 * time.Second
 
-// RunBounded is cmd.Run that neither blocks on a leftover child nor leaves one
-// running: when it returns, the whole process tree is gone. A process that
-// itself succeeded stays successful.
+// RunBounded is cmd.Run that does not block on a leftover child and ends those within
+// its reach: every descendant on Windows (a job object), the process group of the
+// command on Unix, where a child that made a group of its own lives on, and the command
+// alone elsewhere. A process that itself succeeded stays successful.
 func RunBounded(cmd *exec.Cmd) error {
 	cmd.WaitDelay = processWaitDelay
 	tree, err := newProcessTree(cmd)

@@ -3,6 +3,7 @@ package gate
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 )
 
@@ -93,5 +94,63 @@ func TestPassingSubtestDoesNotProveItsParent(t *testing.T) {
 	run := RecordingResult{TestVerdicts: []TestVerdict{{Test: "TestA/sub", Verdict: "pass"}}}
 	if got := run.ForTest("TestA"); got.Passed || got.Err == nil {
 		t.Fatalf("TestA = %+v, want no verdict", got)
+	}
+}
+
+// A failed test ends the package with 1; another code says that something else broke.
+func TestFailedTestDoesNotHideAnotherFailure(t *testing.T) {
+	if testing.Short() {
+		t.Skip("compiles and runs a fixture module; skipped in -short")
+	}
+	root := writeVerdictFixture(t, `package model
+
+import (
+	"os"
+	"testing"
+)
+
+func TestMain(m *testing.M) {
+	m.Run()
+	os.Exit(3)
+}
+
+func TestBad(t *testing.T) { t.Fatal("red") }
+
+func TestOK(t *testing.T) {}
+`)
+	if got := RunAtomPackageRecording(root, "model/impl_test.go").ForTest("TestOK"); got.Passed || got.Err == nil {
+		t.Errorf("TestOK = %+v, want no proof from a broken run", got)
+	}
+}
+
+// TestMain ends well before the tests the first time: that is no answer to keep.
+func TestRunCutShortIsAskedAgain(t *testing.T) {
+	if testing.Short() {
+		t.Skip("compiles and runs a fixture module; skipped in -short")
+	}
+	first := filepath.Join(t.TempDir(), "first")
+	root := writeVerdictFixture(t, `package model
+
+import (
+	"os"
+	"testing"
+)
+
+func TestMain(m *testing.M) {
+	if _, err := os.Stat(`+strconv.Quote(first)+`); err != nil {
+		_ = os.WriteFile(`+strconv.Quote(first)+`, nil, 0o644)
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
+
+func TestOK(t *testing.T) {}
+`)
+	session := sessionForTest(t)
+	for i, want := range []bool{false, true} {
+		run := session.runAtomRecording(root, "model/impl_test.go", "^TestOK$", nil, "the same code", []string{"TestOK"})
+		if got := run.ForTest("TestOK"); got.Passed != want {
+			t.Errorf("run %d: %+v", i+1, got)
+		}
 	}
 }

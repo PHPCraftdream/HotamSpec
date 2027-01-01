@@ -198,13 +198,21 @@ var (
 	// The answer of a server or the refusal of the system ends the line; quoted in the
 	// code, the same words do not.
 	machineAnswer = regexp.MustCompile(`(?m): (((401|403|407|408|429|5\d\d) [A-Z][A-Za-z -]*)|permission denied|Access is denied\.?)\s*$`)
+	// A dependency was being fetched; only "there is no such version" is about the code.
+	fetching = regexp.MustCompile(`(?m): (reading https?://|(Get|Head) "https?://|git (ls-remote|fetch) ).*$`)
 )
+
+func failedFetch(output string) bool {
+	return slices.ContainsFunc(fetching.FindAllString(output, -1), func(line string) bool {
+		return !strings.Contains(line, "404 Not Found") && !strings.Contains(line, "410 Gone")
+	})
+}
 
 // blamesSources reports whether a failed build is the fault of the code. Only then
 // is it a verdict that holds until the code changes: a full disk is not.
 func blamesSources(output string) bool {
 	in := func(problem string) bool { return strings.Contains(output, problem) }
-	return !slices.ContainsFunc(machineProblems, in) && !machineAnswer.MatchString(output) && (sourceDiagnostic.MatchString(output) || slices.ContainsFunc(sourceProblems, in))
+	return !slices.ContainsFunc(machineProblems, in) && !machineAnswer.MatchString(output) && !failedFetch(output) && (sourceDiagnostic.MatchString(output) || slices.ContainsFunc(sourceProblems, in))
 }
 
 // Unique filenames retain binaries already held by running users after a source

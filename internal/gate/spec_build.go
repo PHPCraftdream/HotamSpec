@@ -300,7 +300,6 @@ func addSnapshotTestReference(snapshot *AtomExecutionSnapshot, reference string)
 // moved to another file would else be reported from the old one.
 func placeDeclaredTests(specRoot string, snapshot *AtomExecutionSnapshot) {
 	for dir, tests := range snapshot.TestFiles {
-		placed := map[string]bool{}
 		entries, err := os.ReadDir(filepath.Join(specRoot, filepath.FromSlash(dir)))
 		if err != nil {
 			continue // the run says what is wrong with the package
@@ -320,15 +319,21 @@ func placeDeclaredTests(specRoot string, snapshot *AtomExecutionSnapshot) {
 			testing := testingPackageAliases(file)
 			for _, declaration := range file.Decls {
 				if fn, ok := declaration.(*ast.FuncDecl); ok && tests[fn.Name.Name] != "" && isSnapshotTest(fn, testing) {
-					if placed[fn.Name.Name] && snapshot.twice != nil {
-						snapshot.twice[dir+":"+fn.Name.Name] = true
-					}
-					placed[fn.Name.Name] = true
+					snapshot.declare(dir, fn.Name.Name)
 					tests[fn.Name.Name] = strings.TrimPrefix(dir+"/"+entry.Name(), "./")
 				}
 			}
 		}
 	}
+}
+
+func (s *AtomExecutionSnapshot) declare(dir, test string) {
+	if s.found == nil {
+		s.found, s.twice = map[string]bool{}, map[string]bool{}
+	}
+	key := dir + ":" + test
+	s.twice[key] = s.twice[key] || s.found[key]
+	s.found[key] = true
 }
 
 // declaresTest looks for the text only: a build would refuse a second one.
@@ -419,6 +424,9 @@ func discoverSnapshotAtomTests(specRoot string, packages []string, snapshot *Ato
 					continue
 				}
 				previous, exists := snapshot.TestFiles[dir][fn.Name.Name]
+				if !snapshot.found[dir+":"+fn.Name.Name] {
+					snapshot.declare(dir, fn.Name.Name)
+				}
 				if exists && previous != relative {
 					// The graph's file may be for another system, or gone.
 					other := filepath.Join(specRoot, filepath.FromSlash(previous))

@@ -29,12 +29,12 @@ func TestFileDigestReusedOnlyWhileTheFileIsUnchanged(t *testing.T) {
 	write("go.mod", "module example.test/m\n\ngo 1.25\n")
 	path := write("p/p.go", "package p\n\nconst A = 1\n")
 
-	sum, err := fileDigest(path)
+	entry, err := fileDigest(path, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := sha256.Sum256([]byte("package p\n\nconst A = 1\n"))
-	if string(sum) != string(want[:]) {
+	if string(entry.sum) != string(want[:]) {
 		t.Fatal("the digest is not the SHA-256 of the contents")
 	}
 	first, err := hashPackageInputs(root, filepath.Join(root, "p"))
