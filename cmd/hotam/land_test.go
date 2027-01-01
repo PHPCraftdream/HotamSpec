@@ -429,8 +429,16 @@ func TestResolveClaudeMDPath(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(root, "CLAUDE.md"), []byte("x"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if got := resolveClaudeMDPath(domainDir, "/operator/override/CLAUDE.md"); got != "/operator/override/CLAUDE.md" {
-			t.Errorf("explicit non-empty path must win; got %q", got)
+		// A relative path comes back absolute.
+		relative := filepath.Join("operator", "CLAUDE.md")
+		absolute, err := filepath.Abs(relative)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, explicit := range []string{absolute, relative} {
+			if got := resolveClaudeMDPath(domainDir, explicit); got != absolute {
+				t.Errorf("explicit %q must win: got %q, want %q", explicit, got, absolute)
+			}
 		}
 	})
 
