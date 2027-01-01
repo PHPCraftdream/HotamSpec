@@ -819,17 +819,20 @@ func humanizeAtomSteps(index *AtomSourceIndex, atom AtomArtifact) ([]specArtifac
 		return steps, nil
 	}
 	evidence := atom.Steps[1:]
-	seen := map[string]bool{atom.Steps[0].Subject: true}
+	own := atom.Steps[0].Subject
 	if atom.Verdict != "pass" {
-		evidence = atom.Steps
-		seen = map[string]bool{}
+		evidence, own = atom.Steps, ""
 	}
+	seen := map[string]bool{} // by what is read: two examples of one method differ in it
 	for _, observed := range evidence {
-		if seen[observed.Subject] {
+		if observed.Subject == own {
 			continue
 		}
-		seen[observed.Subject] = true
-		localized, err := index.DeriveClaims(AtomArtifact{ReqID: atom.ReqID, Mode: "fact", Verdict: "pass", Steps: []AtomStep{observed}})
+		mode := "fact"
+		if observed.Mode != "" {
+			mode = observed.Mode
+		}
+		localized, err := index.DeriveClaims(AtomArtifact{ReqID: atom.ReqID, Mode: mode, Verdict: "pass", Steps: []AtomStep{observed}})
 		if err != nil {
 			return nil, err
 		}
@@ -837,6 +840,10 @@ func humanizeAtomSteps(index *AtomSourceIndex, atom AtomArtifact) ([]specArtifac
 		if strings.TrimSpace(primaryText) == "" {
 			return nil, fmt.Errorf("atom evidence has no primary text for language %q", primary)
 		}
+		if seen[observed.Subject+"\x00"+primaryText] {
+			continue
+		}
+		seen[observed.Subject+"\x00"+primaryText] = true
 		steps = append(steps, specArtifactStep{Kind: "given", Desc: primaryText, Subject: observed.Subject, Value: observed.Value, Texts: localized})
 	}
 	return steps, nil

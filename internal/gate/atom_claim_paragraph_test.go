@@ -127,3 +127,18 @@ func TestFirstParagraphStopsAtNegationAndStructure(t *testing.T) {
 		}
 	}
 }
+
+// A wrapped line may begin with a number; a list item is the number, a dot and a space.
+func TestFirstParagraph_NumberAtTheStartOfALine(t *testing.T) {
+	t.Parallel()
+	for text, want := range map[string]string{
+		"Payment is taken until\n18 o'clock. After that a pass is needed.": "Payment is taken until 18 o'clock. After that a pass is needed.",
+		"Steps:\n18. Pay":              "Steps:",
+		"Steps:\n1. Pay":               "Steps:",
+		"It costs\n1.5 a day. Always.": "It costs 1.5 a day. Always.",
+	} {
+		if got := firstParagraph(text); got != want {
+			t.Errorf("%q: %q", text, got)
+		}
+	}
+}

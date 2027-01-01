@@ -20,6 +20,8 @@ import (
 type AtomStep struct {
 	Subject string `json:"subject"`
 	Value   string `json:"value"`
+	Mode    string `json:"mode,omitempty"`  // "rule" for a supporting example of a rule
+	Exact   string `json:"exact,omitempty"` // digest of a value whose text may hide something
 }
 type AtomArtifact struct {
 	ReqID        string                  `json:"req_id"`

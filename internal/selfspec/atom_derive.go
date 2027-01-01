@@ -100,7 +100,7 @@ func discoverAtomsFromSnapshot(specRoot string, manifest *loader.DomainManifest,
 		tests:         map[string]map[string]string{},
 		expectedTests: map[string]bool{}, recordedTests: map[string]bool{},
 		proofOrder: map[string]proofSeq{}, scenarioTests: map[string][]string{}, recordedStory: map[string][]string{}, constants: map[string]map[string]string{},
-		byID: map[string]int{}, usedOverrides: map[string]bool{}, evidenceLinks: map[string][]string{},
+		byID: map[string]int{}, factValues: map[string]gate.AtomStep{}, usedOverrides: map[string]bool{}, evidenceLinks: map[string][]string{},
 		caseByID: map[string]ontology.CaseDefinition{}, caseAtoms: map[string]map[string]bool{},
 	}
 	for _, step := range []func() error{d.scanTests, d.readRecordings, d.checkAllRecorded, d.linkEvidence} {
@@ -142,6 +142,7 @@ type atomDiscovery struct {
 
 	atoms         []discoveredAtom
 	byID          map[string]int
+	factValues    map[string]gate.AtomStep // what each fact was first executed with
 	usedOverrides map[string]bool
 	evidenceLinks map[string][]string
 	caseByID      map[string]ontology.CaseDefinition
@@ -493,6 +494,9 @@ func (d *atomDiscovery) addArtifact(dir string, a gate.AtomArtifact, callOffsets
 	if err := d.mergeAtom(r, position); err != nil {
 		return err
 	}
+	if err := d.sameValue(a); err != nil {
+		return err
+	}
 	if a.Mode == "holds" || a.Mode == "rule" {
 		d.evidenceLinks[r.ID] = appendUnique(d.evidenceLinks[r.ID], links[1:]...)
 	}
@@ -621,6 +625,23 @@ func (d *atomDiscovery) applyOverride(r *ontology.Requirement, a gate.AtomArtifa
 		}
 	}
 	return nil
+}
+
+// sameValue refuses a fact executed with two values that read alike, as one sentence
+// would then stand for both.
+func (d *atomDiscovery) sameValue(a gate.AtomArtifact) error {
+	if a.Mode != "fact" || len(a.Steps) == 0 {
+		return nil
+	}
+	first, seen := d.factValues[a.ReqID]
+	if !seen {
+		d.factValues[a.ReqID] = a.Steps[0]
+		return nil
+	}
+	if first.Exact == a.Steps[0].Exact {
+		return nil
+	}
+	return fmt.Errorf("atom %s was executed with two different values that both read %q (an empty list and a list with an empty text, say): give every call of this method WithCase (rule mode), or check it against a single value", a.ReqID, first.Value)
 }
 
 // mergeAtom adds r, or joins it with the same atom proven by another test.

@@ -155,7 +155,8 @@ func firstParagraph(phrase string) string {
 }
 
 func isStructuralLine(line, trimmed string) bool {
-	numbered := len(trimmed) > 2 && trimmed[0] >= '0' && trimmed[0] <= '9' && strings.Contains(trimmed, ". ")
+	afterDigits := strings.TrimLeft(trimmed, "0123456789")
+	numbered := len(afterDigits) < len(trimmed) && strings.HasPrefix(afterDigits, ". ")
 	return strings.HasPrefix(trimmed, "|") || strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "```") ||
 		strings.HasPrefix(trimmed, "~~~") || strings.HasPrefix(line, "    ") || numbered
 }

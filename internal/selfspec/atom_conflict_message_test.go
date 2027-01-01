@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
@@ -27,5 +28,29 @@ func TestAtomConflictMessageNamesTheCauseAndTheFix(t *testing.T) {
 	d.AtomKind = "rule"
 	if got := atomConflictMessage(a, d); !strings.Contains(got, "WithCase") {
 		t.Errorf("a mixed atom kind must point at WithCase: %q", got)
+	}
+}
+
+// Two values that read alike are two facts: one sentence cannot stand for both.
+func TestSameValueTellsApartWhatReadsAlike(t *testing.T) {
+	t.Parallel()
+	fact := func(mode, exact string) gate.AtomArtifact {
+		return gate.AtomArtifact{ReqID: "R-a", Mode: mode, Steps: []gate.AtomStep{{Value: "[]", Exact: exact}}}
+	}
+	for name, c := range map[string]struct {
+		first, second gate.AtomArtifact
+		refused       bool
+	}{
+		"one value twice":    {fact("fact", "1"), fact("fact", "1"), false},
+		"alike but not one":  {fact("fact", "1"), fact("fact", "2"), true},
+		"examples of a rule": {fact("rule", "1"), fact("rule", "2"), false},
+	} {
+		d := &atomDiscovery{factValues: map[string]gate.AtomStep{}}
+		if err := d.sameValue(c.first); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		if err := d.sameValue(c.second); (err != nil) != c.refused {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }
