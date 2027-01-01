@@ -110,6 +110,12 @@ func scaffoldRegistrydump(domainDir string) (string, error) {
 			return "", fmt.Errorf("scaffold-registrydump: spec/ declares Stakeholders but %s cannot be used (%w) -- re-run `hotam vendor-ontology --domain %s` to vendor the Stakeholder mirror", vendoredStk, err, domainDir)
 		}
 	}
+	// As for upgrade: without the banner the file is someone's own.
+	if own, err := fsio.ReadText(target); err == nil && !strings.HasPrefix(string(own), registrydumpBanner) {
+		return "", fmt.Errorf("scaffold-registrydump: %s is written by hand (it has no generator's banner) and was left as it is; change it yourself, or move it away and run the command again", target)
+	} else if err != nil && !os.IsNotExist(err) {
+		return "", fmt.Errorf("scaffold-registrydump: %w", err)
+	}
 	content := []byte(registrydumpSource(modulePath, withStakeholders))
 	if err := writeFileMkdir(target, content); err != nil {
 		return "", fmt.Errorf("scaffold-registrydump: %w", err)

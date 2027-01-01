@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
+	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/registry"
 )
@@ -129,19 +131,9 @@ func domainDumpFromSubprocess(domainDir string) (*registry.Registry[ontology.Req
 		return nil, nil, err
 	}
 
-	var entries []ontology.Requirement
-	var stakeholders []ontology.Stakeholder
-	if trimmed := bytes.TrimSpace(stdout); len(trimmed) > 0 && trimmed[0] == '{' {
-		var env struct {
-			Requirements []ontology.Requirement `json:"requirements"`
-			Stakeholders []ontology.Stakeholder `json:"stakeholders"`
-		}
-		if err := json.Unmarshal(trimmed, &env); err != nil {
-			return nil, nil, fmt.Errorf("registry dump: %s produced output that is not a valid JSON {requirements, stakeholders} envelope: %w\noutput was:\n%s", registrydumpDir, err, boundedForError(stdout))
-		}
-		entries, stakeholders = env.Requirements, env.Stakeholders
-	} else if err := json.Unmarshal(stdout, &entries); err != nil {
-		return nil, nil, fmt.Errorf("registry dump: %s produced output that is not a valid JSON []Requirement array: %w\noutput was:\n%s", registrydumpDir, err, boundedForError(stdout))
+	entries, stakeholders, err := readRegistryDump(stdout)
+	if err != nil {
+		return nil, nil, fmt.Errorf("registry dump: %s: %w\noutput was:\n%s", registrydumpDir, err, boundedForError(stdout))
 	}
 	seenStk := map[string]bool{}
 	for _, s := range stakeholders {
@@ -177,6 +169,42 @@ func domainDumpFromSubprocess(domainDir string) (*registry.Registry[ontology.Req
 		reg.MustRegister(e.ID, e)
 	}
 	return reg, stakeholders, nil
+}
+
+// readRegistryDump reads what a bridge prints: the array of requirements or the object
+// of both lists. A list that is missing, null or misspelt is a broken bridge, not an
+// empty registry, which prints [].
+func readRegistryDump(stdout []byte) (requirements []ontology.Requirement, stakeholders []ontology.Stakeholder, err error) {
+	dump := bytes.TrimSpace(stdout)
+	list := func(name string, raw json.RawMessage, into any) error {
+		if !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("[")) {
+			return fmt.Errorf("%s: not a valid JSON array", name)
+		}
+		if err := json.Unmarshal(raw, into); err != nil {
+			return fmt.Errorf("%s: not a valid JSON array of them: %w", name, err)
+		}
+		if err := loader.CheckRepeatedKeys(raw, into); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		return nil
+	}
+	if !bytes.HasPrefix(dump, []byte("{")) {
+		return requirements, nil, list("the requirements", dump, &requirements)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(dump, &fields); err != nil {
+		return nil, nil, fmt.Errorf("not a valid JSON {requirements, stakeholders} envelope: %w", err)
+	}
+	if err := loader.CheckRepeatedKeys(dump, fields); err != nil {
+		return nil, nil, err
+	}
+	for name := range fields {
+		if name != "requirements" && name != "stakeholders" {
+			return nil, nil, fmt.Errorf("unknown field %q: the envelope holds the lists requirements and stakeholders", name)
+		}
+	}
+	err = errors.Join(list("requirements", fields["requirements"], &requirements), list("stakeholders", fields["stakeholders"], &stakeholders))
+	return requirements, stakeholders, err
 }
 
 // appendDomainStakeholders appends to g every dumped stakeholder whose ID is

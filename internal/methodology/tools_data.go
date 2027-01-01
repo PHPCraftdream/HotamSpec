@@ -197,7 +197,7 @@ func init() {
 		Command:  "scaffold_registrydump",
 		Canon:    "§Requirement",
 		Usage:    `scaffold-registrydump [--domain <path>]`,
-		Purpose:  "Writes <domain>/spec/registrydump/main.go, a minimal Go program that imports the domain's own spec/ module root package's Requirements registry plus the vendored spec/hotamontology package, and prints json.Marshal(Requirements.All()) to stdout. Requires spec/go.mod and an already-vendored spec/hotamontology (hotam vendor-ontology run first); idempotent.",
+		Purpose:  "Writes <domain>/spec/registrydump/main.go, a minimal Go program that imports the domain's own spec/ module root package's Requirements registry, and prints JSON to stdout: {\"requirements\": [...], \"stakeholders\": [...]} when that package also declares Stakeholders (init-project writes it), the array of Requirements.All() when it does not. Requires spec/go.mod and an already-vendored spec/hotamontology (hotam vendor-ontology run first). Run it again after adding or removing Stakeholders; a main.go without the generator's banner is left as it is.",
 		Status:   Implemented,
 		Claim:    "scaffolds the domain-side registrydump program that bridges a consumer domain's spec/ Go module boundary for hotam sync-domain to read.",
 		Enforcer: "",

@@ -9,7 +9,9 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 )
 
-func convergeCrystalReaders(pr projection) ([]string, error) {
+// convergeCrystalReaders renders again what reads the crystal. specDocs are the SPEC
+// pages this run made; what is on disk may still hold pages it is about to remove.
+func convergeCrystalReaders(pr projection, specDocs map[string]string, madeSpec bool) ([]string, error) {
 	return runCrystalFixpoint(pr.violations, func() []invariants.Violation { return invariants.CrystalReaderViolations(pr.g) }, func(patched []invariants.Violation) ([]string, error) {
 		pr.violations = patched
 		var paths []string
@@ -26,9 +28,10 @@ func convergeCrystalReaders(pr projection) ([]string, error) {
 		}
 
 		if pr.localized() {
-			specDocs, err := existingSpecDocsForLanguageViews(pr.genDir, pr.layout)
-			if err != nil {
-				return nil, fmt.Errorf("read existing SPEC views: %w", err)
+			if !madeSpec {
+				if specDocs, err = existingSpecDocsForLanguageViews(pr.genDir, pr.layout); err != nil {
+					return nil, fmt.Errorf("read existing SPEC views: %w", err)
+				}
 			}
 			files, err := pr.localizedDocuments(specDocs)
 			if err != nil {

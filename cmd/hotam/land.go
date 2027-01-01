@@ -5,7 +5,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
 	"github.com/PHPCraftdream/HotamSpec/internal/generator"
@@ -261,6 +264,9 @@ func checkWritten(session *gate.ExecutionSession, snapshot *writeSnapshot, basel
 // upward, and only for non-domains/<name> layouts.
 func resolveClaudeMDPath(domainDir, explicit string) string {
 	if explicit != "" {
+		if abs, err := filepath.Abs(explicit); err == nil {
+			return abs // as --domain: links and comparisons need both in one form
+		}
 		return explicit
 	}
 	repoRoot := repoRootForDomain(domainDir)
@@ -283,7 +289,8 @@ func resolveClaudeMDPath(domainDir, explicit string) string {
 }
 
 // crystalConventionExists reports whether repoRoot already carries a root-
-// crystal convention: an engine-generated CLAUDE.md or a .hotam-spec-project
+// crystal convention: an engine-generated CLAUDE.md, another crystal written with it
+// (the author may keep a main one of their own) or a .hotam-spec-project
 // marker (a hand-written CLAUDE.md is not consent). This
 // is the shared gate for BOTH the root-crystal and the local-crystal defaults
 // in resolveClaudeMDPath — a project that has adopted the crystal convention
@@ -296,7 +303,13 @@ func crystalConventionExists(repoRoot string) bool {
 	if _, err := os.Stat(filepath.Join(repoRoot, paths.MarkerFilename)); err == nil {
 		return true
 	}
-	return false
+	beside := append(crystalGroup(filepath.Join(repoRoot, "CLAUDE.md")), docbundle.CrystalCandidates(repoRoot)...)
+	return slices.ContainsFunc(beside, func(path string) bool {
+		content, err := os.ReadFile(path)
+		generated, _, marked := generator.SplitAtDurableNotesMarker(string(content))
+		// Notes alone are what a cleanup leaves.
+		return err == nil && marked && strings.TrimSpace(generated) != generator.DurableNotesMarkerLine
+	})
 }
 
 // isDomainUnderDomainsDir reports whether domainDir follows the multi-domain

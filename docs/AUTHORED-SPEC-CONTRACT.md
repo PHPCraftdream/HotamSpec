@@ -40,8 +40,9 @@ domains/<d>/
     REQUIREMENTS.md MODELS.md TRACEABILITY.md UNENFORCED.md COVERAGE.md PIPELINE.md
 ```
 
-The key difference: `spec/` is **authored and never overwritten** by the engine. `docs/gen/` is **derived and always
-safe to overwrite**. By default tests sit BESIDE the code (`spec/model/risk_test.go` next to `spec/model/risk.go`; by
+The key difference: `spec/` is **authored and never overwritten** by the engine, except for the files it put there itself:
+`spec/hotamspec/`, `spec/hotamontology/` and a `spec/registrydump/main.go` with the generator's banner. `docs/gen/` is
+**derived and always safe to overwrite**. By default tests sit BESIDE the code (`spec/model/risk_test.go` next to `spec/model/risk.go`; by
 the Go idiom a same-package test sees unexported constructors and invariants); `spec/tests/` is for scenarios that cross
 models. The resolver does not care about the layout: `verified_by` carries an explicit path.
 
@@ -191,7 +192,8 @@ the graph and the `spec/` resolver, and is NEVER written or edited by hand (R-au
   is the only projection that needs tests to be executed (`hotam gen-spec --spec`, opt-in per run); its staleness is
   enforced by `check_spec_md_current` (§8.3). It is never written by hand.
 
-`spec/` is the only artifact in this pipeline authored by hand and NEVER overwritten by the engine; `docs/gen/` is the
+`spec/` is the only artifact in this pipeline authored by hand and NEVER overwritten by the engine (apart from its own
+vendored and generated files there); `docs/gen/` is the
 generated side, ALWAYS safe to regenerate.
 
 ## 8. The scenario layer: `hotamspec` → generated SPEC.md and its gates
@@ -448,7 +450,9 @@ var _ = Stakeholders.MustRegister("shop-owner", hotamontology.Stakeholder{ID: "s
 ```
 
 4. `hotam scaffold-registrydump --domain <path>` writes `<domain>/spec/registrydump/main.go`, which prints both registries.
-   Run it again after adding or removing `Stakeholders`: the bridge names the registries it found.
+   Run it again after adding or removing `Stakeholders`: the bridge names the registries it found. A bridge of your own,
+   without the generator's banner, is left as it is; it prints `{"requirements": [...], "stakeholders": [...]}` or the array
+   of requirements alone, and an empty list is `[]`, not `null`.
 5. `"requirements_authority": "code"` in `manifest.json` closes `apply-proposal`/`land` to hand-authored
    Requirement/Rejection proposals for that domain.
 6. `hotam sync-domain --domain <path>` reads the Go registry (through `go run ./registrydump`), shows the difference by

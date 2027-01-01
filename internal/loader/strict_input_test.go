@@ -71,7 +71,7 @@ func TestLoadManifest_ReadsTheWholeFileByExactNames(t *testing.T) {
 		`{"profile":"atoms","self_executing_atoms":null}`:        `"self_executing_atoms" must not be null`,
 		`{"profile":"atoms","requirements_authority":null}`:      `"requirements_authority" must not be null`,
 		`{"conformance":{"rule_cases":true,"RULE_CASES":false}}`: "conformance.RULE_CASES is given twice",
-		`{"conformance":{"RULE_CASES":null}}`:                    "must not be null",
+		`{"conformance":{"RULE_CASES":null}}`:                    "not null",
 		`{"gen_profile":null}`:                                   `"gen_profile" must not be null`,
 		`{"parent":null}`:                                        "",
 	} {

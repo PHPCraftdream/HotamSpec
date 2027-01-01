@@ -122,23 +122,20 @@ const DurableNotesMarkerLine = "<!-- Anything you write below this line survives
 // carry forward"; the check side treats it as "not a template-shaped file,"
 // see claude_md_current.go for how the real implementation uses this).
 func SplitAtDurableNotesMarker(content string) (generatedPart, tail string, ok bool) {
-	idx := strings.Index(content, DurableNotesMarkerLine)
-	if idx < 0 {
-		return content, "", false
+	for start := 0; start < len(content); {
+		line, rest, ended := strings.Cut(content[start:], "\n")
+		end := len(content) - len(rest)
+		// The marker line's own newline belongs to generatedPart, so that a file
+		// without notes has an empty tail.
+		if strings.TrimSuffix(line, "\r") == DurableNotesMarkerLine {
+			return content[:end], content[end:], true
+		}
+		if !ended {
+			break
+		}
+		start = end
 	}
-	end := idx + len(DurableNotesMarkerLine)
-	// Include the marker line's own trailing newline (LF or CRLF) in
-	// generatedPart, not tail, so a file with NO authored tail at all
-	// (generatedPart == the whole file, tail == "") round-trips exactly —
-	// the common case today (see this const's own doc comment: no live
-	// CLAUDE.md in this repo currently carries a tail).
-	if end < len(content) && content[end] == '\r' {
-		end++
-	}
-	if end < len(content) && content[end] == '\n' {
-		end++
-	}
-	return content[:end], content[end:], true
+	return content, "", false
 }
 
 // RenderOperatorRoleBlock renders the OPERATOR-ROLE block content (without

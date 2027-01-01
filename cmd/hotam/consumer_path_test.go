@@ -307,3 +307,32 @@ func TestCLI_LeftoverFilesKeepTheExitCode(t *testing.T) {
 		}
 	}
 }
+
+// A bridge without the banner is someone's own: neither command writes over it.
+func TestScaffoldKeepsABridgeWrittenByHand(t *testing.T) {
+	t.Parallel()
+	domain := t.TempDir()
+	for name, text := range map[string]string{
+		"spec/go.mod": "module shop-spec\n", "spec/hotamontology/requirement.go": "package hotamontology\n", "spec/hotamontology/registry.go": "package hotamontology\n",
+		"spec/registrydump/main.go": "package main // mine\n",
+	} {
+		if err := writeFileMkdir(filepath.Join(domain, filepath.FromSlash(name)), []byte(text)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bridge := filepath.Join(domain, "spec", "registrydump", "main.go")
+	if _, err := scaffoldRegistrydump(domain); err == nil || !strings.Contains(err.Error(), "written by hand") {
+		t.Errorf("%v", err)
+	}
+	if text, err := os.ReadFile(bridge); err != nil || string(text) != "package main // mine\n" {
+		t.Errorf("the bridge became %q (%v)", text, err)
+	}
+	if err := os.Remove(bridge); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 { // made, then made anew
+		if _, err := scaffoldRegistrydump(domain); err != nil {
+			t.Error(err)
+		}
+	}
+}

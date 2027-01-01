@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
@@ -166,9 +167,12 @@ func init() {
 		{"scaffold-registrydump", cmdScaffoldRegistrydump, `        Write <domain>/spec/registrydump/main.go — a generated program that
         imports the domain's own spec/ module root package (expected to
         declare a package-level Requirements registry, mirroring
-        internal/selfspec.Requirements' own shape) plus the vendored
-        spec/hotamontology, and prints
-        json.Marshal(Requirements.All()) to stdout. Requires <domain>/spec/go.mod
+        internal/selfspec.Requirements' own shape), and prints JSON to stdout:
+        {"requirements": [...], "stakeholders": [...]} when that package also
+        declares Stakeholders (init-project writes it), the array of
+        Requirements.All() when it does not. Run it again after adding or
+        removing Stakeholders. A main.go without the generator's banner is
+        yours: it is left as it is. Requires <domain>/spec/go.mod
         AND an already-vendored spec/hotamontology (run vendor-ontology first).
         This is the domain-side half of the module-boundary bridge sync-domain
         uses to read a consumer domain's own Go-authored Requirement registry.
@@ -437,8 +441,18 @@ func checkFlagValues(args []string) error {
 // following token as its value only when it is NOT a known boolean
 // (boolFlagNames) and is written bare (no "="); boolean flags never consume
 // the next token, so `--json <positional>` keeps the positional in place.
+//
+// What follows "--" is taken literally: it stays behind a "--" that ends the flags.
 func reorderFlagsFirst(args []string) []string {
-	var flags, positional []string
+	if at := slices.Index(args, "--"); at >= 0 {
+		flags, positional := splitFlags(args[:at])
+		return slices.Concat(flags, []string{"--"}, positional, args[at+1:])
+	}
+	flags, positional := splitFlags(args)
+	return append(flags, positional...)
+}
+
+func splitFlags(args []string) (flags, positional []string) {
 	i := 0
 	for i < len(args) {
 		a := args[i]
@@ -459,7 +473,7 @@ func reorderFlagsFirst(args []string) []string {
 			i++
 		}
 	}
-	return append(flags, positional...)
+	return flags, positional
 }
 
 // isBoolFlag reports whether a raw argv token (e.g. "--json", "-json", or

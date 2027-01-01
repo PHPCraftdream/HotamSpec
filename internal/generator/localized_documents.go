@@ -264,13 +264,6 @@ func renderLocalizedView(outputs map[string]string, g *ontology.Graph, layout do
 			repoMapDocs = append(repoMapDocs, GenDocEntry{Filename: relative, Content: specDocs[key]})
 		}
 	}
-	if repoMapWritten {
-		repoMapName := localizedName("REPO-MAP.md")
-		repoMapDocs = append(repoMapDocs, GenDocEntry{Filename: repoMapName, Content: "# " + repoMapName + " — " + serviceText(g, "Repository file index")})
-		repoMapMD := BuildRepoMap(g, domainName, repoMapDocs, frameworkDocs, decisionsWritten, entitiesWritten, tensionsWritten, pipelineWritten, modelsWritten, consumer)
-		put("REPO-MAP.md", repoMapMD)
-	}
-
 	atoms := []struct {
 		name string
 		text string
@@ -285,6 +278,13 @@ func renderLocalizedView(outputs map[string]string, g *ontology.Graph, layout do
 			put(atom.name, atom.text)
 			repoMapDocs = append(repoMapDocs, GenDocEntry{Filename: localizedName(atom.name), Content: atom.text})
 		}
+	}
+
+	if repoMapWritten {
+		repoMapName := localizedName("REPO-MAP.md")
+		repoMapDocs = append(repoMapDocs, GenDocEntry{Filename: repoMapName, Content: "# " + repoMapName + " — " + serviceText(g, "Repository file index")})
+		repoMapMD := BuildRepoMap(g, domainName, repoMapDocs, frameworkDocs, decisionsWritten, entitiesWritten, tensionsWritten, pipelineWritten, modelsWritten, consumer)
+		put("REPO-MAP.md", repoMapMD)
 	}
 
 	if !consumer {
@@ -317,6 +317,11 @@ func renderLocalizedView(outputs map[string]string, g *ontology.Graph, layout do
 		graphs[domainName] = g
 	}
 	crystalPath := crystalPaths[language]
+	if crystalPath == "" {
+		// No crystal in this language: the numbers are of the one that stands for it, and
+		// whether the domain has a crystal is planned, not read from the disk.
+		crystalPath = crystalPaths[mainCrystalLanguage(layout)]
+	}
 	if crystalPath != "" && !filepath.IsAbs(crystalPath) {
 		crystalPath = filepath.Join(repoRoot, crystalPath)
 	}
@@ -335,4 +340,12 @@ func renderLocalizedView(outputs map[string]string, g *ontology.Graph, layout do
 		return fmt.Errorf("render locale %s output path: %w", language, pathErr)
 	}
 	return nil
+}
+
+// mainCrystalLanguage is the language of CLAUDE.md.
+func mainCrystalLanguage(layout docbundle.Layout) string {
+	if len(layout.Languages) == 1 && layout.DefaultLanguage == "" {
+		return layout.Languages[0]
+	}
+	return layout.DefaultLanguage
 }

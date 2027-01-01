@@ -43,13 +43,15 @@ CI executes its commands. In short:
 
 1. `hotam init-project my-project`, then `cd my-project` — a project with an empty base domain `main` in the `atoms`
    profile and a `spec/` Go module.
-2. In `domains/main/spec/model/`, write the method with its phrase and the one-line test shown above.
+2. In `domains/main/spec/model/`, create the two files of the quickstart's
+   [first atom](docs/QUICKSTART-CONSUMER.md#3-write-the-first-atom), `human.go` and `human_test.go`: the method with its
+   phrase and the test shown above, with the types and imports around them.
 3. `hotam sync-domain --domain domains/main` — a dry run that prints the new requirements and a diff-hash. Repeat with
    `--today <YYYY-MM-DD> --confirm-hash <hash>` to write them and regenerate the documents.
 4. `hotam gen-spec --domain domains/main --claude-md CLAUDE.md --spec` — render the documents again on demand.
 5. `hotam all-violations --domain domains/main` → `0 violations — graph clean`.
 
-Change the value in the method and the test, repeat step 3, and the text follows.
+Change 1987 to 1990 in `Init` (`human.go`), which the method reads, and in the test, repeat step 3, and the text follows.
 
 ## Documentation
 
