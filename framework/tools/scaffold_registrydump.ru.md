@@ -14,4 +14,4 @@
 
 `hotam scaffold-registrydump [--domain <path>]`
 
-Создаёт \<domain>/spec/registrydump/main.go — минимальную программу Go, импортирующую реестр Requirements корневого пакета spec/ домена и vendored-пакет spec/hotamontology, а затем выводящую json.Marshal(Requirements.All()) в stdout. Требует spec/go.mod и предварительно созданный spec/hotamontology (сначала выполните hotam vendor-ontology); идемпотентна.
+Создаёт \<domain>/spec/registrydump/main.go — минимальную программу Go, которая импортирует реестр Requirements корневого пакета spec/ домена и выводит JSON в stdout: {"requirements": [...], "stakeholders": [...]}, если этот пакет объявляет и Stakeholders (init-project его создаёт), иначе массив Requirements.All(). Требует spec/go.mod и предварительно созданный spec/hotamontology (сначала выполните hotam vendor-ontology). Запустите снова, когда добавите или уберёте Stakeholders; main.go без заголовка генератора остаётся как есть.

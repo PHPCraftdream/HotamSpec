@@ -173,7 +173,7 @@ func domainDumpFromSubprocess(domainDir string) (*registry.Registry[ontology.Req
 
 // readRegistryDump reads what a bridge prints: the array of requirements or the object
 // of both lists. A list that is missing, null or misspelt is a broken bridge, not an
-// empty registry, which prints [].
+// empty registry.
 func readRegistryDump(stdout []byte) (requirements []ontology.Requirement, stakeholders []ontology.Stakeholder, err error) {
 	dump := bytes.TrimSpace(stdout)
 	list := func(name string, raw json.RawMessage, into any) error {
@@ -187,6 +187,9 @@ func readRegistryDump(stdout []byte) (requirements []ontology.Requirement, stake
 			return fmt.Errorf("%s: %w", name, err)
 		}
 		return nil
+	}
+	if string(dump) == "null" {
+		return nil, nil, nil // the nil slice of a bridge that prints its requirements alone
 	}
 	if !bytes.HasPrefix(dump, []byte("{")) {
 		return requirements, nil, list("the requirements", dump, &requirements)

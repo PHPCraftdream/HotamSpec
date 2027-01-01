@@ -704,7 +704,7 @@ func TestReadRegistryDump(t *testing.T) {
 		`[]`: {}, `[{"id":"R-a"}]`: {requirements: 1},
 		`{"requirements":[],"stakeholders":[]}`:                       {},
 		`{"requirements":[{"id":"R-a"}],"stakeholders":[{"id":"s"}]}`: {1, 1, ""},
-		`null`:                                 {problem: "not a valid JSON array"},
+		`null`:                                 {},
 		``:                                     {problem: "not a valid JSON array"},
 		`{"requirement":[],"stakeholders":[]}`: {problem: `"requirement"`},
 		`{"requirements":[]}`:                  {problem: "stakeholders"},

@@ -79,6 +79,10 @@
 - `domains/hotam-spec-self/docs/gen/TENSIONS.ru.md` — Карта противоречий
 - `domains/hotam-spec-self/docs/gen/TRACEABILITY.ru.md` — требование -> implemented_by -> verified_by
 - `domains/hotam-spec-self/docs/gen/UNENFORCED.ru.md` — Показатель долга обеспечения
+- `domains/hotam-spec-self/docs/gen/atoms-check.ru.md` — Атомы проверок и обеспечения
+- `domains/hotam-spec-self/docs/gen/atoms-discipline.ru.md` — Атомы дисциплины
+- `domains/hotam-spec-self/docs/gen/atoms-operator.ru.md` — Атомы оператора
+- `domains/hotam-spec-self/docs/gen/atoms-substrate.ru.md` — Атомы субстрата
 - `domains/hotam-spec-self/docs/gen/spec/ru/cmd/hotam.md` — сгенерированный нормативный текст
 - `domains/hotam-spec-self/docs/gen/spec/ru/internal/diagnose.md` — сгенерированный нормативный текст
 - `domains/hotam-spec-self/docs/gen/spec/ru/internal/freshness.md` — Спецификация предметной области

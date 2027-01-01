@@ -79,6 +79,10 @@ Registered in the methodology but not yet implemented as `hotam` subcommands: at
 - `domains/hotam-spec-self/docs/gen/TENSIONS.md` — The tension map
 - `domains/hotam-spec-self/docs/gen/TRACEABILITY.md` — requirement -> implemented_by -> verified_by
 - `domains/hotam-spec-self/docs/gen/UNENFORCED.md` — Burn-down meter
+- `domains/hotam-spec-self/docs/gen/atoms-check.md` — Check & enforcement atoms
+- `domains/hotam-spec-self/docs/gen/atoms-discipline.md` — Discipline atoms
+- `domains/hotam-spec-self/docs/gen/atoms-operator.md` — Operator atoms
+- `domains/hotam-spec-self/docs/gen/atoms-substrate.md` — Substrate atoms
 - `domains/hotam-spec-self/docs/gen/spec/cmd/hotam.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/internal/diagnose.md` — generated normative text
 - `domains/hotam-spec-self/docs/gen/spec/internal/freshness.md` — Domain specification

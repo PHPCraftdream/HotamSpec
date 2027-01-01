@@ -452,7 +452,7 @@ var _ = Stakeholders.MustRegister("shop-owner", hotamontology.Stakeholder{ID: "s
 4. `hotam scaffold-registrydump --domain <path>` writes `<domain>/spec/registrydump/main.go`, which prints both registries.
    Run it again after adding or removing `Stakeholders`: the bridge names the registries it found. A bridge of your own,
    without the generator's banner, is left as it is; it prints `{"requirements": [...], "stakeholders": [...]}` or the array
-   of requirements alone, and an empty list is `[]`, not `null`.
+   of requirements alone. In the object both lists are there, and an empty one is `[]`, not `null`.
 5. `"requirements_authority": "code"` in `manifest.json` closes `apply-proposal`/`land` to hand-authored
    Requirement/Rejection proposals for that domain.
 6. `hotam sync-domain --domain <path>` reads the Go registry (through `go run ./registrydump`), shows the difference by
