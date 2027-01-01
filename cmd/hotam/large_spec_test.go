@@ -166,8 +166,8 @@ func TestLargeSpec(t *testing.T) {
 	ratio := func() float64 { return took[unchangedSync].Seconds() / took[unchangedCheck].Seconds() }
 	ratios := []float64{ratio()}
 	for len(ratios) < 3 && ratios[0] > 2 {
-		unchanged()
-		check()
+		once(fmt.Sprintf("%s, pair %d", unchangedSync, len(ratios)+1), unchanged)
+		once(fmt.Sprintf("%s, pair %d", unchangedCheck, len(ratios)+1), check)
 		ratios = append(ratios, ratio())
 	}
 	slices.Sort(ratios)

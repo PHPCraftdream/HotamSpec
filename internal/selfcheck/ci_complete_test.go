@@ -2,7 +2,10 @@ package selfcheck
 
 import (
 	"fmt"
+	"go/ast"
 	"go/build"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -73,6 +76,18 @@ func TestEveryPartOfTheTestsHasItsJob(t *testing.T) {
 	}
 	if parts := raceParts(list("RACE_PKGS"), list("RACE_HEAVY"), picks[0][2], picks[1][2]); parts != "" {
 		t.Error(parts)
+	}
+	// Both machines get their own part, and the recipe picks by it.
+	_, job, _ := strings.Cut(workflow, "\n  test-race:\n")
+	if end := regexp.MustCompile(`\n\n  \S`).FindStringIndex(job); end != nil {
+		job = job[:end[0]]
+	}
+	if !regexp.MustCompile(`(?m)^    env:\n      RACE_PART: \$\{\{ matrix\.part \}\}$`).MatchString(job) || !strings.Contains(job, "run: make test-race-scoped\n") || strings.Count(job, "RACE_PART") != 1 {
+		t.Errorf("the race job does not hand its part to make:\n%s", job)
+	}
+	const pick = "$(if $(RACE_PART),$(call $(RACE_PICK_$(RACE_PART)),$(RACE_HEAVY),$(RACE_PKGS)),$(RACE_PKGS))"
+	if recipe := strings.TrimSpace(target("test-race-scoped")); !strings.HasPrefix(recipe, "go test -race ") || !strings.HasSuffix(recipe, " "+pick) {
+		t.Errorf("test-race-scoped does not run the part it is asked for: %s", recipe)
 	}
 	if !strings.Contains(target("test-other"), "all=$$(go list ./...) && taken=$$(go list ") {
 		t.Error("test-other must stop when go cannot list the packages")
@@ -176,7 +191,10 @@ func testNamesIn(t *testing.T, pkg, system string) string {
 		t.Fatalf("no tests in %s: %v", pkg, err)
 	}
 	context := build.Default
-	context.GOOS = system
+	context.GOOS, context.GOARCH = system, map[string]string{"darwin": "arm64"}[system]
+	if context.GOARCH == "" {
+		context.GOARCH = "amd64"
+	}
 	var names []string
 	for _, file := range files {
 		if built, err := context.MatchFile(filepath.Dir(file), filepath.Base(file)); err != nil {
@@ -184,12 +202,15 @@ func testNamesIn(t *testing.T, pkg, system string) string {
 		} else if !built {
 			continue
 		}
-		data, err := os.ReadFile(file)
+		// Declarations, not text: a fixture in a string declares tests too.
+		parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, name := range regexp.MustCompile(`(?m)^func (Test\w*)\(t \*testing\.T\)`).FindAllStringSubmatch(string(data), -1) {
-			names = append(names, name[1])
+		for _, decl := range parsed.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && strings.HasPrefix(fn.Name.Name, "Test") {
+				names = append(names, fn.Name.Name)
+			}
 		}
 	}
 	return strings.Join(names, "\n")

@@ -13,7 +13,10 @@ same=0
 git diff --quiet HEAD "$head" || same=$?
 case $same in
 0)
-	[ -s "$merged" ] && cp "$merged" "$out"
+	[ -s "$merged" ]
+	trap 'rm -f "$out.part"' EXIT
+	cp "$merged" "$out.part"
+	mv "$out.part" "$out"
 	exit
 	;;
 1) ;;

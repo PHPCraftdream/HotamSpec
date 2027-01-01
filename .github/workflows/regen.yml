@@ -26,7 +26,9 @@ jobs:
         env:
           PATCH_OUT: ${{ runner.temp }}/regen.patch
         run: |
-          bash scripts/check-gen.sh || [ $? = 3 ] # 3: there is a patch, and it is final
+          code=0
+          bash scripts/check-gen.sh || code=$?
+          [ "$code" = 0 ] || { [ "$code" = 3 ] && [ -s "$PATCH_OUT" ]; } # 3: there is a patch, and it is final
 
       - name: Upload regen.patch
         uses: actions/upload-artifact@v4

@@ -79,6 +79,33 @@ No version is released yet; everything below is on the default branch. In short,
   evidence are only spaces.
 
 ### Fixed
+- A generated page that someone creates, a `manifest.json` that changes or a `graph.lock` that is replaced while a command runs stops the
+  command too, also while it puts its own files back. `propose --out` refuses the files of the domain, a dry run of `sync-*` says
+  when `graph.lock` would stop the write, and `--ack-conflict` or `--decision-ref` with `--batch` is an error instead of no effect.
+- A replaced decision stays in the `history` of its conflict with all its variants, its condition and its sources, also when the signature
+  is the same or there was none. The variants of a held conflict do not change while it is held, a status of an assumption is not signed
+  by whoever signed the one before, a decision cannot be dated in the future, an acknowledgement is judged together with the change,
+  and the stages of one batch are signed in their order.
+- A link proves something only when the test is in the file it names: a test moved to another file, declared twice or not built here (by
+  tag, system, `-race` or cgo) is no proof until the link says where it is. Files that are not built here add no tests, methods or ids.
+- A story whose id is known at run time only is refused unless a requirement names its test, and a link to one subtest does not read the
+  story of another.
+- The state of the code that a result answers for holds the bytes of its files, embedded files wherever they lie, the files `GOFLAGS`
+  names and `go.work.sum`. A broken `TestMain` beside a failed test, a run that ended before its tests and a failed download are no
+  verdicts, and a skipped subtest leaves its parent unproven in `hotam evidence`, as it did elsewhere.
+- The recorder follows fields that are not exported instead of printing addresses, ends on an error that wraps itself, does not take two
+  functions for equal, refuses text that is not UTF-8 (record it with `Bytes`) and keeps a record of any subtest name. Two values of a
+  fact that read alike, such as `[]` and `[""]`, are two facts.
+- An order of two rules is proven or broken only by a run that says enough: its operation where the order holds for one, and not where
+  two scopes order them differently. A skipped test does not soften a `MUST` that is not supported. A finding names the test that
+  ran (`observed_test`), and `earlier_id` is right for orders too.
+- A JSON field given twice in two cases is refused at any depth; a required reference of an entity may not be empty.
+- Only a line of its own is the marker of the notes in `CLAUDE.md`, so a file that quotes it is kept. The other crystals are checked and
+  written when the main one is gone or is someone's own; links start at the page that holds them and lead to pages there are.
+- `sync-domain` refuses a registry dump that lost a list instead of reading it as empty, `scaffold-registrydump` keeps a bridge written by
+  hand, and arguments after `--` are text.
+- `make test-affected` sees a change in an embedded Go file and in files whose names are not ASCII; exit code 3 of
+  `scripts/check-gen.sh` is always a finished patch.
 - An edit made while a command runs is not written over: the command stops, says which file changed and puts its own files back.
   `propose --land` lands the proposal it showed, whatever another `propose` leaves in the draft; a changed `graph.lock` is never replaced.
 - What is applied can be loaded again: a field named twice, a third value in a pair, a key given twice (graph, manifest, lock and
