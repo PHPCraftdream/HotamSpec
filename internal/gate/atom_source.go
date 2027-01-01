@@ -229,6 +229,9 @@ func newAtomSourceIndex(specRoot string, opts atomSourceOptions) (*AtomSourceInd
 			if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 				return nil
 			}
+			if here, err := BuildsHere(path); err != nil || !here {
+				return err
+			}
 			fs, f, err := parseSource(path)
 			if err != nil {
 				return err
@@ -388,6 +391,7 @@ func modelNotStarted(dir string, packages []string) bool {
 }
 
 func (index *AtomSourceIndex) Resolve(subject string) (AtomSource, error) {
+	subject = runtimeName(subject)
 	var found []AtomSource
 	if strings.Contains(subject, "/") {
 		found = index.full[subject]
@@ -409,21 +413,39 @@ func SubjectIsMethod(specRoot, subject, link string) bool {
 	if !ok || symbol == "" {
 		return false
 	}
-	subject = strings.ReplaceAll(subject, "%2e", ".") // so the runtime writes a dot in a package path
+	subject = runtimeName(subject)
 	pkg, ok := strings.CutSuffix(subject, "."+symbol)
 	if !ok {
 		return subject == symbol
 	}
 	dir := filepath.ToSlash(filepath.Dir(filepath.FromSlash(file)))
-	if !strings.Contains(pkg, "/") {
+	own, known := importPathOf(filepath.Join(specRoot, filepath.FromSlash(file)))
+	if known && own == pkg {
 		return true
+	}
+	if !strings.Contains(pkg, "/") {
+		// The package at the root of a module has no slash either, and is no short name.
+		return !known || pkg != modulePathOf(filepath.Join(specRoot, filepath.FromSlash(file)))
 	}
 	// A consumer's module starts at spec/.
 	if dir != "." && dir != "spec" && !strings.HasSuffix(pkg, "/"+dir) && !strings.HasSuffix(pkg, "/"+strings.TrimPrefix(dir, "spec/")) {
 		return false
 	}
-	own, known := importPathOf(filepath.Join(specRoot, filepath.FromSlash(file)))
-	return !known || own == pkg
+	return !known
+}
+
+// runtimeName is a recorded subject as the source spells it: the runtime writes a dot
+// in a package path as %2e.
+func runtimeName(subject string) string { return strings.ReplaceAll(subject, "%2e", ".") }
+
+func modulePathOf(file string) string {
+	root, ok := ModuleRoot(filepath.Dir(file))
+	if !ok {
+		return ""
+	}
+	goMod, _ := os.ReadFile(filepath.Join(root, "go.mod"))
+	module, _ := ModulePath(goMod)
+	return module
 }
 
 // importPathOf is the import path of the package the file belongs to; not known when

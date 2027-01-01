@@ -29,7 +29,6 @@ package selfspec
 
 import (
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/gate"
@@ -97,10 +96,6 @@ func proofState(session *gate.ExecutionSession, r ontology.Requirement, specRoot
 		// Go finds a test by its package: the file has to be asked separately.
 		if declared, err := gate.ResolveSpecTest(specRoot, file, testName); err != nil || !declared.Found {
 			unverified = key + " is not there"
-			continue
-		}
-		if here, err := gate.BuildsHere(filepath.Join(specRoot, filepath.FromSlash(file))); err != nil || !here {
-			unverified = key + " is not built here: another system or a build tag"
 			continue
 		}
 		result, known := results[key]

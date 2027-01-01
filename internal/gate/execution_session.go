@@ -166,6 +166,26 @@ type AtomExecutionSnapshot struct {
 	TestFiles    map[string]map[string]string
 	SourceErr    error
 	DiscoveryErr error
+	twice        map[string]bool // directory:test declared by two files that are both built
+}
+
+// Misplaced says why what a run of the package shows is not about reference
+// (file:test/subtest): go finds a test by its name, whatever file holds it. "" is fine.
+func (s *AtomExecutionSnapshot) Misplaced(reference string) string {
+	file, test, ok := ParseFileColonSymbol(strings.TrimSpace(reference))
+	if !ok {
+		return ""
+	}
+	file = filepath.ToSlash(filepath.Clean(filepath.FromSlash(file)))
+	dir := snapshotPackageDir(file)
+	root, _, _ := strings.Cut(test, "/")
+	if s.twice[dir+":"+root] {
+		return fmt.Sprintf("%s is declared by two test files of %s, and a run tells nobody which of them it was: rename one", root, dir)
+	}
+	if actual := s.TestFiles[dir][root]; actual != "" && actual != file {
+		return fmt.Sprintf("%s is declared in %s, not in %s: correct the link", root, actual, file)
+	}
+	return ""
 }
 
 func CollectAtomExecutionSnapshot(g *ontology.Graph) (*AtomExecutionSnapshot, error) {
@@ -231,6 +251,7 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 		PackageFiles: make(map[string]string),
 		PackageRuns:  make(map[string]RecordingResult),
 		TestFiles:    make(map[string]map[string]string),
+		twice:        make(map[string]bool),
 	}
 	for _, requirement := range g.Requirements {
 		if requirement.Status == ontology.StatusREJECTED {

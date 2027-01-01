@@ -31,6 +31,7 @@
 package gate
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -229,6 +230,10 @@ func CollectSpecRowsFromSnapshot(g *ontology.Graph, snapshot *AtomExecutionSnaps
 				row.outcomes = append(row.outcomes, specTestOutcome{entry: entry, problem: snapshotError.Error()})
 				continue
 			}
+			if problem := snapshot.Misplaced(entry); problem != "" {
+				row.outcomes = append(row.outcomes, specTestOutcome{entry: entry, problem: problem})
+				continue
+			}
 			packageDir := snapshotPackageDir(file)
 			result, found := snapshot.PackageRuns[packageDir]
 			if !found {
@@ -295,6 +300,7 @@ func addSnapshotTestReference(snapshot *AtomExecutionSnapshot, reference string)
 // moved to another file would else be reported from the old one.
 func placeDeclaredTests(specRoot string, snapshot *AtomExecutionSnapshot) {
 	for dir, tests := range snapshot.TestFiles {
+		placed := map[string]bool{}
 		entries, err := os.ReadDir(filepath.Join(specRoot, filepath.FromSlash(dir)))
 		if err != nil {
 			continue // the run says what is wrong with the package
@@ -314,11 +320,21 @@ func placeDeclaredTests(specRoot string, snapshot *AtomExecutionSnapshot) {
 			testing := testingPackageAliases(file)
 			for _, declaration := range file.Decls {
 				if fn, ok := declaration.(*ast.FuncDecl); ok && tests[fn.Name.Name] != "" && isSnapshotTest(fn, testing) {
+					if placed[fn.Name.Name] && snapshot.twice != nil {
+						snapshot.twice[dir+":"+fn.Name.Name] = true
+					}
+					placed[fn.Name.Name] = true
 					tests[fn.Name.Name] = strings.TrimPrefix(dir+"/"+entry.Name(), "./")
 				}
 			}
 		}
 	}
+}
+
+// declaresTest looks for the text only: a build would refuse a second one.
+func declaresTest(path, test string) bool {
+	text, err := os.ReadFile(path)
+	return err == nil && bytes.Contains(text, []byte("func "+test+"("))
 }
 
 func snapshotPackageDir(file string) string {
@@ -354,6 +370,9 @@ func discoverSnapshotAtomTests(specRoot string, packages []string, snapshot *Ato
 			}
 			if entry.IsDir() || !strings.HasSuffix(path, "_test.go") {
 				return nil
+			}
+			if here, err := BuildsHere(path); err != nil || !here {
+				return err // as good as not there: neither its tests nor its options count
 			}
 			relative, err := filepath.Rel(specRoot, path)
 			if err != nil {
@@ -399,22 +418,14 @@ func discoverSnapshotAtomTests(specRoot string, packages []string, snapshot *Ato
 				if !testBodyHasAtomCalls(fn.Body, file, recorderImportPath) {
 					continue
 				}
-				if previous, exists := snapshot.TestFiles[dir][fn.Name.Name]; exists && previous != relative {
-					// Files for different systems may each have the test: one of them is built.
-					here, err := BuildsHere(path)
-					if err != nil {
-						return err
-					}
-					other, err := BuildsHere(filepath.Join(specRoot, filepath.FromSlash(previous)))
-					if err != nil {
-						return err
-					}
-					if here && other {
+				previous, exists := snapshot.TestFiles[dir][fn.Name.Name]
+				if exists && previous != relative {
+					// The graph's file may be for another system, or gone.
+					other := filepath.Join(specRoot, filepath.FromSlash(previous))
+					if here, err := BuildsHere(other); err == nil && here && declaresTest(other, fn.Name.Name) {
 						return fmt.Errorf("duplicate test %s in %s and %s", fn.Name.Name, previous, relative)
 					}
-					if here {
-						snapshot.TestFiles[dir][fn.Name.Name] = relative
-					}
+					snapshot.TestFiles[dir][fn.Name.Name] = relative
 					continue
 				}
 				addSnapshotTestReference(snapshot, relative+":"+fn.Name.Name)
@@ -544,7 +555,7 @@ func scenarioRecordingOutcomeFromPackage(g *ontology.Graph, req ontology.Require
 		if req.AtomKind == "rule" {
 			out.problem = "declared rule case test was not executed"
 		} else {
-			out.problem = "test passes but recorded no hotamspec scenario (plain go test, no narrative to render)"
+			out.problem = "test was not executed: the run of its package shows no verdict on it"
 		}
 		return out
 	}

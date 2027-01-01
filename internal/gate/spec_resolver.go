@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -559,10 +560,14 @@ func recorderDeclared(path string, declared []string) bool {
 }
 
 // RecorderNames are the names under which file imports the recorder: the package is
-// called hotamspec, whatever directory it lies in, unless the import renames it.
+// called hotamspec, whatever directory it lies in, unless the import renames it. Where
+// its path is declared no other package is the recorder.
 func RecorderNames(file *ast.File, declared ...string) map[string]bool {
+	if slices.ContainsFunc(declared, func(path string) bool { return path != "" }) {
+		return namesOfImport(file, "hotamspec", func(path string) bool { return recorderDeclared(path, declared) })
+	}
 	return namesOfImport(file, "hotamspec", func(path string) bool {
-		return path == "hotamspec" || strings.HasSuffix(path, "/hotamspec") || recorderDeclared(path, declared)
+		return path == "hotamspec" || strings.HasSuffix(path, "/hotamspec")
 	})
 }
 

@@ -302,7 +302,15 @@ func CollectFromSnapshot(g *ontology.Graph, snapshot *gate.AtomExecutionSnapshot
 				limitations = append(limitations, r.ID+": "+message+": "+raw)
 				continue
 			}
-			testVerdict, executed := terminalVerdict(run.TestVerdicts, testName)
+			if message := snapshot.Misplaced(raw); message != "" {
+				result.Tests = append(result.Tests, TestEvidence{Reference: raw, Verdict: VerdictUnverified, Problem: message})
+				findings = append(findings, executionFinding(*result, raw, message, allSources))
+				limitations = append(limitations, r.ID+": "+message+": "+raw)
+				continue
+			}
+			// A subtest that was skipped leaves its parent unproven, as for the gate.
+			testVerdict := run.Verdict(testName)
+			executed := testVerdict != ""
 			testEvidence := TestEvidence{Reference: raw, Verdict: VerdictUnverified}
 			if executed {
 				testEvidence.Verdict = testVerdict
@@ -641,10 +649,10 @@ func methodMatches(g *ontology.Graph, subject, entry string) bool {
 	return gate.SubjectIsMethod(gate.SpecRootForGraph(g), subject, entry)
 }
 
-// namesOwnMethod: the methods of a discovered atom say what it is, and its id may
-// be the recorded name of another one. The id of any other requirement is enough.
+// namesOwnMethod: the methods a requirement links say what it is, and its id may be
+// the recorded name of a method in another package. Without such a link the id is enough.
 func namesOwnMethod(g *ontology.Graph, artifact decodedArtifact, r *ontology.Requirement) bool {
-	if !r.AtomDiscovered || len(r.ImplementedBy) == 0 || len(artifact.Steps) == 0 || artifact.Steps[0].Subject == "" {
+	if !gate.AtomLinkShaped(r.ImplementedBy) || len(artifact.Steps) == 0 || artifact.Steps[0].Subject == "" {
 		return true
 	}
 	return slices.ContainsFunc(r.ImplementedBy, func(method string) bool { return methodMatches(g, artifact.Steps[0].Subject, method) })

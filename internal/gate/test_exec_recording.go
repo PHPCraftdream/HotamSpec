@@ -148,6 +148,9 @@ func (s *ExecutionSession) recordLinkedTest(specRoot, file, testName string, cov
 	}
 
 	path := filepath.Join(specRoot, filepath.FromSlash(file))
+	if err := testRunsFrom(path, testName); err != nil {
+		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
+	}
 	absPkgDir, err := filepath.Abs(filepath.Dir(path))
 	if err != nil {
 		return RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("could not resolve package directory for %s: %w", path, err)}}

@@ -2,8 +2,8 @@ package invariants
 
 import (
 	"fmt"
-	"strings"
 	"path/filepath"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
