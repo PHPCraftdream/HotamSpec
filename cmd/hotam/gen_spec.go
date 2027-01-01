@@ -10,6 +10,7 @@ import (
 	"github.com/PHPCraftdream/HotamSpec/internal/invariants"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/localization"
+	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
 	"io"
 	"os"
@@ -161,6 +162,7 @@ func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, toda
 		includeSpec = true
 	}
 	genDir := filepath.Join(domainDir, "docs", "gen")
+	includeSpec = includeSpec || crystalNeedsSpec(g, genDir)
 	reportPresent, _, err := evidenceReportBundleState(genDir)
 	if err != nil {
 		return nil, nil, fmt.Errorf("gen-spec: inspect evidence report bundle: %w", err)
@@ -266,7 +268,7 @@ func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, toda
 		return nil, nil, err
 	}
 	written = append(written, stagedPaths...)
-	extraPaths, err := convergeCrystalReaders(pr)
+	extraPaths, err := convergeCrystalReaders(pr, specDocs, includeSpec)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -436,6 +438,23 @@ func genSpecStaged(session *gate.ExecutionSession, domainDir, claudeMDPath, toda
 	removed = append(append(append(append(append(append([]string{}, removedCrystals...), removedEvidence...), removedSpec...), removedGen...), removedProjectFW...), removedDomainFW...)
 	sort.Strings(removed)
 	return written, removed, nil
+}
+
+// crystalNeedsSpec: the crystal sends its reader to SPEC pages, so they have to be
+// there. With atoms the tests have run for the text anyway; otherwise a SPEC.md that is
+// there is kept as it is.
+func crystalNeedsSpec(g *ontology.Graph, genDir string) bool {
+	if len(g.Requirements) == 0 {
+		return false
+	}
+	if g.SelfExecutingAtoms {
+		return true
+	}
+	if !g.RequirementsAuthorityCode || g.Discipline != loader.DisciplineFull {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(genDir, "SPEC.md"))
+	return os.IsNotExist(err)
 }
 
 // preserveDurableNotesTail reads the pre-existing file at path (if any) and

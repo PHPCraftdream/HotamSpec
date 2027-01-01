@@ -3,8 +3,10 @@ package gate
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -66,19 +68,21 @@ func modWords(text string) []string {
 
 // readModuleInputs is the fingerprint of the module at root and of what its build
 // takes in from this disk: modules replaced by a path and the go.work around it.
-func readModuleInputs(root string) (string, error) {
-	own, err := hashPackageInputs(root, root)
+func readModuleInputs(root string) (string, error) { return moduleInputs(root, false) }
+
+func moduleInputs(root string, portable bool) (string, error) {
+	own, err := hashInputs(root, portable)
 	if err != nil {
 		return "", err
 	}
 	outer, err := outerInputsOf(root)
-	if err != nil || len(outer.dirs) == 0 && outer.work == "" {
+	if err != nil || len(outer.dirs) == 0 && len(outer.files) == 0 && outer.work == "" {
 		return own, err
 	}
 	digest := sha256.New()
 	digest.Write([]byte(own + "\n" + outer.work + "\n"))
 	for _, dir := range outer.dirs {
-		hash, err := hashPackageInputs(dir, dir)
+		hash, err := hashInputs(dir, portable)
 		if errors.Is(err, fs.ErrNotExist) {
 			hash = "absent" // go will say so
 		} else if err != nil {
@@ -86,13 +90,64 @@ func readModuleInputs(root string) (string, error) {
 		}
 		digest.Write([]byte(checkoutRelativeOwner(root, dir) + "\x00" + hash + "\n"))
 	}
+	for _, file := range outer.files {
+		entry, err := fileDigest(file, portable)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return "", err
+		}
+		digest.Write(append([]byte(filepath.Base(file)+"\x00"), entry.sum...))
+	}
 	return hex.EncodeToString(digest.Sum(nil)), nil
+}
+
+// flagFiles are the files GOFLAGS hands to a build: another go.mod, a profile, an
+// overlay and what it puts in the place of other files. A name is read from root,
+// where go runs.
+func flagFiles(root string) ([]string, error) {
+	var files []string
+	at := func(name string) string {
+		if filepath.IsAbs(name) {
+			return filepath.Clean(name)
+		}
+		return filepath.Join(root, name)
+	}
+	for _, word := range splitGoFlags(goSetting("GOFLAGS", "")) {
+		name, value, _ := strings.Cut(strings.TrimLeft(word, "-"), "=")
+		if value == "" || !slices.Contains([]string{"overlay", "modfile", "pgo"}, name) || name == "pgo" && (value == "auto" || value == "off") {
+			continue
+		}
+		files = append(files, at(value))
+		if name == "modfile" {
+			files = append(files, strings.TrimSuffix(at(value), ".mod")+".sum")
+		}
+		if name != "overlay" {
+			continue
+		}
+		text, err := os.ReadFile(at(value))
+		if errors.Is(err, fs.ErrNotExist) {
+			continue // go will say so
+		}
+		if err != nil {
+			return nil, err
+		}
+		var overlay struct{ Replace map[string]string }
+		if json.Unmarshal(text, &overlay) != nil {
+			continue
+		}
+		for _, source := range slices.Sorted(maps.Values(overlay.Replace)) {
+			if source != "" {
+				files = append(files, at(source))
+			}
+		}
+	}
+	return files, nil
 }
 
 // outerInputs is what a build of a module reads outside it.
 type outerInputs struct {
-	dirs []string // sorted, each once
-	work string   // the text of the go.work and where the module stands to it
+	dirs  []string // sorted, each once
+	files []string // in the order of the flags that name them
+	work  string   // the text of the go.work and its sums, and where the module stands to it
 }
 
 // outerInputsOf: which version a replace is for, and which modules a workspace uses,
@@ -108,6 +163,9 @@ func outerInputsOf(root string) (outerInputs, error) {
 	if err != nil {
 		return outer, err
 	}
+	if outer.files, err = flagFiles(root); err != nil {
+		return outer, err
+	}
 	_, dirs := localPaths(root, data)
 	work, err := workspaceOf(root)
 	if err != nil {
@@ -120,6 +178,12 @@ func outerInputsOf(root string) (outerInputs, error) {
 		}
 		base := filepath.Dir(work)
 		outer.work = checkoutRelativeOwner(root, base) + "\x00" + fsio.TextSHA256(data)
+		sums, err := os.ReadFile(work + ".sum")
+		if err == nil {
+			outer.work += "\x00" + fsio.TextSHA256(sums)
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return outer, err
+		}
 		used, replaced := localPaths(base, data)
 		dirs = append(append(dirs, used...), replaced...)
 		for _, dir := range used {
@@ -136,6 +200,8 @@ func outerInputsOf(root string) (outerInputs, error) {
 		if vendor := filepath.Join(base, "vendor"); base != root {
 			if info, err := os.Stat(vendor); err == nil && info.IsDir() {
 				dirs = append(dirs, vendor)
+			} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return outer, err
 			}
 		}
 	}
@@ -172,7 +238,7 @@ func localPaths(base string, data []byte) (used, replaced []string) {
 // workspaceOf finds the go.work the go command would use for root, "" without one.
 func workspaceOf(root string) (string, error) {
 	switch named := os.Getenv("GOWORK"); named {
-	case "":
+	case "", "auto":
 	case "off":
 		return "", nil
 	default:

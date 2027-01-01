@@ -22,7 +22,6 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/json"
 	"flag"
@@ -70,7 +69,6 @@ func main() {
 		fatal(err)
 	}
 	selected, reason := selectPackages(pkgs, root, changed)
-	fmt.Printf("affected: %d changed file(s) since %s -> %d of %d package(s)%s\n", len(changed), *base, len(selected), len(pkgs), reason)
 	// A document outside every package can still be named by a test, so the
 	// narrowing runs even when no package was selected.
 	plan := testPlan{whole: selected}
@@ -83,6 +81,7 @@ func main() {
 	if *whole {
 		plan = plan.everyTest()
 	}
+	fmt.Printf("affected: %d changed file(s) since %s -> %d of %d package(s)%s\n", len(changed), *base, len(plan.whole)+len(plan.narrowed), len(pkgs), reason)
 	if len(plan.whole) == 0 && len(plan.narrowed) == 0 {
 		fmt.Println("nothing to run (no Go-relevant change); the full `make test` still runs at sprint end")
 		return
@@ -135,19 +134,16 @@ func listPackages() ([]pkg, string, error) {
 func changedFiles(base string) ([]string, error) {
 	seen := map[string]bool{}
 	for _, args := range [][]string{
-		{"diff", "--name-only", "--no-renames", base + "...HEAD"},
-		{"diff", "--name-only", "--no-renames", "HEAD"},
-		{"ls-files", "--others", "--exclude-standard"},
+		{"diff", "--name-only", "-z", "--no-renames", base + "...HEAD"},
+		{"diff", "--name-only", "-z", "--no-renames", "HEAD"},
+		{"ls-files", "-z", "--others", "--exclude-standard"},
 	} {
 		out, err := exec.Command("git", args...).Output()
 		if err != nil {
 			return nil, fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
 		}
-		sc := bufio.NewScanner(bytes.NewReader(out))
-		for sc.Scan() {
-			if f := strings.TrimSpace(sc.Text()); f != "" {
-				seen[f] = true
-			}
+		for _, f := range fileNames(string(out)) {
+			seen[f] = true
 		}
 	}
 	files := make([]string, 0, len(seen))
@@ -156,6 +152,12 @@ func changedFiles(base string) ([]string, error) {
 	}
 	sort.Strings(files)
 	return files, nil
+}
+
+// fileNames splits what git prints with -z: without it git quotes a name that is not
+// ASCII, and the quote ends it in place of .go.
+func fileNames(out string) []string {
+	return strings.FieldsFunc(out, func(r rune) bool { return r == 0 })
 }
 
 // selectPackages is the pure core: which packages to test for these files.

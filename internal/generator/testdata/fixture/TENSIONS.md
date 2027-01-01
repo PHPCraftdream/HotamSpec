@@ -46,6 +46,7 @@ Generated from the active domain's `graph.json` (the requirement store). Conflic
 - **members:** `R-fixture-draft`, `R-fixture-open-question`
 - **resolver:** `S-resolver`
 - **lifecycle:** HELD
+- **decided by:** `S-resolver`
 - **variants** (resolver chooses one):
   - `V-central`
     - behavior: one operator owns fixture growth

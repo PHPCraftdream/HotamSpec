@@ -642,3 +642,25 @@ func specShardKey(t *testing.T, g *ontology.Graph, language, page string) string
 	}
 	return strings.TrimPrefix(path, "docs/gen/")
 }
+
+// Without evidence pages a document links to none of them and says where the data is.
+func TestSpecDocumentWithoutEvidencePages(t *testing.T) {
+	t.Parallel()
+	for off, links := range map[bool]bool{false: true, true: false} {
+		graph, rows := specDocumentFixture(t)
+		pages := !off
+		graph.Conformance.EvidencePages = &pages
+		documents, err := BuildSpecDocumentsFromRows(graph, rows)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, text := range documents {
+			if !links && strings.Contains(text, "evidence/") {
+				t.Errorf("%s links to a page that is not published:\n%s", name, text)
+			}
+		}
+		if root := documents["SPEC.md"]; strings.Contains(root, "`hotam evidence`") == links || strings.Contains(root, "](evidence/") != links {
+			t.Errorf("pages %v:\n%s", pages, root)
+		}
+	}
+}

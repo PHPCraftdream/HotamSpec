@@ -3,7 +3,9 @@ package gate
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -28,21 +30,63 @@ func InputWalkCount() int64 { return inputWalks.Load() }
 // unchanged (fileDigest); the fingerprint is the same as reading every file.
 func hashPackageInputs(moduleRoot, pkgDir string) (string, error) {
 	_ = pkgDir
+	return hashInputs(moduleRoot, false)
+}
+
+func hashInputs(moduleRoot string, portable bool) (string, error) {
 	inputWalks.Add(1)
 	inputs, err := moduleInputPaths(moduleRoot)
 	if err != nil {
 		return "", err
 	}
 	h := sha256.New()
+	add := func(relative string) ([]string, error) {
+		entry, err := fileDigest(filepath.Join(moduleRoot, filepath.FromSlash(relative)), portable)
+		if err != nil {
+			return nil, err
+		}
+		h.Write([]byte(relative + "\x00"))
+		h.Write(entry.sum)
+		return entry.embeds, nil
+	}
+	var embedded []string
 	for _, relative := range inputs {
-		sum, err := fileDigest(filepath.Join(moduleRoot, filepath.FromSlash(relative)))
+		patterns, err := add(relative)
 		if err != nil {
 			return "", err
 		}
-		h.Write([]byte(relative + "\x00"))
-		h.Write(sum)
+		for _, pattern := range patterns {
+			embedded = append(embedded, embeddedFiles(moduleRoot, path.Dir(relative), pattern)...)
+		}
+	}
+	// A build takes in a file it embeds even where the walk leaves such files out.
+	slices.Sort(embedded)
+	for _, relative := range slices.Compact(embedded) {
+		if _, listed := slices.BinarySearch(inputs, relative); listed || isPublishedSegment(relative) {
+			continue
+		}
+		if _, err := add(relative); err != nil {
+			return "", err
+		}
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// embeddedFiles are the files a //go:embed pattern in dir names, relative to the module.
+// A pattern that names nothing is for the compiler to refuse.
+func embeddedFiles(moduleRoot, dir, pattern string) []string {
+	var files []string
+	tree := os.DirFS(filepath.Join(moduleRoot, filepath.FromSlash(dir)))
+	matches, _ := fs.Glob(tree, pattern)
+	for _, match := range matches {
+		_ = fs.WalkDir(tree, match, func(name string, entry fs.DirEntry, err error) error {
+			if err == nil && entry.Type().IsRegular() {
+				files = append(files, path.Join(dir, name))
+			}
+			return nil
+		})
+	}
+	return files
 }
 
 var buildOutputExtensions = map[string]bool{
@@ -160,7 +204,8 @@ func checkoutRelativeOwner(root, owner string) string {
 	return filepath.Base(owner)
 }
 
-// ExecutionInputsFingerprint identifies authored inputs, excluding publications.
+// ExecutionInputsFingerprint identifies authored inputs, excluding publications. It is
+// committed: line endings of a checkout do not count.
 func ExecutionInputsFingerprint(graph *ontology.Graph) (string, error) {
-	return hashExecutionInputs(graph, readModuleInputs)
+	return hashExecutionInputs(graph, func(root string) (string, error) { return moduleInputs(root, true) })
 }

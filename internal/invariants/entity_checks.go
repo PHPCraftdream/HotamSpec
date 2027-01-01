@@ -338,8 +338,8 @@ func checkEntityInstanceRefsResolve(g *ontology.Graph) []Violation {
 				continue
 			}
 			val, has := inst.FieldValue(f.Name)
-			if !has || val == "" {
-				continue
+			if !has || val == "" && !f.Required {
+				continue // a required one that is not there is reported as missing
 			}
 			target := f.RefTarget
 			valid := false
@@ -372,10 +372,10 @@ var _ = All.MustRegister("check_entity_instance_refs_resolve", Invariant{
 	Name:  "check_entity_instance_refs_resolve",
 	Canon: methodology.Entity,
 	Claim: "every reference EntityField value resolves in the graph.",
-	Rule: "for each EntityField with kind='reference', any non-empty field value in EntityInstance.field_values " +
+	Rule: "for each EntityField with kind='reference', the field value in EntityInstance.field_values " +
 		"MUST resolve in the graph according to ref_target: 'stakeholder' resolves in stakeholder_ids(g); " +
 		"'requirement' in requirement_ids(g); 'assumption' in assumption_ids(g); any other string is treated as an " +
-		"entity_type slug and resolves among EntityInstance ids of that type. Empty values on optional references " +
+		"entity_type slug and resolves among EntityInstance ids of that type. Empty values on optional references only " +
 		"are allowed; missing required references are caught by check_entity_instance_required_fields. " +
 		"No-ops when g.entities is empty.",
 	Why: "a dangling reference field is the entity-level equivalent of a dangling Conflict member -- the edge " +

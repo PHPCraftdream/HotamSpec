@@ -317,7 +317,7 @@ func renderSpecFromRows(g *ontology.Graph, rows map[string]SpecRow, language str
 				if rows[r.ID].sourceError != nil {
 					return "", rows[r.ID].sourceError
 				}
-				rendered, err := renderNormativeRequirementAt(g, rows[r.ID], language, seenNormativeText, "###", models, true)
+				rendered, err := renderNormativeRequirementAt(g, rows[r.ID], language, seenNormativeText, "###", models, true, "")
 				if err != nil {
 					return "", err
 				}

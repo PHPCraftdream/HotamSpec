@@ -114,14 +114,11 @@ func errProvenanceIncomplete(id string, missing []string) error {
 // already threads through — so an UPDATE later in a batch correctly sees
 // provenance a CREATE earlier in the SAME batch just established.
 //
-// domainDir is captured by the closure only to resolve the opt-in flag
-// (loader.ResolveRequireProvenance) once per checker construction — the
-// flag is a per-domain manifest.json setting, not something that changes
-// mid-batch.
+// The flag is read when a proposal is judged, after the graph was loaded: the write
+// refuses a manifest that changed since then.
 func batchProvenanceChecker(domainDir string) proposal.ProvenanceChecker {
-	requireProvenance := loader.ResolveRequireProvenance(graphPathForDomain(domainDir))
 	return func(g *ontology.Graph, today string, pr proposal.ProposedRequirement) error {
-		if !requireProvenance {
+		if !loader.ResolveRequireProvenance(graphPathForDomain(domainDir)) {
 			return nil
 		}
 		return provenanceCheck(g, today, pr)

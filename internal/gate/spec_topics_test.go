@@ -1,6 +1,8 @@
 package gate
 
 import (
+	"path"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -76,5 +78,34 @@ func TestTopicAndPackageOfOneNameAreRefused(t *testing.T) {
 	docs, err := BuildSpecDocumentsFromRows(g, nil)
 	if err != nil || docs["spec/topic/transfers.md"] == "" || docs["spec/topics.md"] == "" {
 		t.Errorf("two pages, two names: %v", err)
+	}
+}
+
+// Every evidence link of a page starts at that page, however deep it lies.
+func TestEvidenceLinksStartAtTheirPage(t *testing.T) {
+	t.Parallel()
+	g := analystFixture(t)
+	requirement, row := analystRow("R-transfer-allowed", "A transfer is allowed when the amount is positive", "spec/model/model.go:Transfer.Allowed", 1,
+		specArtifact{Mode: "holds", Verdict: "pass", value: "true", own: &specObservation{Passed: true, Expected: "true", Actual: "true",
+			RawInput: analystObject(map[string]string{"From": "1", "To": "2", "Amount": "50"})}})
+	requirement.AtomDiscovered, requirement.Topic, requirement.AtomKind = true, "transfers", "rule"
+	row.req = requirement
+	g.Requirements, g.Topics = []ontology.Requirement{requirement}, []ontology.Topic{{ID: "transfers", Title: "Transfers"}}
+	g.Conformance = &ontology.ConformanceConfig{RuleCases: true}
+	docs, err := BuildSpecDocumentsFromRows(g, map[string]SpecRow{requirement.ID: row})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := 0
+	for page, text := range docs {
+		for _, match := range regexp.MustCompile(`\]\(([^)]*evidence/requirements/[^)]*)\)`).FindAllStringSubmatch(text, -1) {
+			found++
+			if target := path.Join(path.Dir(page), match[1]); !strings.HasPrefix(target, "evidence/requirements/") {
+				t.Errorf("%s links to %s, which is %s", page, match[1], target)
+			}
+		}
+	}
+	if found < 2 {
+		t.Errorf("%d links on the pages %v", found, docs)
 	}
 }

@@ -38,7 +38,9 @@ package hotamspec
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -56,7 +58,9 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 	"unicode"
+	"unicode/utf8"
 )
 
 // T is the minimal subset of *testing.T the Scenario needs. Scenario is
@@ -149,6 +153,8 @@ type Step struct {
 	Observations []Observation
 	Context      *ArtifactContext
 	In           map[string]string // Desc in other languages, see Scenario.In
+	Mode         string            // see ArtifactStep.Mode
+	Exact        string            // see ArtifactStep.Exact
 }
 
 // Observation holds the readable projection and optional exact typed payload
@@ -292,16 +298,36 @@ func (value *TypedValue) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON preserves explicit empty byte, object, and ordered array payloads.
+// MarshalJSON preserves explicit empty byte, object, and ordered array payloads. A
+// value that holds itself has no JSON.
 func (value TypedValue) MarshalJSON() ([]byte, error) {
-	type plain TypedValue
-	wire := struct {
-		plain
-		Bytes      *string                `json:"bytes,omitempty"`
-		ScalarKind *string                `json:"scalar_kind,omitempty"`
-		Fields     *map[string]TypedValue `json:"fields,omitempty"`
-		Items      *[]TypedValue          `json:"items,omitempty"`
-	}{plain: plain(value)}
+	wire, ok := (&walk{}).wire(value)
+	if !ok {
+		return nil, errors.New("hotamspec: a TypedValue holds itself")
+	}
+	return json.Marshal(wire)
+}
+
+type plainTypedValue TypedValue
+
+// wireValue is the JSON form of a TypedValue and of all it holds.
+type wireValue struct {
+	plainTypedValue
+	Bytes      *string               `json:"bytes,omitempty"`
+	ScalarKind *string               `json:"scalar_kind,omitempty"`
+	Fields     *map[string]wireValue `json:"fields,omitempty"`
+	Items      *[]wireValue          `json:"items,omitempty"`
+}
+
+func (w *walk) wire(value TypedValue) (wire wireValue, ok bool) {
+	for _, held := range []reflect.Value{reflect.ValueOf(value.Fields), reflect.ValueOf(value.Items)} {
+		leave, ok := w.enter(held)
+		if !ok {
+			return wireValue{}, false
+		}
+		defer leave()
+	}
+	wire.plainTypedValue = plainTypedValue(value)
 	if value.Kind == "bytes" || value.Bytes != "" || value.hasBytes {
 		wire.Bytes = &value.Bytes
 	}
@@ -309,12 +335,30 @@ func (value TypedValue) MarshalJSON() ([]byte, error) {
 		wire.ScalarKind = &value.ScalarKind
 	}
 	if value.Kind == "object" || value.Fields != nil || value.hasFields {
-		wire.Fields = &value.Fields
+		var fields map[string]wireValue
+		if value.Fields != nil {
+			fields = make(map[string]wireValue, len(value.Fields))
+		}
+		for key, field := range value.Fields {
+			if fields[key], ok = w.wire(field); !ok {
+				return wireValue{}, false
+			}
+		}
+		wire.Fields = &fields
 	}
 	if value.Kind == "array" || value.Items != nil || value.hasItems {
-		wire.Items = &value.Items
+		var items []wireValue
+		if value.Items != nil {
+			items = make([]wireValue, len(value.Items))
+		}
+		for i := range value.Items {
+			if items[i], ok = w.wire(value.Items[i]); !ok {
+				return wireValue{}, false
+			}
+		}
+		wire.Items = &items
 	}
-	return json.Marshal(wire)
+	return wire, true
 }
 
 // CaseContext carries shared case metadata. Test and Input are recorder-derived;
@@ -747,6 +791,11 @@ type ArtifactStep struct {
 	Observations []Observation     `json:"observations,omitempty"`
 	Context      *ArtifactContext  `json:"context,omitempty"`
 	In           map[string]string `json:"in,omitempty"`
+	// Mode is "rule" for a supporting example of a rule: its method carries a body.
+	Mode string `json:"mode,omitempty"`
+	// Exact tells apart the values of a fact that read alike, such as [] and [""]:
+	// the digest of the typed value, only where the text may hide something.
+	Exact string `json:"exact,omitempty"`
 }
 
 // ArtifactFact is one Fact's JSON projection -- Key/Value, in the exact
@@ -887,7 +936,7 @@ func (s *Scenario) writeArtifact(rt recordT, dir, name string) {
 		}
 		artifactStep := ArtifactStep{
 			Kind: st.Kind, Desc: st.Desc, Values: values, Passed: st.Passed,
-			Subject: st.Subject, Value: st.Value, In: st.In,
+			Subject: st.Subject, Value: st.Value, In: st.In, Mode: st.Mode, Exact: st.Exact,
 		}
 		if st.HasInput {
 			input := st.Input
@@ -913,6 +962,11 @@ func (s *Scenario) writeArtifact(rt recordT, dir, name string) {
 		CaseInput:    cloneTypedValuePointer(s.caseInput),
 		CaseExpected: cloneTypedValuePointer(s.caseExpected),
 	}
+	// JSON would put the same mark in the place of any such byte.
+	if text, bad := notText(reflect.ValueOf(art)); bad {
+		rt.Errorf("hotamspec: %q of %s is not valid UTF-8, and a record would not keep it; record such data with hotamspec.Bytes", text, s.reqID)
+		return
+	}
 	if os.Getenv("HOTAM_RECORD_STDOUT") == "1" {
 		line, err := json.Marshal(art)
 		if err != nil {
@@ -935,25 +989,54 @@ func (s *Scenario) writeArtifact(rt recordT, dir, name string) {
 	}
 }
 
-// artifactFileName builds the <reqID>__<sanitized test name>.json file name
-// record-mode writes into RecordDirEnv. testName comes from *testing.T.Name(),
-// which for a top-level test is just "TestFoo" but for a subtest (t.Run)
-// includes a "/"-separated path (e.g. "TestFoo/case_1") -- "/" is not a valid
-// path SEPARATOR-FREE filename character on every OS this engine targets
-// (Windows rejects it outright), so it is replaced with "_" here, the same
-// convention Go's own `go test -run` pattern matching and `t.TempDir()`
-// naming already use for subtest names in generated paths.
-func artifactFileName(reqID, testName string) string {
-	safe := make([]byte, 0, len(testName))
-	for i := 0; i < len(testName); i++ {
-		c := testName[i]
-		if c == '/' || c == '\\' {
-			safe = append(safe, '_')
-			continue
+// notText finds a string in a record that is not valid UTF-8.
+func notText(rv reflect.Value) (string, bool) {
+	switch rv.Kind() {
+	case reflect.String:
+		return rv.String(), !utf8.ValidString(rv.String())
+	case reflect.Ptr:
+		if !rv.IsNil() {
+			return notText(rv.Elem())
 		}
-		safe = append(safe, c)
+	case reflect.Slice:
+		for i := 0; i < rv.Len(); i++ {
+			if text, bad := notText(rv.Index(i)); bad {
+				return text, true
+			}
+		}
+	case reflect.Map:
+		for i := rv.MapRange(); i.Next(); {
+			for _, part := range []reflect.Value{i.Key(), i.Value()} {
+				if text, bad := notText(part); bad {
+					return text, true
+				}
+			}
+		}
+	case reflect.Struct:
+		for i := 0; i < rv.NumField(); i++ {
+			if text, bad := notText(rv.Field(i)); bad {
+				return text, true
+			}
+		}
 	}
-	return reqID + "__" + string(safe) + ".json"
+	return "", false
+}
+
+// artifactNameLimit keeps the name of a record, with the numbers added to it, within
+// what file systems take.
+const artifactNameLimit = 150
+
+// artifactFileName is <reqID>__<test name>.json with only letters, digits, dots,
+// dashes and underscores: a subtest may be called "12:30" or "a|b", which Windows
+// takes for no file name. The whole name of the test stands in the record.
+func artifactFileName(reqID, testName string) string {
+	safe := []byte(reqID + "__" + testName)
+	for i, c := range safe {
+		if !('a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || c == '-' || c == '.' || c == '_') {
+			safe[i] = '_'
+		}
+	}
+	return string(safe[:min(len(safe), artifactNameLimit)]) + ".json"
 }
 
 // ReqID returns the requirement anchor this Scenario narrates.
@@ -1078,7 +1161,8 @@ func (s *Scenario) Then(desc string, cond bool) bool {
 // pointers on both sides, got and want must have the SAME dynamic type AND hold
 // the same data (sameData), never merely print alike: []string{""} differs from
 // []string{}. Floats compare by their bits; a struct with unexported fields
-// that writes its own text (time.Time) compares by that text. So
+// that writes its own text (time.Time) compares by that text. Functions are equal
+// only when both are nil. So
 // Eq("x", 1, 1.0) FAILS (int vs float64). ERRORS: a want
 // that is a non-nil error also matches any got error that wraps it
 // (errors.Is), so a sentinel matches itself returned with added context;
@@ -1360,7 +1444,11 @@ func sameValue(a, b reflect.Value, seen map[visit]bool) bool {
 			}
 		}
 		return true
-	default: // func, chan, unsafe pointer
+	case reflect.Func:
+		// The address is that of the code: two bound methods share it with different
+		// receivers, so nothing says that they do the same.
+		return a.IsNil() && b.IsNil()
+	default: // chan, unsafe pointer
 		return a.Pointer() == b.Pointer()
 	}
 }
@@ -1702,6 +1790,11 @@ func (w *walk) render(v any) string {
 		if displayStruct(rv.Type()) {
 			return w.renderStruct(rv)
 		}
+		if printsAddress(rv, 0) {
+			return w.raw(rv)
+		}
+	case reflect.Func, reflect.Chan, reflect.UnsafePointer:
+		return w.raw(rv)
 	case reflect.Slice, reflect.Array:
 		if elem := rv.Type().Elem(); displayStruct(elem) || (elem.Kind() == reflect.Ptr && displayStruct(elem.Elem())) || printsAddress(rv, 0) {
 			parts := make([]string, rv.Len())
@@ -1712,6 +1805,66 @@ func (w *walk) render(v any) string {
 		}
 	}
 	return fmt.Sprintf("%v", v)
+}
+
+// raw reads like %v, with pointers followed and cycles cut: for a struct that hides
+// fields and for what such a field holds. Only the bits of that may be read, so a
+// hidden value does not write its own text, as with fmt.
+func (w *walk) raw(rv reflect.Value) string {
+	leave, ok := w.enter(rv)
+	if !ok {
+		return cycleText
+	}
+	defer leave()
+	piece := func(rv reflect.Value) string {
+		if rv.CanInterface() {
+			return w.render(rv.Interface())
+		}
+		return w.raw(rv)
+	}
+	switch rv.Kind() {
+	case reflect.Bool:
+		return strconv.FormatBool(rv.Bool())
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return strconv.FormatInt(rv.Int(), 10)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return strconv.FormatUint(rv.Uint(), 10)
+	case reflect.Float32:
+		return strconv.FormatFloat(rv.Float(), 'g', -1, 32)
+	case reflect.Float64:
+		return strconv.FormatFloat(rv.Float(), 'g', -1, 64)
+	case reflect.Complex64, reflect.Complex128:
+		return fmt.Sprint(rv.Complex())
+	case reflect.String:
+		return rv.String()
+	case reflect.Map:
+		return w.renderMapOf(rv, piece)
+	case reflect.Struct, reflect.Slice, reflect.Array:
+		open, end, count, at := "[", "]", 0, rv.Index
+		if rv.Kind() == reflect.Struct {
+			open, end, count, at = "{", "}", rv.NumField(), rv.Field
+		} else {
+			count = rv.Len()
+		}
+		parts := make([]string, count)
+		for i := range parts {
+			parts[i] = piece(at(i))
+		}
+		return open + strings.Join(parts, " ") + end
+	}
+	if rv.IsNil() {
+		return "<nil>"
+	}
+	switch rv.Kind() {
+	case reflect.Ptr:
+		if rv.Type() == reflect.TypeOf((*time.Location)(nil)) {
+			return rv.Elem().FieldByName("name").String()
+		}
+		return piece(rv.Elem())
+	case reflect.Interface:
+		return piece(rv.Elem())
+	}
+	return rv.Type().String() // a function or a channel has nothing else to show
 }
 
 var (
@@ -1726,11 +1879,12 @@ func printsAddress(rv reflect.Value, depth int) bool {
 	if depth > 100 {
 		return true
 	}
-	if rv.Kind() != reflect.Interface && writesOwnText(rv.Type()) {
+	// What a hidden field holds does not get to write its own text.
+	if rv.Kind() != reflect.Interface && rv.CanInterface() && writesOwnText(rv.Type()) {
 		return false
 	}
 	switch rv.Kind() {
-	case reflect.Ptr:
+	case reflect.Ptr, reflect.Func, reflect.Chan, reflect.UnsafePointer:
 		return !rv.IsNil()
 	case reflect.Interface:
 		return !rv.IsNil() && printsAddress(rv.Elem(), depth+1)
@@ -1747,7 +1901,7 @@ func printsAddress(rv reflect.Value, depth int) bool {
 			}
 		}
 	case reflect.Struct:
-		for i := 0; displayStruct(rv.Type()) && i < rv.NumField(); i++ {
+		for i := 0; i < rv.NumField(); i++ {
 			if printsAddress(rv.Field(i), depth+1) {
 				return true
 			}
@@ -1808,8 +1962,54 @@ func errorMatches(got, want any) bool {
 		return false
 	}
 	actual, ok := got.(error)
-	return ok && actual != nil && errors.Is(actual, target)
+	return ok && actual != nil && wraps(actual, target, &unwrapping{left: unwrapLimit})
 }
+
+// unwrapLimit ends a chain of errors that makes a new link each time.
+const unwrapLimit = 10000
+
+type unwrapping struct {
+	met  map[visit]bool
+	left int
+}
+
+// wraps is errors.Is, which never returns for an error that wraps itself.
+func wraps(err, target error, seen *unwrapping) bool {
+	for err != nil && seen.left > 0 {
+		seen.left--
+		if rv := reflect.ValueOf(err); rv.Kind() == reflect.Ptr {
+			at := visit{a: rv.Pointer(), t: rv.Type()}
+			if seen.met[at] {
+				return false
+			}
+			if seen.met == nil {
+				seen.met = map[visit]bool{}
+			}
+			seen.met[at] = true
+		}
+		if reflect.TypeOf(target).Comparable() && err == target {
+			return true
+		}
+		if own, ok := err.(interface{ Is(error) bool }); ok && own.Is(target) {
+			return true
+		}
+		switch outer := err.(type) {
+		case interface{ Unwrap() error }:
+			err = outer.Unwrap()
+		case interface{ Unwrap() []error }:
+			for _, inner := range outer.Unwrap() {
+				if wraps(inner, target, seen) {
+					return true
+				}
+			}
+			return false
+		default:
+			return false
+		}
+	}
+	return false
+}
+
 func renderTypedValue(value TypedValue) string {
 	switch value.Kind {
 	case "text":
@@ -1903,13 +2103,17 @@ func renderTypedValue(value TypedValue) string {
 // e.g. a struct key) is what makes this total for any map key type Go
 // allows (comparable, but not necessarily ordered).
 func (w *walk) renderMap(rv reflect.Value) string {
+	return w.renderMapOf(rv, func(part reflect.Value) string { return w.render(part.Interface()) })
+}
+
+func (w *walk) renderMapOf(rv reflect.Value, part func(reflect.Value) string) string {
 	type entry struct{ k, v string }
 	entries := make([]entry, 0, rv.Len())
 	iter := rv.MapRange()
 	for iter.Next() {
 		entries = append(entries, entry{
-			k: w.render(iter.Key().Interface()),
-			v: w.render(iter.Value().Interface()),
+			k: part(iter.Key()),
+			v: part(iter.Value()),
 		})
 	}
 	// Different keys may read alike (1 and "1"); their values then decide.
@@ -1959,6 +2163,14 @@ type Evidence struct {
 	rawInput       *TypedValue
 	hasTolerance   bool
 	tolerance      float64
+}
+
+// mode is "rule" for an example of a rule, "" for any other.
+func (e Evidence) mode() string {
+	if e.Case != nil {
+		return "rule"
+	}
+	return ""
 }
 
 // EvidenceOption shares the Evidence carrier so Holds can consume execution
@@ -2114,6 +2326,9 @@ func Fact[V any](t T, method func() V, want any, options ...EvidenceOption) Evid
 		step.Input, step.HasInput = input, true
 	}
 	step.Context = copyArtifactContext(ctx)
+	if mode == "fact" {
+		step.Exact = exactOf(got)
+	}
 	for i := range step.Observations {
 		if !step.Observations[i].Passed {
 			passed = false
@@ -2149,6 +2364,21 @@ func Fact[V any](t T, method func() V, want any, options ...EvidenceOption) Evid
 		Case: cloneCaseContext(s.caseContext), CaseInput: cloneTypedValuePointer(s.caseInput),
 		CaseExpected: cloneTypedValuePointer(s.caseExpected),
 	}
+}
+
+// exactOf is the digest of a list, map or struct: as text, the borders of its items
+// are lost. Any other value reads as what it is.
+func exactOf(value any) string {
+	typed := typedValue(value)
+	if typed.Kind != "array" && typed.Kind != "object" {
+		return ""
+	}
+	data, err := json.Marshal(typed)
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:8])
 }
 
 // Holds executes a bound predicate once and records already executed evidence.
@@ -2252,6 +2482,7 @@ func Holds(t T, predicate func() bool, evidence ...Evidence) Evidence {
 			Kind: StepValue, Desc: e.Subject + " " + e.Value, Subject: e.Subject,
 			Value: e.Value, Passed: e.Passed, Input: e.Input, HasInput: e.HasInput,
 			Observations: cloneObservations(e.Observations), Context: copyArtifactContext(e.Context),
+			Mode: e.mode(),
 		})
 		observations = append(observations, e.Observations...)
 	}

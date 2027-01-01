@@ -105,6 +105,18 @@ func TestReplacesOfUsedModulesAreInputs(t *testing.T) {
 	if inputs() == changed {
 		t.Error("the vendor directory of the workspace was not seen")
 	}
+	for _, sums := range []string{"example.org/lib v1.0.0 h1:a=\n", "example.org/lib v1.0.0 h1:b=\n"} {
+		before = inputs()
+		put("go.work.sum", sums)
+		if inputs() == before {
+			t.Error("the sums of the workspace were not seen")
+		}
+	}
+	before = inputs()
+	t.Setenv("GOWORK", "auto")
+	if inputs() != before {
+		t.Error("auto is the search go does without a setting")
+	}
 	t.Setenv("GOWORK", "off")
 	before = inputs()
 	put("c/lib.go", "package c\n")
@@ -203,6 +215,9 @@ func TestServersAndPermissionsAreNoFaultOfTheCode(t *testing.T) {
 		"go: example.org/lib@v1.0.0: reading https://proxy/lib.mod: 403 Forbidden\n":                                                            false,
 		"model/a.go:4:2: example.org/lib@v9.0.0: reading https://proxy/lib.mod: 404 Not Found\n":                                                true,
 		"model/a.go:4:9: cannot use \"503 Service Unavailable\" as int value\n":                                                                 true,
+		"model/a.go:4:2: example.org/lib@v1.0.0: reading https://proxy/lib.zip: unexpected EOF\nFAIL example.org/app [setup failed]\n":          false,
+		"model/a.go:4:2: example.org/lib@v1.0.0: Get \"https://proxy/lib.mod\": unexpected EOF\n":                                               false,
+		"model/a.go:9:2: syntax error: unexpected EOF, expected }\nFAIL example.org/app [setup failed]\n":                                       true,
 		"model/a.go:503:9: undefined: missing\n":                                                                                                true,
 	} {
 		if got := blamesSources(output); got != code {
@@ -234,7 +249,7 @@ func TestFails(t *testing.T) {
 func TestHangs(t *testing.T) { time.Sleep(time.Hour) }
 `)
 	session := sessionForTest(t)
-	both := session.runAtomRecording(root, "model/impl_test.go", "^(TestTalks|TestFails)$", nil, "")
+	both := session.runAtomRecording(root, "model/impl_test.go", "^(TestTalks|TestFails)$", nil, "", nil)
 	if got := both.ForTest("TestTalks"); !got.Passed || got.Err != nil {
 		t.Errorf("the one that talks: %+v", got)
 	}
@@ -286,5 +301,82 @@ func TestDiscoveryThatCouldNotReadIsTriedAgain(t *testing.T) {
 	second, err := session.CollectAtomExecutionSnapshotForPackages(g, nil)
 	if err != nil || second.DiscoveryErr != nil {
 		t.Errorf("the failure was remembered: %+v, %v", second, err)
+	}
+}
+
+// A build and a test read bytes, an embedded file wherever it lies and the files GOFLAGS
+// names; a journal is the same on a checkout with other line endings.
+func TestInputsAreWhatABuildReads(t *testing.T) {
+	root := t.TempDir()
+	put := func(file, text string) { rewrite(t, filepath.Join(root, filepath.FromSlash(file)), text) }
+	put("go.mod", "module m\n")
+	put("p/p.go", "package p\n\nimport _ \"embed\"\n\n//go:embed .assets/value.txt payload.test\nvar text string\n")
+	put("p/.assets/value.txt", "1\n")
+	put("p/payload.test", "1\n")
+	put("p/.assets/other.txt", "1\n")
+	put("p/testdata/input.txt", "a\nb\n")
+	put("over/p.go", "package p\n")
+	put("over.json", `{"Replace":{"p/p.go":"`+filepath.ToSlash(filepath.Join(root, ".over", "p.go"))+`"}}`)
+	put(".over/p.go", "package p\n")
+	t.Setenv("GOENV", "off")
+	t.Setenv("GOFLAGS", "-overlay=over.json")
+	inputs := func(portable bool) string {
+		t.Helper()
+		hash, err := moduleInputs(root, portable)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return hash
+	}
+	for _, c := range []struct {
+		file, text string
+		build      bool
+		journal    bool
+	}{
+		{"p/testdata/input.txt", "a\r\nb\r\n", true, false},
+		{"p/.assets/value.txt", "2\n", true, true},
+		{"p/payload.test", "2\n", true, true},
+		{"p/.assets/other.txt", "2\n", false, false},
+		{".over/p.go", "package p\n\nconst A = 1\n", true, true},
+	} {
+		build, journal := inputs(false), inputs(true)
+		put(c.file, c.text)
+		if got := inputs(false) != build; got != c.build {
+			t.Errorf("%s: a build sees the change: %v", c.file, got)
+		}
+		if got := inputs(true) != journal; got != c.journal {
+			t.Errorf("%s: the journal sees the change: %v", c.file, got)
+		}
+	}
+}
+
+// A phase runs code that changed after its fingerprint. Who waits for that run from
+// outside, or finds it in the cache, gets no verdict on the code it asked about.
+func TestAnswerOfAPhaseIsConfirmedForThoseOutside(t *testing.T) {
+	root, _ := markingFixture(t)
+	impl := filepath.Join(root, "model", "impl.go")
+	rewrite(t, impl, refusingSrc)
+	session := sessionForTest(t)
+	err := session.WithSteadyInputs(func(in *ExecutionSession) {
+		if _, err := in.inputsOf(root); err != nil {
+			t.Fatal(err)
+		}
+		looks := 0
+		session.readInputs = func(root string) (string, error) {
+			hash, err := readModuleInputs(root)
+			if looks++; looks == 1 { // the one outside asks about the code that refuses
+				rewrite(t, impl, acceptingSrc)
+				in.RunLinkedTest(root, markingTest, "TestA", nil)
+			}
+			return hash, err
+		}
+		if got := session.RunLinkedTest(root, markingTest, "TestA", nil); got.Passed || got.Err == nil {
+			t.Errorf("a pass of other code: %+v", got.TestRunResult)
+		}
+		session.readInputs = readModuleInputs
+		rewrite(t, impl, refusingSrc)
+	})
+	if err != nil {
+		t.Error(err)
 	}
 }

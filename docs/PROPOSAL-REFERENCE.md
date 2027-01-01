@@ -512,13 +512,17 @@ record. Besides:
 - `REVISIT_WHEN` names the condition to come back on, in its parentheses or in
   `revisit_marker`.
 - `HELD` -> `DECIDED` names a `chosen_variant` among the variants the conflict was
-  held open between; they cannot be changed in the same move.
+  held open between; they cannot be changed in the same move, nor by a move within
+  `HELD`: reopen the conflict as `DETECTED` first.
 - The ids of `variants` differ from each other.
 - Going back to `DETECTED` takes the decision off the conflict, with its `derived` and
-  its condition: the next decision needs a justification of its own.
-- A signed decision that is reopened or replaced by another signature is kept in the
-  conflict's `history` (derived, not a proposal key), with its sides, condition,
-  `derived` and chosen variant.
+  its condition: the next decision needs a justification of its own, and the move itself
+  takes no `derived`, `revisit_marker` or `chosen_variant`.
+- A decision that is reopened or replaced, by another signature or under the same one, is
+  kept in the conflict's `history` (derived, not a proposal key), with its sides,
+  condition, `derived`, sources and every variant, chosen or not.
+- `date` is the day the decision was made: not a later one than `--today`. So it is for
+  the signatures of the other proposals.
 
 ```json
 {
@@ -571,8 +575,11 @@ or re-type the claim, and require `decided_by`.
 **Required:** `assumption_id`, `new_status` (`HOLDS` | `UNCERTAIN` | `DEAD` |
 `IMPLEMENTS` — see [Enum reference](#enum-reference) above), `reason` (non-empty)
 **Optional:** `decided_by` (required when `new_status` is `HOLDS`, `DEAD`, or
-`IMPLEMENTS`; optional for `UNCERTAIN`), `date` (ISO date, defaults to
-today), `verbatim` (default `""`), `instrument` (default `"personal"`)
+`IMPLEMENTS`; optional for `UNCERTAIN`; a known Stakeholder), `date` (ISO date,
+defaults to today), `verbatim` (default `""`), `instrument` (default `"personal"`)
+
+The signature of the former status goes into the assumption's `history`; a status
+nobody signed has none.
 
 ```json
 {

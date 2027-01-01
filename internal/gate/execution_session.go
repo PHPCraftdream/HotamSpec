@@ -166,6 +166,38 @@ type AtomExecutionSnapshot struct {
 	TestFiles    map[string]map[string]string
 	SourceErr    error
 	DiscoveryErr error
+	found        map[string]bool // directory:test declared by a file that is built
+	twice        map[string]bool // the same by two such files
+}
+
+// declaredOf are the tests of the package at dir that stand in a file built here.
+func (s *AtomExecutionSnapshot) declaredOf(dir string) []string {
+	var tests []string
+	for test := range s.TestFiles[dir] {
+		if s.found[dir+":"+test] {
+			tests = append(tests, test)
+		}
+	}
+	return tests
+}
+
+// Misplaced says why what a run of the package shows is not about reference
+// (file:test/subtest): go finds a test by its name, whatever file holds it. "" is fine.
+func (s *AtomExecutionSnapshot) Misplaced(reference string) string {
+	file, test, ok := ParseFileColonSymbol(strings.TrimSpace(reference))
+	if !ok {
+		return ""
+	}
+	file = filepath.ToSlash(filepath.Clean(filepath.FromSlash(file)))
+	dir := snapshotPackageDir(file)
+	root, _, _ := strings.Cut(test, "/")
+	if s.twice[dir+":"+root] {
+		return fmt.Sprintf("%s is declared by two test files of %s, and a run tells nobody which of them it was: rename one", root, dir)
+	}
+	if actual := s.TestFiles[dir][root]; actual != "" && actual != file {
+		return fmt.Sprintf("%s is declared in %s, not in %s: correct the link", root, actual, file)
+	}
+	return ""
 }
 
 func CollectAtomExecutionSnapshot(g *ontology.Graph) (*AtomExecutionSnapshot, error) {
@@ -231,6 +263,8 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 		PackageFiles: make(map[string]string),
 		PackageRuns:  make(map[string]RecordingResult),
 		TestFiles:    make(map[string]map[string]string),
+		found:        make(map[string]bool),
+		twice:        make(map[string]bool),
 	}
 	for _, requirement := range g.Requirements {
 		if requirement.Status == ontology.StatusREJECTED {
@@ -281,7 +315,7 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 			running.Go(func() {
 				defer func() { <-workers }()
 				file := snapshot.PackageFiles[dir]
-				run := markVerdictGaps(s.runAtomRecording(root, file, testPattern, covered(file), hash).indexed(), admitted)
+				run := markVerdictGaps(s.runAtomRecording(root, file, testPattern, covered(file), hash, snapshot.declaredOf(dir)).indexed(), admitted)
 				mu.Lock()
 				defer mu.Unlock()
 				snapshot.PackageRuns[dir] = run
@@ -303,7 +337,7 @@ func (s *ExecutionSession) CollectAtomExecutionSnapshotForPackages(g *ontology.G
 	var unread *fs.PathError
 	passing := errors.As(snapshot.SourceErr, &unread) || errors.As(snapshot.DiscoveryErr, &unread)
 	for _, run := range snapshot.PackageRuns {
-		passing = passing || run.PackageErr() != nil
+		passing = passing || run.PackageErr() != nil || run.cutShort
 	}
 	if passing {
 		// The next request may have better luck; the checks of this phase read one result.

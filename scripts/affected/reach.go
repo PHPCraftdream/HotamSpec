@@ -41,6 +41,7 @@ import (
 	"go/parser"
 	"go/token"
 	"path"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -458,12 +459,14 @@ func selectTests(idx *moduleIndex, changes []fileChange, isGoSource func(file st
 		}
 	}
 	for _, change := range changes {
-		if !isGoSource(change.file) {
-			for _, n := range idx.nodes {
-				if namesFile(n, change.file) {
-					reach(n)
-				}
+		// A Go file may be embedded too: who reads its text is reached by any change in it.
+		source := isGoSource(change.file)
+		for _, n := range idx.nodes {
+			if source && embedsFile(n, change.file) || !source && namesFile(n, change.file) {
+				reach(n)
 			}
+		}
+		if !source {
 			continue
 		}
 		current := idx.byFile[change.file]
@@ -509,13 +512,15 @@ func selectTests(idx *moduleIndex, changes []fileChange, isGoSource func(file st
 	return out
 }
 
+func embedsFile(n *node, file string) bool {
+	return slices.ContainsFunc(n.embeds, func(pattern string) bool { return embedMatches(pattern, file) })
+}
+
 // namesFile: test-file declarations name the data they read; any declaration
 // names what it embeds.
 func namesFile(n *node, file string) bool {
-	for _, pattern := range n.embeds {
-		if embedMatches(pattern, file) {
-			return true
-		}
+	if embedsFile(n, file) {
+		return true
 	}
 	if !n.testFile {
 		return false

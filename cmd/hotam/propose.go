@@ -3,10 +3,12 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/loader"
 	"github.com/PHPCraftdream/HotamSpec/internal/proposal"
 	"github.com/PHPCraftdream/HotamSpec/internal/writelock"
@@ -425,6 +427,9 @@ func runPropose(
 	if outPath == "" {
 		outPath = defaultProposeOutPath(p)
 	}
+	if err := refuseDomainFile(outPath, domainDir); err != nil {
+		return err
+	}
 
 	// Marshal and write.
 	data, err := marshalProposalFile(p)
@@ -498,6 +503,19 @@ func proposeConfrontText(p proposal.Proposal) string {
 	default:
 		return p.TargetAnchor()
 	}
+}
+
+// refuseDomainFile: a draft must not replace what the domain is made of.
+func refuseDomainFile(outPath, domainDir string) error {
+	graph := graphPathForDomain(domainDir)
+	out, _ := os.Stat(outPath)
+	for _, path := range []string{graph, loader.LockPath(graph), loader.ManifestPath(graph)} {
+		info, err := os.Stat(path)
+		if fsio.JournalPath(path) == fsio.JournalPath(outPath) || err == nil && out != nil && os.SameFile(info, out) {
+			return fmt.Errorf("--out %s is %s of the domain itself, not a place for a draft; nothing was written", outPath, filepath.Base(path))
+		}
+	}
+	return nil
 }
 
 // defaultProposeOutPath picks a predictable default for --out when the caller

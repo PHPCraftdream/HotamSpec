@@ -693,3 +693,30 @@ func TestSyncDomainResult_JSONShape(t *testing.T) {
 		t.Errorf("decoded diff_hash = %v, want deadbeef", decoded["diff_hash"])
 	}
 }
+
+// A bridge that lost a list is broken; one with nothing to say prints [].
+func TestReadRegistryDump(t *testing.T) {
+	t.Parallel()
+	for dump, want := range map[string]struct {
+		requirements, stakeholders int
+		problem                    string
+	}{
+		`[]`: {}, `[{"id":"R-a"}]`: {requirements: 1},
+		`{"requirements":[],"stakeholders":[]}`:                       {},
+		`{"requirements":[{"id":"R-a"}],"stakeholders":[{"id":"s"}]}`: {1, 1, ""},
+		`null`:                                 {},
+		``:                                     {problem: "not a valid JSON array"},
+		`{"requirement":[],"stakeholders":[]}`: {problem: `"requirement"`},
+		`{"requirements":[]}`:                  {problem: "stakeholders"},
+		`{"requirements":null,"stakeholders":[]}`:                             {problem: "requirements"},
+		`{"requirements":[{"id":"R-a"}],"requirements":[],"stakeholders":[]}`: {problem: "requirements is given twice"},
+		`[{"id":"R-a","ID":"R-b"}]`:                                           {problem: "[0].ID is given twice"},
+	} {
+		requirements, stakeholders, err := readRegistryDump([]byte(dump))
+		if (err == nil) != (want.problem == "") || err != nil && !strings.Contains(err.Error(), want.problem) {
+			t.Errorf("%s: %v", dump, err)
+		} else if err == nil && (len(requirements) != want.requirements || len(stakeholders) != want.stakeholders) {
+			t.Errorf("%s: %d requirements, %d stakeholders", dump, len(requirements), len(stakeholders))
+		}
+	}
+}

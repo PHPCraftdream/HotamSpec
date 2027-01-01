@@ -44,7 +44,8 @@ func (p testPlan) everyTest() testPlan {
 // commands are the `go test` argument lists: one for the whole packages, one
 // for the narrowed ones. -run is one pattern for every narrowed package, so a
 // test that shares a selected test's name in another narrowed package runs
-// too: more, never less.
+// too: more, never less. A pattern too long for a command line is given for each
+// package by itself, and a package whose own is too long runs whole.
 func (p testPlan) commands(short bool) [][]string {
 	base := []string{"test", "-timeout", "30m"}
 	if short {
@@ -54,25 +55,41 @@ func (p testPlan) commands(short bool) [][]string {
 	if len(p.whole) > 0 {
 		out = append(out, append(append([]string{}, base...), p.whole...))
 	}
-	if len(p.narrowed) > 0 {
-		var names []string
-		for _, list := range p.narrowed {
-			names = append(names, list...)
+	if len(p.narrowed) == 0 {
+		return out
+	}
+	packages := sortedKeys(p.narrowed)
+	var names []string
+	for _, list := range p.narrowed {
+		names = append(names, list...)
+	}
+	if run := runPattern(names); len(run) <= maxRunPattern {
+		return append(out, append(append(append([]string{}, base...), "-run", run), packages...))
+	}
+	for _, pkg := range packages {
+		args := append([]string{}, base...)
+		if run := runPattern(p.narrowed[pkg]); len(run) <= maxRunPattern {
+			args = append(args, "-run", run)
 		}
-		sort.Strings(names)
-		names = dedupe(names)
-		run := "^$"
-		if len(names) > 0 {
-			quoted := make([]string, len(names))
-			for i, name := range names {
-				quoted[i] = regexp.QuoteMeta(name)
-			}
-			run = "^(" + strings.Join(quoted, "|") + ")$"
-		}
-		args := append(append([]string{}, base...), "-run", run)
-		out = append(out, append(args, sortedKeys(p.narrowed)...))
+		out = append(out, append(args, pkg))
 	}
 	return out
+}
+
+// maxRunPattern leaves room for the packages on a command line, which Windows ends at
+// 32767 characters.
+const maxRunPattern = 20000
+
+func runPattern(names []string) string {
+	if len(names) == 0 {
+		return "^$"
+	}
+	quoted := make([]string, len(names))
+	for i, name := range names {
+		quoted[i] = regexp.QuoteMeta(name)
+	}
+	sort.Strings(quoted)
+	return "^(" + strings.Join(dedupe(quoted), "|") + ")$"
 }
 
 // narrow keeps, in each selected package, the tests that reach the change,
@@ -80,6 +97,11 @@ func (p testPlan) commands(short bool) [][]string {
 func narrow(pkgs []pkg, root, base string, changed, selected []string) (testPlan, error) {
 	files, pkgNames, dirs, counts := moduleFiles(pkgs)
 	idx := buildIndex(files, pkgNames)
+	for _, n := range idx.nodes {
+		if n.entry && n.key.name != "TestMain" {
+			counts[n.key.pkg]++
+		}
+	}
 	isGoSource := func(file string) bool {
 		if !strings.HasSuffix(file, ".go") {
 			return false
@@ -199,13 +221,6 @@ func moduleFiles(pkgs []pkg) ([]goFile, map[string]string, map[string]bool, map[
 				}
 				f := goFile{pkg: rel, file: file, testFile: group.test, text: text}
 				files = append(files, f)
-				if group.test {
-					for _, n := range parseNodes(f, nil) {
-						if n.entry && n.key.name != "TestMain" {
-							counts[rel]++
-						}
-					}
-				}
 			}
 		}
 	}
@@ -220,15 +235,13 @@ func describeChanges(root, base string, changed []string, isGoSource func(string
 		return nil, err
 	}
 	mergeBase = strings.TrimSpace(mergeBase)
-	untrackedOut, err := git(root, "ls-files", "--others", "--exclude-standard")
+	untrackedOut, err := git(root, "ls-files", "-z", "--others", "--exclude-standard")
 	if err != nil {
 		return nil, err
 	}
 	untracked := map[string]bool{}
-	for _, f := range strings.Split(untrackedOut, "\n") {
-		if f = strings.TrimSpace(f); f != "" {
-			untracked[f] = true
-		}
+	for _, f := range fileNames(untrackedOut) {
+		untracked[f] = true
 	}
 	var out []fileChange
 	for _, file := range changed {

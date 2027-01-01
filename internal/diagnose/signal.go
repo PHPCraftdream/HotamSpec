@@ -216,7 +216,7 @@ func DiagnoseSignalsWithViolations(g *ontology.Graph, today string, violations [
 				Priority: PConflictStalled,
 				Check:    "conflict_acknowledged_stalled",
 				Target:   c.ID,
-			}.saying("conflict '%s' is ACKNOWLEDGED but undecided; resolver '%s' must DECIDE (rationale) or set REVISIT_WHEN",
+			}.saying("conflict '%s' is ACKNOWLEDGED but undecided; resolver '%s' must DECIDE (rationale), hold it open between variants (HELD) or set REVISIT_WHEN",
 				c.ID, c.Resolver))
 		}
 	}

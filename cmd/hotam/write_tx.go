@@ -70,17 +70,10 @@ func (s *writeSnapshot) take() (*writeSnapshot, error) {
 		return nil, fmt.Errorf("snapshot: %w", err)
 	}
 	s.files, s.mark = files, fsio.Mark()
-	// A file nobody wrote since is replaced only as it is now: an edit made while the
-	// command runs stops the command instead of vanishing under its output.
-	var absent []string
-	for _, path := range s.explicit {
-		if _, known := files[fsio.JournalPath(path)]; !known {
-			if _, err := os.Lstat(path); os.IsNotExist(err) {
-				absent = append(absent, fsio.JournalPath(path))
-			}
-		}
-	}
-	s.expected = fsio.Expect(files, absent)
+	// A file nobody wrote since is replaced only as it is now, and one that is not
+	// there only while it is not: an edit made while the command runs stops the
+	// command instead of vanishing under its output.
+	s.expected = fsio.Expect(files, s.covers)
 	return s, nil
 }
 
@@ -120,7 +113,7 @@ func (s *writeSnapshot) scan() (map[string][]byte, error) {
 			if entry.IsDir() {
 				return nil
 			}
-			if !entry.Type().IsRegular() || !strings.HasSuffix(path, tree.suffix) {
+			if !strings.HasSuffix(path, tree.suffix) {
 				return nil
 			}
 			return read(path)
@@ -184,7 +177,8 @@ func (s *writeSnapshot) concerns(dir string) bool {
 // first. A file someone else changed after the command did is kept and reported. It
 // tries every file and reports all that failed.
 func (s *writeSnapshot) restore() error {
-	s.release()
+	// Watched to the end: each file is put back only while it is as this command left it.
+	defer s.release()
 	left := fsio.Since(s.mark)
 	var files, dirs []string
 	for path, state := range left {

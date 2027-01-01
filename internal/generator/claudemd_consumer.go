@@ -143,11 +143,17 @@ func consumerFullTextPointer(g *ontology.Graph, domainName string) string {
 }
 
 // linkBase is the way from the directory of the crystal at selfCrystalPath to the
-// domain: a Markdown link starts at the file that holds it.
-func linkBase(repoRoot, domainName, selfCrystalPath string) string {
+// domain: a Markdown link starts at the file that holds it. domainDir is where the
+// domain is, "" for its place in the project.
+func linkBase(repoRoot, domainName, domainDir, selfCrystalPath string) string {
 	base := "domains/" + domainName
 	if selfCrystalPath != "" {
-		if rel, err := filepath.Rel(filepath.Dir(selfCrystalPath), filepath.Join(repoRoot, "domains", domainName)); err == nil {
+		if domainDir == "" {
+			domainDir = filepath.Join(repoRoot, "domains", domainName)
+		}
+		from, fromErr := filepath.Abs(filepath.Dir(selfCrystalPath))
+		to, toErr := filepath.Abs(domainDir)
+		if rel, err := filepath.Rel(from, to); fromErr == nil && toErr == nil && err == nil {
 			base = filepath.ToSlash(rel)
 		}
 	}
@@ -162,7 +168,7 @@ func packagePage(g *ontology.Graph, pkg string) string {
 		panic(err)
 	}
 	switch {
-	case !g.SelfExecutingAtoms && !layout.Multilingual() && g.Discipline != loader.DisciplineFull:
+	case !g.SelfExecutingAtoms && !layout.Multilingual() && (g.Discipline != loader.DisciplineFull || RequirementsMDWritten(g, true)):
 		// SPEC.md is there only if someone asked for it.
 		if RequirementsMDWritten(g, true) {
 			return localizedDocumentPath(g, "docs/gen/REQUIREMENTS.md")
@@ -472,7 +478,11 @@ func renderConsumerCrystal(g *ontology.Graph, domainName, repoRoot string, domai
 	}
 
 	// Essence: goals/director/charter only when declared.
-	m := loader.ResolveDomainPresentation(filepath.Join(repoRoot, "domains", domainName, "graph.json"))
+	graphPath := filepath.Join(repoRoot, "domains", domainName, "graph.json")
+	if _, err := os.Stat(loader.ManifestPath(graphPath)); err != nil && g.DomainDir != "" {
+		graphPath = filepath.Join(g.DomainDir, "graph.json") // a domain that stands by itself
+	}
+	m := loader.ResolveDomainPresentation(graphPath)
 	var essence []string
 	if m.Charter != "" {
 		essence = append(essence, serviceText(g, "- **charter** — %s", collapseWS(m.Charter)))
@@ -493,7 +503,7 @@ func renderConsumerCrystal(g *ontology.Graph, domainName, repoRoot string, domai
 		add("STAKEHOLDERS", serviceText(g, "Stakeholders: %s", strings.Join(st, " · ")))
 	}
 
-	add("REQUIREMENTS", renderConsumerRequirements(g, domainName, linkBase(repoRoot, domainName, selfCrystalPath)))
+	add("REQUIREMENTS", renderConsumerRequirements(g, domainName, linkBase(repoRoot, domainName, g.DomainDir, selfCrystalPath)))
 	add("STATUS", renderConsumerStatus(g, viol))
 	add("TENSIONS", renderConsumerTensions(g))
 

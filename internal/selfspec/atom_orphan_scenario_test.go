@@ -103,6 +103,9 @@ func TestDiscoverAtoms_EveryStoryIsReadOrRefused(t *testing.T) {
 	tell := func(id string) string {
 		return "hotamspec.NewScenario(t, " + id + ", \"A story\").Then(\"it ends\", t != nil)"
 	}
+	life := func(body string) map[string]string {
+		return map[string]string{"model/life_test.go": "package model\n\n" + imports + "func TestLife(t *testing.T) {\n\t" + body + "\n}\n"}
+	}
 	for name, c := range map[string]struct {
 		story string            // in the test that records the atom
 		files map[string]string // beside it
@@ -115,6 +118,11 @@ func TestDiscoverAtoms_EveryStoryIsReadOrRefused(t *testing.T) {
 		"a constant that is hidden":  {"id := \"R-human-age\"\n\t" + tell("id"), map[string]string{"model/ids_test.go": "package model\n\nconst id = \"R-lost\"\n\nvar _ = id\n"}, nil},
 		"a constant of another file": {tell("lost"), map[string]string{"model/ids.go": "package model\n\nconst lost = \"R-lost\"\n"}, []string{"R-lost", "human_test.go:TestAge"}},
 		"an id made at run time":     {tell(`"R-" + "lost"`), nil, []string{"R-lost", "human_test.go:TestAge"}},
+		"made at run time, alone":    {"", life("lost := \"R-lost\"\n\t" + tell("lost")), []string{"life_test.go:TestLife", "at run time"}},
+		"no id, alone":               {"", life(tell(`""`)), []string{"life_test.go:TestLife", "at run time"}},
+		"put together, alone":        {"", life(tell(`"R-" + "lost"`)), []string{"R-lost", "life_test.go:TestLife"}},
+		"constants for two systems":  {tell("id"), map[string]string{"model/ids.go": "package model\n\nconst id = \"R-human-age\"\n", "model/z.go": "//go:build ignore\n\npackage model\n\nconst id = \"R-lost\"\n"}, nil},
+		"another NewScenario":        {"", map[string]string{"model/life_test.go": "package model\n\nimport (\n\t\"testing\"\n\n\tother \"example.test/domain/tales/hotamspec\"\n)\n\nfunc TestLife(t *testing.T) { other.NewScenario(t, \"R-lost\", \"A story\") }\n", "tales/hotamspec/h.go": "package hotamspec\n\nimport \"testing\"\n\nfunc NewScenario(t *testing.T, id, title string) {}\n"}, nil},
 		"a file for another system":  {"", map[string]string{"model/life_test.go": "//go:build ignore\n\npackage model\n\n" + imports + "func TestLife(t *testing.T) { " + tell(`"R-lost"`) + " }\n"}, nil},
 	} {
 		files := map[string]string{
@@ -136,6 +144,26 @@ func TestDiscoverAtoms_EveryStoryIsReadOrRefused(t *testing.T) {
 			if !strings.Contains(err.Error(), want) {
 				t.Errorf("%s: the refusal must name %q: %v", name, want, err)
 			}
+		}
+	}
+}
+
+// A link to one subtest does not read the story of its neighbour.
+func TestTellsAboutTheLinkedSubtestOnly(t *testing.T) {
+	t.Parallel()
+	for link, want := range map[string][3]bool{ // the test itself, TestA/a/deep, TestA/b
+		"m/a_test.go:TestA":   {true, true, true},
+		"m/a_test.go:TestA/a": {false, true, false},
+		"m/b_test.go:TestA":   {false, false, false},
+	} {
+		r := ontology.Requirement{VerifiedBy: []string{link}}
+		for i, test := range []string{"m/a_test.go:TestA", "m/a_test.go:TestA/a/deep", "m/a_test.go:TestA/b"} {
+			if got := tellsAbout(r, test, true); got != want[i] {
+				t.Errorf("%s reads %s: %v", link, test, got)
+			}
+		}
+		if got := tellsAbout(r, "m/a_test.go:TestA", false); got != strings.HasPrefix(link, "m/a_test.go") {
+			t.Errorf("%s may read a story of TestA: %v", link, got)
 		}
 	}
 }

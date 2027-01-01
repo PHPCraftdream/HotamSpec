@@ -1,6 +1,7 @@
 package hotamspec
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -325,5 +326,127 @@ func TestTypedValue_RefusesToHoldItself(t *testing.T) {
 	child := Array([]TypedValue{Integer("1")})
 	if got := renderValue(Array([]TypedValue{child, child})); got != "[[1], [1]]" {
 		t.Errorf("a shared child rendered %q", got)
+	}
+}
+
+type hiding struct{ m map[string]any }
+type hidingPointer struct {
+	n    *int
+	name string
+	nil_ *int
+}
+
+// fmt reads the fields that are not exported, by address and without end.
+func TestRenderValue_HiddenFieldsAreFollowed(t *testing.T) {
+	m := map[string]any{"n": 1}
+	value := hiding{m}
+	m["back"] = value
+	one, again := 1, 1
+	for want, value := range map[string]any{
+		"{map[back:{<cycle>} n:1]}":   value,
+		"[{map[back:{<cycle>} n:1]}]": []any{value},
+		"{1 a <nil>}":                 hidingPointer{&one, "a", nil},
+		"{2 b}":                       eqPairOf(2, "b"),
+	} {
+		if got := renderValue(value); got != want {
+			t.Errorf("rendered %q, want %q", got, want)
+		}
+	}
+	if renderValue(hidingPointer{n: &one}) != renderValue(hidingPointer{n: &again}) {
+		t.Error("equal data at two addresses reads differently")
+	}
+	if ft := (&fakeT{}); !Fact(ft, eqBox[hiding]{value}.Value, value, WithInput(value)).Passed {
+		t.Errorf("a value equals itself: %v", ft.errors)
+	}
+	if got := renderValue(func() int { return 1 }); got != "func() int" {
+		t.Errorf("a function reads %q", got)
+	}
+}
+
+func eqPairOf(n int, s string) any {
+	return struct {
+		n int
+		s string
+	}{n, s}
+}
+
+type loopError struct{ others []error }
+
+func (*loopError) Error() string     { return "loop" }
+func (e *loopError) Unwrap() []error { return append([]error{e}, e.others...) }
+
+type endlessError struct{ n int }
+
+func (e endlessError) Error() string { return "endless" }
+func (e endlessError) Unwrap() error { return endlessError{e.n + 1} }
+
+// An error may wrap itself: looking for another one in it still ends.
+func TestEq_ErrorsThatWrapThemselves(t *testing.T) {
+	for name, c := range map[string]struct {
+		got   error
+		equal bool
+	}{
+		"without the wanted one":    {&loopError{}, false},
+		"the wanted one beside":     {&loopError{[]error{fmt.Errorf("at the door: %w", errDisplayClosed)}}, true},
+		"a new one each time":       {endlessError{}, false},
+		"wrapped twice":             {fmt.Errorf("b: %w", fmt.Errorf("a: %w", errDisplayClosed)), true},
+		"joined with another error": {errors.Join(errors.New("x"), errDisplayClosed), true},
+	} {
+		if got := NewScenario(&fakeT{}, "R-x", "x").Eq(name, c.got, errDisplayClosed); got != c.equal {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+}
+
+// Two bound methods share their code, not what they return.
+func TestEq_FunctionsAreNotCompared(t *testing.T) {
+	type held struct{ F func() int }
+	one, two := eqBox[int]{1}, eqBox[int]{2}
+	for name, c := range map[string]struct {
+		got, want any
+		equal     bool
+	}{
+		"bound methods": {one.Value, two.Value, false},
+		"in a field":    {held{one.Value}, held{two.Value}, false},
+		"none":          {(func() int)(nil), (func() int)(nil), true},
+		"none in one":   {held{}, held{}, true},
+	} {
+		if got := NewScenario(&fakeT{}, "R-x", "x").Eq(name, c.got, c.want); got != c.equal {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+}
+
+func TestTypedValue_MarshalOfACycleEnds(t *testing.T) {
+	list := TypedValue{Kind: "array", Items: make([]TypedValue, 1)}
+	list.Items[0] = list
+	object := TypedValue{Kind: "object", Fields: map[string]TypedValue{}}
+	object.Fields["self"] = object
+	for _, value := range []TypedValue{list, object} {
+		if _, err := json.Marshal(value); err == nil || !strings.Contains(err.Error(), "holds itself") {
+			t.Errorf("an %s that holds itself: %v", value.Kind, err)
+		}
+	}
+	child := Array([]TypedValue{Bytes(nil)})
+	data, err := json.Marshal(Object(map[string]TypedValue{"a": child, "b": child, "c": Array(nil)}))
+	if want := `{"kind":"object","fields":{"a":{"kind":"array","items":[{"kind":"bytes","encoding":"base64","bytes":""}]},"b":{"kind":"array","items":[{"kind":"bytes","encoding":"base64","bytes":""}]},"c":{"kind":"array","items":[]}}}`; err != nil || string(data) != want {
+		t.Errorf("%s (%v)", data, err)
+	}
+}
+
+// Values that read alike in a sentence are told apart beside it.
+func TestFact_ExactValueOfAList(t *testing.T) {
+	exact := func(value any) string {
+		ft := &fakeT{}
+		Fact(ft, eqBox[any]{value}.Value, value)
+		return exactOf(value)
+	}
+	for _, pair := range [][2]any{{[]string{}, []string{""}}, {[]string{"a b"}, []string{"a", "b"}}} {
+		if renderValue(pair[0]) != renderValue(pair[1]) || exact(pair[0]) == exact(pair[1]) {
+			t.Errorf("%q and %q: %s, %s", pair[0], pair[1], exact(pair[0]), exact(pair[1]))
+		}
+	}
+	if exact([]string{"a"}) != exact([]string{"a"}) || exact("a") != "" || exact(1) != "" {
+		t.Error("only what may hide something has an exact form, and equal values share it")
 	}
 }

@@ -4,8 +4,10 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"time"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/docbundle"
 	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 )
 
@@ -28,8 +30,13 @@ func publicationStampedDate(contents []byte) (string, bool) {
 func domainGenerationDate(domainDir string) (string, bool) {
 	genDir := filepath.Join(domainDir, "docs", "gen")
 	for _, name := range []string{"live-state", "AGENT-CONTEXT"} {
-		paths, _ := fsio.Files(genDir, name, ".md")
-		for _, path := range paths {
+		// The main document first; a copy someone made of one has no say.
+		paths, _ := fsio.Files(genDir, name+".", ".md")
+		paths = slices.DeleteFunc(paths, func(path string) bool {
+			language, localized := docbundle.LocalizedOutputLanguage(filepath.Base(path))
+			return !localized || filepath.Base(path) != name+"."+language+".md"
+		})
+		for _, path := range append([]string{filepath.Join(genDir, name+".md")}, paths...) {
 			if contents, err := os.ReadFile(path); err == nil {
 				if date, ok := publicationStampedDate(contents); ok {
 					return date, true

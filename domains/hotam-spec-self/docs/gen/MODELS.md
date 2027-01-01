@@ -1076,8 +1076,8 @@ ProvenanceChecker is injected by the caller (cmd/hotam) so ApplyBatch can enforc
   ApplyBatch applies a sequence of proposals to a single graph atomically: it loads the graph once, applies every proposal to the same in-memory graph (each checked against a rolling invariant baseline via applyToGraph — proposal i must not introduce violations relative to the state after proposal i-1, exactly mirroring N sequential Apply calls), and writes the graph to disk exactly once, only if every proposal succeeded. If any proposal fails validation, mutation, or introduces new invariant violations, ApplyBatch returns an error naming the offending proposal and the graph on disk (graph.json + graph.lock) is left untouched.  SEMANTIC-CONFLICT GATE (batch path): for each ProposedRequirement, BEFORE applyToGraph mutates g, ApplyBatch invokes the injected checkConflict against the ROLLING in-memory graph. The caller owns classification and blocks only when an explicit unresolved Conflict carrier names both the candidate ID and another member ID. Lexical markers, token overlap, source links, and relations may produce advisory findings but are not blockers. A refusal returns before WriteGraph/WriteLock, so the entire batch remains atomic. There is no per-item decision override in batch mode; a blocked item must be applied individually with a recorded decision. checkConflict may be nil when the caller does not require this gate.  PROVENANCE GATE (batch path): mirrors the semantic-conflict gate's shape and placement. For each ProposedRequirement, BEFORE applyToGraph mutates g, ApplyBatch invokes the injected checkProvenance (a ProvenanceChecker) against the ROLLING in-memory graph and refuses the ENTIRE batch if it reports a missing-provenance error — same rolling-graph semantics as checkConflict (catches proposals against pre-existing state AND against an earlier item of the same batch). checkProvenance may be nil, in which case no provenance checking is performed.
 - `func ApplyBatchWithBaseline(session *gate.ExecutionSession, graphPath string, today string, ps []Proposal, checkConflict ConflictChecker, checkProvenance ProvenanceChecker) (Baseline, error)`
   ApplyBatchWithBaseline is ApplyBatch that also returns the Baseline of the graph before the first proposal of the batch. The checks run in the command's session, if it has one.
-- `func ApplyWithBaseline(session *gate.ExecutionSession, graphPath string, today string, p Proposal, gates ...func(*ontology.Graph)) (Baseline, error)`
-  ApplyWithBaseline is Apply that also returns the violations the graph showed before the proposal (its Baseline), so a caller's post-write check can tell what the write introduced from what it found. The checks run in the command's session, if it has one. gates judge the very graph that is then changed.
+- `func ApplyWithBaseline(session *gate.ExecutionSession, graphPath string, today string, p Proposal, gate, record func(*ontology.Graph)) (Baseline, error)`
+  ApplyWithBaseline is Apply that also returns the violations the graph showed before the proposal (its Baseline), so a caller's post-write check can tell what the write introduced from what it found. The checks run in the command's session, if it has one. gate judges the very graph that is then changed; record adds to it what the decision leaves behind. Either may be nil.
 
 ## `internal/proposal/mutate.go`
 
@@ -1167,6 +1167,8 @@ ArtifactStep is one Step's JSON projection. New detail fields are omitted when u
 | `Observations` | `[]Observation` | `json:"observations,omitempty"` |  |
 | `Context` | `*ArtifactContext` | `json:"context,omitempty"` |  |
 | `In` | `map[string]string` | `json:"in,omitempty"` |  |
+| `Mode` | `string` | `json:"mode,omitempty"` | Mode is "rule" for a supporting example of a rule: its method carries a body. |
+| `Exact` | `string` | `json:"exact,omitempty"` | Exact tells apart the values of a fact that read alike, such as [] and [""]: the digest of the typed value, only where the text may hide something. |
 
 ### `ByteSpan` (struct)
 
@@ -1278,6 +1280,11 @@ Evidence is an executed method result. Holds consumes it without executing the s
 | `hasTolerance` | `bool` |  |  |
 | `tolerance` | `float64` |  |  |
 
+**Methods:**
+
+- `func (e Evidence) mode() string`
+  mode is "rule" for an example of a rule, "" for any other.
+
 ### `EvidenceOption` (type, value)
 
 EvidenceOption shares the Evidence carrier so Holds can consume execution evidence and options in one ordered argument list.
@@ -1357,7 +1364,7 @@ Scenario narrates one verified_by test's proof, in Given/When/Then/Value steps, 
 **Methods:**
 
 - `func (s *Scenario) Eq(label string, got, want any) bool`
-  Eq asserts got == want and records the outcome with the VALUE taken from execution, not from the author's hand: the recorded StepThen's Desc is `label + " " + renderValue(got)`, so the narrated number/string is whatever the code actually produced -- an author cannot write "born 1990" in the text while the code asserts 1987.  EQUALITY RULE (strict on type and on value): after dereferencing non-nil pointers on both sides, got and want must have the SAME dynamic type AND hold the same data (sameData), never merely print alike: []string{""} differs from []string{}. Floats compare by their bits; a struct with unexported fields that writes its own text (time.Time) compares by that text. So Eq("x", 1, 1.0) FAILS (int vs float64). ERRORS: a want that is a non-nil error also matches any got error that wraps it (errors.Is), so a sentinel matches itself returned with added context; otherwise errors compare by type and Error() text like any value. A nil slice and an empty slice of the same type are equal: both mean "no items". CONVENIENCE FOR CONSTANTS: Go erases "untyped constant" at runtime, so a want whose type is a predeclared default constant type (bool, int, rune/ int32, float64, string) is converted to got's type when got's basic kind is in the same family (bool; any int/uint kind; float32/float64; string) and the conversion is lossless (round-trips; no overflow/truncation). Hence Eq("year", BirthYear(1987), 1987) and Eq("kind", Kind("a"), "a") pass, while int vs float never converts across families. On mismatch it reports via t.Errorf (non-fatal, like Then) including label, both renderings and types. A comparison involving a TypedValue instead uses exact structural identity, so byte payloads, scalar kinds, diagnostic-field presence, and float bits remain distinct without changing ordinary Fact behavior. Prefer Eq for value facts ("blocker_count is 0"), Then for boolean predicates ("sign-off is rejected").
+  Eq asserts got == want and records the outcome with the VALUE taken from execution, not from the author's hand: the recorded StepThen's Desc is `label + " " + renderValue(got)`, so the narrated number/string is whatever the code actually produced -- an author cannot write "born 1990" in the text while the code asserts 1987.  EQUALITY RULE (strict on type and on value): after dereferencing non-nil pointers on both sides, got and want must have the SAME dynamic type AND hold the same data (sameData), never merely print alike: []string{""} differs from []string{}. Floats compare by their bits; a struct with unexported fields that writes its own text (time.Time) compares by that text. Functions are equal only when both are nil. So Eq("x", 1, 1.0) FAILS (int vs float64). ERRORS: a want that is a non-nil error also matches any got error that wraps it (errors.Is), so a sentinel matches itself returned with added context; otherwise errors compare by type and Error() text like any value. A nil slice and an empty slice of the same type are equal: both mean "no items". CONVENIENCE FOR CONSTANTS: Go erases "untyped constant" at runtime, so a want whose type is a predeclared default constant type (bool, int, rune/ int32, float64, string) is converted to got's type when got's basic kind is in the same family (bool; any int/uint kind; float32/float64; string) and the conversion is lossless (round-trips; no overflow/truncation). Hence Eq("year", BirthYear(1987), 1987) and Eq("kind", Kind("a"), "a") pass, while int vs float never converts across families. On mismatch it reports via t.Errorf (non-fatal, like Then) including label, both renderings and types. A comparison involving a TypedValue instead uses exact structural identity, so byte payloads, scalar kinds, diagnostic-field presence, and float bits remain distinct without changing ordinary Fact behavior. Prefer Eq for value facts ("blocker_count is 0"), Then for boolean predicates ("sign-off is rejected").
 - `func (s *Scenario) Given(desc string, kvPairs ...any)`
   Given records a precondition the scenario starts from. kvPairs is an optional list of alternating keys and values:  	s.Given("a package with one outstanding blocker", "rule_id", "ac-orphan")  An odd-length list fails the test at once instead of dropping the last key.
 - `func (s *Scenario) In(language, text string)`
@@ -1418,6 +1425,8 @@ Step is one recorded moment in a Scenario's narrative -- a Given precondition, t
 | `Observations` | `[]Observation` |  |  |
 | `Context` | `*ArtifactContext` |  |  |
 | `In` | `map[string]string` |  |  |
+| `Mode` | `string` |  |  |
+| `Exact` | `string` |  |  |
 
 ### `StepKind` (type, value)
 
@@ -1470,7 +1479,7 @@ TypedValue mirrors the portable observed-value schema. Bytes contains base64 whe
 **Methods:**
 
 - `func (value TypedValue) MarshalJSON() ([]byte, error)`
-  MarshalJSON preserves explicit empty byte, object, and ordered array payloads.
+  MarshalJSON preserves explicit empty byte, object, and ordered array payloads. A value that holds itself has no JSON.
 - `func (value *TypedValue) UnmarshalJSON(data []byte) error`
   UnmarshalJSON accepts only the explicit typed envelope, never user-key wrappers.
 

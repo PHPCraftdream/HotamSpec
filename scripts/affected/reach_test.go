@@ -222,3 +222,21 @@ func TestUnlinkedDocumentRunsItsReadersWhole(t *testing.T) {
 		}
 	}
 }
+
+// A Go file that is embedded is read as text: a change of one constant in it reaches
+// those who use the constant and those who read the text, in another package too.
+func TestChangedEmbeddedSourceReachesItsReaders(t *testing.T) {
+	files := []goFile{
+		{pkg: "canon", file: "canon/rec.go", text: []byte("package canon\n\nconst Env = \"A\"\n\nconst Other = \"B\"\n")},
+		{pkg: "canon", file: "canon/embed.go", text: []byte("package canon\n\nimport _ \"embed\"\n\n//go:embed rec.go\nvar Source string\n")},
+		{pkg: "canon", file: "canon/rec_test.go", testFile: true, text: []byte("package canon\n\nimport \"testing\"\n\nfunc TestEnv(t *testing.T) { _ = Env }\n\nfunc TestOther(t *testing.T) { _ = Other }\n")},
+		{pkg: "gate", file: "gate/gate_test.go", testFile: true, text: []byte("package gate\n\nimport (\n\t\"testing\"\n\n\t\"" + modulePath + "/canon\"\n)\n\nfunc TestText(t *testing.T) { _ = canon.Source }\n")},
+	}
+	names := map[string]string{"canon": "canon", "gate": "gate"}
+	isGo := func(string) bool { return true }
+	pkgOf := func(f string) string { return f[:strings.LastIndex(f, "/")] }
+	sel := selectTests(buildIndex(files, names), []fileChange{{file: "canon/rec.go", current: []lineRange{{3, 3}}}}, isGo, pkgOf, names)
+	if want := map[string][]string{"canon": {"TestEnv"}, "gate": {"TestText"}}; !reflect.DeepEqual(sel.tests, want) {
+		t.Errorf("selected %v, want %v", sel.tests, want)
+	}
+}

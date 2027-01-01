@@ -329,7 +329,7 @@ func TestApply_GateSignoffBatch_SignedFullyPopulatedSucceeds(t *testing.T) {
 		Entries: []GateSignoffEntry{
 			{
 				RequirementID: "R-1", Stage: "P-G0", State: ontology.GateSignoffStateSigned, PipelineRun: "run-1",
-				DecidedBy: "outsider", Date: "2026-07-22", Verbatim: "approved at review",
+				DecidedBy: "outsider", Date: "2026-07-02", Verbatim: "approved at review",
 				Instrument: ontology.SignoffInstrumentPersonal, Evidence: []string{"docs/review.md"},
 			},
 		},

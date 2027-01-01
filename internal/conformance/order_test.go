@@ -200,3 +200,126 @@ func TestPrecedenceIsWitnessedByTheSelectedRunOnly(t *testing.T) {
 		}
 	}
 }
+
+func precedenceOf(report Report, atom, scope, profile, operation string) string {
+	for _, p := range report.Precedence {
+		if p.AtomID == atom && p.Scope == scope && p.Profile == profile && p.Operation == operation {
+			return p.Status
+		}
+	}
+	return ""
+}
+
+// What a profile can do is not what a run did: without its operation a run does not
+// speak for an order that holds for one operation only.
+func TestPrecedenceOfAnOperationNeedsTheOperation(t *testing.T) {
+	t.Parallel()
+	pair := []string{"R-a", "R-b"}
+	for _, c := range []struct {
+		operation, selected, want string
+		can                       []string
+		blocks                    bool
+	}{
+		{"", "R-b", "", []string{"read", "write"}, false}, {"", "R-a", "", []string{"read", "write"}, false},
+		{"", "R-b", "discrepancy", []string{"read"}, true}, // it can only have been a read
+		{"read", "R-b", "discrepancy", []string{"read", "write"}, true}, {"read", "R-a", "witnessed", []string{"read", "write"}, false},
+		{"write", "R-b", "", []string{"read", "write"}, false},
+	} {
+		a := rule("R-a", ontology.CaseDefinition{ID: "K", AtomIDs: pair, Profile: "p", Operation: c.operation})
+		a.Precedence = []ontology.PrecedenceLink{{Target: "R-b", Scope: "s", Applicability: &ontology.Applicability{Operations: []string{"read"}}}}
+		execution := passed("K", "R-a")
+		execution.Profile, execution.Operation, execution.Selection = "p", c.operation, &ontology.SelectionEvidence{Matched: pair, Selected: c.selected}
+		report := Audit(&ontology.Graph{Requirements: []ontology.Requirement{a, rule("R-b")}, Conformance: &ontology.ConformanceConfig{
+			RuleCases: true, Profiles: []ontology.Profile{{ID: "p", Operations: c.can}}}}, []Execution{execution})
+		if got := precedenceOf(report, "R-a", "s", "p", c.operation); got != c.want || hasIssue(report, IssuePrecedenceDiscrepancy, "") != c.blocks {
+			t.Errorf("%q of %v chose %s: %q, issues %+v", c.operation, c.can, c.selected, got, report.Issues)
+		}
+	}
+}
+
+// Two scopes may order the same rules the other way round. A run that does not say
+// which one it is of proves neither and breaks neither.
+func TestPrecedenceOfOppositeScopes(t *testing.T) {
+	t.Parallel()
+	pair := []string{"R-a", "R-b"}
+	for apart, want := range map[bool][2]string{false: {"unwitnessed", "unwitnessed"}, true: {"witnessed", ""}} {
+		a, b := rule("R-a", ontology.CaseDefinition{ID: "K", AtomIDs: pair, Operation: "read"}), rule("R-b")
+		a.Precedence, b.Precedence = []ontology.PrecedenceLink{{Target: "R-b", Scope: "x"}}, []ontology.PrecedenceLink{{Target: "R-a", Scope: "y"}}
+		if apart {
+			b.Precedence[0].Applicability = &ontology.Applicability{Operations: []string{"write"}}
+		}
+		execution := passed("K", "R-a")
+		execution.Operation, execution.Selection = "read", &ontology.SelectionEvidence{Matched: pair, Selected: "R-a"}
+		report := Audit(&ontology.Graph{Requirements: []ontology.Requirement{a, b}, Conformance: &ontology.ConformanceConfig{RuleCases: true}}, []Execution{execution})
+		got := [2]string{precedenceOf(report, "R-a", "x", "", "read"), precedenceOf(report, "R-b", "y", "", "read")}
+		if got != want || hasIssue(report, IssuePrecedenceDiscrepancy, "") {
+			t.Errorf("told apart %v: %v, issues %+v", apart, got, report.Issues)
+		}
+	}
+}
+
+// A shared case runs for the other rule too: that is no proof of an order in which one
+// of the two does not apply.
+func TestPrecedenceNeedsBothRulesToApply(t *testing.T) {
+	t.Parallel()
+	pair := []string{"R-a", "R-b"}
+	for applies, want := range map[string]string{"p": "witnessed", "q": "unwitnessed"} {
+		a := rule("R-a", ontology.CaseDefinition{ID: "K", AtomIDs: pair, Profile: "p"})
+		a.Precedence, a.Applicability = []ontology.PrecedenceLink{{Target: "R-b", Scope: "s"}}, &ontology.Applicability{Profiles: []string{applies}}
+		first, second := passed("K", "R-a"), passed("K", "R-b")
+		for _, e := range []*Execution{&first, &second} {
+			e.Profile, e.Selection = "p", &ontology.SelectionEvidence{Matched: pair, Selected: "R-a"}
+		}
+		for _, executions := range [][]Execution{{first, second}, {second, first}} {
+			report := Audit(&ontology.Graph{Requirements: []ontology.Requirement{a, rule("R-b")}, Conformance: &ontology.ConformanceConfig{
+				RuleCases: true, Profiles: []ontology.Profile{{ID: "p"}, {ID: "q"}}}}, executions)
+			if got := precedenceOf(report, "R-a", "s", "p", ""); got != want {
+				t.Errorf("R-a applies in %s: %s, want %s", applies, got, want)
+			}
+		}
+	}
+}
+
+// A record left by a skipped test does not soften a MUST that is not supported.
+func TestUnsupportedMustBlocksWithoutAVerdict(t *testing.T) {
+	t.Parallel()
+	skipped, lost, failed := passed("K", "R-a"), passed("K", "R-a"), passed("K", "R-a")
+	skipped.Verdict, lost.Verdict, failed.Verdict = "skip", "unverified", "fail"
+	for name, c := range map[string]struct {
+		executions []Execution
+		strength   string
+		blocks     bool
+	}{
+		"nothing ran": {nil, "MUST", true}, "skipped": {[]Execution{skipped}, "MUST", true}, "no verdict": {[]Execution{lost}, "MUST", true},
+		"SHOULD": {[]Execution{skipped}, "SHOULD", false}, "it ran": {[]Execution{passed("K", "R-a")}, "MUST", false}, "it failed": {[]Execution{failed}, "MUST", true},
+	} {
+		a := rule("R-a", ontology.CaseDefinition{ID: "K", AtomIDs: []string{"R-a"}})
+		a.Strength, a.Coverage = c.strength, &ontology.CoverageDeclaration{Status: ontology.CoverageUnsupported, Rationale: "no such hardware"}
+		report := Audit(&ontology.Graph{Requirements: []ontology.Requirement{a}, Conformance: &ontology.ConformanceConfig{RuleCases: true}}, c.executions)
+		blocked := slices.ContainsFunc(report.Issues, func(i Issue) bool {
+			return i.Disposition == DispositionViolation && (i.Code == IssueProfileUnsupported || i.Code == IssueCaseDiscrepancy)
+		})
+		if blocked != c.blocks {
+			t.Errorf("%s: %+v", name, report.Issues)
+		}
+	}
+}
+
+// Two tests record one case by mistake: both are named, in any order of the runs.
+func TestIssuesOfTwoTestsStayTwo(t *testing.T) {
+	t.Parallel()
+	g := &ontology.Graph{Requirements: []ontology.Requirement{rule("R-a", ontology.CaseDefinition{ID: "K", AtomIDs: []string{"R-a"}, Test: "a_test.go:TestA/x"})}, Conformance: &ontology.ConformanceConfig{RuleCases: true}}
+	y, z := passed("K", "R-a"), passed("K", "R-a")
+	y.Test, z.Test = "a_test.go:TestA/y", "a_test.go:TestA/z"
+	for _, executions := range [][]Execution{{y, z}, {z, y}} {
+		var tests []string
+		for _, issue := range Audit(g, executions).Issues {
+			if issue.Code == IssueCaseTestMismatch {
+				tests = append(tests, issue.Execution.Test)
+			}
+		}
+		if !slices.Equal(tests, []string{y.Test, z.Test}) {
+			t.Errorf("named %v", tests)
+		}
+	}
+}

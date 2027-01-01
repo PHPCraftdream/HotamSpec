@@ -188,17 +188,19 @@ jobs:
 
       # The patch above is of the merge. A branch behind its base gets its own.
       - name: Patch for the branch
+        id: branch_patch
         if: failure() && steps.merged.outputs.code == '3' && github.event_name == 'pull_request'
         env:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: bash scripts/branch-patch.sh "$HEAD" "$RUNNER_TEMP/merged.patch" "$RUNNER_TEMP/regen.patch"
 
       - name: Patch for a pushed commit
+        id: commit_patch
         if: failure() && steps.merged.outputs.code == '3' && github.event_name != 'pull_request'
-        run: cp "$RUNNER_TEMP/merged.patch" "$RUNNER_TEMP/regen.patch"
+        run: mv "$RUNNER_TEMP/merged.patch" "$RUNNER_TEMP/regen.patch"
 
       - name: Upload regen.patch
-        if: failure()
+        if: failure() && (steps.branch_patch.outcome == 'success' || steps.commit_patch.outcome == 'success')
         uses: actions/upload-artifact@v4
         with:
           name: regen-patch
@@ -267,7 +269,7 @@ jobs:
         run: go build ./...
 
       - name: process handling
-        run: go test -count=1 -timeout 10m -run "^TestRunBounded" ./internal/gate
+        run: go test -count=1 -timeout 10m -run "^TestRunBounded(ReturnsDespiteALeftoverChild|LeavesNoChildRunning|ReportsAKilledProcess)$" ./internal/gate
 
       - name: consumer path end to end
         run: go test -count=1 -timeout 15m -run "^TestExternal_(Quickstart|RenamedType)" ./cmd/hotam

@@ -349,3 +349,42 @@ func TestOnlyAnyAckDoesNotCreateFalseConflictHistory(t *testing.T) {
 		}
 	}
 }
+
+// The acknowledgement is part of the change that is judged: dated before the last
+// entry it is refused with the rest, and it is written once.
+func TestAcknowledgementIsJudgedWithTheChange(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lands several proposals; covered by the full run")
+	}
+	t.Parallel()
+	domainDir := setupGateTestDomain(t)
+	conflictID := seedFormalGateConflict(t, domainDir, "R-formal-a", "operators may archive audit logs", "R-formal-b", "build agents calculate package checksums")
+	path := graphPathForDomain(domainDir)
+	apply := func(claim, day string) error {
+		return cmdApplyProposal([]string{"--domain", domainDir, "--today", day, "--ack-conflict", conflictID, writeReqProposalJSON(t, "R-formal-a", claim)})
+	}
+	history := func() []ontology.HistoryEntry {
+		r, _ := ontology.RequirementByID(domainGraph(t, domainDir), "R-formal-a")
+		return r.History
+	}
+	if err := apply("operators archive audit logs at night", "2026-07-20"); err != nil {
+		t.Fatal(err)
+	}
+	entries := len(history())
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := apply("operators archive audit logs at night", "2026-07-19"); err == nil || !strings.Contains(err.Error(), "check_requirement_history_wellformed") {
+		t.Errorf("an entry older than the last one: %v", err)
+	}
+	if after, err := os.ReadFile(path); err != nil || string(after) != string(before) {
+		t.Errorf("a refused acknowledgement changed the graph (%v)", err)
+	}
+	if err := apply("operators archive audit logs at night", "2026-07-21"); err != nil {
+		t.Fatal(err)
+	}
+	if now := history(); len(now) != entries+1 || !strings.Contains(now[entries].Summary, conflictID) {
+		t.Errorf("one more entry expected: %+v", now)
+	}
+}

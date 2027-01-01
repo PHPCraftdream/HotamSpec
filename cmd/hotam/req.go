@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -27,6 +28,9 @@ func cmdReq(args []string) error {
 	// boolean flags. A bare "help" is a request only as the subcommand itself —
 	// after one it is an argument (`req search help`).
 	for _, a := range args {
+		if a == "--" {
+			break // the rest is text
+		}
 		if a == "-h" || a == "--help" {
 			printReqUsage()
 			return nil
@@ -77,6 +81,9 @@ var reqBooleanFlags = map[string]struct{}{
 func splitSubcommand(args []string) (sub string, rest []string, ok bool) {
 	for i := 0; i < len(args); i++ {
 		a := args[i]
+		if a == "--" && i+1 < len(args) {
+			return args[i+1], slices.Concat(args[:i+1], args[i+2:]), true
+		}
 		if strings.HasPrefix(a, "-") && a != "-" {
 			_, isBool := reqBooleanFlags[a]
 			if !isBool && !strings.Contains(a, "=") && i+1 < len(args) && !isFlagToken(args[i+1]) {

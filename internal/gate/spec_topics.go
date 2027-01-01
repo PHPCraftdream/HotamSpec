@@ -195,7 +195,7 @@ func (w *topicWriter) rules(reqs []ontology.Requirement, rows map[string]SpecRow
 			if rows[r.ID].sourceError != nil {
 				return rows[r.ID].sourceError
 			}
-			rendered, err := renderNormativeRequirementAt(w.g, rows[r.ID], w.language, seen, "###", models, true)
+			rendered, err := renderNormativeRequirementAt(w.g, rows[r.ID], w.language, seen, "###", models, true, w.page)
 			if err != nil {
 				return err
 			}

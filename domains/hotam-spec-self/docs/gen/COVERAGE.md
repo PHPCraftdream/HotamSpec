@@ -32,7 +32,7 @@ Per R-authored-spec-layer-progression, extended with a fifth rung: a domain is f
 
 | files scanned | objects (models) | fields | methods | typed errors | scenarios |
 |---|---|---|---|---|---|
-| 64 | 126 | 475 | 185 | 0 | 113 |
+| 64 | 126 | 479 | 186 | 0 | 113 |
 
 **Layer 5-in-progress — some linked tests record a scenario or examples; the section below names the requirements whose tests do not.**
 

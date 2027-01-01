@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -128,12 +130,21 @@ func TestRenameReportsBothNames(t *testing.T) {
 	run("mv", "old.go", "new.go")
 	run("commit", "-qm", "rename")
 	t.Chdir(dir)
-	got, err := changedFiles("base")
-	if err != nil {
-		t.Fatal(err)
+	for _, name := range []string{"пример_test.go", "staged пример.go"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("package p\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if !reflect.DeepEqual(got, []string{"new.go", "old.go"}) {
-		t.Fatalf("got %v", got)
+	run("add", "staged пример.go")
+	for _, quoted := range []string{"true", "false"} {
+		run("config", "core.quotePath", quoted)
+		got, err := changedFiles("base")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got, []string{"new.go", "old.go", "staged пример.go", "пример_test.go"}) {
+			t.Fatalf("core.quotePath %s: got %q", quoted, got)
+		}
 	}
 }
 
@@ -152,5 +163,36 @@ func TestWholePlanHasEveryPackageOfTheNarrowOne(t *testing.T) {
 	}
 	if got := planFrom(selection{}, nil, counts, true).everyTest().whole; len(got) != 1 || got[0] != "./internal/repohygiene" {
 		t.Errorf("only scripts/check-gen.sh changed: %v", got)
+	}
+}
+
+// Every selected test is run by some command, and no command is too long for Windows.
+func TestCommandsFitACommandLine(t *testing.T) {
+	long := func(pkg string, count int) []string {
+		var names []string
+		for i := range count {
+			names = append(names, "Test"+pkg+strings.Repeat("x", 90)+strings.Repeat("y", i%7)+string(rune('a'+i%26))+strings.Repeat("z", i/26))
+		}
+		return names
+	}
+	plan := testPlan{narrowed: map[string][]string{"./a": long("A", 150), "./b": long("B", 150), "./huge": long("H", 400), "./none": {}}}
+	commands := plan.commands(false)
+	for pkg, names := range plan.narrowed {
+		for _, name := range names {
+			if !slices.ContainsFunc(commands, func(args []string) bool {
+				at := slices.Index(args, "-run")
+				return slices.Contains(args, pkg) && (at < 0 || regexp.MustCompile(args[at+1]).MatchString(name))
+			}) {
+				t.Fatalf("%s of %s is run by no command", name, pkg)
+			}
+		}
+	}
+	for _, args := range commands {
+		if size := len(strings.Join(args, " ")); size > 32000 {
+			t.Errorf("a command of %d characters for %s", size, args[len(args)-1])
+		}
+	}
+	if len(commands) != 4 {
+		t.Errorf("%d commands", len(commands))
 	}
 }

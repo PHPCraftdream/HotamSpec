@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/PHPCraftdream/HotamSpec/internal/diagnose"
 	"github.com/PHPCraftdream/HotamSpec/internal/mirror"
@@ -167,7 +169,7 @@ func groupSignals(signals []diagnose.Signal) []signalGroup {
 	var groups []signalGroup
 	index := map[groupKey]int{}
 	for _, s := range signals {
-		k := groupKey{s.Check, s.Priority, strings.ReplaceAll(s.Message, s.Target, "\x00")}
+		k := groupKey{s.Check, s.Priority, withoutID(s.Message, s.Target)}
 		if idx, ok := index[k]; ok {
 			groups[idx].signals = append(groups[idx].signals, s)
 		} else {
@@ -176,6 +178,34 @@ func groupSignals(signals []diagnose.Signal) []signalGroup {
 		}
 	}
 	return groups
+}
+
+// withoutID blanks id where it stands by itself, not inside a longer id.
+func withoutID(text, id string) string {
+	var b strings.Builder
+	for id != "" {
+		at := strings.Index(text, id)
+		if at < 0 {
+			break
+		}
+		end := at + len(id)
+		if continuesID(text[:at], true) || continuesID(text[end:], false) {
+			b.WriteString(text[:end])
+		} else {
+			b.WriteString(text[:at] + "\x00")
+		}
+		text = text[end:]
+	}
+	return b.String() + text
+}
+
+// continuesID reports whether the text next to an id belongs to the same word.
+func continuesID(next string, before bool) bool {
+	r, _ := utf8.DecodeRuneInString(next)
+	if before {
+		r, _ = utf8.DecodeLastRuneInString(next)
+	}
+	return next != "" && (r == '-' || r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r))
 }
 
 // isCollapsible reports whether a group should be rendered as one collapsed

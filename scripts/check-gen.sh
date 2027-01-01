@@ -11,7 +11,14 @@ git_dir=$(git rev-parse --absolute-git-dir)
 patch=${PATCH_OUT:-$git_dir/regen.patch}
 index=$git_dir/check-gen-index
 tools=$(mktemp -d)
-trap 'rm -rf "$index" "$index.lock" "$tools" "$patch.part"' EXIT
+final=
+finish() {
+	local code=$?
+	rm -rf "$index" "$index.lock" "$tools" "$patch.part"
+	# 3 is a promise of this script, not a code some tool happened to fail with.
+	if [ "$code" = 3 ] && [ -z "$final" ]; then exit 1; fi
+}
+trap finish EXIT
 rm -f "$patch" # of an earlier run
 
 # Whole working tree (new and deleted files too) as a tree id; the real index is untouched.
@@ -84,9 +91,10 @@ if [ -z "$converged" ]; then
 fi
 if [ "$before" != "$prev" ]; then
 	git diff --binary "$before" "$prev" >"$patch.part"
-	mv "$patch.part" "$patch"
 	echo "Stale generated files:"
 	git diff --name-status "$before" "$prev"
+	mv "$patch.part" "$patch"
+	final=1
 	exit 3
 fi
 echo "check-gen: regeneration changes nothing"

@@ -559,7 +559,7 @@ func primaryCaseAtomID(g *ontology.Graph, artifact decodedArtifact) string {
 		if len(methodIDs) > 0 && !containsAtomID(methodIDs, directID) {
 			return ""
 		}
-		if len(explicitIDs) > 0 && !containsAtomID(activeExplicitIDs, directID) || !namesOwnMethod(g, artifact, requirementByID(g, directID)) || !namesOwnMethodLink(g, artifact, requirementByID(g, directID)) {
+		if len(explicitIDs) > 0 && !containsAtomID(activeExplicitIDs, directID) || !namesOwnMethod(g, artifact, requirementByID(g, directID)) {
 			return ""
 		}
 		return directID
@@ -584,7 +584,7 @@ func primaryCaseAtomID(g *ontology.Graph, artifact decodedArtifact) string {
 	}
 	if len(activeExplicitIDs) == 1 {
 		// The case names the atom, but its method was not the one that ran.
-		if named := requirementByIDOrNil(g, activeExplicitIDs[0]); named != nil && !namesOwnMethodLink(g, artifact, named) {
+		if named := requirementByIDOrNil(g, activeExplicitIDs[0]); named != nil && !namesOwnMethod(g, artifact, named) {
 			return ""
 		}
 		return activeExplicitIDs[0]
@@ -603,15 +603,6 @@ func requirementByIDOrNil(g *ontology.Graph, id string) *ontology.Requirement {
 		return nil
 	}
 	return requirementByID(g, id)
-}
-
-// namesOwnMethodLink is false when r links methods and the recorded one is not
-// among them. A requirement that links functions says nothing about methods.
-func namesOwnMethodLink(g *ontology.Graph, artifact decodedArtifact, r *ontology.Requirement) bool {
-	if len(artifact.Steps) == 0 || artifact.Steps[0].Subject == "" || !gate.AtomLinkShaped(r.ImplementedBy) {
-		return true
-	}
-	return slices.ContainsFunc(r.ImplementedBy, func(method string) bool { return methodMatches(g, artifact.Steps[0].Subject, method) })
 }
 
 func methodLinkedAtomIDs(g *ontology.Graph, artifact decodedArtifact, projectedAtomIDs []string) ([]string, bool) {

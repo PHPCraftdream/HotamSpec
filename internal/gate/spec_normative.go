@@ -19,7 +19,7 @@ func renderNormativeRequirement(g *ontology.Graph, row SpecRow, language string)
 }
 
 func renderNormativeRequirementShared(g *ontology.Graph, row SpecRow, language string, seen map[string]string) ([]string, error) {
-	return renderNormativeRequirementAt(g, row, language, seen, "##", nil, false)
+	return renderNormativeRequirementAt(g, row, language, seen, "##", nil, false, "")
 }
 
 // renderNormativeRequirementAt renders one rule under a heading of the given
@@ -29,7 +29,7 @@ func renderNormativeRequirementShared(g *ontology.Graph, row SpecRow, language s
 // rule's scenarios follow; without it (a sectioned specification) typed
 // examples with an input are value blocks. models orders an input table's
 // columns by the declaring type's fields.
-func renderNormativeRequirementAt(g *ontology.Graph, row SpecRow, language string, seen map[string]string, level string, models []ModelFile, table bool) ([]string, error) {
+func renderNormativeRequirementAt(g *ontology.Graph, row SpecRow, language string, seen map[string]string, level string, models []ModelFile, table bool, page string) ([]string, error) {
 	claim, err := specClaim(g, row.req, language)
 	if err != nil {
 		return nil, err
@@ -201,11 +201,13 @@ func renderNormativeRequirementAt(g *ontology.Graph, row SpecRow, language strin
 	if err != nil {
 		return nil, err
 	}
-	base, err := layout.SpecIndexPath(language)
-	if err != nil {
-		return nil, err
+	base := page
+	if base == "" {
+		if base, err = layout.SpecIndexPath(language); err != nil {
+			return nil, err
+		}
 	}
-	if g.SelfExecutingAtoms {
+	if page == "" && g.SelfExecutingAtoms {
 		base, err = layout.SpecShardPath(language, SpecPackage(row.req)+".md")
 		if err != nil {
 			return nil, err

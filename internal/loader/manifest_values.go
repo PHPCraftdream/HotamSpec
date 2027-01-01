@@ -20,6 +20,9 @@ func validateManifestValues(m *DomainManifest) error {
 		}
 		return fmt.Errorf("unknown manifest %s %q (known values: %s)", key, value, strings.Join(known, ", "))
 	}
+	if _, known := manifestProfiles[m.Profile]; m.Profile != "" && !known {
+		return fmt.Errorf("unknown manifest profile %q (known profiles: %s)", m.Profile, knownProfileNames())
+	}
 	for _, d := range oneWayDoors {
 		known := []string{d.value}
 		if d.key == claimAuthorityDoor.key {

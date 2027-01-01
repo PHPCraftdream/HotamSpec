@@ -118,13 +118,19 @@ func WriteLock(graphPath string, note string) error {
 	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("write lock: the pins of %s cannot be read: %w", LockPath(graphPath), err)
 	}
-	return writeLock(graphPath, note, graph, pins)
+	manifest, err := manifestDigest(ManifestPath(graphPath))
+	if err != nil {
+		return fmt.Errorf("write lock: %w", err)
+	}
+	_, err = writeLock(graphPath, note, graph, pins, manifest)
+	return err
 }
 
 // writeLock pins graph, the bytes that were checked, and fails if graphPath holds
-// others by now or the lock is no longer the one pins (nil: none) were read from.
+// others by now, the lock is no longer the one pins (nil: none) were read from, or
+// manifest is not the digest of manifest.json. It returns the lock it wrote.
 // Pins carry over from the previous lock: once true, always true.
-func writeLock(graphPath, note string, graph []byte, pins *lockData) error {
+func writeLock(graphPath, note string, graph []byte, pins *lockData, manifest string) ([]byte, error) {
 	var lock lockData
 	if pins != nil {
 		lock = *pins
@@ -135,9 +141,12 @@ func writeLock(graphPath, note string, graph []byte, pins *lockData) error {
 		}
 	}
 	lock.SHA256, lock.UpdatedAt, lock.Note = fsio.TextSHA256(graph), time.Now().UTC().Format(time.RFC3339), note
-	live, err := LoadManifestIfPresent(ManifestPath(graphPath))
+	live, read, err := readManifest(ManifestPath(graphPath))
 	if err != nil {
-		return fmt.Errorf("write lock: which one-way doors are open: %w", err)
+		return nil, fmt.Errorf("write lock: which one-way doors are open: %w", err)
+	}
+	if read != manifest {
+		return nil, errManifestChanged(graphPath)
 	}
 	for _, d := range oneWayDoors {
 		if live != nil && d.open(live) {
@@ -146,7 +155,7 @@ func writeLock(graphPath, note string, graph []byte, pins *lockData) error {
 	}
 	data, err := json.MarshalIndent(lock, "", "  ")
 	if err != nil {
-		return fmt.Errorf("write lock: marshal: %w", err)
+		return nil, fmt.Errorf("write lock: marshal: %w", err)
 	}
 	data = append(data, '\n')
 	unchanged := func() error {
@@ -160,12 +169,28 @@ func writeLock(graphPath, note string, graph []byte, pins *lockData) error {
 		if (err == nil) != (pins != nil) || pins != nil && !bytes.Equal(now, pins.raw) {
 			return fmt.Errorf("%w: someone else changed graph.lock meanwhile", ErrGraphLockMismatch)
 		}
-		return nil
+		return checkManifest(graphPath, manifest)
 	}
 	if err := atomicWriteFile(LockPath(graphPath), data, unchanged); err != nil {
-		return fmt.Errorf("write lock: %s: %w", LockPath(graphPath), err)
+		return nil, fmt.Errorf("write lock: %s: %w", LockPath(graphPath), err)
+	}
+	return data, nil
+}
+
+// checkManifest fails when manifest.json is not the one with this digest.
+func checkManifest(graphPath, digest string) error {
+	now, err := manifestDigest(ManifestPath(graphPath))
+	if err != nil {
+		return err
+	}
+	if now != digest {
+		return errManifestChanged(graphPath)
 	}
 	return nil
+}
+
+func errManifestChanged(graphPath string) error {
+	return fmt.Errorf("%w: %s holds other options than the change was judged by; nothing was written, run the command again", ErrManifestChanged, ManifestPath(graphPath))
 }
 
 // readLockData reads and parses the graph.lock sitting next to graphPath.
@@ -188,7 +213,7 @@ func parseLock(raw []byte) (*lockData, error) {
 		return nil, err
 	}
 	// A pin given twice would read as the last one: true, then false is no pin.
-	if err := CheckRepeatedKeys(raw); err != nil {
+	if err := CheckRepeatedKeys(raw, lock); err != nil {
 		return nil, err
 	}
 	lock.raw = raw

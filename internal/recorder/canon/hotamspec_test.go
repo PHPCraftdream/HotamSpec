@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -1361,5 +1362,56 @@ func TestRecord_SkippedTestLeavesNoProof(t *testing.T) {
 	ft.runCleanups()
 	if files, _ := filepath.Glob(filepath.Join(dir, "*")); len(files) != 0 {
 		t.Errorf("a skipped test recorded %v", files)
+	}
+}
+
+// JSON keeps no byte that is not text: such a record is refused, not bent.
+func TestRecord_RefusesWhatIsNotText(t *testing.T) {
+	for name, c := range map[string]struct {
+		value any
+		kept  bool
+	}{"broken": {"\xff", false}, "broken key": {map[string]any{"\xfe": 1}, false}, "the mark itself": {"\ufffd", true}, "bytes": {Bytes([]byte("\xff")), true}} {
+		dir := t.TempDir()
+		t.Setenv(RecordDirEnv, dir)
+		ft := &fakeRecordT{name: "TestA"}
+		NewScenario(ft, "R-x", "x").Value("v", c.value)
+		ft.runCleanups()
+		files, err := os.ReadDir(dir)
+		if err != nil || (len(files) == 1) != c.kept || (len(ft.errors) == 0) != c.kept {
+			t.Errorf("%s: %d files, %v (%v)", name, len(files), ft.errors, err)
+		}
+	}
+}
+
+// Any name of a subtest gives a file, and the record keeps the whole name.
+func TestRecord_AnyTestNameIsAFile(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv(RecordDirEnv, dir)
+	tests := []string{"TestA/12:30", "TestA/a|b", "TestA/a?b", "TestA/Х", "TestA/" + strings.Repeat("long", 200), "TestA/" + strings.Repeat("long", 200) + "er"}
+	for _, test := range tests {
+		ft := &fakeRecordT{name: test}
+		NewScenario(ft, "R-x", "x")
+		ft.runCleanups()
+		if len(ft.errors) > 0 {
+			t.Errorf("%.20s: %v", test, ft.errors)
+		}
+	}
+	files, err := filepath.Glob(filepath.Join(dir, "*.json"))
+	if err != nil || len(files) != len(tests) {
+		t.Fatalf("%d files of %d tests (%v)", len(files), len(tests), err)
+	}
+	var kept []string
+	for _, file := range files {
+		var artifact Artifact
+		data, err := os.ReadFile(file)
+		if err != nil || json.Unmarshal(data, &artifact) != nil {
+			t.Fatal(file, err)
+		}
+		kept = append(kept, artifact.Test)
+	}
+	slices.Sort(kept)
+	slices.Sort(tests)
+	if !slices.Equal(kept, tests) {
+		t.Errorf("recorded %q", kept)
 	}
 }

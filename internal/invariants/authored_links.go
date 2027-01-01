@@ -1,6 +1,7 @@
 package invariants
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -521,7 +522,10 @@ func runVerifiedByTestJobs(g *ontology.Graph) (results []verifiedByTestJobResult
 			if snapshotErr == nil {
 				key := filepath.ToSlash(filepath.Dir(filepath.FromSlash(j.entry.file)))
 				if snapshot != nil {
-					if recorded, exists := snapshot.PackageRuns[key]; exists {
+					reference := j.entry.file + ":" + j.entry.symbol
+					if problem := snapshot.Misplaced(reference); problem != "" {
+						run.Err = errors.New(problem)
+					} else if recorded, exists := snapshot.PackageRuns[key]; exists {
 						run = recorded.ForTest(j.entry.symbol)
 					} else {
 						run.Err = fmt.Errorf("verified_by package %q missing from shared execution snapshot", key)

@@ -31,6 +31,7 @@
 package gate
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
@@ -229,6 +230,10 @@ func CollectSpecRowsFromSnapshot(g *ontology.Graph, snapshot *AtomExecutionSnaps
 				row.outcomes = append(row.outcomes, specTestOutcome{entry: entry, problem: snapshotError.Error()})
 				continue
 			}
+			if problem := snapshot.Misplaced(entry); problem != "" {
+				row.outcomes = append(row.outcomes, specTestOutcome{entry: entry, problem: problem})
+				continue
+			}
 			packageDir := snapshotPackageDir(file)
 			result, found := snapshot.PackageRuns[packageDir]
 			if !found {
@@ -314,11 +319,27 @@ func placeDeclaredTests(specRoot string, snapshot *AtomExecutionSnapshot) {
 			testing := testingPackageAliases(file)
 			for _, declaration := range file.Decls {
 				if fn, ok := declaration.(*ast.FuncDecl); ok && tests[fn.Name.Name] != "" && isSnapshotTest(fn, testing) {
+					snapshot.declare(dir, fn.Name.Name)
 					tests[fn.Name.Name] = strings.TrimPrefix(dir+"/"+entry.Name(), "./")
 				}
 			}
 		}
 	}
+}
+
+func (s *AtomExecutionSnapshot) declare(dir, test string) {
+	if s.found == nil {
+		s.found, s.twice = map[string]bool{}, map[string]bool{}
+	}
+	key := dir + ":" + test
+	s.twice[key] = s.twice[key] || s.found[key]
+	s.found[key] = true
+}
+
+// declaresTest looks for the text only: a build would refuse a second one.
+func declaresTest(path, test string) bool {
+	text, err := os.ReadFile(path)
+	return err == nil && bytes.Contains(text, []byte("func "+test+"("))
 }
 
 func snapshotPackageDir(file string) string {
@@ -354,6 +375,9 @@ func discoverSnapshotAtomTests(specRoot string, packages []string, snapshot *Ato
 			}
 			if entry.IsDir() || !strings.HasSuffix(path, "_test.go") {
 				return nil
+			}
+			if here, err := BuildsHere(path); err != nil || !here {
+				return err // as good as not there: neither its tests nor its options count
 			}
 			relative, err := filepath.Rel(specRoot, path)
 			if err != nil {
@@ -399,22 +423,17 @@ func discoverSnapshotAtomTests(specRoot string, packages []string, snapshot *Ato
 				if !testBodyHasAtomCalls(fn.Body, file, recorderImportPath) {
 					continue
 				}
-				if previous, exists := snapshot.TestFiles[dir][fn.Name.Name]; exists && previous != relative {
-					// Files for different systems may each have the test: one of them is built.
-					here, err := BuildsHere(path)
-					if err != nil {
-						return err
-					}
-					other, err := BuildsHere(filepath.Join(specRoot, filepath.FromSlash(previous)))
-					if err != nil {
-						return err
-					}
-					if here && other {
+				previous, exists := snapshot.TestFiles[dir][fn.Name.Name]
+				if !snapshot.found[dir+":"+fn.Name.Name] {
+					snapshot.declare(dir, fn.Name.Name)
+				}
+				if exists && previous != relative {
+					// The graph's file may be for another system, or gone.
+					other := filepath.Join(specRoot, filepath.FromSlash(previous))
+					if here, err := BuildsHere(other); err == nil && here && declaresTest(other, fn.Name.Name) {
 						return fmt.Errorf("duplicate test %s in %s and %s", fn.Name.Name, previous, relative)
 					}
-					if here {
-						snapshot.TestFiles[dir][fn.Name.Name] = relative
-					}
+					snapshot.TestFiles[dir][fn.Name.Name] = relative
 					continue
 				}
 				addSnapshotTestReference(snapshot, relative+":"+fn.Name.Name)
@@ -544,7 +563,7 @@ func scenarioRecordingOutcomeFromPackage(g *ontology.Graph, req ontology.Require
 		if req.AtomKind == "rule" {
 			out.problem = "declared rule case test was not executed"
 		} else {
-			out.problem = "test passes but recorded no hotamspec scenario (plain go test, no narrative to render)"
+			out.problem = "test was not executed: the run of its package shows no verdict on it"
 		}
 		return out
 	}
@@ -800,17 +819,20 @@ func humanizeAtomSteps(index *AtomSourceIndex, atom AtomArtifact) ([]specArtifac
 		return steps, nil
 	}
 	evidence := atom.Steps[1:]
-	seen := map[string]bool{atom.Steps[0].Subject: true}
+	own := atom.Steps[0].Subject
 	if atom.Verdict != "pass" {
-		evidence = atom.Steps
-		seen = map[string]bool{}
+		evidence, own = atom.Steps, ""
 	}
+	seen := map[string]bool{} // by what is read: two examples of one method differ in it
 	for _, observed := range evidence {
-		if seen[observed.Subject] {
+		if observed.Subject == own {
 			continue
 		}
-		seen[observed.Subject] = true
-		localized, err := index.DeriveClaims(AtomArtifact{ReqID: atom.ReqID, Mode: "fact", Verdict: "pass", Steps: []AtomStep{observed}})
+		mode := "fact"
+		if observed.Mode != "" {
+			mode = observed.Mode
+		}
+		localized, err := index.DeriveClaims(AtomArtifact{ReqID: atom.ReqID, Mode: mode, Verdict: "pass", Steps: []AtomStep{observed}})
 		if err != nil {
 			return nil, err
 		}
@@ -818,6 +840,10 @@ func humanizeAtomSteps(index *AtomSourceIndex, atom AtomArtifact) ([]specArtifac
 		if strings.TrimSpace(primaryText) == "" {
 			return nil, fmt.Errorf("atom evidence has no primary text for language %q", primary)
 		}
+		if seen[observed.Subject+"\x00"+primaryText] {
+			continue
+		}
+		seen[observed.Subject+"\x00"+primaryText] = true
 		steps = append(steps, specArtifactStep{Kind: "given", Desc: primaryText, Subject: observed.Subject, Value: observed.Value, Texts: localized})
 	}
 	return steps, nil

@@ -204,10 +204,8 @@ func IsGeneratedLocalizedDocument(language, content string) bool {
 // IsEngineGenerated is the one sign that the engine wrote a file: a crystal's
 // durable-notes marker line, or a generated first line. CRLF is accepted.
 func IsEngineGenerated(content string) bool {
-	for _, line := range strings.Split(content, "\n") {
-		if strings.TrimSuffix(line, "\r") == DurableNotesMarkerLine {
-			return true
-		}
+	if _, _, marked := SplitAtDurableNotesMarker(content); marked {
+		return true
 	}
 	return IsGeneratedLocalizedDocument("en", content)
 }
@@ -223,6 +221,15 @@ func MermaidID(nodeID string) string {
 	t = strings.ReplaceAll(t, "~", "_")
 	t = strings.ReplaceAll(t, ".", "_")
 	return t
+}
+
+// standingSignoff is who stands behind the conflict: its signoff or, where only the
+// name and the day are on record, those.
+func standingSignoff(c ontology.Conflict) *ontology.Signoff {
+	if c.Signoff == nil && c.DecidedBy != "" {
+		return &ontology.Signoff{DecidedBy: c.DecidedBy, Date: c.DecidedAt}
+	}
+	return c.Signoff
 }
 
 // signoffLines renders the provenance of a human decision on a conflict —

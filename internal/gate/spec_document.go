@@ -40,6 +40,7 @@ type specDocumentProjection struct {
 	qualifications map[string][]specDocumentEvidence
 	comparisons    map[string][]specObservation
 	data           *specDocumentSnapshot
+	noPages        bool // the evidence pages are switched off: nothing to link to
 }
 
 var specDocumentID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
@@ -217,7 +218,8 @@ func prepareSpecDocument(g *ontology.Graph, rows map[string]SpecRow) (*specDocum
 		return nil, data.err
 	}
 	projection := &specDocumentProjection{
-		depths: make(map[string]int), anchors: make(map[string]bool),
+		noPages: g.EvidencePagesOff(),
+		depths:  make(map[string]int), anchors: make(map[string]bool),
 		cases: make(map[string]ontology.CaseDefinition), evidence: make(map[string][]specDocumentEvidence),
 		qualifications: make(map[string][]specDocumentEvidence), comparisons: make(map[string][]specObservation), data: data,
 	}
@@ -649,6 +651,9 @@ func renderSpecDocument(g *ontology.Graph, projection *specDocumentProjection, l
 					lines = append(lines, "")
 				}
 				link, err := specText(language, "[Example evidence](%s)", exampleLink)
+				if projection.noPages {
+					link, err = specText(language, "Evidence of the example `%s`: `hotam evidence`", id)
+				}
 				if err != nil {
 					return "", err
 				}
@@ -701,6 +706,10 @@ func (p *specDocumentProjection) evidenceLinks(layout docbundle.Layout, language
 		if len(paths) == 0 {
 			return nil, fmt.Errorf("document clause %s has no evidence or qualification carrier", clauseID)
 		}
+		if p.noPages {
+			clauses = append(clauses, html.EscapeString(clauseID)+": `hotam evidence`")
+			continue
+		}
 		var links []string
 		for i, target := range paths {
 			relative, err := specDocumentRelative(basePath, target)
@@ -719,6 +728,9 @@ func (p *specDocumentProjection) exampleEvidenceLink(layout docbundle.Layout, la
 		for _, item := range p.evidence[clauseID] {
 			if item.caseID != caseID {
 				continue
+			}
+			if p.noPages {
+				return "", nil
 			}
 			target, err := layout.EvidenceCasePath(language, item.requirementID, caseID)
 			if err != nil {
@@ -756,6 +768,9 @@ func specDocumentValueBlock(value *ontology.ObservedValue, locale, evidenceLink 
 		text, err = ReadableObservedValueForDocument(value)
 		if errors.Is(err, ErrOpaqueDocumentBytes) {
 			explanation, err := specText(locale, "> **Opaque bytes (not UTF-8).** This typed value contains bytes that cannot be represented as a Unicode Ktav literal or semantic JSON5 value. [Exact typed example evidence](%s)", evidenceLink)
+			if evidenceLink == "" {
+				explanation, err = specText(locale, "> **Opaque bytes (not UTF-8).** This typed value contains bytes that cannot be represented as a Unicode Ktav literal or semantic JSON5 value. `hotam evidence` prints them exactly.")
+			}
 			if err != nil {
 				return nil, err
 			}
@@ -781,6 +796,9 @@ func specDocumentValueBlock(value *ontology.ObservedValue, locale, evidenceLink 
 	var lines []string
 	if escapedSource {
 		explanation, err := specText(locale, "> Source text is shown with explicit escapes for control characters; the original byte sequence is preserved in [exact example evidence](%s).", evidenceLink)
+		if evidenceLink == "" {
+			explanation, err = specText(locale, "> Source text is shown with explicit escapes for control characters; `hotam evidence` prints the original byte sequence.")
+		}
 		if err != nil {
 			return nil, err
 		}

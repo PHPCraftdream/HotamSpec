@@ -109,7 +109,7 @@ func TestWriteGraph_LockFailurePutsTheGraphBack(t *testing.T) {
 	before := readBytes(t, path)
 	g := loaded(t, path)
 	g.Stakeholders = append(g.Stakeholders, ontology.Stakeholder{ID: "new", Name: "new", Domain: "d"})
-	writeLockFile = func(string, string, []byte, *lockData) error { return errors.New("disk full") }
+	writeLockFile = func(string, string, []byte, *lockData, string) ([]byte, error) { return nil, errors.New("disk full") }
 	defer func() { writeLockFile = writeLock }()
 	if err := WriteGraph(path, g); err == nil {
 		t.Fatal("want a lock write error")
@@ -186,14 +186,14 @@ func TestWriteGraph_LockPinsTheCheckedBytes(t *testing.T) {
 		path := writtenGraph(t)
 		g := loaded(t, path)
 		foreign := []byte(`{"schema_version":3,"stakeholders":[]}`)
-		writeLockFile = func(graphPath, note string, graph []byte, pins *lockData) error {
+		writeLockFile = func(graphPath, note string, graph []byte, pins *lockData, manifest string) ([]byte, error) {
 			if err := os.WriteFile(graphPath, foreign, 0o644); err != nil {
 				t.Fatal(err)
 			}
 			if fails {
-				return errors.New("disk full")
+				return nil, errors.New("disk full")
 			}
-			return writeLock(graphPath, note, graph, pins)
+			return writeLock(graphPath, note, graph, pins, manifest)
 		}
 		err := WriteGraph(path, g)
 		if !errors.Is(err, ErrPartialWrite) {
@@ -216,11 +216,11 @@ func TestWriteGraph_KeepsALockChangedMeanwhile(t *testing.T) {
 	before, g := readBytes(t, path), loaded(t, path)
 	g.Stakeholders = append(g.Stakeholders, ontology.Stakeholder{ID: "new", Name: "new", Domain: "d"})
 	theirs := bytes.Replace(readBytes(t, LockPath(path)), []byte("{"), []byte(`{"discipline_full_observed": true,`), 1)
-	writeLockFile = func(graphPath, note string, graph []byte, pins *lockData) error {
+	writeLockFile = func(graphPath, note string, graph []byte, pins *lockData, manifest string) ([]byte, error) {
 		if err := os.WriteFile(LockPath(graphPath), theirs, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		return writeLock(graphPath, note, graph, pins)
+		return writeLock(graphPath, note, graph, pins, manifest)
 	}
 	if err := WriteGraph(path, g); !errors.Is(err, ErrGraphLockMismatch) {
 		t.Errorf("want ErrGraphLockMismatch, got %v", err)
@@ -232,14 +232,77 @@ func TestWriteGraph_KeepsALockChangedMeanwhile(t *testing.T) {
 	writeLockFile = writeLock
 	path = writtenGraph(t)
 	g = loaded(t, path)
-	writeLockFile = func(graphPath, note string, graph []byte, pins *lockData) error {
-		if err := writeLock(graphPath, note, graph, pins); err != nil {
-			return err
+	writeLockFile = func(graphPath, note string, graph []byte, pins *lockData, manifest string) ([]byte, error) {
+		lock, err := writeLock(graphPath, note, graph, pins, manifest)
+		if err != nil {
+			return nil, err
 		}
-		return os.WriteFile(graphPath, []byte("{}"), 0o644)
+		return lock, os.WriteFile(graphPath, []byte("{}"), 0o644)
 	}
 	if err := WriteGraph(path, g); !errors.Is(err, ErrGraphChanged) {
 		t.Errorf("want ErrGraphChanged, got %v", err)
+	}
+	// A lock of the same graph with another note is not the one written either.
+	writeLockFile = writeLock
+	path = writtenGraph(t)
+	g = loaded(t, path)
+	var swapped []byte
+	writeLockFile = func(graphPath, note string, graph []byte, pins *lockData, manifest string) ([]byte, error) {
+		lock, err := writeLock(graphPath, "ours", graph, pins, manifest)
+		if err != nil {
+			return nil, err
+		}
+		swapped = bytes.Replace(lock, []byte("ours"), []byte("theirs"), 1)
+		return lock, os.WriteFile(LockPath(graphPath), swapped, 0o644)
+	}
+	if err := WriteGraph(path, g); !errors.Is(err, ErrGraphLockMismatch) {
+		t.Errorf("want ErrGraphLockMismatch, got %v", err)
+	}
+	if !bytes.Equal(readBytes(t, LockPath(path)), swapped) {
+		t.Error("the lock of someone else was replaced")
+	}
+}
+
+// The change was judged by the options of the manifest it was loaded with.
+func TestWriteGraph_RefusesAnotherManifest(t *testing.T) {
+	t.Parallel()
+	const plain, code = `{"parent":null}`, `{"parent":null,"requirements_authority":"code"}`
+	for name, c := range map[string]struct{ before, after string }{
+		"changed": {plain, code}, "appeared": {"", code}, "gone": {plain, ""}, "the same": {plain, plain},
+	} {
+		path := writtenGraph(t)
+		put := func(text string) {
+			t.Helper()
+			err := os.Remove(ManifestPath(path))
+			if text != "" {
+				err = os.WriteFile(ManifestPath(path), []byte(text), 0o644)
+			}
+			if err != nil && !os.IsNotExist(err) {
+				t.Fatal(err)
+			}
+		}
+		put(c.before)
+		g := loaded(t, path)
+		put(c.after)
+		graph, lock := readBytes(t, path), readBytes(t, LockPath(path))
+		g.Stakeholders = append(g.Stakeholders, ontology.Stakeholder{ID: "new", Name: "new", Domain: "d"})
+		err := WriteGraph(path, g)
+		if c.before == c.after {
+			if err != nil {
+				t.Errorf("%s: %v", name, err)
+			}
+			g.Stakeholders = append(g.Stakeholders, ontology.Stakeholder{ID: "next", Name: "next", Domain: "d"})
+			if err := WriteGraph(path, g); err != nil {
+				t.Errorf("%s, again: %v", name, err)
+			}
+			continue
+		}
+		if !errors.Is(err, ErrManifestChanged) {
+			t.Errorf("%s: want ErrManifestChanged, got %v", name, err)
+		}
+		if !bytes.Equal(readBytes(t, path), graph) || !bytes.Equal(readBytes(t, LockPath(path)), lock) {
+			t.Errorf("%s: a refused write changed the pair", name)
+		}
 	}
 }
 

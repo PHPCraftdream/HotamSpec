@@ -91,6 +91,7 @@ type RecordingResult struct {
 	// verdict. The package run carries the same value in Err (it is not a
 	// PASS), and ForTest recognises it so a healthy sibling does not inherit it.
 	VerdictGaps error
+	cutShort    bool // the process ended well before it came to a declared test
 	// TestVerdicts preserves each terminal test/subtest action independently
 	// of the package exit status.
 	TestVerdicts []TestVerdict
@@ -148,6 +149,9 @@ func (s *ExecutionSession) recordLinkedTest(specRoot, file, testName string, cov
 	}
 
 	path := filepath.Join(specRoot, filepath.FromSlash(file))
+	if err := testRunsFrom(path, testName); err != nil {
+		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
+	}
 	absPkgDir, err := filepath.Abs(filepath.Dir(path))
 	if err != nil {
 		return RecordingResult{TestRunResult: TestRunResult{Err: fmt.Errorf("could not resolve package directory for %s: %w", path, err)}}
@@ -172,8 +176,9 @@ func (s *ExecutionSession) recordLinkedTest(specRoot, file, testName string, cov
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
 
-	known := knownInputs{root: moduleRoot, hash: hash}
+	known, ours := knownInputs{root: moduleRoot, hash: hash}, false
 	run := func() RecordingResult {
+		ours = true
 		return s.rememberedRun("verified-by-recording", moduleRoot, pattern, exactTestPattern(testName), coverPattern, known, func() RecordingResult {
 			return confirm(s.recordVerifiedByTest(moduleRoot, pattern, testName, coverPattern, known))
 		})
@@ -181,7 +186,11 @@ func (s *ExecutionSession) recordLinkedTest(specRoot, file, testName string, cov
 	if !shared {
 		return run()
 	}
-	return s.singleflightRun(cacheKey{pkgDir: absPkgDir, testName: testName, coverPattern: coverPattern}, hash+executionProfile(), run)
+	result := s.singleflightRun(cacheKey{pkgDir: absPkgDir, testName: testName, coverPattern: coverPattern}, hash+executionProfile(), run)
+	if !ours {
+		result = confirm(result) // of a run of others, which nobody may have confirmed yet
+	}
+	return result
 }
 
 // coveragePattern is the -coverpkg value for the packages of files: each once,
@@ -239,7 +248,7 @@ func (s *ExecutionSession) RunAtomPackageRecording(specRoot, file string) Record
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
 	defer s.users.Done()
-	return s.runAtomRecording(specRoot, file, "", nil, "")
+	return s.runAtomRecording(specRoot, file, "", nil, "", nil)
 }
 
 func (s *ExecutionSession) RunAtomTestRecording(specRoot, file, testName, coverPkgFile string) RecordingResult {
@@ -247,14 +256,15 @@ func (s *ExecutionSession) RunAtomTestRecording(specRoot, file, testName, coverP
 		return RecordingResult{TestRunResult: TestRunResult{Err: err}}
 	}
 	defer s.users.Done()
-	return s.runAtomRecording(specRoot, file, exactTestPattern(testName), []string{coverPkgFile}, "")
+	return s.runAtomRecording(specRoot, file, exactTestPattern(testName), []string{coverPkgFile}, "", nil)
 }
 
 // runAtomRecording runs the tests of a package that testPattern names. A caller that
 // knows the state of the code (inputs, never empty) shares the run with the others of
 // the session who ask for the same tests and coverage in that state: a sync looks for
-// atoms and then checks them. Without it the tests run afresh.
-func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, coverPkgFiles []string, inputs string) (result RecordingResult) {
+// atoms and then checks them. Without it the tests run afresh. A run that ends well and
+// without a word about a declared test was cut short, and is not shared.
+func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, coverPkgFiles []string, inputs string, declared []string) (result RecordingResult) {
 	if inRecursionGuard() {
 		return RecordingResult{TestRunResult: TestRunResult{Skipped: true, InfraWarning: "recursion guard honored; execution is unproven at this nesting level"}}
 	}
@@ -278,7 +288,9 @@ func (s *ExecutionSession) runAtomRecording(specRoot, file, testPattern string, 
 	defer end()
 	run := func() RecordingResult {
 		return s.rememberedRun("atom", root, pattern, testPattern, coverPattern, knownInputs{}, func() RecordingResult {
-			return confirm(s.runResolvedAtomRecording(root, pattern, testPattern, coverPattern, knownInputs{}))
+			result := confirm(s.runResolvedAtomRecording(root, pattern, testPattern, coverPattern, knownInputs{}))
+			result.cutShort = result.Passed && slices.ContainsFunc(declared, func(test string) bool { return result.Verdict(test) == "" })
+			return result
 		})
 	}
 	if inputs == "" {
@@ -372,7 +384,7 @@ func (s *ExecutionSession) runResolvedAtomRecording(root, pattern, testPattern, 
 		if !isExitError(runErr, &exit) {
 			result.Err = errors.Join(result.Err, runErr)
 		} else {
-			result.Err = errors.Join(result.Err, packageFailure(runErr, verdicts))
+			result.Err = errors.Join(result.Err, packageFailure(runErr, verdicts, stdoutText))
 		}
 	} else if result.Err == nil {
 		result.Passed = true
@@ -533,7 +545,7 @@ func (s *ExecutionSession) runGoTestRecording(moduleRoot, pkgPattern, testName, 
 		if !isExitError(err, &exitErr) {
 			return TestRunResult{Output: output, Err: fmt.Errorf("could not run go test (record-mode): %w", err)}, verdicts, coverProfile
 		}
-		return TestRunResult{Output: output, Err: packageFailure(err, verdicts)}, verdicts, coverProfile
+		return TestRunResult{Output: output, Err: packageFailure(err, verdicts, text)}, verdicts, coverProfile
 	}
 	// Exit 0 alone proves nothing: the test may be absent or skipped. What the test
 	// printed says nothing either.

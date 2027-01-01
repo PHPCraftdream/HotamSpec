@@ -34,7 +34,8 @@ func (s *ExecutionSession) sourceIndexForGraph(g *ontology.Graph, contentHash st
 		Packages           []string
 		RecorderImportPath string
 		RuleCases          bool
-	}{SpecRootForGraph(g), g.Languages, g.DefaultLanguage, g.SelfExecutingAtomPackages, g.AtomRecorderImportPath, g.Conformance != nil && g.Conformance.RuleCases})
+		Profile            string // which files are built
+	}{SpecRootForGraph(g), g.Languages, g.DefaultLanguage, g.SelfExecutingAtomPackages, g.AtomRecorderImportPath, g.Conformance != nil && g.Conformance.RuleCases, executionProfile()})
 	if err != nil {
 		return nil, err
 	}

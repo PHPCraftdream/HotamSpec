@@ -327,12 +327,13 @@ func TestConsumerCrystal_PackageLinksLeadToPages(t *testing.T) {
 		"topics": {func(g *ontology.Graph) {
 			g.SelfExecutingAtoms, g.Topics = true, []ontology.Topic{{ID: "a", Title: "A"}}
 		}, pageOf("spec/model"), "docs/gen/SPEC.md"},
-		"json": {func(g *ontology.Graph) {}, "docs/gen/REQUIREMENTS.md", "docs/gen/REQUIREMENTS.md"},
-		"code": {func(g *ontology.Graph) { g.RequirementsAuthorityCode, g.Discipline = true, "full" }, "docs/gen/SPEC.md", "docs/gen/SPEC.md"},
+		"json":       {func(g *ontology.Graph) {}, "docs/gen/REQUIREMENTS.md", "docs/gen/REQUIREMENTS.md"},
+		"json, full": {func(g *ontology.Graph) { g.Discipline = "full" }, "docs/gen/REQUIREMENTS.md", "docs/gen/REQUIREMENTS.md"},
+		"code":       {func(g *ontology.Graph) { g.RequirementsAuthorityCode, g.Discipline = true, "full" }, "docs/gen/SPEC.md", "docs/gen/SPEC.md"},
 	} {
 		g := graph(c.change)
 		for crystal, base := range map[string]string{"": "domains/acme/", atRoot: "domains/acme/", inDomain: ""} {
-			out := renderConsumerRequirements(g, "acme", linkBase(root, "acme", crystal))
+			out := renderConsumerRequirements(g, "acme", linkBase(root, "acme", "", crystal))
 			for pkg, page := range map[string]string{"spec/model": c.model, "root": c.other} {
 				if want := "| [" + pkg + "](" + base + page + ") | 30 |"; !strings.Contains(out, want) {
 					t.Errorf("%s, crystal %q: no %q in\n%s", name, filepath.Base(crystal), want, out)
@@ -365,5 +366,48 @@ func TestConsumerHistory_KeepsReopenedDecisions(t *testing.T) {
 	g.Conflicts[0].History = []ontology.HistoryEntry{{At: "2026-12-31", Summary: "reopened"}}
 	if !ConsumerHistoryMDHasContent(g) {
 		t.Error("the former decision has no page")
+	}
+}
+
+// The way to the domain is the same however the two paths are written, and leads to
+// where the domain is.
+func TestLinkBase(t *testing.T) {
+	root := t.TempDir()
+	t.Chdir(root)
+	domain := filepath.Join(root, "domains", "acme")
+	for crystal, want := range map[string]string{
+		filepath.Join("domains", "acme", "CLAUDE.md"): "", filepath.Join(domain, "CLAUDE.md"): "",
+		"CLAUDE.md": "domains/acme/", filepath.Join(root, "CLAUDE.md"): "domains/acme/", "": "domains/acme/",
+	} {
+		for _, domainDir := range []string{"", domain} {
+			if got := linkBase(root, "acme", domainDir, crystal); got != want {
+				t.Errorf("from %q to %q: %q, want %q", crystal, domainDir, got, want)
+			}
+		}
+	}
+	if got := linkBase(root, "alone", root, filepath.Join(root, "CLAUDE.md")); got != "" {
+		t.Errorf("a domain that is the project itself: %q", got)
+	}
+}
+
+// Only a line of its own is the marker: a file that quotes it is someone's text.
+func TestNotesMarkerIsAWholeLine(t *testing.T) {
+	t.Parallel()
+	for content, want := range map[string]struct {
+		tail   string
+		marked bool
+	}{
+		"text\n" + DurableNotesMarkerLine + "\nnotes\n":                           {"notes\n", true},
+		"text\r\n" + DurableNotesMarkerLine + "\r\nnotes":                         {"notes", true},
+		DurableNotesMarkerLine:                                                    {"", true},
+		"Write `" + DurableNotesMarkerLine + "`\nmine\n":                          {"", false},
+		"Example: " + DurableNotesMarkerLine:                                      {"", false},
+		"quote " + DurableNotesMarkerLine + "\n" + DurableNotesMarkerLine + "\na": {"a", true},
+		"": {"", false},
+	} {
+		generated, tail, marked := SplitAtDurableNotesMarker(content)
+		if tail != want.tail || marked != want.marked || generated+tail != content || IsEngineGenerated(content) != want.marked {
+			t.Errorf("%q: %q, %q, %v", content, generated, tail, marked)
+		}
 	}
 }

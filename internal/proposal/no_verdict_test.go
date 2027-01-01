@@ -69,7 +69,7 @@ func TestProposalWithoutAVerdictIsNotWritten(t *testing.T) {
 		"steady":                      {steady, unrelated, true},
 	} {
 		for way, apply := range map[string]func(path string) (Baseline, error){
-			"one": func(path string) (Baseline, error) { return ApplyWithBaseline(nil, path, today, c.proposal) },
+			"one": func(path string) (Baseline, error) { return ApplyWithBaseline(nil, path, today, c.proposal, nil, nil) },
 			"batch": func(path string) (Baseline, error) {
 				return ApplyBatchWithBaseline(nil, path, today, []Proposal{c.proposal}, nil, nil)
 			},
@@ -123,7 +123,7 @@ func TestProposalOverUnreadableCodeIsNotWritten(t *testing.T) {
 		t.Skip("this user reads a file nobody may read")
 	}
 	graph, lock := readFile(t, path), readFile(t, filepath.Join(dir, "graph.lock"))
-	_, err := ApplyWithBaseline(nil, path, today, ProposedStakeholder{ID: "newcomer", Name: "Newcomer", Domain: "x", Why: "unrelated to the tests"})
+	_, err := ApplyWithBaseline(nil, path, today, ProposedStakeholder{ID: "newcomer", Name: "Newcomer", Domain: "x", Why: "unrelated to the tests"}, nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "reached no verdict") || !strings.Contains(err.Error(), "locked.txt") {
 		t.Errorf("error = %v, want a refusal that names the file", err)
 	}

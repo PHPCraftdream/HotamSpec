@@ -45,7 +45,7 @@ func (s *ExecutionSession) singleflightRun(key cacheKey, hash string, run func()
 		s.inFlightMu.Unlock()
 		call.result = run()
 		s.inFlightMu.Lock()
-		if call.result.Err == nil && s.runGeneration == generation {
+		if call.result.Err == nil && !call.result.cutShort && s.runGeneration == generation {
 			s.runCache.Store(key, cacheEntry{hash: hash, result: call.result})
 		}
 		if s.inFlightCalls[key] == call {

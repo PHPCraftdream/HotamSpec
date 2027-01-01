@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
 	"maps"
 	"os"
@@ -1089,4 +1090,23 @@ func differingPaths(a, b map[string]string) []string {
 	}
 	slices.Sort(out)
 	return out
+}
+
+// What follows "--" is text, whatever it looks like.
+func TestLiteralArgumentsStayLiteral(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ args, sub, text []string }{
+		{[]string{"search", "--", "--help"}, []string{"search"}, []string{"--help"}},
+		{[]string{"search", "--", "-draft"}, []string{"search"}, []string{"-draft"}},
+		{[]string{"search", "--json", "--", "-draft"}, []string{"search"}, []string{"-draft"}},
+		{[]string{"--", "search", "-draft"}, []string{"search"}, []string{"-draft"}},
+		{[]string{"search", "plain", "--json"}, []string{"search"}, []string{"plain"}},
+	} {
+		sub, rest, ok := splitSubcommand(reorderFlagsFirst(c.args))
+		fs := flag.NewFlagSet("x", flag.ContinueOnError)
+		fs.Bool("json", false, "")
+		if err := fs.Parse(rest); err != nil || !ok || sub != c.sub[0] || !slices.Equal(fs.Args(), c.text) {
+			t.Errorf("%q: %q with %q (%v)", c.args, sub, fs.Args(), err)
+		}
+	}
 }

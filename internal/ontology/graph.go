@@ -24,6 +24,8 @@ type Graph struct {
 	// loaded from, so the writer can refuse to overwrite a later change.
 	SourcePath   string `json:"-"`
 	SourceSHA256 string `json:"-"`
+	// ManifestSHA256 names the manifest.json read with it; "" is none.
+	ManifestSHA256 string `json:"-"`
 	// SchemaVersion is the graph.json format version this graph was written
 	// with. Populated by the loader (LoadGraph) and stamped by the writer
 	// (marshalCanonical); always CurrentSchemaVersion on round-trip. Serialized

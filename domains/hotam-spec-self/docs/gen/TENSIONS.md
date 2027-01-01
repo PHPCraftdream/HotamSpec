@@ -17,6 +17,7 @@ Generated from the active domain's `graph.json` (the requirement store). Conflic
 - **members:** `R-agent-never-lost`, `R-ai-presents-not-decides`
 - **resolver:** `framework-author`
 - **lifecycle:** DECIDED(structured proposal protocol — the AI emits ProposedRequirement / ProposedConflict / ProposedResolution as JSON; the human resolver approves; tools/apply_proposal.py mechanically writes the change into spec/content/; see derived R-active-loop-playbooks)
+- **decided by:** `framework-author`
 - **shared assumption:** `A-stakeholders-care`
 - **spawned (lineage):** `R-active-loop-playbooks`
 - **revisit marker:** REVISIT if domain-users report the playbook overhead negates the harness's directness (the loop becomes slower than free manual editing) — then re-calibrate band-by-band.
@@ -42,6 +43,7 @@ Generated from the active domain's `graph.json` (the requirement store). Conflic
 - **members:** `R-content-free-framework`, `R-empty-content-is-legitimate`
 - **resolver:** `framework-reviewer`
 - **lifecycle:** DECIDED(the meta-domain lives in spec/content/graph.py exactly as any user's domain would; the framework code stays empty of business data; the worked-example fixture stays under spec/tests/fixtures/. The framework's own design is content for the methodology's reference domain.)
+- **decided by:** `framework-reviewer`
 - **shared assumption:** `A-content-free-honest`
 - **revisit marker:** REVISIT if a fresh framework clone needs the meta-domain to self-bootstrap (cf. M8 content-layout evolution).
 
@@ -53,6 +55,7 @@ Generated from the active domain's `graph.json` (the requirement store). Conflic
 - **members:** `R-content-free-framework`, `R-agent-never-lost`
 - **resolver:** `domain-user`
 - **lifecycle:** DECIDED(The framework ships content-free and the agent still never gets lost: the initiator supplies the agent its domain content at boot, and the agent crystallizes that content into the domain code-spec. Агент должен получать от инициатора контент о своей области и должен его кристаллизовать в код-спеке. Decided by domain-user, 2026-07-02.)
+- **decided by:** `domain-user`
 - **shared assumption:** `A-text-grounded-in-models`
 - **revisit marker:** REVISIT when a fifth opt-in aspect is proposed OR the first inter-aspect conflict is observed — at that point the core-vs-aspect boundary must be formally re-decided. Boundary re-affirmed at three aspects (2026-07-03): no inter-aspect conflict observed; alarm re-armed. shared_assumption re-pointed from the now-DEAD A-prose-suffices onto its live replacement A-text-grounded-in-models (V2).
 
@@ -82,6 +85,7 @@ Generated from the active domain's `graph.json` (the requirement store). Conflic
 - **members:** `R-crystallize-knowledge-to-code`, `R-content-free-framework`
 - **resolver:** `framework-reviewer`
 - **lifecycle:** DECIDED(crystallize the design as DRAFT/OPEN requirements — recorded but UNBUILT; the status itself marks them proposed-not-built, so coverage rises without adding apparatus weight to src/hotam_spec. The substrate grows; the framework code stays minimal.)
+- **decided by:** `framework-reviewer`
 - **shared assumption:** `A-content-free-honest`
 - **revisit marker:** REVISIT if the DRAFT backlog grows faster than it is built — then prune or promote.
 
@@ -93,6 +97,7 @@ Generated from the active domain's `graph.json` (the requirement store). Conflic
 - **members:** `R-context-bounded-delegation`, `R-crystallize-knowledge-to-code`
 - **resolver:** `domain-user`
 - **lifecycle:** DECIDED(crystallize-before-split — the operator crystallizes first and re-measures (see R-crystallize-before-split); delegation/splitting is the vertical lever of last resort, used only when knowledge is irreducible and the operator is still over budget.)
+- **decided by:** `domain-user`
 - **shared assumption:** `A-finite-context-operators`
 - **spawned (lineage):** `R-crystallize-before-split`
 
@@ -104,6 +109,7 @@ Generated from the active domain's `graph.json` (the requirement store). Conflic
 - **members:** `R-context-bounded-delegation`, `R-dependency-graph-parallelism`
 - **resolver:** `framework-reviewer`
 - **lifecycle:** DECIDED(the dependency graph decides — parallelize independent components, sequence coupled chains; cut the domain along lines of independence, never arbitrarily.)
+- **decided by:** `framework-reviewer`
 - **shared assumption:** `A-finite-context-operators`
 
 ### Axis `offload-vs-carry` — 1 conflict(s), single tension
@@ -114,6 +120,7 @@ Generated from the active domain's `graph.json` (the requirement store). Conflic
 - **members:** `R-operator-prompt-from-substrate`, `R-budget-measure`
 - **resolver:** `framework-reviewer`
 - **lifecycle:** DECIDED(DECIDED by tree-of-links law: the root instruction holds only links; when a level is full, links descend to second-level docs and deeper -- growth is unbounded because eviction is structural. Resolver verdict 2026-07-03 (V4), verbatim: «у нас есть файлы, на которые только ссылкается коренвая инстуркуция. Если корневая инсррукуция полна ссылками до предела, то нужно писать ссылки в доках второго уровня и тд». The crystallization-pressure vs residency-cap collision (R-operator-prompt-from-substrate vs R-budget-measure) is resolved not by evicting knowledge but by making the resident crystal a tree of links: the root CLAUDE.md carries references, and when it saturates, references cascade into second-level docs (and deeper), so total addressable substrate grows without bound while the RESIDENT char-count stays under the cap. Decided by domain-user, 2026-07-03.)
+- **decided by:** `domain-user`
 - **shared assumption:** `A-finite-context-operators`
 
 ## Hotam-Spec map (Mermaid)

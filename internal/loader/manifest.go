@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/PHPCraftdream/HotamSpec/internal/fsio"
 	"github.com/PHPCraftdream/HotamSpec/internal/ontology"
 )
 
@@ -312,7 +313,7 @@ func parseManifest(path string, data []byte) (*DomainManifest, error) {
 	if err := errors.Join(json.Unmarshal(data, &m), json.Unmarshal(data, &fields)); err != nil {
 		return nil, fmt.Errorf("load manifest: decode %s: %w", path, err)
 	}
-	if err := CheckRepeatedKeys(data); err != nil {
+	if err := CheckRepeatedKeys(data, m); err != nil {
 		return nil, fmt.Errorf("load manifest: %s: %w", path, err)
 	}
 	if err := expandManifestProfile(&m, fields); err != nil {
@@ -328,13 +329,36 @@ func parseManifest(path string, data []byte) (*DomainManifest, error) {
 // LoadManifestIfPresent returns nil, nil when there is no manifest.json; a
 // manifest that exists but cannot be used is an error, never "no options".
 func LoadManifestIfPresent(path string) (*DomainManifest, error) {
+	m, _, err := readManifest(path)
+	return m, err
+}
+
+// readManifest is LoadManifestIfPresent with the digest of what was read.
+func readManifest(path string) (*DomainManifest, string, error) {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
+		return nil, "", nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("load manifest: read %s: %w", path, err)
+		return nil, "", fmt.Errorf("load manifest: read %s: %w", path, err)
 	}
+	m, err := parseManifestText(path, data)
+	return m, fsio.TextSHA256(data), err
+}
+
+// manifestDigest is the digest readManifest gives, without the reading.
+func manifestDigest(path string) (string, error) {
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return fsio.TextSHA256(data), nil
+}
+
+func parseManifestText(path string, data []byte) (*DomainManifest, error) {
 	var syntax *json.SyntaxError
 	if errors.As(json.Unmarshal(data, new(any)), &syntax) {
 		line := 1 + bytes.Count(data[:syntax.Offset], []byte("\n"))

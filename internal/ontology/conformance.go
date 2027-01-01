@@ -39,9 +39,13 @@ func decodeStrictObject(data []byte, label string, target any, required, nonNull
 			return nil, fmt.Errorf("%s.%s is required", label, name)
 		}
 	}
-	for _, name := range nonNull {
-		if raw, ok := fields[name]; ok && bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
-			return nil, fmt.Errorf("%s.%s must be omitted or carry a typed value, not null", label, name)
+	for given, raw := range fields {
+		if !bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+			continue
+		}
+		// The decoder takes a name in any case.
+		if i := slices.IndexFunc(nonNull, func(name string) bool { return strings.EqualFold(name, given) }); i >= 0 {
+			return nil, fmt.Errorf("%s.%s must be omitted or carry a typed value, not null", label, nonNull[i])
 		}
 	}
 	return fields, nil

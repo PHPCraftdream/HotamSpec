@@ -117,3 +117,104 @@ func TestLocalCrystalsOfTwoLanguages(t *testing.T) {
 		}
 	}
 }
+
+// A domain with fewer crystals than languages is current after one publication, in the
+// languages without one too.
+func TestFirstPublicationWithFewerCrystals(t *testing.T) {
+	t.Parallel()
+	const today = "2026-12-31"
+	root := t.TempDir()
+	if err := paths.WriteActiveDomain(filepath.Join(root, paths.MarkerFilename), "a"); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"a", "b"} {
+		if _, err := initDomain(filepath.Join(root, "domains", name), name, today); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b := filepath.Join(root, "domains", "b")
+	manifest := `{"self_hosting":false,"parent":null,"gen_profile":"full","languages":["en","ru"],"default_language":"en","crystal_languages":["en"]}`
+	if err := os.WriteFile(filepath.Join(b, "manifest.json"), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	publish := func() map[string]string {
+		t.Helper()
+		if _, _, err := genSpec(b, resolveClaudeMDPath(b, ""), today, "", false); err != nil {
+			t.Fatal(err)
+		}
+		return treeBytes(t, root)
+	}
+	first := publish()
+	violations, err := allViolations(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range violations {
+		if v.Check == "check_language_outputs_current" {
+			t.Errorf("stale after the first publication: %s: %s", v.ID, v.Message)
+		}
+	}
+	assertSameTree(t, first, publish())
+	if _, err := os.Stat(filepath.Join(b, "CLAUDE.ru.md")); !os.IsNotExist(err) {
+		t.Errorf("a crystal nobody asked for: %v", err)
+	}
+}
+
+// Another crystal of the engine says that the project took them up, whatever became of
+// the main one; text that quotes the marker, or notes a cleanup left, do not.
+func TestCrystalConventionWithoutTheMainCrystal(t *testing.T) {
+	t.Parallel()
+	generated := "generated\n" + generator.DurableNotesMarkerLine + "\n"
+	for name, c := range map[string]struct {
+		files map[string]string
+		want  bool
+	}{
+		"nothing":               {nil, false},
+		"by hand":               {map[string]string{"CLAUDE.md": "# Mine\n"}, false},
+		"by hand, a twin":       {map[string]string{"CLAUDE.md": "# Mine\n", "AGENTS.md": generated}, true},
+		"gone, a translation":   {map[string]string{"CLAUDE.ru.md": generated}, true},
+		"notes alone":           {map[string]string{"CLAUDE.ru.md": generator.DurableNotesMarkerLine + "\nnotes\n"}, false},
+		"a quote of the marker": {map[string]string{"CLAUDE.ru.md": "See `" + generator.DurableNotesMarkerLine + "`\n"}, false},
+	} {
+		root := t.TempDir()
+		for file, text := range c.files {
+			if err := os.WriteFile(filepath.Join(root, file), []byte(text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got := crystalConventionExists(root); got != c.want {
+			t.Errorf("%s: %v", name, got)
+		}
+		if name != "a quote of the marker" {
+			continue
+		}
+		if removed, err := cleanupStaleLocalizedCrystals(root, nil); err != nil || len(removed) != 0 {
+			t.Errorf("the text of the author was cleaned up: %v (%v)", removed, err)
+		}
+	}
+}
+
+// A copy of a published document does not set the date the others are compared by.
+func TestGenerationDateComesFromPublishedDocuments(t *testing.T) {
+	t.Parallel()
+	domain := filepath.Join(t.TempDir(), "shop[1]")
+	stamp := func(name, date string) {
+		t.Helper()
+		if err := writeFileMkdir(filepath.Join(domain, "docs", "gen", name), []byte("<!-- hotam-publication-date: "+date+" -->\n")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stamp("live-state-backup.md", "2020-01-01")
+	stamp("live-state.copy.md", "2020-01-02")
+	if date, ok := domainGenerationDate(domain); ok {
+		t.Errorf("a copy gave the date %s", date)
+	}
+	stamp("live-state.ru.md", "2026-02-02")
+	if date, _ := domainGenerationDate(domain); date != "2026-02-02" {
+		t.Errorf("the translation alone: %s", date)
+	}
+	stamp("live-state.md", "2026-03-03")
+	if date, _ := domainGenerationDate(domain); date != "2026-03-03" {
+		t.Errorf("the main document: %s", date)
+	}
+}

@@ -31,6 +31,7 @@ func TestCheckGenOffersOnlyAFinalPatch(t *testing.T) {
 		"stale once":    {`printf '%s\nnew\n' "$head" > "$doc"`, 3, "+new"},
 		"never settles": {`echo again >> "$doc"`, 1, ""},
 		"fails":         {`exit 7`, 1, ""},
+		"fails with 3":  {`exit 3`, 1, ""},
 	} {
 		dir := t.TempDir()
 		put := func(name, text string, mode os.FileMode) {
@@ -173,6 +174,28 @@ func TestCheckGenFailsWhenTheTreeCannotBeRecorded(t *testing.T) {
 		if _, err := os.Stat(patch); !os.IsNotExist(err) {
 			t.Errorf("git %s failed, yet there is a patch", broken)
 		}
+	}
+}
+
+// What fails after the difference was found leaves no patch and promises none.
+func TestCheckGenPromisesAPatchOnlyWhenItIsThere(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("bash on the path may be another system's")
+	}
+	t.Parallel()
+	realGit, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, tool := checkGenRepo(t, `echo again > "$doc"`)
+	bin, patch := t.TempDir(), filepath.Join(t.TempDir(), "regen.patch")
+	writeUnder(t, bin, "git", "#!/usr/bin/env bash\nif [ \"$1 $2\" = 'diff --name-status' ]; then exit 3; fi\nexec "+realGit+" \"$@\"\n")
+	code, out := runScript(t, dir, []string{"HOTAM=" + tool, "PATCH_OUT=" + patch, "PATH=" + bin + ":" + os.Getenv("PATH")}, "scripts/check-gen.sh")
+	if code == 0 || code == 3 {
+		t.Errorf("exit %d\n%s", code, out)
+	}
+	if _, err := os.Stat(patch); !os.IsNotExist(err) {
+		t.Error("there is a patch of a run that failed")
 	}
 }
 

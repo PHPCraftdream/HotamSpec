@@ -117,7 +117,7 @@ func (s *ExecutionSession) rememberedRun(kind, root, pattern, testPattern, cover
 			atomic.AddInt64(&processMemoRuns, 1)
 			entry.result = run()
 			after, err := readModuleInputs(root)
-			entry.kept = entry.result.Err == nil && err == nil && after == inputs
+			entry.kept = entry.result.Err == nil && !entry.result.cutShort && err == nil && after == inputs && executionProfile() == key.profile
 			processMemo.mu.Lock()
 			if !entry.kept && processMemo.entries[key] == entry {
 				delete(processMemo.entries, key)

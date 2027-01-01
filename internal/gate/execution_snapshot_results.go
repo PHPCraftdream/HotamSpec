@@ -5,6 +5,7 @@ import (
 	"iter"
 	"maps"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -211,13 +212,20 @@ func withParents(test string) iter.Seq[string] {
 	}
 }
 
-// packageFailure reports a non-zero exit that no test verdict explains
-// (TestMain, a crash outside any test); nil when some test failed.
-func packageFailure(exit error, verdicts []TestVerdict) error {
-	for _, verdict := range verdicts {
-		if verdict.Verdict == "fail" {
+// packageFailure reports a non-zero exit that no test verdict explains (TestMain, a
+// crash outside any test); nil when some test failed and the exit is the one a failed
+// test gives: 1, or 2 after a panic.
+func packageFailure(exit error, verdicts []TestVerdict, output string) error {
+	var status *exec.ExitError
+	code := 0
+	if isExitError(exit, &status) {
+		code = status.ExitCode()
+	}
+	if slices.ContainsFunc(verdicts, func(verdict TestVerdict) bool { return verdict.Verdict == "fail" }) {
+		if code == 1 || code == 2 && (strings.HasPrefix(output, "panic: ") || strings.Contains(output, "\npanic: ")) {
 			return nil
 		}
+		return fmt.Errorf("test package ended otherwise than by its failed tests (TestMain, a crash?): %w", exit)
 	}
 	return fmt.Errorf("test package failed although no test did (TestMain, a crash?): %w", exit)
 }
