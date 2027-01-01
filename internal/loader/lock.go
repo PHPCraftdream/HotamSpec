@@ -213,7 +213,7 @@ func parseLock(raw []byte) (*lockData, error) {
 		return nil, err
 	}
 	// A pin given twice would read as the last one: true, then false is no pin.
-	if err := CheckRepeatedKeys(raw); err != nil {
+	if err := CheckRepeatedKeys(raw, lock); err != nil {
 		return nil, err
 	}
 	lock.raw = raw

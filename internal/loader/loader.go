@@ -60,7 +60,7 @@ func loadGraph(path string, codeProjection bool) (*ontology.Graph, error) {
 	if err := json.Unmarshal(data, &probe); err != nil {
 		return nil, fmt.Errorf("load graph: decode %s: %w", path, err)
 	}
-	if err := CheckRepeatedKeys(data); err != nil {
+	if err := CheckRepeatedKeys(data, graphDTO{}); err != nil {
 		return nil, fmt.Errorf("load graph: %s: %w", path, err)
 	}
 	sv := probe.SchemaVersion
@@ -645,7 +645,9 @@ func validateGraphWithMode(g *ontology.Graph, validateConformance bool) error {
 		if et.Slug == "" {
 			add("entity_types[%d]: empty slug", i)
 		}
-		duplicates(add, "entity_types["+et.Slug+"].fields", "name", et.Fields, func(f ontology.EntityField) string { return f.Name })
+		name := func(f ontology.EntityField) string { return f.Name }
+		duplicates(add, "entity_types["+et.Slug+"].fields", "name", et.Fields, name)
+		onceWithoutName(add, "entity_types["+et.Slug+"].fields", et.Fields, name)
 	}
 	for i, e := range g.Entities {
 		if e.ID == "" {
@@ -654,7 +656,9 @@ func validateGraphWithMode(g *ontology.Graph, validateConformance bool) error {
 		if e.EntityType == "" {
 			add("entities[%d] %s: empty entity_type", i, e.ID)
 		}
-		duplicates(add, "entities["+e.ID+"].field_values", "name", e.FieldValues, func(pair [2]string) string { return pair[0] })
+		name := func(pair [2]string) string { return pair[0] }
+		duplicates(add, "entities["+e.ID+"].field_values", "name", e.FieldValues, name)
+		onceWithoutName(add, "entities["+e.ID+"].field_values", e.FieldValues, name)
 	}
 	duplicates(add, "axes", "slug", g.Axes, func(a ontology.Axis) string { return a.Slug })
 	duplicates(add, "stakeholders", "id", g.Stakeholders, func(s ontology.Stakeholder) string { return s.ID })
@@ -676,6 +680,17 @@ func validateGraphWithMode(g *ontology.Graph, validateConformance bool) error {
 		return fmt.Errorf("graph validation failed:\n  %s", strings.Join(errs, "\n  "))
 	}
 	return nil
+}
+
+// onceWithoutName: an empty id is reported by itself, an empty name of a field is not.
+func onceWithoutName[T any](add func(string, ...any), kind string, nodes []T, name func(T) string) {
+	seen := false
+	for i, n := range nodes {
+		if name(n) == "" && seen {
+			add("%s[%d]: duplicate name %q", kind, i, "")
+		}
+		seen = seen || name(n) == ""
+	}
 }
 
 // duplicates reports every key that names a second node of one kind.

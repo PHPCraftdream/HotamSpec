@@ -235,3 +235,49 @@ func TestFindingShowsTheRunItIsAbout(t *testing.T) {
 		}
 	}
 }
+
+// A review of an edge refers to the id the edge had before it said where it is.
+func TestFindingOfAnEdgeKnowsItsEarlierID(t *testing.T) {
+	t.Parallel()
+	g := &ontology.Graph{Requirements: []ontology.Requirement{{ID: "R-a", Claim: "A claim."}}}
+	edge := func(target string) conformance.Issue {
+		return conformance.Issue{Code: conformance.IssuePrecedenceUnwitnessed, Disposition: conformance.DispositionQualification,
+			AtomID: "R-a", Target: target, Scope: "s", Operation: "read", Profile: "p", Message: "nobody chose"}
+	}
+	before := findingID(Finding{RequirementID: "R-a", Claim: "A claim.", Subject: "conformance audit", Kind: FindingExecutionUnavailable,
+		Disposition: conformance.DispositionQualification}, nil)
+	find := func(issues ...conformance.Issue) []Finding {
+		return conformanceFindings(g, Report{Conformance: conformance.Report{Issues: issues}}, nil, nil)
+	}
+	if got := find(edge("R-b")); len(got) != 1 || got[0].EarlierID != before || got[0].ID == before {
+		t.Errorf("%+v, want the earlier id %s", got, before)
+	}
+	for _, finding := range find(edge("R-b"), edge("R-c")) {
+		if finding.EarlierID != "" {
+			t.Errorf("two edges had one id, it names neither: %+v", finding)
+		}
+	}
+}
+
+// A case recorded by another test than the declared one: the finding names both.
+func TestFindingNamesTheTestThatRan(t *testing.T) {
+	t.Parallel()
+	g := &ontology.Graph{Requirements: []ontology.Requirement{{ID: "R-a", AtomKind: "rule", ImplementedBy: []string{"spec/model/a.go:A.B"},
+		Cases: []ontology.CaseDefinition{{ID: "K", AtomIDs: []string{"R-a"}, Test: "a_test.go:TestA/x"}}}}, Conformance: &ontology.ConformanceConfig{RuleCases: true}}
+	var executions []conformance.Execution
+	for _, test := range []string{"a_test.go:TestA/y", "a_test.go:TestA/z"} {
+		executions = append(executions, conformance.Execution{CaseID: "K", AtomID: "R-a", Verdict: "pass", Test: test, Comparisons: []conformance.Comparison{{Name: "v", Passed: true}}})
+	}
+	found := map[string]string{}
+	for _, f := range uniqueFindings(conformanceFindings(g, Report{Conformance: conformance.Audit(g, executions)}, nil, nil)) {
+		if f.IssueCode == conformance.IssueCaseTestMismatch {
+			if f.Test != "a_test.go:TestA/x" {
+				t.Errorf("the declared test is lost: %+v", f)
+			}
+			found[f.ObservedTest] = f.ID
+		}
+	}
+	if len(found) != 2 || found["a_test.go:TestA/y"] == found["a_test.go:TestA/z"] || found["a_test.go:TestA/y"] == "" {
+		t.Errorf("found %v", found)
+	}
+}

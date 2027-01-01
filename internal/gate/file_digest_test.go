@@ -42,7 +42,7 @@ func TestFileDigestReusedOnlyWhileTheFileIsUnchanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
-		if _, ok := fileDigests.Load(path); !ok {
+		if _, ok := fileDigests.Load(digestKey{path, false}); !ok {
 			t.Fatal("an unchanged file's digest is not remembered")
 		}
 	}

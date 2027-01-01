@@ -45,6 +45,8 @@ type CoverageBlock struct {
 	StartLine int
 	EndLine   int
 	Count     int
+	// Span is the range with its columns, "3.16,5.2": one line may hold several blocks.
+	Span string
 }
 
 // ParseCoverProfile parses the raw bytes of a `go test -coverprofile` text
@@ -121,7 +123,7 @@ func parseCoverProfileLine(line string) (CoverageBlock, bool) {
 		return CoverageBlock{}, false
 	}
 
-	return CoverageBlock{File: file, StartLine: startLine, EndLine: endLine, Count: count}, true
+	return CoverageBlock{File: file, StartLine: startLine, EndLine: endLine, Count: count, Span: posSpec}, true
 }
 
 // parseLineFromLineDotCol extracts the line number from a "<line>.<col>"

@@ -75,8 +75,11 @@ func conformanceFindings(g *ontology.Graph, report Report, existing []Finding, c
 				finding.Context.MeasuredComponents = normalizeComponents(execution.Components)
 			}
 		}
+		if issue.Execution != nil && issue.Execution.Test != finding.Test {
+			finding.ObservedTest = issue.Execution.Test
+		}
 		sources := matchingSources(checks, sourceIDsFromLinks(finding.SourceLinks))
-		finding.EarlierID = findingID(finding, sources)
+		finding.EarlierID = findingID(asBefore(finding, issue, findReportRequirement(&report, issue.AtomID), assessment), sources)
 		finding.ID = conformanceFindingID(finding, issue, sources)
 		findings = append(findings, finding)
 	}
@@ -95,10 +98,42 @@ func conformanceFindings(g *ontology.Graph, report Report, existing []Finding, c
 	return findings
 }
 
+// asBefore is the finding as it was made before it said where its issue is: with the
+// profile of the requirement and the place and the first run of the case.
+func asBefore(finding Finding, issue conformance.Issue, result *RequirementResult, assessment *conformance.CaseAssessment) Finding {
+	finding.Profile, finding.Operation, finding.Target, finding.Producer = "", "", "", ""
+	if result != nil {
+		finding.Profile = result.Profile
+	}
+	if assessment == nil {
+		return finding
+	}
+	if finding.Profile == "" {
+		finding.Profile = assessment.Profile
+	}
+	finding.Operation, finding.Target, finding.Producer = assessment.Operation, assessment.Target, assessment.Producer
+	for _, execution := range assessment.Executions {
+		if issue.Producer != "" && execution.Producer != issue.Producer {
+			continue
+		}
+		finding.Context.Profile, finding.Context.Operation = execution.ObservedProfile, execution.Operation
+		finding.Context.Target, finding.Context.Producer = execution.Target, execution.Producer
+		finding.Context.MeasuredComponents = normalizeComponents(execution.Components)
+		return finding
+	}
+	finding.Context.Profile, finding.Context.Operation = assessment.Profile, assessment.Operation
+	finding.Context.Target, finding.Context.Producer = assessment.Target, assessment.Producer
+	finding.Context.MeasuredComponents = nil
+	return finding
+}
+
 // conformanceFindingID always includes the cause and the place of the issue, so that
 // it is the same whatever other issues there are.
 func conformanceFindingID(finding Finding, issue conformance.Issue, checks []source.Check) string {
 	finding.Rationale = strings.Join([]string{issue.Code, issue.Scope, issue.Profile, issue.Operation, issue.Target, issue.Producer, issue.Message}, "\x00")
+	if finding.ObservedTest != "" {
+		finding.Rationale += "\x00" + finding.ObservedTest
+	}
 	return findingID(finding, checks)
 }
 

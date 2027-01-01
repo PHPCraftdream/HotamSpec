@@ -275,7 +275,7 @@ func unmarshalProposal(data []byte, target any) error {
 	if err := json.Unmarshal(data, &fields); err != nil {
 		return fmt.Errorf("parse proposal fields: %w", err)
 	}
-	if err := loader.CheckRepeatedKeys(data); err != nil {
+	if err := loader.CheckRepeatedKeys(data, target); err != nil {
 		return fmt.Errorf("parse proposal fields: %w", err)
 	}
 	delete(fields, "kind")

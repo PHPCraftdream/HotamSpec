@@ -132,6 +132,8 @@ type Finding struct {
 	EarlierID string `json:"earlier_id,omitempty"`
 	Scope     string `json:"scope,omitempty"`
 	Cause     string `json:"cause,omitempty"`
+	// ObservedTest is the test the run came from, where that is not the declared Test.
+	ObservedTest string `json:"observed_test,omitempty"`
 }
 
 // Finding disposition values classify a conformance finding as blocking or

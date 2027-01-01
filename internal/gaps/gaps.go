@@ -691,7 +691,10 @@ func zeroLines(specRoot string, pkg *gate.PackageFuncs, pf *gate.PackageFunc, ru
 	}
 	from := pkg.Fset.Position(pf.Decl.Body.Lbrace).Line
 	to := pkg.Fset.Position(pf.Decl.Body.Rbrace).Line
-	type span struct{ start, end int }
+	type span struct {
+		start, end int
+		columns    string
+	}
 	counts := map[span]int{}
 	var order []span
 	for _, run := range runs {
@@ -699,7 +702,7 @@ func zeroLines(specRoot string, pkg *gate.PackageFuncs, pf *gate.PackageFunc, ru
 			if b.File != importPath || b.StartLine < from || b.EndLine > to {
 				continue
 			}
-			s := span{b.StartLine, b.EndLine}
+			s := span{b.StartLine, b.EndLine, b.Span}
 			if _, seen := counts[s]; !seen {
 				order = append(order, s)
 			}
@@ -720,7 +723,7 @@ func zeroLines(specRoot string, pkg *gate.PackageFuncs, pf *gate.PackageFunc, ru
 		}
 		return strings.TrimSpace(src[n-1])
 	}
-	sort.Slice(order, func(i, j int) bool { return order[i].start < order[j].start })
+	sort.SliceStable(order, func(i, j int) bool { return order[i].start < order[j].start })
 	var out []sourceLine
 	seen := map[int]bool{}
 	for _, s := range order {

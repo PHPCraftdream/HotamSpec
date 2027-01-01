@@ -405,3 +405,30 @@ func TestCheckEntityTypeConstitutionProjection_NoOpInGoInvariantLayer(t *testing
 		t.Fatalf("filesystem-coherence check is a no-op in the graph-only Go invariant contract, got %v", vs)
 	}
 }
+
+// A required reference has to lead somewhere: absent and empty are one fault each.
+func TestCheckEntityInstance_RequiredReference(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		values            [][2]string
+		required          bool
+		missing, dangling int
+	}{
+		"absent":             {nil, true, 1, 0},
+		"empty":              {[][2]string{{"owner", ""}}, true, 0, 1},
+		"empty and optional": {[][2]string{{"owner", ""}}, false, 0, 0},
+		"resolved":           {[][2]string{{"owner", "s"}}, true, 0, 0},
+	} {
+		g := &ontology.Graph{
+			Stakeholders: []ontology.Stakeholder{{ID: "s"}},
+			EntityTypes:  []ontology.EntityType{{Slug: "door", Fields: []ontology.EntityField{{Name: "owner", Kind: "reference", RefTarget: "stakeholder", Required: c.required}}}},
+			Entities:     []ontology.EntityInstance{{ID: "ENT-door-1", EntityType: "door", FieldValues: c.values}},
+		}
+		if got := len(runCheck(t, "check_entity_instance_required_fields", g)); got != c.missing {
+			t.Errorf("%s: %d missing", name, got)
+		}
+		if got := len(runCheck(t, "check_entity_instance_refs_resolve", g)); got != c.dangling {
+			t.Errorf("%s: %d dangling", name, got)
+		}
+	}
+}

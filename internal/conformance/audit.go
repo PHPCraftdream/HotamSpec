@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -757,6 +758,10 @@ func (c *caseAudit) qualifyUnobserved(qualification string) {
 func (c *caseAudit) qualifyObserved(qualification string) {
 	switch qualification {
 	case ontology.CoverageUnsupported:
+		if !c.failed && !slices.ContainsFunc(c.assessment.Executions, func(e Execution) bool { return e.Verdict == "pass" || e.Verdict == "fail" }) {
+			c.qualifyUnobserved(qualification) // a record of a test that came to no verdict shows nothing
+			return
+		}
 		c.assessment.Qualification = "unsupported"
 		c.a.out.add(Issue{Code: IssueProfileUnsupported, AtomID: c.atomID, CaseID: c.caseID, Profile: c.definition.Profile, Message: "unsupported qualification is retained beside the observed result"})
 	case ontology.CoverageUnreachable:
@@ -829,7 +834,20 @@ func (i Issue) measured() string {
 	if i.Execution == nil || i.Code != IssueCompositionFingerprint && i.Code != IssueCompositionUnmeasured {
 		return ""
 	}
-	return fingerprint(componentIdentity(orderedComponents(i.Execution.Components)))
+	components := orderedComponents(i.Execution.Components)
+	measured := make([]bool, len(components))
+	for n, component := range components {
+		measured[n] = component.Measured
+	}
+	return fingerprint(componentIdentity(components)) + fingerprint(measured)
+}
+
+// test is the test that gave the run the issue is about.
+func (i Issue) test() string {
+	if i.Execution == nil {
+		return ""
+	}
+	return i.Execution.Test
 }
 
 func (i Issue) run() string {
@@ -932,18 +950,44 @@ func (r *Report) auditPrecedence(g *ontology.Graph, profiles map[string]ontology
 			operationIDs[operation] = true
 		}
 	}
+	applies := func(id, profileID, operation string) bool {
+		profile, hasProfile := profiles[profileID]
+		return ApplicabilityMatches(requirementByID[id].Applicability, profileID, operation, profile, hasProfile)
+	}
+	// holds: the edge is there for a run of this profile and operation. Of a run that
+	// names no operation a profile tells only what it might have been.
+	holds := func(item edge, profileID, operation string) bool {
+		profile, hasProfile := profiles[profileID]
+		app := item.link.Applicability
+		if operation == "" && app != nil && len(app.Operations) > 0 &&
+			!(hasProfile && len(profile.Operations) > 0 && containsAll(app.Operations, profile.Operations)) {
+			return false
+		}
+		return ApplicabilityMatches(app, profileID, operation, profile, hasProfile)
+	}
+	// reversed names a scope where the same two stand the other way round. A run does
+	// not say which scope it is of, so it speaks for neither.
+	reversed := func(item edge, profileID, operation string) string {
+		for _, scope := range sortedKeys(byScope) {
+			for _, other := range byScope[scope] {
+				if scope != item.link.Scope && other.from == item.link.Target && other.link.Target == item.from && holds(other, profileID, operation) {
+					return scope
+				}
+			}
+		}
+		return ""
+	}
 	operations := mapKeys(operationIDs)
 	if len(operations) == 0 {
 		operations = []string{""}
 	}
 	for _, scope := range sortedKeys(byScope) {
 		for _, profileID := range mapKeys(profileIDs) {
-			profile, hasProfile := profiles[profileID]
 			for _, operation := range withUnnamed(operations, profileID, executions) {
 				adjacent := make(map[string][]string)
 				var active []edge
 				for _, item := range byScope[scope] {
-					if !ApplicabilityMatches(item.link.Applicability, profileID, operation, profile, hasProfile) {
+					if !holds(item, profileID, operation) {
 						continue
 					}
 					adjacent[item.from] = append(adjacent[item.from], item.link.Target)
@@ -955,14 +999,16 @@ func (r *Report) auditPrecedence(g *ontology.Graph, profiles map[string]ontology
 				for _, item := range active {
 					status := "unwitnessed"
 					witnessFound := false
+					opposite := reversed(item, profileID, operation)
+					both := applies(item.from, profileID, operation) && applies(item.link.Target, profileID, operation)
 					for _, execution := range executions {
-						if execution.Profile != profileID || executionOperation(execution.Execution) != operation || execution.Selection == nil {
+						if opposite != "" || execution.Profile != profileID || executionOperation(execution.Execution) != operation || execution.Selection == nil {
 							continue
 						}
 						if !contains(execution.Selection.Matched, item.from) || !contains(execution.Selection.Matched, item.link.Target) {
 							continue
 						}
-						proven := execution.sound && execution.Verdict == "pass" && len(execution.Comparisons) > 0 && !hasFailedComparison(execution.Comparisons)
+						proven := both && execution.sound && execution.Verdict == "pass" && len(execution.Comparisons) > 0 && !hasFailedComparison(execution.Comparisons)
 						// A third rule may have won over both: that says nothing of these two.
 						if execution.Selection.Selected != item.link.Target && (execution.Selection.Selected != item.from || !proven) {
 							continue
@@ -979,13 +1025,21 @@ func (r *Report) auditPrecedence(g *ontology.Graph, profiles map[string]ontology
 						continue // the named operations say what is missing
 					}
 					if !witnessFound {
-						r.add(Issue{Code: IssuePrecedenceUnwitnessed, AtomID: item.from, Target: item.link.Target, Scope: scope, Profile: profileID, Operation: operation, Message: "no observed case selected with both precedence conditions matched"})
+						message := "no observed case selected with both precedence conditions matched"
+						if opposite != "" {
+							message = fmt.Sprintf("scope %q orders the same two the other way round for this profile and operation, and a run does not say which scope it is of: tell the scopes apart by applicability", opposite)
+						}
+						r.add(Issue{Code: IssuePrecedenceUnwitnessed, AtomID: item.from, Target: item.link.Target, Scope: scope, Profile: profileID, Operation: operation, Message: message})
 					}
 					r.Precedence = append(r.Precedence, PrecedenceAssessment{AtomID: item.from, Target: item.link.Target, Scope: scope, Status: status, Profile: profileID, Operation: operation})
 				}
 			}
 		}
 	}
+}
+
+func containsAll(set, of []string) bool {
+	return !slices.ContainsFunc(of, func(item string) bool { return !slices.Contains(set, item) })
 }
 
 // withUnnamed adds the runs that name no operation to the operations others name: they
@@ -1363,11 +1417,15 @@ func (r *Report) sort() {
 		if a.measured() != b.measured() {
 			return a.measured() < b.measured()
 		}
+		if a.test() != b.test() {
+			return a.test() < b.test()
+		}
 		return a.run() < b.run()
 	})
-	// Runs for several atoms of one case raise one issue; two measurements are two.
+	// Runs for several atoms of one case raise one issue; two measurements are two, and
+	// so are two tests.
 	r.Issues = slices.CompactFunc(r.Issues, func(a, b Issue) bool {
-		same := a.measured() == b.measured()
+		same := a.measured() == b.measured() && a.test() == b.test()
 		a.Execution, b.Execution = nil, nil
 		return same && a == b
 	})
